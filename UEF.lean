@@ -11801,3 +11801,135 @@ abbrev Sem (Expr Ctx Int' : Type u) := Set (Expr × Ctx × Int')
 end UEF.S3
 
 end M_S3
+
+section M_Num
+
+namespace UEF.Num
+
+/-! # The numbers, from nothing
+
+  Whole numbers, then integers, then fractions, then reals. Every law below is proved from the
+  definition of the numbers alone. -/
+
+/-! ## Whole numbers -/
+
+namespace N
+
+theorem add_right_cancel {a b c : Nat} : a + c = b + c → a = b := by
+  induction c with
+  | zero => exact id
+  | succ c ih => exact fun h => ih (Nat.succ.inj h)
+
+theorem add_left_cancel {a b c : Nat} (h : c + a = c + b) : a = b :=
+  add_right_cancel (by rw [Nat.add_comm a c, Nat.add_comm b c]; exact h)
+
+theorem right_distrib (a b c : Nat) : (a + b) * c = a * c + b * c := by
+  rw [Nat.mul_comm (a + b) c, Nat.left_distrib, Nat.mul_comm c a, Nat.mul_comm c b]
+
+theorem mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
+  induction c with
+  | zero => rfl
+  | succ c ih => rw [Nat.mul_succ, Nat.mul_succ, Nat.left_distrib, ih]
+
+theorem mul_left_comm (a b c : Nat) : a * (b * c) = b * (a * c) := by
+  rw [← mul_assoc, Nat.mul_comm a b, mul_assoc]
+
+theorem le_of_add_le_add_right {a b c : Nat} : a + c ≤ b + c → a ≤ b := by
+  induction c with
+  | zero => exact id
+  | succ c ih => exact fun h => ih (Nat.le_of_succ_le_succ h)
+
+/-- (a + b) + (c + d) rearranged as (a + c) + (b + d). -/
+theorem swap4 (a b c d : Nat) : a + b + (c + d) = a + c + (b + d) := Nat.add_add_add_comm a b c d
+
+end N
+
+/-! ## Integers: a − b, written as the pair (a, b) -/
+
+structure Z where
+  p : Nat
+  n : Nat
+
+namespace Z
+
+/-- (a, b) and (c, d) are the same integer: a + d = c + b. -/
+def eq (x y : Z) : Prop := x.p + y.n = y.p + x.n
+
+instance (x y : Z) : Decidable (eq x y) := Nat.decEq _ _
+
+def zero : Z := ⟨0, 0⟩
+def one : Z := ⟨1, 0⟩
+def ofNat (k : Nat) : Z := ⟨k, 0⟩
+
+def add (x y : Z) : Z := ⟨x.p + y.p, x.n + y.n⟩
+def neg (x : Z) : Z := ⟨x.n, x.p⟩
+def sub (x y : Z) : Z := add x (neg y)
+def mul (x y : Z) : Z := ⟨x.p * y.p + x.n * y.n, x.p * y.n + x.n * y.p⟩
+
+theorem eq_refl (x : Z) : eq x x := rfl
+
+theorem eq_symm {x y : Z} (h : eq x y) : eq y x := h.symm
+
+theorem eq_trans {x y z : Z} (hxy : eq x y) (hyz : eq y z) : eq x z := by
+  unfold eq at *
+  have h : x.p + y.n + (y.p + z.n) = y.p + x.n + (z.p + y.n) := by rw [hxy, hyz]
+  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
+  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
+  exact N.add_right_cancel h
+
+theorem add_comm (x y : Z) : eq (add x y) (add y x) := by
+  unfold eq add
+  rw [Nat.add_comm x.p y.p, Nat.add_comm x.n y.n]
+
+theorem add_assoc (x y z : Z) : eq (add (add x y) z) (add x (add y z)) := by
+  show x.p + y.p + z.p + (x.n + (y.n + z.n)) = x.p + (y.p + z.p) + (x.n + y.n + z.n)
+  rw [Nat.add_assoc x.p y.p z.p, Nat.add_assoc x.n y.n z.n]
+
+theorem add_zero (x : Z) : eq (add x zero) x := rfl
+
+theorem add_neg (x : Z) : eq (add x (neg x)) zero := by
+  unfold eq add neg zero
+  rw [Nat.add_zero, Nat.zero_add, Nat.add_comm]
+
+theorem add_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := by
+  unfold eq add at *
+  rw [N.swap4, hx, hy, N.swap4]
+
+theorem mul_comm (x y : Z) : eq (mul x y) (mul y x) := by
+  unfold eq mul
+  rw [Nat.mul_comm x.p y.p, Nat.mul_comm x.n y.n, Nat.mul_comm x.p y.n, Nat.mul_comm x.n y.p,
+    Nat.add_comm (y.n * x.p) (y.p * x.n)]
+
+theorem mul_one (x : Z) : eq (mul x one) x := by
+  unfold eq mul one
+  rw [Nat.mul_one, Nat.mul_zero, Nat.add_zero, Nat.mul_zero, Nat.mul_one, Nat.zero_add]
+
+theorem left_distrib (x y z : Z) : eq (mul x (add y z)) (add (mul x y) (mul x z)) := by
+  unfold eq mul add
+  rw [Nat.left_distrib x.p, Nat.left_distrib x.n, Nat.left_distrib x.p, Nat.left_distrib x.n,
+    N.swap4 (x.p * y.p) (x.p * z.p), N.swap4 (x.p * y.n) (x.p * z.n)]
+
+theorem mul_congr_left {x x' : Z} (y : Z) (hx : eq x x') : eq (mul x y) (mul x' y) := by
+  unfold eq at hx
+  have h1 : (x.p + x'.n) * y.p = (x'.p + x.n) * y.p := by rw [hx]
+  have h2 : (x'.p + x.n) * y.n = (x.p + x'.n) * y.n := by rw [hx]
+  rw [N.right_distrib, N.right_distrib] at h1 h2
+  have h : x.p * y.p + x'.n * y.p + (x'.p * y.n + x.n * y.n) =
+      x'.p * y.p + x.n * y.p + (x.p * y.n + x'.n * y.n) := by rw [h1, h2]
+  show x.p * y.p + x.n * y.n + (x'.p * y.n + x'.n * y.p) =
+    x'.p * y.p + x'.n * y.n + (x.p * y.n + x.n * y.p)
+  rw [N.swap4 (x.p * y.p) (x.n * y.n) (x'.p * y.n) (x'.n * y.p), Nat.add_comm (x.n * y.n) (x'.n * y.p),
+    ← N.swap4 (x.p * y.p) (x'.n * y.p) (x'.p * y.n) (x.n * y.n)]
+  rw [N.swap4 (x'.p * y.p) (x'.n * y.n) (x.p * y.n) (x.n * y.p), Nat.add_comm (x'.n * y.n) (x.n * y.p),
+    ← N.swap4 (x'.p * y.p) (x.n * y.p) (x.p * y.n) (x'.n * y.n)]
+  exact h
+
+theorem mul_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
+  eq_trans (mul_congr_left y hx)
+    (eq_trans (mul_comm x' y) (eq_trans (mul_congr_left x' hy) (mul_comm y' x')))
+
+end Z
+
+end UEF.Num
+
+end M_Num
