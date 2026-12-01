@@ -1,9 +1,9 @@
 import Mathlib
 
 /-!
-# 2. DEFINITIONS (ll. 489–695) — the ground
+# 2. DEFINITIONS — the ground
 
-ll. 490–493: every definition used anywhere is used exactly in the meaning taught in the cited MIT
+every definition used anywhere is used exactly in the meaning taught in the cited MIT
 curriculum, or in the standard reference named beside it. Nothing here is a replacement definition.
 Each MIT definition below is written as a Lean definition, and a theorem proves that the Lean object
 has exactly the property the MIT definition states.
@@ -13,8 +13,8 @@ namespace UEF
 
 universe u v w
 
-/-! ## 2.1 Sets, relations and functions (ll. 494–522)
-ll. 495–498: from the MIT OpenCourseWare materials on sets, functions, relations, directed graphs,
+/-! ## 2.1 Sets, relations and functions
+from the MIT OpenCourseWare materials on sets, functions, relations, directed graphs,
 state machines, probability, Turing machines, state-space models, quantum state evolution,
 computational cognitive science, computational neuroscience, syntax and semantics. -/
 
@@ -22,37 +22,35 @@ section S2_1
 
 variable {α : Type u} {β : Type v} {γ : Type w}
 
-/-- ll. 499–500 — G1, Ordered pair. (a,b) = (c,d) exactly when a = c and b = d. (MIT 6.042J) -/
-theorem G1 (a c : α) (b d : β) : (a, b) = (c, d) ↔ a = c ∧ b = d := Prod.mk.inj_iff
+/-- G1, Ordered pair. (a,b) = (c,d) exactly when a = c and b = d. (MIT 6.042J) -/
+theorem G1 (a c : α) (b d : β) : (a, b) = (c, d) ↔ a = c ∧ b = d :=
+  ⟨fun h => ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩, fun ⟨h1, h2⟩ => by cases h1; cases h2; rfl⟩
 
-/-- l. 501 — G2, Cartesian product. A × B is the set of ordered pairs (a,b) with a ∈ A and b ∈ B. -/
+/-- G2, Cartesian product. A × B is the set of ordered pairs (a,b) with a ∈ A and b ∈ B. -/
 theorem G2 (A : Set α) (B : Set β) (p : α × β) : p ∈ A ×ˢ B ↔ p.1 ∈ A ∧ p.2 ∈ B :=
   Set.mem_prod
 
-/-- l. 502 — G3, Relation. A binary relation R from A to B is a subset of A × B. -/
+/-- G3, Relation. A binary relation R from A to B is a subset of A × B. -/
 abbrev BinRel (α : Type u) (β : Type v) := Set (α × β)
 
-/-- ll. 502–503 — G3. An n-ary relation is a subset of a Cartesian product A₁ × … × Aₙ. -/
+/-- G3. An n-ary relation is a subset of a Cartesian product A₁ × … × Aₙ. -/
 abbrev NRel {n : ℕ} (A : Fin n → Type u) := Set ((i : Fin n) → A i)
 
-/-- l. 504 — G4, Function. A relation in A × B for which every a has exactly one associated b. -/
+/-- G4, Function. A relation in A × B for which every a has exactly one associated b. -/
 def IsFunction (R : BinRel α β) : Prop := ∀ a, ∃! b, (a, b) ∈ R
 
-/-- l. 505 — G4. The graph of f is Γ_f = {(a, f(a)) : a ∈ A}. -/
+/-- G4. The graph of f is Γ_f = {(a, f(a)) : a ∈ A}. -/
 def fgraph (f : α → β) : BinRel α β := Set.range fun a => (a, f a)
 
-theorem mem_graph (f : α → β) (a : α) (b : β) : (a, b) ∈ fgraph f ↔ b = f a := by
-  constructor
-  · rintro ⟨a', h⟩
-    simp only [Prod.mk.injEq] at h
-    rw [← h.2, h.1]
-  · rintro rfl; exact ⟨a, rfl⟩
+theorem mem_graph (f : α → β) (a : α) (b : β) : (a, b) ∈ fgraph f ↔ b = f a :=
+  ⟨fun ⟨_, h⟩ => (congrArg Prod.snd h).symm.trans (congrArg f (congrArg Prod.fst h)),
+   fun h => ⟨a, congrArg (Prod.mk a) h.symm⟩⟩
 
-/-- ll. 504–505 — G4. The graph of every function is a G4 function: exactly one b for each a. -/
+/-- G4. The graph of every function is a G4 function: exactly one b for each a. -/
 theorem G4 (f : α → β) : IsFunction (fgraph f) := fun a =>
   ⟨f a, (mem_graph f a (f a)).2 rfl, fun b h => (mem_graph f a b).1 h⟩
 
-/-- ll. 504–505 — G4, conversely. Every G4 relation is the graph of exactly one function. -/
+/-- G4, conversely. Every G4 relation is the graph of exactly one function. -/
 theorem G4_graph (R : BinRel α β) (hR : IsFunction R) : ∃! f : α → β, fgraph f = R := by
   choose f hf huniq using hR
   refine ⟨f, ?_, fun g hg => funext fun a => ?_⟩
@@ -61,43 +59,44 @@ theorem G4_graph (R : BinRel α β) (hR : IsFunction R) : ∃! f : α → β, fg
     exact ⟨fun h => h ▸ hf a, fun h => huniq a b h⟩
   · exact huniq a (g a) (hg ▸ (mem_graph g a (g a)).2 rfl)
 
-/-- ll. 506–507 — G5, Relation composition. S ∘ R = {(a,c) : ∃ b, (a,b) ∈ R ∧ (b,c) ∈ S}. -/
+/-- G5, Relation composition. S ∘ R = {(a,c) : ∃ b, (a,b) ∈ R ∧ (b,c) ∈ S}. -/
 def relComp (R : BinRel α β) (S : BinRel β γ) : BinRel α γ := {p | ∃ b, (p.1, b) ∈ R ∧ (b, p.2) ∈ S}
 
 /-- G5 — composing functions is composing their graphs: Γ_{g∘f} = Γ_g ∘ Γ_f. -/
-theorem G5 (f : α → β) (g : β → γ) : fgraph (g ∘ f) = relComp (fgraph f) (fgraph g) := by
-  ext ⟨a, c⟩
-  simp only [relComp, Set.mem_setOf_eq, mem_graph, Function.comp]
-  exact ⟨fun h => ⟨f a, rfl, h⟩, fun ⟨b, hb, hc⟩ => hb ▸ hc⟩
+theorem G5 (f : α → β) (g : β → γ) :
+    ∀ p, p ∈ fgraph (g ∘ f) ↔ p ∈ relComp (fgraph f) (fgraph g) := fun ⟨a, c⟩ =>
+  ⟨fun h => ⟨f a, (mem_graph f a (f a)).2 rfl, (mem_graph g (f a) c).2 ((mem_graph (g ∘ f) a c).1 h)⟩,
+   fun ⟨b, hb, hc⟩ => (mem_graph (g ∘ f) a c).2
+     (((mem_graph g b c).1 hc).trans (congrArg g ((mem_graph f a b).1 hb)))⟩
 
-/-- l. 508 — G6, Sequence. A finite sequence of length n in X is a function from {0,…,n−1} to X. -/
+/-- G6, Sequence. A finite sequence of length n in X is a function from {0,…,n−1} to X. -/
 abbrev FinSeq (n : ℕ) (X : Type u) := Fin n → X
 
-/-- l. 508 — {0,…,n−1}: the indices of a finite sequence are exactly the naturals below n. -/
+/-- {0,…,n−1}: the indices of a finite sequence are exactly the naturals below n. -/
 theorem G6_indices (n : ℕ) (i : ℕ) : i < n ↔ ∃ j : Fin n, (j : ℕ) = i :=
   ⟨fun h => ⟨⟨i, h⟩, rfl⟩, fun ⟨j, hj⟩ => hj ▸ j.isLt⟩
 
-/-- l. 509 — G6. An infinite sequence is a function from an index set such as ℕ to X. -/
+/-- G6. An infinite sequence is a function from an index set such as ℕ to X. -/
 abbrev InfSeq (X : Type u) := ℕ → X
 
-/-- l. 510 — G7, Directed graph. Vertex set V and edge set E ⊆ V × V. -/
+/-- G7, Directed graph. Vertex set V and edge set E ⊆ V × V. -/
 structure Digraph (V : Type u) where
   E : BinRel V V
 
-/-- l. 511 — G7. A labeled directed graph adds a label coordinate. -/
+/-- G7. A labeled directed graph adds a label coordinate. -/
 structure LabeledDigraph (V : Type u) (Lab : Type v) where
   E : Set (V × V × Lab)
 
-/-- ll. 512–514 — G8, State machine: states and allowed transitions. Inputs and outputs are
+/-- G8, State machine: states and allowed transitions. Inputs and outputs are
     additional product coordinates: a transition relates (state, input) to (state, output). -/
 structure StateMachine (Q : Type u) (I : Type v) (O : Type w) where
   trans : BinRel (Q × I) (Q × O)
 
-/-- l. 513 — G8. Deterministic transitions are functions (G4). -/
+/-- G8. Deterministic transitions are functions (G4). -/
 def StateMachine.Deterministic {Q : Type u} {I : Type v} {O : Type w} (M : StateMachine Q I O) :
     Prop := IsFunction M.trans
 
-/-- l. 513 — G8. Nondeterministic transitions are relations (G3): every machine's transitions are. -/
+/-- G8. Nondeterministic transitions are relations (G3): every machine's transitions are. -/
 def StateMachine.ofFunction {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
     StateMachine Q I O := ⟨fgraph δ⟩
 
@@ -106,17 +105,17 @@ theorem G8 {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
 
 end S2_1
 
-/-! ### G9 — Probability kernel (ll. 515–516) -/
+/-! ### G9 — Probability kernel -/
 
 section G9
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-/-- ll. 515–516 — G9. A stochastic transition is a function K assigning to each state x a probability
+/-- G9. A stochastic transition is a function K assigning to each state x a probability
     measure K(x, ·) on the next-state space: a Markov kernel. -/
 abbrev ProbKernel (α β : Type*) [MeasurableSpace α] [MeasurableSpace β] := Kernel α β
 
-/-- l. 516 — G9. In finite spaces K is a row-stochastic matrix: entries K(x,{y}) ≥ 0, rows sum to 1. -/
+/-- G9. In finite spaces K is a row-stochastic matrix: entries K(x,{y}) ≥ 0, rows sum to 1. -/
 theorem G9_row_stochastic {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] [Fintype β]
     [MeasurableSingletonClass β] (K : Kernel α β) [IsMarkovKernel K] (x : α) :
     ∑ y, K x {y} = 1 := by
@@ -126,20 +125,20 @@ theorem G9_row_stochastic {α β : Type*} [MeasurableSpace α] [MeasurableSpace 
 
 end G9
 
-/-! ### G10 — Linear operator (ll. 517–518) -/
+/-! ### G10 — Linear operator -/
 
 section G10
 
-/-- l. 517 — G10. A linear transformation T : V → W is a function satisfying linearity. -/
+/-- G10. A linear transformation T : V → W is a function satisfying linearity. -/
 theorem G10_linear {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
     [Module K W] (T : V →ₗ[K] W) (a b : K) (x y : V) : T (a • x + b • y) = a • T x + b • T y := by
   rw [map_add, map_smul, map_smul]
 
-/-- l. 517 — G10. Its graph is a relation in V × W, and it is a G4 function. -/
+/-- G10. Its graph is a relation in V × W, and it is a G4 function. -/
 theorem G10_graph {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
     [Module K W] (T : V →ₗ[K] W) : IsFunction (fgraph T) := G4 T
 
-/-- l. 518 — G10. A matrix represents a linear map after bases are chosen. -/
+/-- G10. A matrix represents a linear map after bases are chosen. -/
 theorem G10_matrix {K V W ι κ : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
     [Module K W] [Fintype ι] [DecidableEq ι] [Fintype κ] (b : Basis ι K V) (c : Basis κ K W)
     (T : V →ₗ[K] W) : Matrix.toLin b c (LinearMap.toMatrix b c T) = T :=
@@ -147,25 +146,25 @@ theorem G10_matrix {K V W ι κ : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 end G10
 
-/-! ### G11 — Formal language (ll. 519–520) -/
+/-! ### G11 — Formal language -/
 
 section G11
 
-/-- l. 519 — G11. Σ* is the set of finite strings over Σ. -/
+/-- G11. Σ* is the set of finite strings over Σ. -/
 abbrev Strings (Sym : Type u) := List Sym
 
-/-- l. 520 — G11. A formal language is a subset of Σ*. -/
+/-- G11. A formal language is a subset of Σ*. -/
 abbrev FormalLanguage (Sym : Type u) := Set (List Sym)
 
-/-- l. 520 — G11. A grammar or machine defines relations among strings. -/
+/-- G11. A grammar or machine defines relations among strings. -/
 abbrev StringRel (Sym : Type u) := BinRel (List Sym) (List Sym)
 
-/-- l. 520 — a formal language is exactly Mathlib's `Language`, a set of finite strings. -/
+/-- a formal language is exactly Mathlib's `Language`, a set of finite strings. -/
 theorem G11 (Sym : Type u) : FormalLanguage Sym = Language Sym := rfl
 
 end G11
 
-/-! ### G12 — Derivability (ll. 521–522) -/
+/-! ### G12 — Derivability -/
 
 section G12
 
@@ -177,21 +176,32 @@ variable {S : Type u}
 
 instance : HasSubset (Stmts S) := ⟨fun X Y => ∀ φ, X φ → Y φ⟩
 
+/-- G1 — sets with the same members are the same set: X = Y is ∀φ (φ ∈ X ⇔ φ ∈ Y). -/
+def Same (X Y : Stmts S) : Prop := ∀ φ, X φ ↔ Y φ
+
+@[inherit_doc] infix:50 " ≐ " => Same
+
+theorem Same.refl (X : Stmts S) : X ≐ X := fun _ => Iff.rfl
+
+theorem Same.symm {X Y : Stmts S} (h : X ≐ Y) : Y ≐ X := fun φ => (h φ).symm
+
+theorem Same.trans {X Y Z : Stmts S} (h₁ : X ≐ Y) (h₂ : Y ≐ Z) : X ≐ Z :=
+  fun φ => (h₁ φ).trans (h₂ φ)
+
 /-- G1 — extensionality: sets with the same members are equal. -/
-theorem ext {X Y : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ X) : X = Y :=
-  funext fun φ => propext ⟨h₁ φ, h₂ φ⟩
+theorem ext {X Y : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ X) : X ≐ Y := fun φ => ⟨h₁ φ, h₂ φ⟩
 
 theorem sub_refl (X : Stmts S) : X ⊆ X := fun _ h => h
 
 theorem sub_trans {X Y Z : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ Z) : X ⊆ Z :=
   fun φ h => h₂ φ (h₁ φ h)
 
-/-- l. 522 — G12. An inference rule: finitely many premises and one conclusion. -/
+/-- G12. An inference rule: finitely many premises and one conclusion. -/
 structure Rule (S : Type u) where
   premises : List S
   conclusion : S
 
-/-- ll. 521–522 — G12, Derivability. Γ ⊢ φ means that a finite derivation of φ exists from premises
+/-- G12, Derivability. Γ ⊢ φ means that a finite derivation of φ exists from premises
     Γ under the stated inference rules R: φ is a premise, or one rule of R applied to statements
     already derived. -/
 inductive Derives (R : Rule S → Prop) (Γ : Stmts S) : S → Prop
@@ -203,16 +213,16 @@ variable (R : Rule S → Prop)
 /-- Th(X): the statements derivable from X (written Cn(X) in E29 and E30). -/
 def Th (X : Stmts S) : Stmts S := fun φ => Derives R X φ
 
-/-- l. 522 — G12. Mutual derivability: {φ} ⊢ ψ and {ψ} ⊢ φ, the proof-theoretic form of equivalence. -/
+/-- G12. Mutual derivability: {φ} ⊢ ψ and {ψ} ⊢ φ, the proof-theoretic form of equivalence. -/
 def MutDeriv (φ ψ : S) : Prop := Derives R (· = φ) ψ ∧ Derives R (· = ψ) φ
 
-/-- For sets of statements T and S, T ⊢ S means S ⊆ Th(T). (§6.1, l. 2758) -/
+/-- For sets of statements T and S, T ⊢ S means S ⊆ Th(T). (§6.1) -/
 def Proves (T U : Stmts S) : Prop := U ⊆ Th R T
 
-/-- A theory is a set T with T = Th(T). (§6.1, l. 2758) -/
-def IsTheory (T : Stmts S) : Prop := T = Th R T
+/-- A theory is a set T with T = Th(T). (§6.1) -/
+def IsTheory (T : Stmts S) : Prop := T ≐ Th R T
 
-/-- E ≡ U :⟺ (E ⊢ U) ∧ (U ⊢ E). (§6.4, l. 2822) Deductive equivalence (G12). -/
+/-- E ≡ U :⟺ (E ⊢ U) ∧ (U ⊢ E). (§6.4) Deductive equivalence (G12). -/
 def Reciprocal (E U : Stmts S) : Prop := Proves R E U ∧ Proves R U E
 
 end G12
@@ -223,7 +233,7 @@ namespace UEF
 
 universe u
 
-/-! ## 2.2 Logic and inference (ll. 523–530) -/
+/-! ## 2.2 Logic and inference -/
 
 section S2_2
 
@@ -247,28 +257,28 @@ def SL.eval (v : V → Bool) : SL V → Bool
   | imp A B => !A.eval v || B.eval v
   | iff A B => A.eval v == B.eval v
 
-/-- l. 524 — L1. A propositional formula is satisfiable iff a truth-value assignment makes it true.
+/-- L1. A propositional formula is satisfiable iff a truth-value assignment makes it true.
     [MIT-MCS-1] -/
 def Satisfiable (A : SL V) : Prop := ∃ v, A.eval v = true
 
-/-- l. 525 — L2. The contradiction identity A AND NOT(A) is equivalent to false: under every
+/-- L2. The contradiction identity A AND NOT(A) is equivalent to false: under every
     assignment it has the truth value false. [MIT-MCS-2] -/
 theorem L2 (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := by
   simp only [SL.eval]; cases A.eval v <;> rfl
 
-/-- l. 525 — L2. So A AND NOT(A) is not satisfiable (L1). -/
+/-- L2. So A AND NOT(A) is not satisfiable (L1). -/
 theorem L2_unsat (A : SL V) : ¬ Satisfiable (SL.and A (SL.neg A)) :=
   fun ⟨v, h⟩ => by rw [L2] at h; exact Bool.false_ne_true h
 
-/-- l. 525 — L2, for propositions: A ∧ ¬A ↔ False. -/
+/-- L2, for propositions: A ∧ ¬A ↔ False. -/
 theorem L2_prop (A : Prop) : (A ∧ ¬A) ↔ False := and_not_self_iff A
 
-/-- ll. 526–527 — L3. Γ truth-functionally entails P iff no truth-value assignment makes every
+/-- L3. Γ truth-functionally entails P iff no truth-value assignment makes every
     member of Γ true while P is false. [MIT-LOGIC-1] -/
 def TEntails (Γ : Set (SL V)) (P : SL V) : Prop :=
   ¬ ∃ v : V → Bool, (∀ A ∈ Γ, A.eval v = true) ∧ P.eval v = false
 
-/-- ll. 528–529 — L4. Γ ⊢ P in SD iff an SD derivation has Γ as primary assumptions and P in the
+/-- L4. Γ ⊢ P in SD iff an SD derivation has Γ as primary assumptions and P in the
     scope of those assumptions only. The rules of SD (MIT 24.241): Reiteration, &I, &E, ⊃I, ⊃E,
     ~I, ~E, ∨I, ∨E, ≡I, ≡E. A subderivation opened on an auxiliary assumption is closed by ⊃I, ~I,
     ~E, ∨E or ≡I, so its conclusion lies in the scope of Γ only. -/
@@ -288,12 +298,12 @@ inductive SD : Set (SL V) → SL V → Prop
   | iffE₁ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ P → SD Γ Q
   | iffE₂ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ Q → SD Γ P
 
-/-- l. 530 — L5. P and Q are equivalent in SD iff {P} ⊢ Q and {Q} ⊢ P. [MIT-LOGIC-3] -/
+/-- L5. P and Q are equivalent in SD iff {P} ⊢ Q and {Q} ⊢ P. [MIT-LOGIC-3] -/
 def SDEquiv (P Q : SL V) : Prop := SD {P} Q ∧ SD {Q} P
 
 end S2_2
 
-/-! ## 2.3 Linear algebra and the quantum state space (ll. 531–547) -/
+/-! ## 2.3 Linear algebra and the quantum state space -/
 
 section S2_3
 
@@ -301,12 +311,12 @@ open scoped InnerProductSpace ComplexConjugate ComplexOrder
 
 variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
 
-/-- ll. 532–533 — E1. The observables of quantum mechanics are the self-adjoint linear operators O
+/-- E1. The observables of quantum mechanics are the self-adjoint linear operators O
     on a complex Hilbert space ℋ (von Neumann (1932); MIT 8.05, 18.06). An operator is defined on its
     domain, a subspace of ℋ. -/
 def Observable (O : ℋ →ₗ.[ℂ] ℋ) : Prop := IsSelfAdjoint O
 
-/-- l. 533 — E1. The value of O at a vector x is ⟨O⟩ₓ = ⟨x, Ox⟩. -/
+/-- E1. The value of O at a vector x is ⟨O⟩ₓ = ⟨x, Ox⟩. -/
 def obsValue (O : ℋ →ₗ.[ℂ] ℋ) (x : O.domain) : ℂ := ⟪(x : ℋ), O x⟫_ℂ
 
 /-- E1 — every bounded self-adjoint operator, defined on all of ℋ, is an observable. -/
@@ -316,7 +326,7 @@ theorem observable_of_bounded (A : ℋ →L[ℂ] ℋ) (hA : IsSelfAdjoint A) :
     ContinuousLinearMap.toPMap_adjoint_eq_adjoint_toPMap_of_dense A (by simp),
     ← ContinuousLinearMap.star_eq_adjoint, hA.star_eq]
 
-/-- l. 535 — E2. Every linear map O satisfies O0 = 0: O0 = O(0·0) = 0·O0 = 0. (MIT 18.06) -/
+/-- E2. Every linear map O satisfies O0 = 0: O0 = O(0·0) = 0·O0 = 0. (MIT 18.06) -/
 theorem E2 {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
     (O : M →ₗ[K] N) : O 0 = 0 :=
   calc O 0 = O ((0 : K) • (0 : M)) := by rw [zero_smul]
@@ -324,42 +334,42 @@ theorem E2 {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup
     _ = 0 := zero_smul K (O 0)
 
 omit [CompleteSpace ℋ] in
-/-- l. 535 — E2, for an operator on its domain: the zero vector is in every domain, and O0 = 0. -/
+/-- E2, for an operator on its domain: the zero vector is in every domain, and O0 = 0. -/
 theorem E2_pmap (O : ℋ →ₗ.[ℂ] ℋ) : O (0 : O.domain) = 0 := map_zero O.toFun
 
 omit [CompleteSpace ℋ] in
-/-- l. 536 — E3. ⟨0, y⟩ = 0 for every y in ℋ (sesquilinearity). (MIT 18.06) -/
+/-- E3. ⟨0, y⟩ = 0 for every y in ℋ (sesquilinearity). (MIT 18.06) -/
 theorem E3 (y : ℋ) : ⟪(0 : ℋ), y⟫_ℂ = 0 := inner_zero_left y
 
 omit [CompleteSpace ℋ] in
-/-- l. 537 — E4. ⟨x, x⟩ = ‖x‖² ≥ 0, and ‖x‖ = 0 exactly when x = 0. (MIT 18.06) -/
+/-- E4. ⟨x, x⟩ = ‖x‖² ≥ 0, and ‖x‖ = 0 exactly when x = 0. (MIT 18.06) -/
 theorem E4 (x : ℋ) : ⟪x, x⟫_ℂ = ((‖x‖ ^ 2 : ℝ) : ℂ) ∧ 0 ≤ ‖x‖ ^ 2 ∧ (‖x‖ = 0 ↔ x = 0) :=
   ⟨by rw [inner_self_eq_norm_sq_to_K]; push_cast; rfl, sq_nonneg _, norm_eq_zero⟩
 
 /-- The identity 𝟙 on ℋ. -/
 noncomputable def oneOp : ℋ →ₗ.[ℂ] ℋ := (ContinuousLinearMap.id ℂ ℋ).toPMap ⊤
 
-/-- l. 538 — E5. The identity 𝟙 is self-adjoint, so it is an observable. (MIT 8.05) -/
+/-- E5. The identity 𝟙 is self-adjoint, so it is an observable. (MIT 8.05) -/
 theorem E5 : Observable (oneOp (ℋ := ℋ)) :=
   observable_of_bounded _ (by rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.adjoint_id])
 
 omit [CompleteSpace ℋ] in
-/-- l. 538 — E5. ⟨𝟙⟩ₓ = ‖x‖². -/
+/-- E5. ⟨𝟙⟩ₓ = ‖x‖². -/
 theorem E5_value (x : (oneOp (ℋ := ℋ)).domain) : obsValue oneOp x = ((‖(x : ℋ)‖ ^ 2 : ℝ) : ℂ) := by
   simp only [obsValue, oneOp, LinearMap.toPMap_apply, ContinuousLinearMap.coe_id', LinearMap.id_coe, id]
   exact (E4 (x : ℋ)).1
 
-/-- l. 539 — E6. Every unitary U is linear and preserves norms. (MIT 18.06) -/
+/-- E6. Every unitary U is linear and preserves norms. (MIT 18.06) -/
 theorem E6_norm (U : unitary (ℋ →L[ℂ] ℋ)) (x : ℋ) : ‖(U : ℋ →L[ℂ] ℋ) x‖ = ‖x‖ :=
   unitary.norm_map U x
 
-/-- l. 539 — E6. −𝟙 is unitary. -/
+/-- E6. −𝟙 is unitary. -/
 theorem E6_neg_one : (-1 : ℋ →L[ℂ] ℋ) ∈ unitary (ℋ →L[ℂ] ℋ) := by
   rw [unitary.mem_iff, star_neg, star_one, neg_mul_neg, mul_one, and_self]
 
 omit [CompleteSpace ℋ] in
-/-- ll. 539–540 — E6. For x ≠ 0, (−𝟙)x = −x ≠ x. -/
+/-- E6. For x ≠ 0, (−𝟙)x = −x ≠ x. -/
 theorem E6_moves (x : ℋ) (hx : x ≠ 0) : (-1 : ℋ →L[ℂ] ℋ) x ≠ x := by
   intro h
   simp only [ContinuousLinearMap.neg_apply, ContinuousLinearMap.one_apply] at h
@@ -367,7 +377,7 @@ theorem E6_moves (x : ℋ) (hx : x ≠ 0) : (-1 : ℋ →L[ℂ] ℋ) x ≠ x := 
   have h2 : (2 : ℂ) • x = 0 := by rw [two_smul]; nth_rewrite 1 [← h]; exact neg_add_cancel x
   exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
 
-/-- ll. 541–542 — E7. The unitary group acts transitively on unit vectors: for unit x, y there is a
+/-- E7. The unitary group acts transitively on unit vectors: for unit x, y there is a
     unitary U with Ux = y. (MIT 18.06) This holds on every complex Hilbert space, so in particular
     for dim ℋ ≥ 2. Construction: a phase ω makes ⟨x, ωy⟩ real; the reflection 𝟙 − 2P_v in the
     hyperplane orthogonal to v = x − ωy carries x to ωy; the phase ω⁻¹ carries ωy to y. -/
@@ -429,11 +439,14 @@ theorem E7 (x y : ℋ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
     rw [one_smul, neg_sub, hv_def, sub_sub_cancel]
   exact ⟨H.trans φ, by rw [LinearIsometryEquiv.trans_apply, hH, hφ]⟩
 
-/-- l. 543 — E8. The empty sum in a vector space is the zero vector. (MIT 18.06) -/
-theorem E8 {ι M : Type*} [AddCommMonoid M] (f : ι → M) : ∑ i ∈ (∅ : Finset ι), f i = 0 :=
-  Finset.sum_empty
+/-- E8. The empty sum in a vector space is the zero vector. (MIT 18.06) -/
+def finSum {M : Type*} [AddCommMonoid M] : (n : ℕ) → (Fin n → M) → M
+  | 0, _ => 0
+  | n + 1, f => f ⟨0, Nat.succ_pos n⟩ + finSum n (fun i => f i.succ)
 
-/-- l. 544 — E9. Every state ρ is a density operator, normalized: Tr(ρ·𝟙) = 1. (von Neumann (1932);
+theorem E8 {M : Type*} [AddCommMonoid M] (f : Fin 0 → M) : finSum 0 f = 0 := rfl
+
+/-- E9. Every state ρ is a density operator, normalized: Tr(ρ·𝟙) = 1. (von Neumann (1932);
     Nielsen & Chuang §2.4; MIT 8.05) Mathlib has no trace-class operators on an infinite-dimensional
     ℋ, so a density operator is written here on ℂⁿ, as a positive semidefinite matrix of trace 1. -/
 structure DensityMatrix (n : Type*) [Fintype n] [DecidableEq n] where
@@ -444,16 +457,16 @@ structure DensityMatrix (n : Type*) [Fintype n] [DecidableEq n] where
 theorem E9_normalized {n : Type*} [Fintype n] [DecidableEq n] (s : DensityMatrix n) :
     (s.ρ * 1).trace = 1 := by rw [Matrix.mul_one]; exact s.trace_one
 
-/-- l. 545 — E9. A pure state is a unit vector, ‖x‖ = 1. -/
+/-- E9. A pure state is a unit vector, ‖x‖ = 1. -/
 def PureState (x : ℋ) : Prop := ‖x‖ = 1
 
-/-- l. 546 — E10. The pure states are the rays {λx : λ ∈ ℂ} of ℋ. -/
+/-- E10. The pure states are the rays {λx : λ ∈ ℂ} of ℋ. -/
 noncomputable def ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : Submodule ℂ M := ℂ ∙ x
 
 theorem mem_ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x z : M) :
     z ∈ ray x ↔ ∃ l : ℂ, l • x = z := Submodule.mem_span_singleton
 
-/-- l. 546 — E10. Every ray contains 0. -/
+/-- E10. Every ray contains 0. -/
 theorem E10_zero {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : (0 : M) ∈ ray x :=
   (ray x).zero_mem
 
@@ -470,7 +483,7 @@ theorem bloch_injective : Function.Injective bloch := by
   rw [h0, one_mul] at h1
   exact h1.symm
 
-/-- ll. 546–547 — E10. The pure states of a two-level system already form a continuum: the rays
+/-- E10. The pure states of a two-level system already form a continuum: the rays
     through (1, t), one for each t ∈ ℂ, are distinct, so there are at least 𝔠 of them. -/
 theorem E10_continuum : Cardinal.continuum ≤ Cardinal.mk (Set.range bloch) := by
   rw [← mk_complex, Cardinal.mk_range_eq bloch bloch_injective]
@@ -481,14 +494,14 @@ end UEF
 
 namespace UEF
 
-/-! ## 2.4 Record, probability, and symmetry (ll. 548–561) -/
+/-! ## 2.4 Record, probability, and symmetry -/
 
 section S2_4
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-/-- ll. 549–552 — E11, E12. The empirical record: the recorded states, and the state the world was in
+/-- E11, E12. The empirical record: the recorded states, and the state the world was in
     after n events. E11: the record contains at least three distinct states (experiments record
     distinct outcomes). E12: every recorded state is a state the world was in, after some number of
     events (the accepted meaning of a record). This is data of E: the world is here. -/
@@ -498,10 +511,12 @@ structure EmpiricalRecord (State : Type*) where
   E11 : ∃ a b c, a ∈ recorded ∧ b ∈ recorded ∧ c ∈ recorded ∧ a ≠ b ∧ b ≠ c ∧ a ≠ c
   E12 : ∀ s ∈ recorded, ∃ n, world n = s
 
-/-- l. 553 — E13. The transformations of a set include every permutation of it: each permutation is a
+/-- E13. The transformations of a set include every permutation of it: each permutation is a
     transformation X → X, and distinct permutations are distinct transformations. (MIT 18.701) -/
-theorem E13 (X : Type*) : Function.Injective (fun σ : Equiv.Perm X => (σ : X → X)) :=
-  DFunLike.coe_injective
+def Permutation (X : Type*) := {f : X → X // Function.Bijective f}
+
+theorem E13 (X : Type*) : Function.Injective (fun σ : Permutation X => σ.val) :=
+  fun _ _ h => Subtype.ext h
 
 section Support
 variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
@@ -527,7 +542,7 @@ theorem supp_compl_null [SecondCountableTopology α] (μ : Measure α) : μ (sup
   rw [supp_compl, ← hTU]
   exact (measure_biUnion_null_iff hT).2 fun U _ => U.2.2
 
-/-- l. 554 — E14. The outcome an event actually has lies in the support of its law with probability 1.
+/-- E14. The outcome an event actually has lies in the support of its law with probability 1.
     (MIT 18.175) -/
 theorem E14 [SecondCountableTopology α] [OpensMeasurableSpace α] {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) (X : Ω → α) (hX : Measurable X) : ∀ᵐ ω ∂P, X ω ∈ supp (P.map X) := by
@@ -540,7 +555,7 @@ end Support
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- l. 555 — E15. Var(X) = 0 exactly when X is almost surely constant. (MIT 18.600) Var is the
+/-- E15. Var(X) = 0 exactly when X is almost surely constant. (MIT 18.600) Var is the
     variance as an extended number, `evariance`, so that it is defined for every X. -/
 theorem E15 (X : Ω → ℝ) (hX : AEMeasurable X P) :
     evariance X P = 0 ↔ ∃ c : ℝ, X =ᵐ[P] fun _ => c := by
@@ -550,7 +565,7 @@ theorem E15 (X : Ω → ℝ) (hX : AEMeasurable X P) :
     rw [integral_congr_ae hc, integral_const, measure_univ, ENNReal.one_toReal, one_smul]
   rw [hE]; exact hc
 
-/-- ll. 555–556 — E15. An outcome with two distinct possible values has Var > 0. The possible values
+/-- E15. An outcome with two distinct possible values has Var > 0. The possible values
     are the points of the support of its law. -/
 theorem E15_two_values (X : Ω → ℝ) (hX : Measurable X) (a b : ℝ) (ha : a ∈ supp (P.map X))
     (hb : b ∈ supp (P.map X)) (hab : a ≠ b) : 0 < evariance X P := by
@@ -567,19 +582,19 @@ theorem E15_two_values (X : Ω → ℝ) (hX : Measurable X) (a b : ℝ) (ha : a 
     exact hpos.ne' hnull
   exact hab ((key a ha).trans (key b hb).symm)
 
-/-- l. 557 — E16. Var(X) = E[(X − EX)²] ≥ 0. (MIT 18.600) -/
+/-- E16. Var(X) = E[(X − EX)²] ≥ 0. (MIT 18.600) -/
 theorem E16 (X : Ω → ℝ) (hX : Memℒp X 2 P) :
     variance X P = ∫ ω, (X ω - P[X]) ^ 2 ∂P ∧ 0 ≤ variance X P :=
   ⟨by rw [hX.variance_eq]; rfl, variance_nonneg X P⟩
 
-/-- l. 558 — E17. A process with finitely many states has finite variance. (MIT 18.600) -/
+/-- E17. A process with finitely many states has finite variance. (MIT 18.600) -/
 theorem E17 (X : Ω → ℝ) (hX : Measurable X) (hfin : (Set.range X).Finite) : evariance X P < ∞ := by
   obtain ⟨C, hC⟩ := (hfin.image fun x => |x|).bddAbove
   have hb : ∀ ω, ‖X ω‖ ≤ C := fun ω => hC ⟨X ω, ⟨ω, rfl⟩, rfl⟩
   exact ((memℒp_top_of_bound hX.aestronglyMeasurable C (ae_of_all _ hb)).memℒp_of_exponent_le
     le_top).evariance_lt_top
 
-/-- ll. 559–560 — E18. Var(X) > 0 and K continuous and not constant on the support of X give
+/-- E18. Var(X) > 0 and K continuous and not constant on the support of X give
     Var(K(X)) > 0. (MIT 18.175) -/
 theorem E18 (X : Ω → ℝ) (hX : Measurable X) (_hVar : 0 < evariance X P) (K : ℝ → ℝ)
     (hK : Continuous K) (hnc : ∃ a ∈ supp (P.map X), ∃ b ∈ supp (P.map X), K a ≠ K b) :
@@ -599,30 +614,30 @@ theorem E18 (X : Ω → ℝ) (hX : Measurable X) (_hVar : 0 < evariance X P) (K 
   obtain ⟨a, ha, b, hb, hab⟩ := hnc
   exact hab ((key a ha).trans (key b hb).symm)
 
-/-- l. 561 — E19. There are infinitely many distinct states: the rays of a two-level system through
+/-- E19. There are infinitely many distinct states: the rays of a two-level system through
     (1, t) are distinct for distinct t (the Bloch sphere is a continuum, E10). (MIT 8.05) -/
 theorem E19 : (Set.range bloch).Infinite := Set.infinite_range_of_injective bloch_injective
 
 end S2_4
 
-/-! ## 2.5 Computation and randomness (ll. 562–583) -/
+/-! ## 2.5 Computation and randomness -/
 
 section S2_5
 
 open Nat.Partrec
 
-/-- ll. 563–564 — E20. The output of an effective procedure is a function of its program and its
+/-- E20. The output of an effective procedure is a function of its program and its
     prior state: one program, one input, one output (Turing machine; Church–Turing thesis).
     (MIT 18.404J) Programs are Mathlib's codes for partial recursive functions, which Mathlib proves
     equivalent to Turing machines. -/
 theorem E20 (c : Code) (n a b : ℕ) (ha : a ∈ c.eval n) (hb : b ∈ c.eval n) : a = b :=
   Part.mem_unique ha hb
 
-/-- ll. 565–566 — E21. A classical digital computer computes a Turing-computable function of its
+/-- E21. A classical digital computer computes a Turing-computable function of its
     program and inputs. (MIT 18.404J, 6.004) -/
 theorem E21 (c : Code) : Nat.Partrec c.eval := Code.exists_code.2 ⟨c, rfl⟩
 
-/-- ll. 567–568 — E22. A seeded pseudo-random generator is an effective procedure on finitely many
+/-- E22. A seeded pseudo-random generator is an effective procedure on finitely many
     internal states, eventually periodic. (Knuth, TAOCP 2 §3.1–3.2; MIT 6.875) -/
 theorem E22 {Q : Type*} [Finite Q] (next : Q → Q) (seed : Q) :
     ∃ a p, 0 < p ∧ ∀ t, a ≤ t → next^[t + p] seed = next^[t] seed := by
@@ -661,7 +676,7 @@ def PrefixMachine.Universal (U : PrefixMachine) : Prop :=
 /-- The binary string of a natural number, so that K(n) is defined. -/
 def binStr (n : ℕ) : List Bool := Nat.bits n
 
-/-- ll. 569–571 — E23, Levin–Schnorr: x is Martin-Löf random exactly when there is a c with
+/-- E23, Levin–Schnorr: x is Martin-Löf random exactly when there is a c with
     K(x↾n) ≥ n − c for every n, with K the prefix-free Kolmogorov complexity. (Li & Vitányi
     Thm 3.5.1; Downey & Hirschfeldt Thm 6.2.3) Stated for a universal prefix-free machine U.
     Martin-Löf randomness is defined by tests in §4.4 (A3.8). -/
@@ -669,12 +684,12 @@ def E23 (U : PrefixMachine) (MLRandom : (ℕ → Bool) → Prop) (pre : (ℕ →
     Prop :=
   ∀ x, MLRandom x ↔ ∃ c : ℕ, ∀ n, n ≤ U.K (pre x n) + c
 
-/-- ll. 572–573 — E24. The prefixes of a computable sequence satisfy K(x↾n) ≤ K(n) + O(1). (Li &
+/-- E24. The prefixes of a computable sequence satisfy K(x↾n) ≤ K(n) + O(1). (Li &
     Vitányi §3.1–3.2; Sipser §6.4; MIT 18.404J) -/
 def E24 (U : PrefixMachine) (pre : (ℕ → Bool) → ℕ → List Bool) : Prop :=
   ∀ x : ℕ → Bool, Computable x → ∃ c : ℕ, ∀ n, U.K (pre x n) ≤ U.K (binStr n) + c
 
-/-- l. 574 — E25. K(n) ≤ log₂ n + 2 log₂ log₂ n + O(1), so n − K(n) is unbounded. (Li & Vitányi §3.1) -/
+/-- E25. K(n) ≤ log₂ n + 2 log₂ log₂ n + O(1), so n − K(n) is unbounded. (Li & Vitányi §3.1) -/
 def E25 (U : PrefixMachine) : Prop :=
   ∃ c : ℕ, ∀ n, U.K (binStr n) ≤ Nat.log 2 n + 2 * Nat.log 2 (Nat.log 2 n) + c
 
@@ -683,7 +698,7 @@ section E27
 open scoped InnerProductSpace
 variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
 
-/-- ll. 580–581 — E27. A quantum computation evolves unitarily: before measurement, its state is
+/-- E27. A quantum computation evolves unitarily: before measurement, its state is
     the product of its gates applied to its initial state. (Nielsen & Chuang §2.2; MIT 8.05) -/
 def qrun (gates : List (unitary (ℋ →L[ℂ] ℋ))) (ψ₀ : ℋ) : ℋ := ((gates.prod : unitary _) : ℋ →L[ℂ] ℋ) ψ₀
 
@@ -696,14 +711,14 @@ end E27
 
 end S2_5
 
-/-! ## 2.6 Logic, sets, and mappings (ll. 584–588) -/
+/-! ## 2.6 Logic, sets, and mappings -/
 
 section S2_6
 
 variable {S : Type u}
 variable (R : Rule S → Prop)
 
-/-- l. 585 — E29. Every member of a theory is derivable from it: X ⊆ Cn(X). (Tarski; MIT 24.241)
+/-- E29. Every member of a theory is derivable from it: X ⊆ Cn(X). (Tarski; MIT 24.241)
     Proved from G12: a premise is a derivation. -/
 theorem E29 (X : Stmts S) : X ⊆ Th R X :=
   fun _ h => Derives.premise h
@@ -721,14 +736,14 @@ theorem substitute {X Y : Stmts S} (hY : Y ⊆ Th R X) :
 theorem mono {X Y : Stmts S} (h : X ⊆ Y) : Th R X ⊆ Th R Y :=
   fun _ d => substitute R (sub_trans h (E29 R Y)) d
 
-/-- l. 586 — E30. Cut: Cn(Cn(X)) = Cn(X). (Tarski 1930; Gentzen; MIT 24.241) Proved from G12 by
+/-- E30. Cut: Cn(Cn(X)) = Cn(X). (Tarski 1930; Gentzen; MIT 24.241) Proved from G12 by
     substituting derivations. -/
-theorem E30 (X : Stmts S) : Th R (Th R X) = Th R X :=
+theorem E30 (X : Stmts S) : Th R (Th R X) ≐ Th R X :=
   ext (fun _ d => substitute R (sub_refl _) d) (E29 R (Th R X))
 
 variable {α β Pt Val : Type*}
 
-/-- l. 587 — E31. A relation is a set of ordered pairs (G3). A function is a relation with no two
+/-- E31. A relation is a set of ordered pairs (G3). A function is a relation with no two
     pairs sharing a first component. (MIT 18.100A) -/
 def Functional (Rel : BinRel α β) : Prop := ∀ a b b', (a, b) ∈ Rel → (a, b') ∈ Rel → b = b'
 
@@ -738,7 +753,7 @@ theorem E31_G4 (Rel : BinRel α β) : IsFunction Rel ↔ Functional Rel ∧ ∀ 
   ⟨fun h => ⟨fun a _ _ hb hb' => (h a).unique hb hb', fun a => (h a).exists⟩,
    fun ⟨hf, he⟩ a => let ⟨b, hb⟩ := he a; ⟨b, hb, fun b' hb' => hf a b' b hb' hb⟩⟩
 
-/-- l. 588 — E31. A coordinate is a function from points to values. -/
+/-- E31. A coordinate is a function from points to values. -/
 abbrev Coordinate (Pt Val : Type*) := Pt → Val
 
 end S2_6
@@ -747,7 +762,7 @@ end UEF
 
 namespace UEF
 
-/-! ## 2.7 Analysis, geometry, and topology (ll. 589–603) -/
+/-! ## 2.7 Analysis, geometry, and topology -/
 
 section S2_7
 
@@ -774,7 +789,7 @@ theorem div_continuous (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS
   have h := hS.continuous_fderiv le_rfl
   exact (continuous_apply i).comp ((h.clm_apply continuous_const))
 
-/-- ll. 590–592 — E32, the divergence theorem (Gauss–Ostrogradsky; MIT 18.02): the integral of ∇ₐSᵃ
+/-- E32, the divergence theorem (Gauss–Ostrogradsky; MIT 18.02): the integral of ∇ₐSᵃ
     over a region equals the flux of S through its boundary. Here the region is a box, the case
     Mathlib proves. The general compact region with smooth boundary needs surface measure on a
     smooth boundary, which Mathlib does not have: construction pending. -/
@@ -787,7 +802,7 @@ theorem E32 (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS : ContDiff
     ∅ countable_empty hS.continuous.continuousOn (fun x _ => hd x)
     ((div_continuous S hS).continuousOn.integrableOn_compact isCompact_Icc)
 
-/-- ll. 593–594 — E33. A continuous function positive at a point stays above half that value on a
+/-- E33. A continuous function positive at a point stays above half that value on a
     compact neighbourhood of positive volume. (MIT 18.100B) -/
 theorem E33 (f : EuclideanSpace ℝ (Fin n) → ℝ) (hf : Continuous f) (x : EuclideanSpace ℝ (Fin n))
     (hx : 0 < f x) : ∃ r > 0, (∀ y ∈ Metric.closedBall x r, f x / 2 < f y) ∧
@@ -800,7 +815,7 @@ theorem E33 (f : EuclideanSpace ℝ (Fin n) → ℝ) (hf : Continuous f) (x : Eu
   rw [Real.dist_eq, abs_lt] at this
   linarith
 
-/-- ll. 595–596 — E34. Monotonicity of the integral: integrand ≥ a on a region gives integral
+/-- E34. Monotonicity of the integral: integrand ≥ a on a region gives integral
     ≥ a·Vol; the integral of 0 is 0. (MIT 18.100B, 18.125) -/
 theorem E34 {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α) (hs : MeasurableSet s)
     (hμ : μ s < ∞) (f : α → ℝ) (hf : IntegrableOn f s μ) (a : ℝ) (ha : ∀ x ∈ s, a ≤ f x) :
@@ -810,7 +825,7 @@ theorem E34 {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α) (hs
   have := setIntegral_mono_on hc hf hs ha
   rwa [setIntegral_const, smul_eq_mul, mul_comm] at this
 
-/-- ll. 597–598 — E35, Noether (Noether (1918); Peskin & Schroeder §2.2; MIT 8.323): for a continuous
+/-- E35, Noether (Noether (1918); Peskin & Schroeder §2.2; MIT 8.323): for a continuous
     symmetry of the action the current jᵘ is conserved on solutions. Fields φᵢ on ℝⁿ; along a solution
     pᵢᵘ = ∂L/∂(∂ᵤφᵢ) and Fᵢ = ∂L/∂φᵢ satisfy the Euler–Lagrange equations Σᵤ ∂ᵤpᵢᵘ = Fᵢ; the symmetry
     δφᵢ = ξᵢ leaves L invariant: Σᵢ (Fᵢξᵢ + Σᵤ pᵢᵘ ∂ᵤξᵢ) = 0. Then jᵘ = Σᵢ pᵢᵘ ξᵢ has ∂ᵤjᵘ = 0. -/
@@ -834,7 +849,7 @@ theorem E35 {m d : ℕ} (p : Fin m → Fin d → (Fin d → ℝ) → ℝ) (F ξ 
   rw [← Finset.sum_add_distrib] at *
   simpa only [Finset.sum_add_distrib] using sym x
 
-/-- ll. 599–600 — E36. The integral over a period of e^{iky/R} is the period 2πR for k = 0 and 0
+/-- E36. The integral over a period of e^{iky/R} is the period 2πR for k = 0 and 0
     otherwise; on T⁴ it is the product of four such integrals, Vol(T⁴) for n = 0 and 0 otherwise.
     (Stein & Shakarchi Ch. 2–3; MIT 18.103) -/
 theorem E36 (k : ℤ) (R : ℝ) (hR : 0 < R) :
@@ -855,13 +870,13 @@ theorem E36 (k : ℤ) (R : ℝ) (hR : 0 < R) :
       exact Complex.exp_int_mul_two_pi_mul_I k
     rw [h1]; simp
 
-/-- ll. 601–602 — E37. π₁(Tⁿ) = ℤⁿ (Hatcher Prop. 1.12; MIT 18.901). Stated: the fundamental group
+/-- E37. π₁(Tⁿ) = ℤⁿ (Hatcher Prop. 1.12; MIT 18.901). Stated: the fundamental group
     of the n-torus at any point is ℤⁿ. Mathlib has no computation of π₁ of the circle: construction
     pending. -/
 def E37 (n : ℕ) : Prop :=
   ∀ x : Fin n → AddCircle (1 : ℝ), Nonempty (Additive (FundamentalGroup (Fin n → AddCircle (1 : ℝ)) x) ≃+ (Fin n → ℤ))
 
-/-- l. 603 — E38. A measure is monotone, and μ(Ω ∖ A) = μ(Ω) − μ(A) for finite μ(Ω). (MIT 18.125) -/
+/-- E38. A measure is monotone, and μ(Ω ∖ A) = μ(Ω) − μ(A) for finite μ(Ω). (MIT 18.125) -/
 theorem E38 {α : Type*} [MeasurableSpace α] (μ : Measure α) (A B Ω : Set α) (hAB : A ⊆ B)
     (hA : MeasurableSet A) (hAΩ : A ⊆ Ω) (hΩ : μ Ω ≠ ∞) :
     μ A ≤ μ B ∧ μ (Ω \ A) = μ Ω - μ A :=
@@ -869,7 +884,7 @@ theorem E38 {α : Type*} [MeasurableSpace α] (μ : Measure α) (A B Ω : Set α
 
 end S2_7
 
-/-! ## 2.9 Exact empirical constraints (ll. 628–636) — data of E -/
+/-! ## 2.9 Exact empirical constraints — data of E -/
 
 section S2_9
 
@@ -878,27 +893,27 @@ structure Measured where
   value : ℚ
   unc : ℚ
 
-/-- ll. 629–630 — E48. c = 299 792 458 m/s; h = 662 607 015 × 10⁻⁴² J s; e = 1 602 176 634 × 10⁻²⁸ C;
+/-- E48. c = 299 792 458 m/s; h = 662 607 015 × 10⁻⁴² J s; e = 1 602 176 634 × 10⁻²⁸ C;
     Boltzmann's constant 1 380 649 × 10⁻²⁹ J/K (all exact, SI). (SI Brochure, 9th ed.) -/
 def E48_c : ℚ := 299792458
 def E48_h : ℚ := 662607015 / 10 ^ 42
 def E48_e : ℚ := 1602176634 / 10 ^ 28
 def E48_kB : ℚ := 1380649 / 10 ^ 29
 
-/-- ll. 631–633 — E49, PDG 2024 (Phys. Rev. D 110, 030001), in GeV where it has units. -/
+/-- E49, PDG 2024 (Phys. Rev. D 110, 030001), in GeV where it has units. -/
 def E49_mH : Measured := ⟨12520 / 100, 11 / 100⟩
 def E49_v : ℚ := 12311 / 50
 def E49_sin2θW : Measured := ⟨23129 / 100000, 4 / 100000⟩
 def E49_mW : Measured := ⟨803692 / 10000, 133 / 10000⟩
 def E49_mZ : Measured := ⟨911876 / 10000, 21 / 10000⟩
 def E49_αs : Measured := ⟨1180 / 10000, 9 / 10000⟩
-/-- l. 633 — E49: no fourth-generation quark observed: the quark generations observed number three. -/
+/-- E49: no fourth-generation quark observed: the quark generations observed number three. -/
 def E49_quarkGenerations : ℕ := 3
 
-/-- l. 634 — E50, LEP: Nν = (29 963 ± 74)/10 000 light neutrino species. (Phys. Rept. 427, 257) -/
+/-- E50, LEP: Nν = (29 963 ± 74)/10 000 light neutrino species. (Phys. Rept. 427, 257) -/
 def E50_Nν : Measured := ⟨29963 / 10000, 74 / 10000⟩
 
-/-- ll. 635–636 — E51, Planck 2018: Ωc h² = (120 ± 1)/1 000; Ωb h² = (224 ± 1)/10 000;
+/-- E51, Planck 2018: Ωc h² = (120 ± 1)/1 000; Ωb h² = (224 ± 1)/10 000;
     H₀ = 674/10 km/s/Mpc. (A&A 641, A6 (2020)) -/
 def E51_Ωch2 : Measured := ⟨120 / 1000, 1 / 1000⟩
 def E51_Ωbh2 : Measured := ⟨224 / 10000, 1 / 10000⟩
@@ -906,24 +921,24 @@ def E51_H0 : ℚ := 674 / 10
 
 end S2_9
 
-/-! ## 2.10 Accepted geometric results required by the explicit geometry bridge (ll. 637–648) -/
+/-! ## 2.10 Accepted geometric results required by the explicit geometry bridge -/
 
 section S2_10
 
-/-- ll. 639–640 — E52. The Standard Model gauge group is SU(3) × SU(2) × U(1); its rank is
+/-- E52. The Standard Model gauge group is SU(3) × SU(2) × U(1); its rank is
     2 + 1 + 1 = 4 (MIT 8.325). The rank of SU(n) is n − 1 and the rank of U(1) is 1. -/
 def rankSU (n : ℕ) : ℕ := n - 1
 def rankU1 : ℕ := 1
 theorem E52 : rankSU 3 + rankSU 2 + rankU1 = 4 := rfl
 
-/-- ll. 644–645 — E54. For smooth manifolds modelled on E and F, dim(M × N) = dim M + dim N: the
+/-- E54. For smooth manifolds modelled on E and F, dim(M × N) = dim M + dim N: the
     product is modelled on E × F. -/
 theorem E54_dim (E F : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] :
     Module.finrank ℝ (E × F) = Module.finrank ℝ E + Module.finrank ℝ F :=
   Module.finrank_prod
 
-/-- l. 645 — E54. T_(p,q)(M × N) ≅ T_pM ⊕ T_qN: the tangent space of the product manifold is the
+/-- E54. T_(p,q)(M × N) ≅ T_pM ⊕ T_qN: the tangent space of the product manifold is the
     product of the tangent spaces. -/
 theorem E54_tangent {E F H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace H']
@@ -931,7 +946,7 @@ theorem E54_tangent {E F H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace �
     (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ F H') (p : M) (q : N) :
     TangentSpace (I.prod J) (p, q) = (TangentSpace I p × TangentSpace J q) := rfl
 
-/-- ll. 646–648 — E55. For the product metric g_M ⊕ g_N on M × N, vectors tangent to different
+/-- E55. For the product metric g_M ⊕ g_N on M × N, vectors tangent to different
     factors are orthogonal: the mixed components vanish. -/
 def prodMetric {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
     (gM : LinearMap.BilinForm ℝ E) (gN : LinearMap.BilinForm ℝ F) : (E × F) → (E × F) → ℝ :=
@@ -944,17 +959,17 @@ theorem E55 {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Modu
 
 end S2_10
 
-/-! ## 2.11 Consciousness and cognitive science (ll. 649–695) -/
+/-! ## 2.11 Consciousness and cognitive science -/
 
 section S2_11
 
-/-- ll. 650–652 — E56. MIT Brain and Cognitive Sciences treats consciousness and self as subjects of
+/-- E56. MIT Brain and Cognitive Sciences treats consciousness and self as subjects of
     scientific study: MIT 9.00 surveys how the mind works and how the brain supports the mind,
     including consciousness and self. (MIT Course 9; [172], [173]) -/
 inductive E56_Subject
   | mind | brainSupportsMind | consciousness | self
 
-/-- ll. 653–655 — E57. Consciousness is subjective awareness of ourselves and our environment; its
+/-- E57. Consciousness is subjective awareness of ourselves and our environment; its
     stated functions include logical reasoning, planning, and monitoring progress toward goals.
     (MIT 9.00, Chapter 5; [174]) -/
 structure Consciousness (Being Env Goal : Type*) where
@@ -964,7 +979,7 @@ structure Consciousness (Being Env Goal : Type*) where
   plans : Prop
   monitorsProgress : Goal → Prop
 
-/-- ll. 656–659 — E58. A psychological self: self-representation, agency, ownership, evaluation and
+/-- E58. A psychological self: self-representation, agency, ownership, evaluation and
     monitoring, tied by integration into a single self. Monitoring is keeping track of what one is
     doing and asking how it is going. (MIT 9.00, Lecture 16; [175]) -/
 structure PsychologicalSelf (Self Act : Type*) where
@@ -975,7 +990,7 @@ structure PsychologicalSelf (Self Act : Type*) where
   monitoring : Act → Prop
   integration : Self → Prop
 
-/-- ll. 660–662 — E59. MIT 9.36 studies the mechanisms that distinguish the self from the external
+/-- E59. MIT 9.36 studies the mechanisms that distinguish the self from the external
     environment, the circuits that register internal bodily states, and the computations encoding
     body schema and the self in space. (MIT 9.36; [176]) -/
 structure NeurobiologyOfSelf (Signal BodyState Space : Type*) where
@@ -983,7 +998,7 @@ structure NeurobiologyOfSelf (Signal BodyState Space : Type*) where
   registers : BodyState → Prop
   bodySchema : BodyState → Space
 
-/-- ll. 663–665 — E60. MIT 9.53: attractor networks and content-addressable memory. An attractor
+/-- E60. MIT 9.53: attractor networks and content-addressable memory. An attractor
     network: a state update whose attractors are its fixed points; recall is iteration from a cue.
     (MIT 9.53; [177]) -/
 structure AttractorNetwork (S : Type*) where
@@ -993,36 +1008,41 @@ structure AttractorNetwork (S : Type*) where
 
 /-- E60 — content-addressable memory: a cue whose iteration reaches an attractor recalls it, and the
     attractor stays recalled. -/
+theorem iterate_succ_last {X : Type*} (f : X → X) : ∀ (n : ℕ) (x : X), f^[n + 1] x = f (f^[n] x)
+  | 0, _ => rfl
+  | n + 1, x => iterate_succ_last f n (f x)
+
 theorem E60 {S : Type*} (N : AttractorNetwork S) (cue a : S) (ha : a ∈ N.attractors) (k : ℕ)
     (hk : N.step^[k] cue = a) (t : ℕ) : N.step^[k + t] cue = a := by
   induction t with
   | zero => exact hk
-  | succ t ih => rw [← add_assoc, Function.iterate_succ_apply', ih, N.fixed a ha]
+  | succ t ih =>
+    exact (iterate_succ_last N.step (k + t) cue).trans ((congrArg N.step ih).trans (N.fixed a ha))
 
-/-- ll. 666–668 — E61. MIT 9.66: computational theories of cognition through structured
+/-- E61. MIT 9.66: computational theories of cognition through structured
     representations of knowledge, inductive learning, inference, and probabilistic models over those
     representations. (MIT 9.66J; [178]) -/
 structure ProbabilisticModel (Rep Data : Type*) [MeasurableSpace Rep] where
   prior : MeasureTheory.Measure Rep
   likelihood : Rep → Data → ENNReal
 
-/-- ll. 669–671 — E62. Metacognition is cognition about cognition: monitoring and regulating one's own
+/-- E62. Metacognition is cognition about cognition: monitoring and regulating one's own
     cognition; metacognitive control selects, updates, redirects, and evaluates cognitive activity.
     (MIT Open Encyclopedia of Cognitive Science; [179]) -/
 structure Metacognition (Cog Report : Type*) where
   monitor : Cog → Report
   control : Report → Cog → Cog
 
-/-- ll. 672–675 — E63. Introspection is access to one's own mental life: it expresses the results of
+/-- E63. Introspection is access to one's own mental life: it expresses the results of
     metacognitive monitoring. ([180]) -/
 def introspect {Cog Report : Type*} (m : Metacognition Cog Report) (c : Cog) : Report := m.monitor c
 
-/-- ll. 676–678 — E64. A mental representation is a part of a cognitive system that stands for or is
+/-- E64. A mental representation is a part of a cognitive system that stands for or is
     about another entity. ([181]) -/
 structure MentalRepresentation (Rep Entity : Type*) where
   about : Rep → Entity
 
-/-- ll. 679–681 — E65. Sense of agency is the subjective experience of controlling one's own actions;
+/-- E65. Sense of agency is the subjective experience of controlling one's own actions;
     it is distinguished from the objective fact of agency and from later judgments about agency.
     ([182]) Three separate fields: none is defined from another. -/
 structure Agency (Action : Type*) where
@@ -1030,7 +1050,7 @@ structure Agency (Action : Type*) where
   objective : Action → Prop
   judgment : Action → Prop
 
-/-- ll. 682–685 — E66. Self-consciousness is awareness of oneself; its sources or components include
+/-- E66. Self-consciousness is awareness of oneself; its sources or components include
     introspection, self-locating and self-specifying information, body information, cognitive maps,
     autobiographical memory, agency, and self-representation. ([183]) -/
 structure SelfConsciousness (Info : Type*) where
@@ -1044,14 +1064,14 @@ structure SelfConsciousness (Info : Type*) where
 
 open scoped InnerProductSpace
 
-/-- ll. 686–687 — E67, Polarization: a linear map that preserves norms preserves every inner product,
+/-- E67, Polarization: a linear map that preserves norms preserves every inner product,
     since ⟨x, y⟩ is fixed by the norms of x + y, x − y, x + iy and x − iy. (MIT 18.06) -/
 theorem E67 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (T : ℋ →ₗ[ℂ] ℋ)
     (hT : ∀ x, ‖T x‖ = ‖x‖) (x y : ℋ) : ⟪T x, T y⟫_ℂ = ⟪x, y⟫_ℂ := by
   rw [inner_eq_sum_norm_sq_div_four (T x) (T y), inner_eq_sum_norm_sq_div_four x y,
     ← map_add, ← map_sub, ← map_smul, ← map_sub, ← map_add, hT, hT, hT, hT]
 
-/-- l. 688 — E68. For pure states x and y, |⟨y, x⟩|² is the probability that a system prepared in x is
+/-- E68. For pure states x and y, |⟨y, x⟩|² is the probability that a system prepared in x is
     found in y. (Nielsen & Chuang §2.2; MIT 8.05) -/
 noncomputable def bornProb {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) : ℝ := ‖⟪y, x⟫_ℂ‖ ^ 2
 
@@ -1063,12 +1083,12 @@ theorem prob_le_one {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace �
   rw [hx, hy, mul_one] at h
   exact pow_le_one₀ (norm_nonneg _) h
 
-/-- ll. 688–689 — E68. x and y can be told apart with certainty exactly when ⟨x, y⟩ = 0. -/
+/-- E68. x and y can be told apart with certainty exactly when ⟨x, y⟩ = 0. -/
 theorem E68 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) :
     bornProb x y = 0 ↔ ⟪x, y⟫_ℂ = 0 := by
   rw [bornProb, sq_eq_zero_iff, norm_eq_zero, ← inner_conj_symm, map_eq_zero]
 
-/-! ll. 690–695 — Cognitive provenance rule. The symbols C, Aᵃ and Rᵃ are UEF notation, introduced
+/-! Cognitive provenance rule. The symbols C, Aᵃ and Rᵃ are UEF notation, introduced
     after M has been derived, for representing the accepted relations E56–E66; they are not new
     definitions of consciousness, agency, metacognition, introspection, or representation. -/
 
@@ -1077,32 +1097,31 @@ end S2_11
 end UEF
 
 /-!
-# THE UNIFIED EXISTENCE FRAMEWORK: THE LAW OF RECIPROCITY AND THE RECIPROCAL EXISTENCE THEOREM
-ll. 1–8. UEF Release. Jake McDonough. Institute for Higher Thinking, Louisville, Kentucky, USA.
+# THE UNIFIED EXISTENCE FRAMEWORK: THE LAW OF RECIPROCITY AND THE RECIPROCAL EXISTENCE THEOREM. UEF Release. Jake McDonough. Institute for Higher Thinking, Louisville, Kentucky, USA.
 
-ll. 9–104, CONTENTS: the sections of this file, in the manuscript's order. Section 2, the
-definitions, stands above as the ground (l. 167: every definition the manuscript uses, with its
+CONTENTS: the sections of this file, in the manuscript's order. Section 2, the
+definitions, stands above as the ground (every definition the manuscript uses, with its
 source, is in Section 2); Lean requires every object to be defined before it is used.
 -/
 
 namespace UEF
 
-/-! ## THE THESIS (ll. 105–137) -/
+/-! ## THE THESIS -/
 
 section TheThesis
 
 universe u
 variable {S : Type u} (R : Rule S → Prop)
 
-/-- ll. 106–107 — Everything that exists must coexist non-contradictorily. Contradiction is not a
+/-- Everything that exists must coexist non-contradictorily. Contradiction is not a
     state of affairs; it is the absence of one: no truth-value assignment, the description of a
     realized state (L1, L3), makes A AND NOT(A) true (L2). -/
 theorem l106 {V : Type*} (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := L2 A v
 
-/-- l. 110 — E: everything established about existence, a set of statements of one formal language
+/-- E: everything established about existence, a set of statements of one formal language
     (G11) with its inference rules R (G12), used as it stands, with no symbol redefined.
-    l. 112 — U: the framework derived from E, every line from the lines before it: the ledger
-    U = ⟨L₁, L₂, …⟩ with E ⊆ U and Lᵢ ∈ E or Lᵢ ∈ Th({L₁, …, Lᵢ₋₁}) (§6.1, l. 2764). -/
+    U: the framework derived from E, every line from the lines before it: the ledger
+    U = ⟨L₁, L₂, …⟩ with E ⊆ U and Lᵢ ∈ E or Lᵢ ∈ Th({L₁, …, Lᵢ₋₁}) (§6.1). -/
 structure Ledger (E : Stmts S) where
   line : Nat → S
   ground_or_derived : ∀ i, E (line i) ∨ Th R (fun φ => ∃ j, j < i ∧ line j = φ) (line i)
@@ -1110,43 +1129,43 @@ structure Ledger (E : Stmts S) where
 
 variable {R}
 
-/-- l. 112 — the theory U: the lines of the ledger. -/
+/-- the theory U: the lines of the ledger. -/
 def Ledger.U {E : Stmts S} (L : Ledger R E) : Stmts S := fun φ => ∃ i, L.line i = φ
 
 /-- Exactly one T has property P. -/
-def ExactlyOne (P : Stmts S → Prop) : Prop := ∃ T, P T ∧ ∀ T', P T' → T' = T
+def ExactlyOne (P : Stmts S → Prop) : Prop := ∃ T, P T ∧ ∀ T', P T' → T' ≐ T
 
-/-- The property of l. 114 and §6.6: T = Th(T) ∧ E ⊢ T ∧ T ⊢ E. -/
+/-- The property of and §6.6: T = Th(T) ∧ E ⊢ T ∧ T ⊢ E. -/
 def MutuallyDerivable (E T : Stmts S) : Prop := IsTheory R T ∧ Proves R E T ∧ Proves R T E
 
 variable (R)
 
-/-- l. 114 — The thesis: E ⊢ U, U ⊢ E, E ↔ U, Th(E) = Th(U), ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E].
+/-- The thesis: E ⊢ U, U ⊢ E, E ↔ U, Th(E) = Th(U), ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E].
     Stated here; proved in §§6.2–6.6 (`thesis_holds`, §6.9). -/
 def Thesis (E U : Stmts S) : Prop :=
-  Proves R E U ∧ Proves R U E ∧ Reciprocal R E U ∧ Th R E = Th R U ∧
+  Proves R E U ∧ Proves R U E ∧ Reciprocal R E U ∧ Th R E ≐ Th R U ∧
     ExactlyOne (MutuallyDerivable (R := R) E)
 
-/-- l. 116 — 1. Forward traversal. E derives the completed framework U. -/
+/-- 1. Forward traversal. E derives the completed framework U. -/
 def Forward (E U : Stmts S) : Prop := Proves R E U
 
-/-- l. 117 — 2. Reverse traversal. The completed framework U reconstructs E. -/
+/-- 2. Reverse traversal. The completed framework U reconstructs E. -/
 def Reverse (E U : Stmts S) : Prop := Proves R U E
 
-/-- ll. 118–119 — 3. Reciprocity. E and U are mutually derivable, so Th(E) = Th(U). No separation. -/
-def ReciprocityItem (E U : Stmts S) : Prop := Reciprocal R E U ∧ Th R E = Th R U
+/-- 3. Reciprocity. E and U are mutually derivable, so Th(E) = Th(U). No separation. -/
+def ReciprocityItem (E U : Stmts S) : Prop := Reciprocal R E U ∧ Th R E ≐ Th R U
 
-/-- ll. 120–121 — 4. Fixed point. Th(Th(U)) = Th(U): deriving again from U adds nothing. U proves
+/-- 4. Fixed point. Th(Th(U)) = Th(U): deriving again from U adds nothing. U proves
     nothing E does not, and E proves nothing U does not. -/
 def FixedPoint (E U : Stmts S) : Prop :=
-  Th R (Th R U) = Th R U ∧ Th R U ⊆ Th R E ∧ Th R E ⊆ Th R U
+  Th R (Th R U) ≐ Th R U ∧ Th R U ⊆ Th R E ∧ Th R E ⊆ Th R U
 
-/-- ll. 122–123 — 5. Uniqueness. Exactly one theory is mutually derivable with E, and it is the
+/-- 5. Uniqueness. Exactly one theory is mutually derivable with E, and it is the
     theory of U: ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E]. -/
 def Uniqueness (E U : Stmts S) : Prop :=
-  ExactlyOne (MutuallyDerivable (R := R) E) ∧ ∀ T, MutuallyDerivable (R := R) E T → T = Th R U
+  ExactlyOne (MutuallyDerivable (R := R) E) ∧ ∀ T, MutuallyDerivable (R := R) E T → T ≐ Th R U
 
-/-- ll. 124–128 — The four root relations A₁–A₄ are structural members of U, derived from E, not
+/-- The four root relations A₁–A₄ are structural members of U, derived from E, not
     assumed: A₁ is proved from E (A1.1–A1.10), and A₂, A₃ and A₄ are three necessities, each proved
     from E and what comes before it, E ⊢ A₁ ⟹ A₂ ⟹ A₃ ⟹ A₄. -/
 structure Spine (E : Stmts S) where
@@ -1159,50 +1178,50 @@ structure Spine (E : Stmts S) where
   symmetry : Th R (fun φ => E φ ∨ φ = A2) A3
   continuity : Th R (fun φ => E φ ∨ φ = A3) A4
 
-/-- ll. 126–127 — Their origin is derivational from E: E ⊢ A₁, A₂, A₃, A₄. Stated here; proved in
+/-- Their origin is derivational from E: E ⊢ A₁, A₂, A₃, A₄. Stated here; proved in
     §4.6 (R.1, `Spine.from_E`). -/
 def RootsFromE {E : Stmts S} (A : Spine R E) : Prop :=
   Th R E A.A1 ∧ Th R E A.A2 ∧ Th R E A.A3 ∧ Th R E A.A4
 
-/-- ll. 129–131 — The single stability condition Ξ = 0 has seven channels, K7-locked: none can be zero
-    unless all are zero. Ξ = (ξ₁, …, ξ₇) (§5.3, l. 2722). -/
+/-- The single stability condition Ξ = 0 has seven channels, K7-locked: none can be zero
+    unless all are zero. Ξ = (ξ₁, …, ξ₇) (§5.3). -/
 abbrev DefectVector := Fin 7 → ℝ
 
-/-- l. 129 — Ξ = 0. -/
+/-- Ξ = 0. -/
 def GroundState (Ξ : DefectVector) : Prop := Ξ = 0
 
-/-- ll. 129–131 — the lock, stated: on a family of states, channel i is zero exactly when all are.
+/-- the lock, stated: on a family of states, channel i is zero exactly when all are.
     Proved in §5.3 (Theorem 6) and evidence §8.4 (the Global Closure Theorem). -/
 def NoneUnlessAll (zero : Fin 7 → Prop) : Prop := ∀ i, zero i ↔ ∀ j, zero j
 
-/-- ll. 131–133 — the classical faces of the channels are readings of Ξ = 0 on specific configurations
+/-- the classical faces of the channels are readings of Ξ = 0 on specific configurations
     of E: they are coordinates of one defect vector. Channel i of Ξ is the coordinate ξᵢ. -/
 theorem l133 (Ξ : DefectVector) : Ξ = 0 ↔ ∀ i, Ξ i = 0 := funext_iff
 
-/-- ll. 134–137 — The thesis is not conditional: U is the only structure compatible with existence.
+/-- The thesis is not conditional: U is the only structure compatible with existence.
     Stated: a theory other than Th(E) is not mutually derivable with E. Proved in §6.7 (R6). -/
 def OnlyStructure (E : Stmts S) : Prop :=
-  ∀ T', IsTheory R T' → T' ≠ Th R E → ¬(Proves R E T' ∧ Proves R T' E)
+  ∀ T', IsTheory R T' → ¬ T' ≐ Th R E → ¬(Proves R E T' ∧ Proves R T' E)
 
 end TheThesis
 
-/-! ## ABSTRACT (ll. 138–164)
+/-! ## ABSTRACT
 The abstract restates the thesis and names what the manuscript proves: reciprocity E ⊢ U and U ⊢ E
 (`Thesis`, §6.9); A₁–A₄ derived from E (`RootsFromE`, §4.6); Ξ = 0 with seven K7-locked channels
 (`NoneUnlessAll`, §5.3, evidence §8.4); the Standard Model and General Relativity as exact zero-mode
 projections (§6.3); φ⁻¹ = (√5 − 1)/2 the unique scale-invariant fixed point (evidence §14.3,
 Theorem 19); and the refutation criterion, one established counterexample in any channel (Chapter 24,
 Corollary CF.1). Each is a theorem below, at the line that proves it.
-ll. 163–164, Keywords: the subjects of the manuscript. -/
+Keywords: the subjects of the manuscript. -/
 
-/-! ## READ FIRST (ll. 165–441) -/
+/-! ## READ FIRST -/
 
 section ReadFirst
 
-/-! ll. 169–203 — Conceptual Attribution and Intellectual Lineage. Every established result used is
+/-! Conceptual Attribution and Intellectual Lineage. Every established result used is
     used as it stands, with its source, in Section 2 and at the line that cites it. -/
 
-/-- ll. 204–213 — Terminological Annotation Key. [P]: physical coupling, cross-terms κᵢⱼ through which
+/-- Terminological Annotation Key. [P]: physical coupling, cross-terms κᵢⱼ through which
     distinct, individually definable fields exchange energy; it permits partial resolution. [M]: K7
     mutual necessity locking; no channel has a ground state in isolation; it forbids partial
     resolution. They are categorically distinct. -/
@@ -1213,15 +1232,15 @@ inductive Annotation
 
 theorem l213 : Annotation.P ≠ Annotation.M := by decide
 
-/-- l. 217 — Notation. Ω_dark ≡ Ω − R: the dark sector, unrealized potential (evidence §4.6). -/
+/-- Notation. Ω_dark ≡ Ω − R: the dark sector, unrealized potential (evidence §4.6). -/
 def darkSector {α : Type*} (Ω R : Set α) : Set α := Ω \ R
 
-/-- ll. 218–219 — Notation. ∂R ≡ {ω ∈ Ω | E(ω*) < E(ω) ≤ E(ω*) + ε, ω ≠ ω*}: the collapse boundary,
+/-- Notation. ∂R ≡ {ω ∈ Ω | E(ω*) < E(ω) ≤ E(ω*) + ε, ω ≠ ω*}: the collapse boundary,
     the states whose CIO energy lies above that of the selected state ω* by at most ε > 0. -/
 def collapseBoundary {α : Type*} (Ω : Set α) (E : α → ℝ) (ωstar : α) (ε : ℝ) : Set α :=
   {ω | ω ∈ Ω ∧ E ωstar < E ω ∧ E ω ≤ E ωstar + ε ∧ ω ≠ ωstar}
 
-/-- ll. 221–223 — Glossary. M = U × D × C × S, an 8-dimensional product manifold: U is 4-dimensional
+/-- Glossary. M = U × D × C × S, an 8-dimensional product manifold: U is 4-dimensional
     spacetime, D, C and S the fibers, of dimensions 1, 2 and 1 (evidence §10.1, dim 4 + 1 + 2 + 1).
     Its coordinate model. -/
 abbrev Mmodel := EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2) ×
@@ -1230,10 +1249,10 @@ abbrev Mmodel := EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 1) × Euc
 theorem l221 : Module.finrank ℝ Mmodel = 8 := by
   simp [Module.finrank_prod, finrank_euclideanSpace]
 
-/-- l. 224 — Glossary. πU : M → U, the projection onto U. -/
+/-- Glossary. πU : M → U, the projection onto U. -/
 def projU : Mmodel → EuclideanSpace ℝ (Fin 4) := Prod.fst
 
-/-- ll. 245–247 — Glossary. φ⁻¹ = (√5 − 1)/2, the unique scale-invariant ratio of the K7 order/chaos
+/-- Glossary. φ⁻¹ = (√5 − 1)/2, the unique scale-invariant ratio of the K7 order/chaos
     boundary (derived in evidence §14.3, Theorem 19). -/
 noncomputable def invPhi : ℝ := (Real.sqrt 5 - 1) / 2
 
@@ -1241,10 +1260,10 @@ theorem l246 : invPhi = goldenRatio⁻¹ := by
   rw [invPhi, inv_gold, goldenConj]
   ring
 
-/-- ll. 248–250 — Glossary. Δ, the K7 diagonal: Δ = {ξ · (c₁, …, c₇) : ξ ≥ 0} with every cᵢ > 0. -/
+/-- Glossary. Δ, the K7 diagonal: Δ = {ξ · (c₁, …, c₇) : ξ ≥ 0} with every cᵢ > 0. -/
 def K7diagonal (c : Fin 7 → ℝ) : Set DefectVector := {Ξ | ∃ ξ : ℝ, 0 ≤ ξ ∧ Ξ = ξ • c}
 
-/-- l. 249 — along Δ all seven channels approach zero together: a point of Δ has one channel zero
+/-- along Δ all seven channels approach zero together: a point of Δ has one channel zero
     exactly when all are zero. -/
 theorem l249 (c : Fin 7 → ℝ) (hc : ∀ i, 0 < c i) (Ξ : DefectVector) (hΞ : Ξ ∈ K7diagonal c) :
     NoneUnlessAll (fun i => Ξ i = 0) := by
@@ -1253,10 +1272,10 @@ theorem l249 (c : Fin 7 → ℝ) (hc : ∀ i, 0 < c i) (Ξ : DefectVector) (hΞ 
   simp only [Pi.smul_apply, smul_eq_mul, mul_eq_zero]
   exact ⟨fun h j => Or.inl (h.resolve_right (hc i).ne'), fun h => h i⟩
 
-/-- ll. 251–252 — Glossary. Ξ is binary: Ξ = 0 or Ξ ≠ 0. No partial solutions. -/
+/-- Glossary. Ξ is binary: Ξ = 0 or Ξ ≠ 0. No partial solutions. -/
 theorem l251 (Ξ : DefectVector) : Ξ = 0 ∨ Ξ ≠ 0 := em _
 
-/-! ll. 253–441 — the remaining glossary entries name the symbols of the chapters; each symbol is
+/-! the remaining glossary entries name the symbols of the chapters; each symbol is
     defined in Lean at the line of its chapter that defines it. -/
 
 end ReadFirst
@@ -1282,9 +1301,9 @@ variable {S : Type u}
 
 variable (R : Rule S → Prop)
 
-/-- §6.1, p. 128, l. 2757: X ⊆ Th(X), Th(Th(X)) = Th(X), X ⊆ Y ⟹ Th(X) ⊆ Th(Y). -/
+/-- §6.1, X ⊆ Th(X), Th(Th(X)) = Th(X), X ⊆ Y ⟹ Th(X) ⊆ Th(Y). -/
 theorem derivability (X Y : Stmts S) :
-    X ⊆ Th R X ∧ Th R (Th R X) = Th R X ∧ (X ⊆ Y → Th R X ⊆ Th R Y) :=
+    X ⊆ Th R X ∧ Th R (Th R X) ≐ Th R X ∧ (X ⊆ Y → Th R X ⊆ Th R Y) :=
   ⟨E29 R X, E30 R X, mono R⟩
 
 /-! ## Theorem 3.15.1 — The Law of Reciprocity -/
@@ -1292,7 +1311,7 @@ theorem derivability (X Y : Stmts S) :
 /-- Theorem 3.15.1 — Deductive reciprocity.
     [(∀u ∈ U) E ⊢ u] ∧ [(∀e ∈ E) U ⊢ e] ⟹ Th(E) = Th(U)   (§3.15.1) -/
 theorem reciprocity {E U : Stmts S} (hEU : Proves R E U) (hUE : Proves R U E) :
-    Th R E = Th R U :=
+    Th R E ≐ Th R U :=
   ext (fun _ d => substitute R hUE d) (fun _ d => substitute R hEU d)
 
 /-! ## Theorem 3.23.1 — The ordered proof ledger -/
@@ -1342,48 +1361,43 @@ theorem no_cycle {cites : Nat → Nat → Prop} (earlier : ∀ j i, cites j i �
 section Theorem
 variable {E : Stmts S} (L : Ledger R E)
 
-/-- Theorem R1 — Forward traversal: E ⊢ U.   (§6.2, p. 129, l. 2773) -/
+/-- Theorem R1 — Forward traversal: E ⊢ U.   (§6.2) -/
 theorem R1 : Proves R E L.U := by
   intro φ ⟨i, hi⟩
   rw [← hi]
   exact L.derivable i
 
-/-- Theorem R2 — Reverse traversal: U ⊢ E.   (§6.3, p. 129, l. 2776)
+/-- Theorem R2 — Reverse traversal: U ⊢ E.   (§6.3)
     E ⊆ U, and E29 gives U ⊆ Th(U). Hence E ⊆ Th(U). -/
 theorem R2 : Proves R L.U E :=
   sub_trans (fun e he => L.ground_lines e he) (E29 R L.U)
 
-/-- Theorem R3 — Reciprocity: E ≡ U, and Th(E) = Th(U).   (§6.4, p. 131, ll. 2822–2837)
+/-- Theorem R3 — Reciprocity: E ≡ U, and Th(E) = Th(U).   (§6.4)
     E ⊢ U ∧ U ⊢ E ⟹ Th(E) = Th(U), and E ⊢ U ∧ U ⊢ E ⟹ E ≡d U. -/
-theorem R3 : Reciprocal R E L.U ∧ Th R E = Th R L.U :=
+theorem R3 : Reciprocal R E L.U ∧ Th R E ≐ Th R L.U :=
   ⟨⟨R1 L, R2 L⟩, reciprocity R (R1 L) (R2 L)⟩
 
-/-- Theorem R4 — Fixed point: Th(Th(U)) = Th(U) = Th(E).   (§6.5, p. 132, l. 2839) -/
-theorem R4 : Th R (Th R L.U) = Th R L.U ∧ Th R L.U = Th R E :=
+/-- Theorem R4 — Fixed point: Th(Th(U)) = Th(U) = Th(E).   (§6.5) -/
+theorem R4 : Th R (Th R L.U) ≐ Th R L.U ∧ Th R L.U ≐ Th R E :=
   ⟨E30 R L.U, (R3 L).2.symm⟩
 
 
 
 omit L in
 /-- Every theory mutually derivable with E is Th(E). (Proof of R5, uniqueness.) -/
-theorem unique_reciprocal {T : Stmts S} (h : MutuallyDerivable (R := R) E T) : T = Th R E := by
-  obtain ⟨hT, hET, hTE⟩ := h
-  apply ext hET
-  intro φ hφ
-  have : Th R E ⊆ Th R T := fun _ d => substitute R hTE d
-  rw [hT]
-  exact this φ hφ
+theorem unique_reciprocal {T : Stmts S} (h : MutuallyDerivable (R := R) E T) : T ≐ Th R E :=
+  ext h.2.1 fun φ hφ => (h.1 φ).mpr (substitute R h.2.2 hφ)
 
 /-- Theorem R5 — Uniqueness. ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E], T = Th(E) = Th(U).
-    (§6.6, p. 132, l. 2846) -/
-theorem R5 : ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R E = Th R L.U := by
+    (§6.6) -/
+theorem R5 : ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R E ≐ Th R L.U := by
   refine ⟨⟨Th R E, ⟨(E30 R E).symm, sub_refl _, ?_⟩, fun _ h => unique_reciprocal h⟩, (R3 L).2⟩
   exact sub_trans (E29 R E) (E29 R (Th R E))
 
 omit L in
 /-- Corollary R6 — Rigidity. T′ = Th(T′) ∧ T′ ≠ Th(E) ⟹ ¬(E ⊢ T′ ∧ T′ ⊢ E).
-    (§6.7, p. 132, l. 2853) -/
-theorem R6 {T' : Stmts S} (hT : IsTheory R T') (hne : T' ≠ Th R E) :
+    (§6.7) -/
+theorem R6 {T' : Stmts S} (hT : IsTheory R T') (hne : ¬ T' ≐ Th R E) :
     ¬ (Proves R E T' ∧ Proves R T' E) :=
   fun ⟨h₁, h₂⟩ => hne (unique_reciprocal ⟨hT, h₁, h₂⟩)
 
@@ -1398,7 +1412,7 @@ isolation; locking forbids partial resolution by construction. -/
 
 namespace K7
 
-/-- Ξ = (ξ₁,…,ξ₇).   (§5.3, p. 126, l. 2722) Exact integers. -/
+/-- Ξ = (ξ₁,…,ξ₇).   (§5.3) Exact integers. -/
 abbrev Defects := Fin 7 → Int
 
 /-- Ξ = 0: every channel's defect is zero. -/
@@ -1407,7 +1421,7 @@ def Zero (Ξ : Defects) : Prop := ∀ i, Ξ i = 0
 /-- The defects are non-negative. -/
 def NonNeg (Ξ : Defects) : Prop := ∀ i, 0 ≤ Ξ i
 
-/-- Fᵢ = gᵢ(ξᵢ), gᵢ(0)=0, gᵢ strictly increasing.   (§5.3, p. 126, l. 2724) -/
+/-- Fᵢ = gᵢ(ξᵢ), gᵢ(0)=0, gᵢ strictly increasing.   (§5.3) -/
 structure Measure where
   g : Fin 7 → Int → Int
   at_zero : ∀ i, g i 0 = 0
@@ -1430,7 +1444,7 @@ theorem max7_le {f : Fin 7 → Int} {c : Int} : max7 f ≤ c ↔ ∀ i, f i ≤ 
 theorem le_max7 (f : Fin 7 → Int) (i : Fin 7) : f i ≤ max7 f :=
   (max7_le.mp (Int.le_refl _)) i
 
-/-- F* = max(F₁,…,F₇).   (§5.3, p. 126, l. 2726) -/
+/-- F* = max(F₁,…,F₇).   (§5.3) -/
 def Fstar (m : Measure) (Ξ : Defects) : Int := max7 (fun i => m.g i (Ξ i))
 
 theorem g_nonneg (m : Measure) {Ξ : Defects} (h : NonNeg Ξ) (i : Fin 7) : 0 ≤ m.g i (Ξ i) := by
@@ -1441,7 +1455,7 @@ theorem g_nonneg (m : Measure) {Ξ : Defects} (h : NonNeg Ξ) (i : Fin 7) : 0 �
     rw [m.at_zero] at this
     exact Int.le_of_lt this
 
-/-- Lemma 5 — Zero-Max Equivalence. F* = 0 ⇔ Ξ = 0.   (§5.3, p. 127, l. 2732)
+/-- Lemma 5 — Zero-Max Equivalence. F* = 0 ⇔ Ξ = 0.   (§5.3)
     If F* = 0, then Fᵢ ≤ 0 for every i. Since Fᵢ ≥ 0, each Fᵢ = 0. Strict
     monotonicity and gᵢ(0) = 0 give ξᵢ = 0. Conversely, ξᵢ = 0 for every i gives
     Fᵢ = 0 for every i, hence F* = 0. -/
@@ -1505,7 +1519,7 @@ def Solve (G : Flow) (i : Fin 7) (Ξ : Defects) : Prop := Certifiable G i Ξ
 def SolveAll (G : Flow) (Ξ : Defects) : Prop := ∀ i, Certifiable G i Ξ
 
 /-- Theorem 6 [M] — Ground-State Mutual Necessity. Solve(i) ⇔ Solve(all) ⇔ Ξ = 0.
-    (§5.3, p. 127, l. 2740) -/
+    (§5.3) -/
 theorem theorem6 (G : Flow) (Near : Defects → Prop) (hL : Locked G Near) (hR : AtRest G)
     {Ξ : Defects} (hN : Near Ξ) (h : NonNeg Ξ) (i : Fin 7) :
     (Solve G i Ξ ↔ SolveAll G Ξ) ∧ (SolveAll G Ξ ↔ Zero Ξ) := by
@@ -1525,7 +1539,7 @@ theorem one_open_certifies_none (G : Flow) (Near : Defects → Prop) (hL : Locke
   have := hz 1
   simp at this
 
-/-- VK(Ξ) = ΞᵀΞ = Σᵢ ξᵢ², every channel counted equally.   (evidence §8.6, p. 161, l. 3487) -/
+/-- VK(Ξ) = ΞᵀΞ = Σᵢ ξᵢ², every channel counted equally.   (evidence §8.6) -/
 def VK (Ξ : Defects) : Int :=
   Ξ 0 * Ξ 0 + Ξ 1 * Ξ 1 + Ξ 2 * Ξ 2 + Ξ 3 * Ξ 3 + Ξ 4 * Ξ 4 + Ξ 5 * Ξ 5 + Ξ 6 * Ξ 6
 
@@ -1562,7 +1576,7 @@ theorem VK_zero_iff (Ξ : Defects) : VK Ξ = 0 ↔ Zero Ξ := by
   · intro hz
     simp [VK, hz 0, hz 1, hz 2, hz 3, hz 4, hz 5, hz 6]
 
-/-! ### The integrated transport form (§5.3, p. 127, ll. 2742–2748) -/
+/-! ### The integrated transport form (§5.3) -/
 
 /-- The product of a list of whole numbers. -/
 def prod : List Nat → Nat
@@ -1579,7 +1593,7 @@ theorem mul_eq_one {a b : Nat} (h : a * b = 1) : a = 1 ∧ b = 1 := by
 
 /-- w_Δ := [Λ:Δ(Λ)] ≥ 1, a whole number. For a finite transport set ℰ:
     ∏_{Δ∈ℰ} w_Δ = 1 ⇔ ∀Δ: w_Δ = 1, that is, ∀Δ: δ_Δ = log w_Δ = 0.
-    (§5.3, p. 127, l. 2748) -/
+    (§5.3) -/
 theorem prod_eq_one_iff : ∀ (ws : List Nat), prod ws = 1 ↔ ∀ w, w ∈ ws → w = 1
   | [] => by simp [prod]
   | w :: ws => by
@@ -1591,7 +1605,7 @@ theorem prod_eq_one_iff : ∀ (ws : List Nat), prod ws = 1 ↔ ∀ w, w ∈ ws �
     · intro ⟨h1, h2⟩
       rw [h1, ih.mpr h2]
 
-/-- w_{Δ₁∘Δ₂} = w_{Δ₁}w_{Δ₂}: composition multiplies indices.   (§5.3, p. 127, l. 2744)
+/-- w_{Δ₁∘Δ₂} = w_{Δ₁}w_{Δ₂}: composition multiplies indices.   (§5.3)
     The product over ℰ is the index of the composed transport. -/
 theorem prod_append (a b : List Nat) : prod (a ++ b) = prod a * prod b := by
   induction a with
@@ -1602,7 +1616,7 @@ end K7
 
 /-! ## §5.2 — The manifold and the seven fields -/
 
-/-- φ = (P, I, Sₐ, Ψ, Q, A, Rₐ): the seven fields, with physical couplings [P].   (§5.2, p. 126, l. 2712) -/
+/-- φ = (P, I, Sₐ, Ψ, Q, A, Rₐ): the seven fields, with physical couplings [P].   (§5.2) -/
 inductive Field
   | P | I | S | Ψ | Q | A | R
   deriving DecidableEq, Repr
@@ -1623,7 +1637,7 @@ theorem seven_fields_seven_channels :
   | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl | ⟨2, _⟩ => rfl | ⟨3, _⟩ => rfl
   | ⟨4, _⟩ => rfl | ⟨5, _⟩ => rfl | ⟨6, _⟩ => rfl
 
-/-- M = U × T⁴, dim M = 8.   (§6.3.1, p. 129, l. 2786; §5.2, p. 126, l. 2710) -/
+/-- M = U × T⁴, dim M = 8.   (§6.3.1; §5.2) -/
 def dimU : Nat := 4
 def dimT4 : Nat := 4
 theorem dim_M : dimU + dimT4 = 8 := rfl
@@ -1646,7 +1660,7 @@ def twoPhi : Root5 := ⟨1, 1⟩
 /-- φ⁻¹ · φ = 1: (√5 − 1)(√5 + 1) = 4 = 2 · 2. -/
 theorem invPhi_mul_phi : twoInvPhi.mul twoPhi = ⟨4, 0⟩ := by decide
 
-/-- φ⁻¹ is the positive root of x² + x = 1: (√5 − 1)² + 2(√5 − 1) = 4.   (evidence §14.3, p. 231, l. 5080) -/
+/-- φ⁻¹ is the positive root of x² + x = 1: (√5 − 1)² + 2(√5 − 1) = 4.   (evidence §14.3) -/
 theorem invPhi_root : (twoInvPhi.mul twoInvPhi).add (Root5.mul ⟨2, 0⟩ twoInvPhi) = ⟨4, 0⟩ := by decide
 
 /-! ## §3.19 — Translated reciprocity -/
@@ -1656,7 +1670,7 @@ variable {SA SB : Type u}
 
 /-- Theorem 3.15.2 — Reciprocal translation. τ: A → B and σ: B → A preserve and
     reflect derivability, and A ⊢ φ ↔ σ(τ(φ)), B ⊢ ψ ↔ τ(σ(ψ)). Then τ and σ are
-    inverse on the theorem sets modulo provable equivalence.   (§3.15.2; §3.19, p. 52, l. 1132) -/
+    inverse on the theorem sets modulo provable equivalence.   (§3.15.2; §3.19) -/
 theorem translated_reciprocity (thmA : SA → Prop) (thmB : SB → Prop)
     (eqvA : SA → SA → Prop) (eqvB : SB → SB → Prop) (τ : SA → SB) (σ : SB → SA)
     (pres_τ : ∀ φ, thmA φ → thmB (τ φ)) (refl_τ : ∀ φ, thmB (τ φ) → thmA φ)
@@ -1666,7 +1680,7 @@ theorem translated_reciprocity (thmA : SA → Prop) (thmB : SB → Prop)
     (∀ φ, eqvA φ (σ (τ φ))) ∧ (∀ ψ, eqvB ψ (τ (σ ψ))) :=
   ⟨fun φ => ⟨pres_τ φ, refl_τ φ⟩, fun ψ => ⟨pres_σ ψ, refl_σ ψ⟩, round_A, round_B⟩
 
-/-- Cross-domain bridge: R_total = R_n ∘ ⋯ ∘ R_2 ∘ R_1.   (§3.19, p. 52, l. 1130)
+/-- Cross-domain bridge: R_total = R_n ∘ ⋯ ∘ R_2 ∘ R_1.   (§3.19)
     Each bridge preserves theorems, so the composed bridge does. -/
 theorem bridge_compose {SC : Type u} (thmA : SA → Prop) (thmB : SB → Prop) (thmC : SC → Prop)
     (r₁ : SA → SB) (r₂ : SB → SC)
@@ -1695,7 +1709,7 @@ theorem Spine.from_E {E : Stmts S} (A : Spine R E) :
 
 /-! ## §6.9 — The complete result: one equation -/
 
-/-- The Reciprocal Existence Theorem, the complete result of §6.9 (pp. 134–135, ll. 2899–2904):
+/-- The Reciprocal Existence Theorem, the complete result of §6.9:
 
       A1 ⇒ A2 ⇒ A3 ⇒ A4
       ∏_{Δ∈ℰ} w_Δ = 1 ⇔ Ξ = 0          (here: ⇔ ∀Δ, w_Δ = 1, and Solve(i) ⇔ Solve(all) ⇔ Ξ = 0)
@@ -1719,9 +1733,9 @@ theorem the_one_equation {E : Stmts S} (A : Spine R E) (L : Ledger R E)
     -- E ⊢ U ∧ U ⊢ E ⇒ E ≡ U
     Reciprocal R E L.U ∧
     -- Th(E) = Th(U)
-    Th R E = Th R L.U ∧
+    Th R E ≐ Th R L.U ∧
     -- Th(Th(U)) = Th(U)
-    Th R (Th R L.U) = Th R L.U ∧
+    Th R (Th R L.U) ≐ Th R L.U ∧
     -- ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E]
     ExactlyOne (MutuallyDerivable (R := R) E) :=
   ⟨A.from_E, K7.prod_eq_one_iff ws, K7.lemma5 m h0, K7.theorem6 G Near hL hR hN h0 i,
@@ -1754,15 +1768,15 @@ def union (X Y : Stmts S) : Stmts S := fun φ => X φ ∨ Y φ
 
 /-- Two ledgers on one ground E have one theory: Th(U) = Th(E) = Th(D). (R3 twice.) -/
 theorem one_theory (L D : Ledger R E) :
-    Th R L.U = Th R E ∧ Th R E = Th R D.U ∧ Th R L.U = Th R D.U :=
+    Th R L.U ≐ Th R E ∧ Th R E ≐ Th R D.U ∧ Th R L.U ≐ Th R D.U :=
   ⟨(R3 L).2.symm, (R3 D).2, (R3 L).2.symm.trans (R3 D).2⟩
 
 /-- Reciprocity of the UEF and the document: U ⊢ D and D ⊢ U. -/
 theorem uef_doc_reciprocal (L D : Ledger R E) : Reciprocal R L.U D.U := by
   have h := (one_theory L D).2.2
   refine ⟨?_, ?_⟩
-  · intro φ hφ; rw [h]; exact E29 R D.U φ hφ
-  · intro φ hφ; rw [← h]; exact E29 R L.U φ hφ
+  · intro φ hφ; exact (h φ).mpr (E29 R D.U φ hφ)
+  · intro φ hφ; exact (h φ).mp (E29 R L.U φ hφ)
 
 /-- Each is in the other: every line of the UEF is a theorem of the document,
     every line of the document is a theorem of the UEF, and for every φ,
@@ -1770,14 +1784,14 @@ theorem uef_doc_reciprocal (L D : Ledger R E) : Reciprocal R L.U D.U := by
 theorem each_in_the_other (L D : Ledger R E) :
     L.U ⊆ Th R D.U ∧ D.U ⊆ Th R L.U ∧ ∀ φ, Th R L.U φ ↔ Th R D.U φ :=
   ⟨(uef_doc_reciprocal L D).2, (uef_doc_reciprocal L D).1,
-   fun φ => by rw [(one_theory L D).2.2]⟩
+   (one_theory L D).2.2⟩
 
 /-- Writing the UEF's lines into the document adds nothing, and writing the
     document's lines into the UEF adds nothing: Th(D ∪ U) = Th(D), Th(U ∪ D) = Th(U). -/
 theorem nothing_added (L D : Ledger R E) :
-    Th R (union D.U L.U) = Th R D.U ∧ Th R (union L.U D.U) = Th R L.U := by
+    Th R (union D.U L.U) ≐ Th R D.U ∧ Th R (union L.U D.U) ≐ Th R L.U := by
   have ⟨hUD, hDU, _⟩ := each_in_the_other L D
-  have into {X Y : Stmts S} (hY : Y ⊆ Th R X) : Th R (union X Y) = Th R X :=
+  have into {X Y : Stmts S} (hY : Y ⊆ Th R X) : Th R (union X Y) ≐ Th R X :=
     (reciprocity R
       (fun φ h => h.elim (E29 R X φ) (hY φ))
       (fun φ h => E29 R (union X Y) φ (Or.inl h))).symm
@@ -1785,7 +1799,7 @@ theorem nothing_added (L D : Ledger R E) :
 
 /-- The UEF is the one theory reciprocal with E, and so is the document. (R5.) -/
 theorem one_reciprocal (L D : Ledger R E) :
-    ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R L.U = Th R D.U :=
+    ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R L.U ≐ Th R D.U :=
   ⟨(R5 L).1, (one_theory L D).2.2⟩
 
 end UEF.Reciprocity
@@ -1798,7 +1812,7 @@ section M_UEFRoots
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Section 4 (pp. 83–121), each line with
+  Source: UEF Release, 01_Manuscript.pdf, Section 4, each line with
   its step number. ℋ is a complex inner product space (E1–E10).
 -/
 
@@ -1821,8 +1835,8 @@ theorem thesis {State : Type*} (s : State) (P : State → Prop) : ¬(P s ∧ ¬P
   fun h => h.2 h.1
 
 /-- Contradiction is not a state of affairs: the proposition P ∧ ¬P has no proof, and is False. -/
-theorem contradiction_is_absence (P : Prop) : (P ∧ ¬P) = False :=
-  propext (and_not_self_iff P)
+theorem contradiction_is_absence (P : Prop) : ¬(P ∧ ¬P) ∧ ((P ∧ ¬P) ↔ False) :=
+  ⟨fun h => h.2 h.1, ⟨fun h => h.2 h.1, False.elim⟩⟩
 
 /-! ## §4.1 — Everything that exists coexists non-contradictorily (N1–N10) -/
 
@@ -2588,7 +2602,7 @@ section M_UEFFields
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, §5.2 (p. 126) and evidence Lemma 6.1
+  Source: UEF Release, 01_Manuscript.pdf, §5.2 and evidence Lemma 6.1
   (No Field Evolves Alone): the kinetic mass matrix m_ab = m_aδ_ab + κ_ab, whose
   off-diagonal κ_ab are physical couplings [P], is positive definite under the
   diagonal dominance condition, and the connected coupling graph prevents a
@@ -2720,15 +2734,14 @@ section M_UEFGlobal
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, §5.3 K7 Global Closure (pp. 126–127, l. 2720–2749),
+  Source: UEF Release, 01_Manuscript.pdf, §5.3 K7 Global Closure,
   with the lines it rests on: §8.2 (each gᵢ : [0, ∞) → [0, ∞)), §8.5 (the seven channel defects
   are the complete set of defect coordinates), Chapter 28 Definition 1 and Lemma 1.1 (the
-  weight is the lattice index, and weights multiply), E44, and §8.7 (l. 3513–3515).
+  weight is the lattice index, and weights multiply), E44, and §8.7.
 
   The global closure is locked [M]. Nothing in this file is a flow and nothing is coupled:
-  the certificate belongs to the whole defect vector Ξ, and it closes exactly at Ξ = 0.
-  l. 2733–2740 state the lock and Theorem 6 and send their proof to Chapter 8; the integrated
-  transport form "reaches the same result" (l. 2741) on its own, and that is what is checked here.
+  the certificate belongs to the whole defect vector Ξ, and it closes exactly at Ξ = 0. state the lock and Theorem 6 and send their proof to Chapter 8; the integrated
+  transport form "reaches the same result" on its own, and that is what is checked here.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -2736,23 +2749,23 @@ open Matrix
 
 namespace UEF.Global
 
-/-! ## The defect vector and the global defect (l. 2721–2732) -/
+/-! ## The defect vector and the global defect -/
 
-/-- l. 2721–2722 — the defect vector Ξ = (ξ₁, …, ξ₇). Each defect lies in [0, ∞) (§8.2). -/
+/-- the defect vector Ξ = (ξ₁, …, ξ₇). Each defect lies in [0, ∞) (§8.2). -/
 abbrev Defects := Fin 7 → NNReal
 
-/-- l. 2723–2724 — for each channel a nonnegative monotone defect measure Fᵢ = gᵢ(ξᵢ),
+/-- for each channel a nonnegative monotone defect measure Fᵢ = gᵢ(ξᵢ),
     gᵢ(0) = 0, gᵢ strictly increasing, gᵢ : [0, ∞) → [0, ∞) (§8.2). -/
 structure DefectMeasure where
   g : Fin 7 → NNReal → NNReal
   zero : ∀ i, g i 0 = 0
   strict : ∀ i, StrictMono (g i)
 
-/-- l. 2725–2726 — the global defect F* = max(F₁, …, F₇). -/
+/-- the global defect F* = max(F₁, …, F₇). -/
 noncomputable def DefectMeasure.Fstar (m : DefectMeasure) (Ξ : Defects) : NNReal :=
   Finset.univ.sup' Finset.univ_nonempty fun i => m.g i (Ξ i)
 
-/-- l. 2727–2732 — Lemma 5 (Zero-Max Equivalence): F* = 0 if and only if every ξᵢ = 0.
+/-- Lemma 5 (Zero-Max Equivalence): F* = 0 if and only if every ξᵢ = 0.
     If F* = 0, then Fᵢ ≤ 0 for every i. Since Fᵢ ≥ 0, each Fᵢ = 0. Strict monotonicity and
     gᵢ(0) = 0 give ξᵢ = 0. Conversely, ξᵢ = 0 for every i gives Fᵢ = 0 for every i, hence F* = 0. -/
 theorem lemma5 (m : DefectMeasure) (Ξ : Defects) : m.Fstar Ξ = 0 ↔ Ξ = 0 := by
@@ -2770,11 +2783,11 @@ theorem lemma5 (m : DefectMeasure) (Ξ : Defects) : m.Fstar Ξ = 0 ↔ Ξ = 0 :=
     refine le_antisymm (Finset.sup'_le _ _ fun i _ => ?_) (zero_le _)
     simp [m.zero i]
 
-/-- l. 2749 — the ground state exists and is the only one: exactly one Ξ has F* = 0, Ξ = 0. -/
+/-- the ground state exists and is the only one: exactly one Ξ has F* = 0, Ξ = 0. -/
 theorem unique_ground (m : DefectMeasure) : ∃! Ξ : Defects, m.Fstar Ξ = 0 :=
   ⟨0, (lemma5 m 0).mpr rfl, fun Ξ h => (lemma5 m Ξ).mp h⟩
 
-/-- §8.7, l. 3513–3515 — the seven channels are equal and none is weighted.
+/-- §8.7, the seven channels are equal and none is weighted.
     Ξ = (0, 1, 0, 0, 0, 0, 0) has six channels at zero and one open, and it does not certify. -/
 theorem one_open_does_not_certify (m : DefectMeasure) :
     m.Fstar (Pi.single 1 1) ≠ 0 := by
@@ -2783,7 +2796,7 @@ theorem one_open_does_not_certify (m : DefectMeasure) :
   have := congrFun h 1
   simp at this
 
-/-! ## The integrated transport form (l. 2741–2749) -/
+/-! ## The integrated transport form -/
 
 variable {r : ℕ}
 
@@ -2792,7 +2805,7 @@ variable {r : ℕ}
 def act (Δ : Matrix (Fin r) (Fin r) ℤ) : (Fin r → ℤ) →+ (Fin r → ℤ) :=
   (Matrix.mulVecLin Δ).toAddMonoidHom
 
-/-- l. 2742, Ch. 28 Definition 1 — the weight w_Δ = [Λ : Δ(Λ)], the lattice index. -/
+/-- Ch. 28 Definition 1 — the weight w_Δ = [Λ : Δ(Λ)], the lattice index. -/
 noncomputable def w (Δ : Matrix (Fin r) (Fin r) ℤ) : ℕ := (act Δ).range.index
 
 /-- Ch. 28 Definition 1 — a transport has w_Δ ∈ ℕ⁺: its image is a sublattice of finite
@@ -2858,17 +2871,17 @@ theorem lemma_1_1 (T₁ T₂ : Transport r) : w (T₁.Δ * T₂.Δ) = w T₁.Δ 
 def Transport.comp (T₁ T₂ : Transport r) : Transport r :=
   ⟨T₁.Δ * T₂.Δ, by rw [lemma_1_1 T₁ T₂]; exact mul_ne_zero T₁.pos T₂.pos⟩
 
-/-- l. 2742 — the defect δ_Δ = log w_Δ. -/
+/-- the defect δ_Δ = log w_Δ. -/
 noncomputable def δ (Δ : Matrix (Fin r) (Fin r) ℤ) : ℝ := Real.log (w Δ)
 
-/-- l. 2742 — w_Δ ≥ 1. -/
+/-- w_Δ ≥ 1. -/
 theorem w_ge_one (T : Transport r) : 1 ≤ w T.Δ := Nat.one_le_iff_ne_zero.mpr T.pos
 
-/-- l. 2742 — δ_Δ ≥ 0. -/
+/-- δ_Δ ≥ 0. -/
 theorem δ_nonneg (T : Transport r) : 0 ≤ δ T.Δ :=
   Real.log_nonneg (by exact_mod_cast w_ge_one T)
 
-/-- l. 2743–2744 — composition multiplies indices and adds defects:
+/-- composition multiplies indices and adds defects:
     w_{Δ₁∘Δ₂} = w_{Δ₁} w_{Δ₂}, δ_{Δ₁∘Δ₂} = δ_{Δ₁} + δ_{Δ₂}. -/
 theorem compose (T₁ T₂ : Transport r) :
     w (T₁.comp T₂).Δ = w T₁.Δ * w T₂.Δ ∧ δ (T₁.comp T₂).Δ = δ T₁.Δ + δ T₂.Δ := by
@@ -2877,7 +2890,7 @@ theorem compose (T₁ T₂ : Transport r) :
   unfold δ
   rw [hw, Nat.cast_mul, Real.log_mul (by exact_mod_cast T₁.pos) (by exact_mod_cast T₂.pos)]
 
-/-- l. 2745–2746 — for a finite transport set ℰ, ∏_{Δ∈ℰ} w_Δ = exp(Σ_{Δ∈ℰ} δ_Δ). -/
+/-- for a finite transport set ℰ, ∏_{Δ∈ℰ} w_Δ = exp(Σ_{Δ∈ℰ} δ_Δ). -/
 theorem prod_eq_exp_sum {ι : Type*} (ℰ : Finset ι) (T : ι → Transport r) :
     ((∏ i ∈ ℰ, w (T i).Δ : ℕ) : ℝ) = Real.exp (∑ i ∈ ℰ, δ (T i).Δ) := by
   rw [Real.exp_sum, Nat.cast_prod]
@@ -2885,7 +2898,7 @@ theorem prod_eq_exp_sum {ι : Type*} (ℰ : Finset ι) (T : ι → Transport r) 
   unfold δ
   rw [Real.exp_log (by exact_mod_cast Nat.pos_of_ne_zero (T i).pos)]
 
-/-- l. 2747–2748 — since every δ_Δ ≥ 0: ∏ w_Δ = 1 ⇔ Σ δ_Δ = 0 ⇔ ∀Δ: δ_Δ = 0. -/
+/-- since every δ_Δ ≥ 0: ∏ w_Δ = 1 ⇔ Σ δ_Δ = 0 ⇔ ∀Δ: δ_Δ = 0. -/
 theorem prod_one_iff {ι : Type*} (ℰ : Finset ι) (T : ι → Transport r) :
     ((∏ i ∈ ℰ, w (T i).Δ) = 1 ↔ ∑ i ∈ ℰ, δ (T i).Δ = 0) ∧
       (∑ i ∈ ℰ, δ (T i).Δ = 0 ↔ ∀ i ∈ ℰ, δ (T i).Δ = 0) := by
@@ -2907,13 +2920,13 @@ theorem Ξ_eq_zero_iff (ℰ : Fin 7 → Transport r) : Ξ ℰ = 0 ↔ ∀ i, δ 
     funext i
     exact Subtype.ext (by simpa [Ξ] using h i)
 
-/-- l. 2748–2749 — ∏_{Δ∈ℰ} w_Δ = 1 ⇔ Σ δ_Δ = 0 ⇔ ∀Δ: δ_Δ = 0 ⇔ Ξ = 0. Therefore Ξ = 0 is the
+/-- ∏_{Δ∈ℰ} w_Δ = 1 ⇔ Σ δ_Δ = 0 ⇔ ∀Δ: δ_Δ = 0 ⇔ Ξ = 0. Therefore Ξ = 0 is the
     only closed certifiable ground state. -/
 theorem global_closure (ℰ : Fin 7 → Transport r) : (∏ i, w (ℰ i).Δ) = 1 ↔ Ξ ℰ = 0 := by
   rw [(prod_one_iff Finset.univ ℰ).1, (prod_one_iff Finset.univ ℰ).2, Ξ_eq_zero_iff]
   simp
 
-/-- l. 2741 — the integrated transport form reaches the same result as Lemma 5: the closed
+/-- the integrated transport form reaches the same result as Lemma 5: the closed
     product and the global defect close together, for every defect measure. -/
 theorem same_result (m : DefectMeasure) (ℰ : Fin 7 → Transport r) :
     (∏ i, w (ℰ i).Δ) = 1 ↔ m.Fstar (Ξ ℰ) = 0 := by
@@ -2938,7 +2951,7 @@ open Real Finset MeasureTheory
 
 namespace UEF.Reals
 
-/-! ## §5.3 — The integrated transport form (p. 127, ll. 2742–2748) -/
+/-! ## §5.3 — The integrated transport form -/
 
 section Transport
 variable {ι : Type*} (ℰ : Finset ι) (w : ι → ℕ)
@@ -2965,7 +2978,7 @@ theorem prod_eq_exp_sum (hw : ∀ Δ, 1 ≤ w Δ) :
   have : (0 : ℝ) < w Δ := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one (hw Δ)
   exact (Real.exp_log this).symm
 
-/-- ∏_{Δ∈ℰ}w_Δ=1 ⇔ Σδ_Δ=0 ⇔ ∀Δ:δ_Δ=0.   (§5.3, p. 127, l. 2748) -/
+/-- ∏_{Δ∈ℰ}w_Δ=1 ⇔ Σδ_Δ=0 ⇔ ∀Δ:δ_Δ=0.   (§5.3) -/
 theorem transport (hw : ∀ Δ, 1 ≤ w Δ) :
     ((∏ Δ ∈ ℰ, (w Δ : ℝ)) = 1 ↔ ∑ Δ ∈ ℰ, δ w Δ = 0) ∧
     (∑ Δ ∈ ℰ, δ w Δ = 0 ↔ ∀ Δ ∈ ℰ, δ w Δ = 0) ∧
@@ -2989,7 +3002,7 @@ end Transport
 
 section Approach
 
-/-- VK(Ξ) = ΞᵀΞ = Σᵢ ξᵢ², every channel counted equally.   (evidence §8.6, p. 161, l. 3487) -/
+/-- VK(Ξ) = ΞᵀΞ = Σᵢ ξᵢ², every channel counted equally.   (evidence §8.6) -/
 def VK (Ξ : Fin 7 → ℝ) : ℝ := ∑ i, Ξ i ^ 2
 
 theorem VK_zero_iff (Ξ : Fin 7 → ℝ) : VK Ξ = 0 ↔ Ξ = 0 := by
@@ -2999,7 +3012,7 @@ theorem VK_zero_iff (Ξ : Fin 7 → ℝ) : VK Ξ = 0 ↔ Ξ = 0 := by
   · intro h; funext i; exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp (h i (mem_univ i))
   · intro h i _; simp [h]
 
-/-- dVK/dt = 2ΞᵀG(Ξ): along the flow dξᵢ/dt = Gᵢ(Ξ).   (evidence §8.6, p. 161, l. 3489) -/
+/-- dVK/dt = 2ΞᵀG(Ξ): along the flow dξᵢ/dt = Gᵢ(Ξ).   (evidence §8.6) -/
 theorem dVK (Ξ : ℝ → Fin 7 → ℝ) (G : (Fin 7 → ℝ) → Fin 7 → ℝ) (t : ℝ)
     (flow : ∀ i, HasDerivAt (fun s => Ξ s i) (G (Ξ t) i) t) :
     HasDerivAt (fun s => VK (Ξ s)) (2 * ∑ i, Ξ t i * G (Ξ t) i) t := by
@@ -3013,7 +3026,7 @@ theorem dVK (Ξ : ℝ → Fin 7 → ℝ) (G : (Fin 7 → ℝ) → Fin 7 → ℝ)
   convert hs using 1
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => ?_; ring
 
-/-- VK(t) ≤ VK(t₀) e^{−γ(t − t₀)}.   (evidence §8.6, p. 161, l. 3492)
+/-- VK(t) ≤ VK(t₀) e^{−γ(t − t₀)}.   (evidence §8.6)
     When the K7 flow satisfies ΞᵀG(Ξ) ≤ −(γ/2)ΞᵀΞ for some γ > 0, this gives
     dVK/dt ≤ −γVK, so d/dt[e^{γt}VK] ≤ 0. -/
 theorem decay (V V' : ℝ → ℝ) (γ : ℝ) (hV : ∀ t, HasDerivAt V (V' t) t)
@@ -3052,7 +3065,7 @@ theorem proposition_8_6 (Ξ : ℝ → Fin 7 → ℝ) (G : (Fin 7 → ℝ) → Fi
 
 end Approach
 
-/-! ## Evidence §14.3 — Ξ̄* = φ⁻¹ = (√5 − 1)/2   (p. 231, l. 5080) -/
+/-! ## Evidence §14.3 — Ξ̄* = φ⁻¹ = (√5 − 1)/2   -/
 
 theorem inv_phi : goldenRatio⁻¹ = (Real.sqrt 5 - 1) / 2 := by
   rw [inv_gold, goldenConj]; ring
@@ -3062,14 +3075,14 @@ theorem inv_phi : goldenRatio⁻¹ = (Real.sqrt 5 - 1) / 2 := by
 section Projection
 variable {X Y : Type*}
 
-/-- s(φ)(x, y) = φ(x).   (§6.3.4, p. 130, l. 2811) -/
+/-- s(φ)(x, y) = φ(x).   (§6.3.4) -/
 def lift (φ : X → ℝ) : X × Y → ℝ := fun p => φ p.1
 
 /-- π_U: the zero mode, the average over the fibre T⁴ (a probability measure ν). -/
 noncomputable def zeroMode [MeasurableSpace Y] (ν : Measure Y) (Φ : X × Y → ℝ) : X → ℝ :=
   fun x => ∫ y, Φ (x, y) ∂ν
 
-/-- π_U ∘ s = id.   (§6.3.4, p. 130, l. 2813) Its average over T⁴ is φ. -/
+/-- π_U ∘ s = id.   (§6.3.4) Its average over T⁴ is φ. -/
 theorem zeroMode_lift [MeasurableSpace Y] (ν : Measure Y) [IsProbabilityMeasure ν]
     (φ : X → ℝ) : zeroMode ν (lift φ) = φ := by
   funext x; simp [zeroMode, lift]
@@ -3094,7 +3107,7 @@ theorem kk_mode (n : ℤ) (R : ℝ) (hR : R ≠ 0) :
     rw [h2, Complex.exp_int_mul_two_pi_mul_I]
     simp
 
-/-- G₄ = G₈ / Vol(T⁴).   (§6.3.2, p. 130, l. 2800) Fibre integration of a term
+/-- G₄ = G₈ / Vol(T⁴).   (§6.3.2) Fibre integration of a term
     that does not depend on the fibre multiplies it by Vol(T⁴):
     S_EH⁽⁸⁾ = (1/16πG₈)∫_U∫_{T⁴} √(-g₈)R₈ = (Vol(T⁴)/16πG₈)∫_U √(-g₄)R₄ = S_EH⁽⁴⁾ exactly
     when 1/(16πG₄) = Vol(T⁴)/(16πG₈). -/
@@ -3113,7 +3126,7 @@ theorem newton_constant (G₈ G₄ vol : ℝ) (h₈ : 0 < G₈) (hv : 0 < vol) :
   · intro h; subst h; field_simp
 
 /-- S⁽⁸⁾ ∘ s = S⁽⁴⁾: the fibre integral of a lifted field is Vol(T⁴) times its
-    integral on the base.   (§6.3.4, p. 131, l. 2817) -/
+    integral on the base.   (§6.3.4) -/
 theorem fibre_integral [MeasurableSpace X] [MeasurableSpace Y] (μ : Measure X) (ν : Measure Y)
     [SigmaFinite μ] [SigmaFinite ν] [IsFiniteMeasure ν] (φ : X → ℝ) :
     ∫ p, lift φ p ∂(μ.prod ν) = (ν Set.univ).toReal * ∫ x, φ x ∂μ := by
@@ -3128,10 +3141,10 @@ end Projection
 section Action
 variable {M : Type*} [MeasurableSpace M]
 
-/-- L = L_SM + L_grav + L_cross.   (§5.2, p. 126, l. 2716) -/
+/-- L = L_SM + L_grav + L_cross.   (§5.2) -/
 def lagrangian (L_SM L_grav L_cross : M → ℝ) : M → ℝ := fun x => L_SM x + L_grav x + L_cross x
 
-/-- S_UEF = ∫_M L(φ,∇φ,g) dV.   (§5.2, p. 126, l. 2714) -/
+/-- S_UEF = ∫_M L(φ,∇φ,g) dV.   (§5.2) -/
 noncomputable def action (dV : Measure M) (L : M → ℝ) : ℝ := ∫ x, L x ∂dV
 
 /-- The action of the sum is the sum of the actions of the three sectors. -/
@@ -5534,9 +5547,8 @@ section M_UEFChannels
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
   Source: UEF Release, 01_Manuscript.pdf: §5 The Equation of Seven and §5.1 The Seven Channels
-  (ll. 3173–3203), §5.2 The Global Aggregation Theorem (ll. 3204–3212), Chapter 24 (ll. 7099–7215:
-  Tests 1–7, Theorem CF, Corollary CF.1, the bridge identities of 24.2, Theorem 24.1), and each
-  channel's residual as its own chapter writes it (Chapters 25–31, ll. 7216–8231).
+ , §5.2 The Global Aggregation Theorem, Chapter 24 (Tests 1–7, Theorem CF, Corollary CF.1, the bridge identities of 24.2, Theorem 24.1), and each
+  channel's residual as its own chapter writes it (Chapters 25–31).
 
   The channels are proved as channels. Each one is defined exactly as the manuscript writes it,
   is never negative, and is zero exactly when its own identity holds. The global closure of §5.3
@@ -5824,7 +5836,7 @@ theorem xi6_eq_zero_iff {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimen
 def xi7 {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : ℝ) : ℝ :=
   ‖Rg - Rround‖ - |topinv - inv|
 
-/-- 31.1 (l. 8203) writes the same channel with a sum:
+/-- 31.1 writes the same channel with a sum:
     ξ₇ = ‖R(g) − R_round‖ in L² + |topinv − inv(S³)|. -/
 def xi7sum {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : ℝ) : ℝ :=
   ‖Rg - Rround‖ + |topinv - inv|
@@ -7089,20 +7101,12 @@ section M_UEFStone
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
   Source: UEF Release, 01_Manuscript.pdf, 28.3 Phase III: Self-Adjointness via Stone's Theorem,
-  ll. 7808–7822, citing [88] M. H. Stone, Ann. Math. 33, 643–648 (1932).
+  citing [88] M. H. Stone, Ann. Math. 33, 643–648 (1932).
 
   Mathlib does not contain Stone's theorem, so it is written out here, step by step, from
   Mathlib's definitions: partially defined operators (LinearPMap) and their adjoint, the Bochner
-  integral, and the fundamental theorem of calculus. Nothing is assumed.
-
-    l. 7808         U(s), a strongly continuous one-parameter unitary group   UnitaryGroup
-    l. 7812         D(H) = {f : lim_{s→0} (U(s)f − f)/s exists}                 D
-    l. 7809         the generator H: U(s) = exp(isH)                           H, Generates
-    ll. 7814–7819   D(H) dense: f_φ = ∫ φ(s)U(s)f ds, φ_ε(s) = (1/ε)φ(s/ε)       dense_D
-    l. 7820         H closed (Hille–Yosida)                                     H_isClosed
-    l. 7821         H self-adjoint                                              H_selfAdjoint
-    l. 7809         H unique; U the only group with generator H                 H_unique, group_unique
-    ll. 7810, 7822  Spec(H) ⊂ ℝ                                                 spectrum_real
+  integral, and the fundamental theorem of calculus. Nothing is assumed.         U(s), a strongly continuous one-parameter unitary group   UnitaryGroup         D(H) = {f : lim_{s→0} (U(s)f − f)/s exists}                 D         the generator H: U(s) = exp(isH)                           H, Generates   D(H) dense: f_φ = ∫ φ(s)U(s)f ds, φ_ε(s) = (1/ε)φ(s/ε)       dense_D         H closed (Hille–Yosida)                                     H_isClosed         H self-adjoint                                              H_selfAdjoint         H unique; U the only group with generator H                 H_unique, group_unique
+    7822  Spec(H) ⊂ ℝ                                                 spectrum_real
                     all of it together                                          stone
 
   exp(isH) for an unbounded H: Mathlib has no spectral theorem for unbounded operators, so
@@ -7121,7 +7125,7 @@ namespace UEF.Stone
 
 local notation "⟪" x ", " y "⟫" => @inner ℂ _ _ x y
 
-/-- l. 7808 — a strongly continuous one-parameter unitary group U(s) on a Hilbert space: each U(s)
+/-- a strongly continuous one-parameter unitary group U(s) on a Hilbert space: each U(s)
     preserves the inner product, U(0) = I, U(s + t) = U(s)U(t), and s ↦ U(s)f is continuous. -/
 structure UnitaryGroup (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E] where
   /-- the operators U(s) -/
@@ -7179,7 +7183,7 @@ theorem q_add (f g : E) (s : ℝ) : G.q (f + g) s = G.q f s + G.q g s := by
 theorem q_smul (c : ℂ) (f : E) (s : ℝ) : G.q (c • f) s = c • G.q f s := by
   rw [q, q, _root_.map_smul, ← smul_sub, smul_comm]
 
-/-- l. 7812 — D(H) = {f : lim_{s → 0} (U(s)f − f)/s exists}. -/
+/-- D(H) = {f : lim_{s → 0} (U(s)f − f)/s exists}. -/
 def D : Submodule ℂ E where
   carrier := {f | ∃ v, Tendsto (G.q f) (𝓝[≠] 0) (𝓝 v)}
   zero_mem' := ⟨0, tendsto_const_nhds.congr fun s => by simp [q]⟩
@@ -7208,7 +7212,7 @@ theorem lim0_add {f g : E} (hf : f ∈ G.D) (hg : g ∈ G.D) :
 theorem lim0_smul (c : ℂ) {f : E} (hf : f ∈ G.D) : G.lim0 (c • f) = c • G.lim0 f :=
   G.lim0_eq (((G.tendsto_lim0 hf).const_smul c).congr fun s => (G.q_smul c f s).symm)
 
-/-- l. 7809 — the generator H: U(s) = exp(isH) means (U(s)f − f)/s → iHf, so Hf = −i·lim. -/
+/-- the generator H: U(s) = exp(isH) means (U(s)f − f)/s → iHf, so Hf = −i·lim. -/
 def H : E →ₗ.[ℂ] E where
   domain := G.D
   toFun :=
@@ -7311,7 +7315,7 @@ theorem mem_D_of_integral (f g : E) (h : ∀ t, G.U t f - f = ∫ s in (0 : ℝ)
     simp [q, h t]
   exact ⟨⟨g, ht⟩, by rw [H_apply, G.lim0_eq ht]⟩
 
-/-- l. 7819–7820 — Hille–Yosida: the generator is closed. If fₙ ∈ D(H), fₙ → f and Hfₙ → g, then
+/-- Hille–Yosida: the generator is closed. If fₙ ∈ D(H), fₙ → f and Hfₙ → g, then
     f ∈ D(H) and Hf = g. -/
 theorem H_isClosed : G.H.IsClosed := by
   apply IsSeqClosed.isClosed
@@ -7344,9 +7348,9 @@ theorem H_isClosed : G.H.IsClosed := by
   rw [hH, smul_smul, show -I * I = 1 by rw [neg_mul, I_mul_I, neg_neg], one_smul]
 
 
-/-! ### Density of D(H) (ll. 7814–7819) -/
+/-! ### Density of D(H) -/
 
-/-- l. 7815 — f_φ = ∫_ℝ φ(s) U(s)f ds (a Bochner integral). -/
+/-- f_φ = ∫_ℝ φ(s) U(s)f ds (a Bochner integral). -/
 def smooth (φ : ℝ → ℝ) (f : E) : E := ∫ s, φ s • G.U s f
 
 omit [CompleteSpace E] in
@@ -7364,7 +7368,7 @@ theorem U_smooth {φ : ℝ → ℝ} (hc : Continuous φ) (hs : HasCompactSupport
   funext s
   rw [ContinuousLinearMap.map_smul_of_tower, ← G.U_add, add_sub_cancel_right, add_comm t s]
 
-/-- ll. 7816–7818 — f_φ ∈ D(H): (U(t)f_φ − f_φ)/t = ∫ [φ(s − t) − φ(s)]/t · U(s)f ds converges to
+/-- f_φ ∈ D(H): (U(t)f_φ − f_φ)/t = ∫ [φ(s − t) − φ(s)]/t · U(s)f ds converges to
     −∫ φ′(s)U(s)f ds as t → 0. -/
 theorem smooth_mem_D {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : HasCompactSupport φ) (f : E) :
     G.smooth φ f ∈ G.D := by
@@ -7416,7 +7420,7 @@ theorem smooth_mem_D {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : HasCom
   refine ⟨_, (hasDerivAt_iff_tendsto_slope_zero.mp key.2).congr fun t => ?_⟩
   simp only [zero_add, hF, h0, q, G.U_zero]
 
-/-- l. 7818 — φ_ε(s) = (1/ε)φ(s/ε). -/
+/-- φ_ε(s) = (1/ε)φ(s/ε). -/
 def scaled (φ : ℝ → ℝ) (ε : ℝ) (s : ℝ) : ℝ := (1 / ε) * φ (s / ε)
 
 theorem scaled_contDiff {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (ε : ℝ) : ContDiff ℝ ∞ (scaled φ ε) :=
@@ -7443,7 +7447,7 @@ theorem integral_abs_scaled (φ : ℝ → ℝ) {ε : ℝ} (hε : 0 < ε) :
   rw [integral_mul_left, Measure.integral_comp_div (fun s => |φ s|), abs_of_pos hε, smul_eq_mul,
     ← mul_assoc, one_div, inv_mul_cancel₀ hε.ne', one_mul]
 
-/-- ll. 7818–7819 — f_{φ_ε} → f as ε → 0, by strong continuity of U(s): for every δ > 0 some ε > 0
+/-- f_{φ_ε} → f as ε → 0, by strong continuity of U(s): for every δ > 0 some ε > 0
     gives ‖f_{φ_ε} − f‖ ≤ δ ∫|φ|. -/
 theorem smooth_approx {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : HasCompactSupport φ)
     (h1 : ∫ s, φ s = 1) (f : E) {δ : ℝ} (hδ : 0 < δ) :
@@ -7490,7 +7494,7 @@ theorem smooth_approx {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : HasCo
         norm_integral_le_of_norm_le (hint.abs.mul_const δ) (Eventually.of_forall hb)
     _ = (∫ s, |φ s|) * δ := by rw [integral_mul_right, integral_abs_scaled φ hε]
 
-/-- ll. 7814–7819 — D(H) is dense in the Hilbert space. -/
+/-- D(H) is dense in the Hilbert space. -/
 theorem dense_D : Dense (G.D : Set E) := by
   let b : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
   set φ := b.normed volume
@@ -7510,7 +7514,7 @@ theorem dense_D : Dense (G.D : Set E) := by
       rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
       nlinarith
 
-/-! ### Self-adjointness (ll. 7808–7810, 7820–7821) -/
+/-! ### Self-adjointness -/
 
 /-- Every g in the domain of H† lies in D(H), and Hg = H†g. -/
 theorem adjoint_domain_le (g : E) (hg : g ∈ G.H†.domain) :
@@ -7544,7 +7548,7 @@ theorem adjoint_domain_le (g : E) (hg : g ∈ G.H†.domain) :
   obtain ⟨hd, hH⟩ := G.mem_D_of_integral g (I • w) key
   exact ⟨hd, by rw [hH, smul_smul, show -I * I = 1 by rw [neg_mul, I_mul_I, neg_neg], one_smul]⟩
 
-/-- ll. 7809, 7820–7821 — Stone's theorem: the generator of a strongly continuous one-parameter
+/-- Stone's theorem: the generator of a strongly continuous one-parameter
     unitary group, on the dense domain D(H), is self-adjoint: H† = H. -/
 theorem H_selfAdjoint : IsSelfAdjoint G.H := by
   rw [LinearPMap.isSelfAdjoint_def]
@@ -7553,7 +7557,7 @@ theorem H_selfAdjoint : IsSelfAdjoint G.H := by
     le_antisymm hle.1 fun g hg => (G.adjoint_domain_le g hg).1
   exact (LinearPMap.eq_of_le_of_domain_eq hle hdom).symm
 
-/-! ### Spec(H) ⊂ ℝ (ll. 7809–7810, 7821–7822) -/
+/-! ### Spec(H) ⊂ ℝ -/
 
 omit [CompleteSpace E] in
 theorem inner_H_real (f : G.D) : (⟪(f : E), G.H f⟫).im = 0 := by
@@ -7655,12 +7659,12 @@ theorem resolvent_of_im_ne (μ : ℂ) (hμ : μ.im ≠ 0) : μ ∈ ResolventSet 
     obtain ⟨f, hf⟩ := LinearMap.mem_range.mp (htop ▸ Submodule.mem_top : z ∈ LinearMap.range L)
     exact ⟨f, (hL f).symm.trans hf⟩
 
-/-- ll. 7810, 7821–7822 — Spec(H) ⊂ ℝ. -/
+/-- Spec(H) ⊂ ℝ. -/
 theorem spectrum_real (μ : ℂ) (hμ : μ ∈ Spec G.H) : μ.im = 0 := by
   by_contra h
   exact hμ (G.resolvent_of_im_ne μ h)
 
-/-! ### U(s) = exp(isH), and H is unique (l. 7809) -/
+/-! ### U(s) = exp(isH), and H is unique -/
 
 /-- U(s) = exp(isH) at the generator: for every f in D(T), (U(s)f − f)/s → iTf as s → 0. -/
 def Generates (T : E →ₗ.[ℂ] E) : Prop :=
@@ -7729,11 +7733,11 @@ theorem H_unique (T : E →ₗ.[ℂ] E) (hT : IsSelfAdjoint T) (hgen : G.Generat
   rw [hTd, hHd] at hge
   exact le_antisymm hle hge
 
-/-- l. 7809 — Stone's Theorem [88], constructed. Let U(s) be a strongly continuous one-parameter
-    unitary group on a Hilbert space. Its generator H, on the domain D(H) of l. 7812, is densely
-    defined (ll. 7814–7819), closed (l. 7820) and self-adjoint (l. 7821); U(s) = exp(isH), with H
+/-- Stone's Theorem [88], constructed. Let U(s) be a strongly continuous one-parameter
+    unitary group on a Hilbert space. Its generator H, on the domain D(H) of is densely
+    defined, closed and self-adjoint; U(s) = exp(isH), with H
     the only self-adjoint operator so generating U and U the only group with generator H; and
-    Spec(H) ⊂ ℝ (ll. 7810, 7822). -/
+    Spec(H) ⊂ ℝ. -/
 theorem stone :
     Dense (G.H.domain : Set E) ∧ G.H.IsClosed ∧ IsSelfAdjoint G.H ∧ G.Generates G.H ∧
       (∀ T : E →ₗ.[ℂ] E, IsSelfAdjoint T → G.Generates T → T = G.H) ∧
@@ -7757,15 +7761,14 @@ section M_UEFCh24
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Part VI — The Seven Channels, ll. 7088–7215:
-  24. Binary Existence: Counterfactual Tests and Bridge Theorems; 24.1 Counterfactual Stability
+  Source: UEF Release, 01_Manuscript.pdf, Part VI — The Seven Channels, 24. Binary Existence: Counterfactual Tests and Bridge Theorems; 24.1 Counterfactual Stability
   Tests for Ξ = 0; Theorem CF; Remark CF; Corollary CF.1; 24.2 Explicit Bridge Theorems,
   Theorems B.1–B.7; 24.3 The seven channels, step by step, and Theorem 24.1.
 
   The global Ξ = 0 holds, and each channel is the bridge from that zero back to its classical
-  face. Every line is here with its line number. A line the text derives is proved. A line that
-  states something without deriving it on the page (l. 7169, ll. 7170–7171, ll. 7196–7197) is
-  written as the text states it and enters by its line number.
+  face. Every line is here. A line the text derives is proved. A line that
+  states something without deriving it on the page is
+  written as the text states it.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -7775,14 +7778,14 @@ namespace UEF.Ch24
 
 open UEF.Global UEF.Channels
 
-/-! ## Part VI — The Seven Channels; 24. Binary Existence (ll. 7088–7100) -/
+/-! ## Part VI — The Seven Channels; 24. Binary Existence -/
 
-/-- ll. 7090–7097 — the seven defect channels of the Equation of Seven (Chapter 5). -/
+/-- the seven defect channels of the Equation of Seven (Chapter 5). -/
 def channelName : Fin 7 → String :=
   !["Consistency", "Continuity", "Causality", "Boundedness", "Non-divergence",
     "Moral Alignment", "Integrability"]
 
-/-- ll. 7090–7097 — each channel's classical face. -/
+/-- each channel's classical face. -/
 def classicalFace : Fin 7 → String :=
   !["computation: constructing against verifying",
     "fluid flow: smoothness of incompressible flow",
@@ -7792,49 +7795,54 @@ def classicalFace : Fin 7 → String :=
     "algebraic cycles: rational classes of type (p, p)",
     "three-manifolds: closed and simply connected"]
 
-/-- ll. 7091–7097, 7100 — Chapters 25–31 give the full proof for each channel in turn. -/
-def chapterOf : Fin 7 → ℕ := ![25, 26, 27, 28, 29, 30, 31]
+/-- Chapters 25–31 give the full proof for each channel in turn. -/
+def chapterOf : Fin 7 → ℕ
+  | ⟨0, _⟩ => 25 | ⟨1, _⟩ => 26 | ⟨2, _⟩ => 27 | ⟨3, _⟩ => 28
+  | ⟨4, _⟩ => 29 | ⟨5, _⟩ => 30 | ⟨_ + 6, _⟩ => 31
 
-/-- l. 7100 — the chapters run in turn: channel ξ₍ᵢ₊₁₎ in Chapter 25 + i. -/
-theorem chapters_in_turn : ∀ i : Fin 7, chapterOf i = 25 + i := by decide
+/-- the chapters run in turn: channel ξ₍ᵢ₊₁₎ in Chapter 25 + i. -/
+theorem chapters_in_turn : ∀ i : Fin 7, chapterOf i = 25 + i
+  | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl | ⟨2, _⟩ => rfl | ⟨3, _⟩ => rfl
+  | ⟨4, _⟩ => rfl | ⟨5, _⟩ => rfl | ⟨6, _⟩ => rfl
+  | ⟨k + 7, h⟩ => (Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (Nat.le_add_left 7 k) h)).elim
 
-/-! ## 24.1 Counterfactual Stability Tests for Ξ = 0 (ll. 7101–7113) -/
+/-! ## 24.1 Counterfactual Stability Tests for Ξ = 0 -/
 
-/-- ll. 7104–7112 — where each test says the open channel propagates; ξ₁, …, ξ₇ are 0, …, 6. -/
+/-- where each test says the open channel propagates; ξ₁, …, ξ₇ are 0, …, 6. -/
 def propagates : Fin 7 → Finset (Fin 7) := UEF.Bridges.pushes
 
-/-- l. 7104 — Test 1 (ξ₄) propagates to ξ₃, ξ₂, ξ₇. -/
+/-- Test 1 (ξ₄) propagates to ξ₃, ξ₂, ξ₇. -/
 theorem test1_propagates : propagates 3 = {2, 1, 6} := by decide
-/-- ll. 7106–7107 — Test 2 (ξ₃) propagates to ξ₂, ξ₅, ξ₆. -/
+/-- Test 2 (ξ₃) propagates to ξ₂, ξ₅, ξ₆. -/
 theorem test2_propagates : propagates 2 = {1, 4, 5} := by decide
-/-- l. 7108 — Test 3 (ξ₂) destabilizes ξ₁, ξ₇, ξ₄. -/
+/-- Test 3 (ξ₂) destabilizes ξ₁, ξ₇, ξ₄. -/
 theorem test3_propagates : propagates 1 = {0, 6, 3} := by decide
-/-- l. 7109 — Test 4 (ξ₁) propagates to ξ₃, ξ₅, ξ₆. -/
+/-- Test 4 (ξ₁) propagates to ξ₃, ξ₅, ξ₆. -/
 theorem test4_propagates : propagates 0 = {2, 4, 5} := by decide
-/-- l. 7110 — Test 5 (ξ₅) perturbs ξ₄, ξ₆, ξ₃. -/
+/-- Test 5 (ξ₅) perturbs ξ₄, ξ₆, ξ₃. -/
 theorem test5_propagates : propagates 4 = {3, 5, 2} := by decide
-/-- l. 7111 — Test 6 (ξ₆) breaks ξ₇, ξ₅, ξ₂. -/
+/-- Test 6 (ξ₆) breaks ξ₇, ξ₅, ξ₂. -/
 theorem test6_propagates : propagates 5 = {6, 4, 1} := by decide
-/-- l. 7112 — Test 7 (ξ₇) propagates into ξ₁, ξ₃, ξ₆. -/
+/-- Test 7 (ξ₇) propagates into ξ₁, ξ₃, ξ₆. -/
 theorem test7_propagates : propagates 6 = {0, 2, 5} := by decide
 
-/-- ll. 7102–7112 — whichever channel is violated, all seven are open within three steps. -/
+/-- whichever channel is violated, all seven are open within three steps. -/
 theorem violate_one_violates_all : ∀ i : Fin 7,
     UEF.Bridges.spread (UEF.Bridges.spread (UEF.Bridges.spread {i})) = Finset.univ :=
   UEF.Bridges.one_opens_all
 
-/-- l. 7104 — Test 1 (ξ₄): Re(ρ) ≠ 1/2 ⇒ γρ falls outside the real spectrum of H ⇒ ξ₄ > 0. -/
+/-- Test 1 (ξ₄): Re(ρ) ≠ 1/2 ⇒ γρ falls outside the real spectrum of H ⇒ ξ₄ > 0. -/
 theorem test1 {ι : Type*} (lam : ι → ℂ) (n : ι) (h : (lam n).re ≠ 1 / 2) :
     (-I * (lam n - 1 / 2)).im ≠ 0 ∧ xi4 lam ≠ 0 :=
   ⟨fun h0 => h ((gamma_real_iff (lam n)).mp h0),
     fun h0 => h ((xi4_eq_zero_iff lam).mp h0 n)⟩
 
-/-- ll. 7106–7107 — Test 2 (ξ₃): no mass gap ⇒ m_UEF = 0. The gap bounds m_UEF = gλκ ≥ 0 from
+/-- Test 2 (ξ₃): no mass gap ⇒ m_UEF = 0. The gap bounds m_UEF = gλκ ≥ 0 from
     above, so with no gap, m_UEF = 0. -/
 theorem test2_no_gap (m Δ₀ : ℝ) (hm : 0 ≤ m) (gap : m ≤ Δ₀) (none : Δ₀ = 0) : m = 0 := by
   linarith
 
-/-- ll. 7106–7107 — Test 2 (ξ₃): m_UEF = gλκ = 0 with g > 0 decouples S from ψ: λ = 0 or κ = 0. -/
+/-- Test 2 (ξ₃): m_UEF = gλκ = 0 with g > 0 decouples S from ψ: λ = 0 or κ = 0. -/
 theorem test2_decoupling (g lam κ : ℝ) (hg : 0 < g) (h : g * lam * κ = 0) : lam = 0 ∨ κ = 0 := by
   rcases mul_eq_zero.mp h with h1 | h1
   · rcases mul_eq_zero.mp h1 with h2 | h2
@@ -7842,7 +7850,7 @@ theorem test2_decoupling (g lam κ : ℝ) (hg : 0 < g) (h : g * lam * κ = 0) : 
     · exact Or.inl h2
   · exact Or.inr h1
 
-/-- ll. 7106–7107 — Test 2 (ξ₃): with the couplings [P] λ, κ > 0 and no mass gap, Δ₀ = 0, the
+/-- Test 2 (ξ₃): with the couplings [P] λ, κ > 0 and no mass gap, Δ₀ = 0, the
     residual ξ₃ = max(0, m_UEF − Δ₀) is m_UEF > 0. -/
 theorem test2 (g lam κ : ℝ) (hg : 0 < g) (hl : 0 < lam) (hk : 0 < κ) :
     0 < max 0 (g * lam * κ - 0) := by
@@ -7850,7 +7858,7 @@ theorem test2 (g lam κ : ℝ) (hg : 0 < g) (hl : 0 < lam) (hk : 0 < κ) :
   rw [sub_zero]
   exact lt_max_of_lt_right this
 
-/-- l. 7108 — Test 3 (ξ₂): finite-time blow-up makes the supremum of ‖φ(I) − R‖ infinite, and an
+/-- Test 3 (ξ₂): finite-time blow-up makes the supremum of ‖φ(I) − R‖ infinite, and an
     infinite supremum less the finite level νΔ(P + A) is not 0: ξ₂ > 0. -/
 theorem test3 {E : Type*} [NormedAddCommGroup E] (φI R : ℝ → E) (T ν lapPA : ℝ)
     (blowup : (⨆ t ∈ Set.Icc 0 T, ((‖φI t - R t‖ : ℝ) : EReal)) = ⊤) :
@@ -7858,26 +7866,26 @@ theorem test3 {E : Type*} [NormedAddCommGroup E] (φI R : ℝ → E) (T ν lapPA
   rw [ne_eq, xi2_eq_zero_iff, blowup]
   exact (EReal.coe_ne_top _).symm
 
-/-- l. 7109 — Test 4 (ξ₁): P ≠ NP, constructing costing more than verifying at some level,
+/-- Test 4 (ξ₁): P ≠ NP, constructing costing more than verifying at some level,
     C(E) > V(E), gives ξ₁ > 0. -/
 theorem test4 (C V : ℝ → ℝ) (E : ℝ) (h : V E < C E) : xi1 C V ≠ 0 := fun h0 =>
   (ne_of_gt h) ((xi1_eq_zero_iff C V).mp h0 E)
 
-/-- l. 7110 — Test 5 (ξ₅): rank ≠ ord with the divergence term zero (A4) gives ξ₅ ≠ 0. With the
+/-- Test 5 (ξ₅): rank ≠ ord with the divergence term zero (A4) gives ξ₅ ≠ 0. With the
     minus signs of §5.1, ξ₅ = rank − ord here. -/
 theorem test5 {M E : Type*} [MeasurableSpace M] [NormedAddCommGroup E]
     (μ : MeasureTheory.Measure M) (divS : M → E) (A4 : ∀ x, divS x = 0) (rank ord : ℝ)
     (h : rank ≠ ord) : xi5 rank ord (∫ x, ‖divS x‖ ^ 2 ∂μ) ≠ 0 := fun h0 =>
   h ((xi5_ground μ divS A4 rank ord).mp h0)
 
-/-- l. 7111 — Test 6 (ξ₆): a non-algebraic Hodge class gives ξ₆ > 0. -/
+/-- Test 6 (ξ₆): a non-algebraic Hodge class gives ξ₆ > 0. -/
 theorem test6 {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
     (Hdg Alg : Submodule ℚ V) (h : Alg ≤ Hdg) (α : V) (hα : α ∈ Hdg) (hna : α ∉ Alg) :
     0 < xi6 Hdg Alg := by
   have hne : xi6 Hdg Alg ≠ 0 := fun h0 => hna ((xi6_eq_zero_iff Hdg Alg h).mp h0 ▸ hα)
   exact lt_of_le_of_ne (xi6_nonneg Hdg Alg h) (Ne.symm hne)
 
-/-- l. 7112 — Test 7 (ξ₇): M³ simply connected and not ≅ S³, topinv(γ) ≠ inv(S³), gives ξ₇ > 0
+/-- Test 7 (ξ₇): M³ simply connected and not ≅ S³, topinv(γ) ≠ inv(S³), gives ξ₇ > 0
     in the form ‖R(g) − R_round‖ + |topinv(γ) − inv(S³)| of 31.1. -/
 theorem test7 {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : ℝ)
     (h : topinv ≠ inv) : 0 < xi7sum Rg Rround topinv inv := by
@@ -7886,52 +7894,52 @@ theorem test7 {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : �
   have h2 : 0 < |topinv - inv| := abs_pos.mpr (sub_ne_zero.mpr h)
   linarith
 
-/-- ll. 7102–7112 — each test: violate one classical constraint ⇒ ξᵢ > 0 ⇒ by K7 locking [M],
+/-- each test: violate one classical constraint ⇒ ξᵢ > 0 ⇒ by K7 locking [M],
     Ξ ≠ 0 ⇒ the state does not exist. -/
 theorem tests {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
     ∀ i : Fin 7, ¬ (B i).claim ((B i).proj s) → 0 < (B i).ξ s ∧ Xi B s ≠ 0 := fun i fails =>
   ⟨pos_iff_ne_zero.mpr fun h => fails ((bridge_identity (B i) s).mp h),
     UEF.Channels.tests B s i fails⟩
 
-/-- l. 7113 — Channel i is solved when its certificate holds; the certificate is the one F* of
+/-- Channel i is solved when its certificate holds; the certificate is the one F* of
     the whole Ξ. -/
 def Solve {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (_i : Fin 7) : Prop :=
   m.Fstar (Xi B s) = 0
 
-/-- l. 7113 — By the Global Closure Theorem (8.4): Solve(i) iff Solve(all) [M], for all i.
+/-- By the Global Closure Theorem (8.4): Solve(i) iff Solve(all) [M], for all i.
     Existence in the UEF is binary: both are Ξ = 0. -/
 theorem solve_iff_all {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (i : Fin 7) : (Solve m B s i ↔ ∀ j, Solve m B s j) ∧ (Solve m B s i ↔ Xi B s = 0) :=
   ⟨⟨fun h _ => h, fun h => h i⟩, lemma5 m (Xi B s)⟩
 
-/-! ## Theorem CF (Counterfactual Propagation) (ll. 7114–7130) -/
+/-! ## Theorem CF (Counterfactual Propagation) -/
 
-/-- ll. 7114–7120 — Theorem CF, Steps 1–2: the violation is a defect, ξᵢ > 0; Ξ ≠ 0; F* > 0. -/
+/-- Theorem CF, Steps 1–2: the violation is a defect, ξᵢ > 0; Ξ ≠ 0; F* > 0. -/
 theorem CF_steps_1_2 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) :
     0 < (B i).ξ s ∧ Xi B s ≠ 0 ∧ 0 < m.Fstar (Xi B s) :=
   counterfactual m B s i fails
 
-/-- ll. 7121–7124 — Theorem CF, Step 3: the defect spreads. Along the collapse sequence an open
-    channel stays open and opens the channels it propagates to (ll. 7104–7112); one channel open at
+/-- Theorem CF, Step 3: the defect spreads. Along the collapse sequence an open
+    channel stays open and opens the channels it propagates to; one channel open at
     step n gives all seven open at step n + 3. -/
 theorem CF_step_3 (ξ : ℕ → Fin 7 → ℝ) (stays : ∀ n i, 0 < ξ n i → 0 < ξ (n + 1) i)
     (push : ∀ n i j, j ∈ propagates i → 0 < ξ n i → 0 < ξ (n + 1) j) (n : ℕ) (i : Fin 7)
     (hi : 0 < ξ n i) : ∀ j, 0 < ξ (n + 3) j :=
   UEF.Bridges.tests_spread ξ stays push n i hi
 
-/-- ll. 7125–7127 — Theorem CF, Step 4: no channel survives alone; no channel is certifiable. -/
+/-- Theorem CF, Step 4: no channel survives alone; no channel is certifiable. -/
 theorem CF_step_4 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) : ∀ j, ¬ Solve m B s j := fun _ =>
   no_channel_alone m B s i fails
 
-/-- ll. 7128–7129 — Theorem CF, Step 5: Ξ ≠ 0 at the transport coordinates gives ∏ w_Δ > 1. -/
+/-- Theorem CF, Step 5: Ξ ≠ 0 at the transport coordinates gives ∏ w_Δ > 1. -/
 theorem CF_step_5_product {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠ 0) :
     1 < ∏ j, w (ℰ j).Δ :=
   not_ground ℰ h
 
-/-- ll. 7128–7130 — Theorem CF, Step 5: some transport has w_Δ > 1 and the defect Σ δ_Δ is
+/-- Theorem CF, Step 5: some transport has w_Δ > 1 and the defect Σ δ_Δ is
     positive. -/
 theorem CF_step_5_defect {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠ 0) :
     ∃ j, 1 < w (ℰ j).Δ := by
@@ -7940,7 +7948,7 @@ theorem CF_step_5_defect {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠
   have h1 : ∀ j, w (ℰ j).Δ = 1 := fun j => le_antisymm (hall j) (w_ge_one (ℰ j))
   exact h ((global_closure ℰ).mp (by simp [h1]))
 
-/-- ll. 7128–7130 — Theorem CF, Step 5: by 8.6, V_K = ΞᵀΞ > 0. -/
+/-- Theorem CF, Step 5: by 8.6, V_K = ΞᵀΞ > 0. -/
 theorem CF_step_5_VK (Ξv : Defects) (h : Ξv ≠ 0) : 0 < ∑ i, (Ξv i : ℝ) ^ 2 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp h
   have hi' : (Ξv i : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hi
@@ -7949,9 +7957,9 @@ theorem CF_step_5_VK (Ξv : Defects) (h : Ξv ≠ 0) : 0 < ∑ i, (Ξv i : ℝ) 
     (Finset.single_le_sum (f := fun j => (Ξv j : ℝ) ^ 2) (fun j _ => sq_nonneg _)
       (Finset.mem_univ i))
 
-/-! ## Remark CF and Corollary CF.1 (ll. 7131–7149) -/
+/-! ## Remark CF and Corollary CF.1 -/
 
-/-- ll. 7131–7139 — Remark CF: the state in Theorem CF is the observer's realized observable
+/-- Remark CF: the state in Theorem CF is the observer's realized observable
     quotient Ω_λ = Ω / ~λ. Ξ ≠ 0 makes the realized state inadmissible within that observer's
     quotient; "global" means global to that Ω_λ. -/
 theorem remark_CF {Ω : Type*} (obs : Setoid Ω) (m : DefectMeasure)
@@ -7959,48 +7967,48 @@ theorem remark_CF {Ω : Type*} (obs : Setoid Ω) (m : DefectMeasure)
     (fails : ¬ (B i).claim ((B i).proj s)) : Xi B s ≠ 0 ∧ ∀ j, ¬ Solve m B s j :=
   ⟨(counterfactual m B s i fails).2.1, CF_step_4 m B s i fails⟩
 
-/-- ll. 7141–7149 — Corollary CF.1 (Refutation Criterion): the seven channels stand or fall
+/-- Corollary CF.1 (Refutation Criterion): the seven channels stand or fall
     together. The UEF asserts Ξ = 0 for the realized ground state; a single established
     counterexample to any one classical statement gives Ξ ≠ 0. The two cannot both hold. -/
 theorem corollary_CF1 {State : Type*} (B : Fin 7 → Bridge State) (s : State) (i : Fin 7)
     (counterexample : ¬ (B i).claim ((B i).proj s)) : ¬ Xi B s = 0 := fun ground =>
   counterexample (refutation B s ground i)
 
-/-! ## 24.2 Explicit Bridge Theorems (ll. 7150–7198) -/
+/-! ## 24.2 Explicit Bridge Theorems -/
 
-/-- ll. 7151–7156 — the bridge identity ξᵢ = Rᵢ^class ∘ Πᵢ; with all seven in place,
+/-- the bridge identity ξᵢ = Rᵢ^class ∘ Πᵢ; with all seven in place,
     Ξ = 0 ⇔ every ξᵢ = 0 ⇔ every classical residual vanishes. -/
 theorem complete_projection_closure {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
     Xi B s = 0 ↔ ∀ i, (B i).claim ((B i).proj s) :=
   projection_closure B s
 
-/-- ll. 7157–7161 — Theorem B.1 (i): the transport determinant realizes ζ(s), for Re(s) > 1. -/
+/-- Theorem B.1 (i): the transport determinant realizes ζ(s), for Re(s) > 1. -/
 theorem B1_i (s : ℂ) (hs : 1 < s.re) :
     Complex.exp (∑' k : ℕ, UEF.Riemann.Z (k + 1) s / ((k + 1 : ℕ) : ℂ)) = riemannZeta s :=
   UEF.Riemann.transport_determinant s hs
 
-/-- ll. 7158–7160 — Theorem B.1 (ii): γρ is real exactly when Re(ρ) = 1/2. -/
+/-- Theorem B.1 (ii): γρ is real exactly when Re(ρ) = 1/2. -/
 theorem B1_ii (ρ : ℂ) : (UEF.Riemann.γ ρ).im = 0 ↔ ρ.re = 1 / 2 :=
   UEF.Riemann.gamma_real_iff ρ
 
-/-- ll. 7160–7161 — Theorem B.1 (iii): Ξ = 0 gives ξ₄ = 0, so Re(ρ) = 1/2 for all non-trivial
+/-- Theorem B.1 (iii): Ξ = 0 gives ξ₄ = 0, so Re(ρ) = 1/2 for all non-trivial
     zeros. -/
 theorem B1_iii (h : UEF.Riemann.ξ₄ = 0) :
     ∀ s : ℂ, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 → s.re = 1 / 2 :=
   UEF.Riemann.xi4_zero_iff.mp h
 
-/-- ll. 7164–7165 — Theorem B.2: Δ_YM = inf(Spec(H_YM) ∖ {E₀}) − E₀. -/
+/-- Theorem B.2: Δ_YM = inf(Spec(H_YM) ∖ {E₀}) − E₀. -/
 noncomputable def ΔYM (SpecH : Set ℝ) (E₀ : ℝ) : ℝ := sInf (SpecH \ {E₀}) - E₀
 
-/-- ll. 7162–7167 — Theorem B.2: with g, λ, κ > 0, m_UEF = gλκ > 0, and ξ₃ = max(0, m_UEF − Δ_YM)
+/-- Theorem B.2: with g, λ, κ > 0, m_UEF = gλκ > 0, and ξ₃ = max(0, m_UEF − Δ_YM)
     = 0 gives Δ_YM ≥ m_UEF > 0. -/
 theorem B2 (SpecH : Set ℝ) (E₀ g lam κ : ℝ) (hg : 0 < g) (hl : 0 < lam) (hk : 0 < κ)
     (h : max 0 (g * lam * κ - ΔYM SpecH E₀) = 0) :
     g * lam * κ ≤ ΔYM SpecH E₀ ∧ 0 < g * lam * κ :=
   ⟨(gap_positive g lam κ _ hg hl hk h).1, (gap_positive g lam κ _ hg hl hk h).2.1⟩
 
-/-- ll. 7168–7173 — Theorem B.3. l. 7169, by standard continuation theory: a smooth solution whose
-    H^k norm stays bounded up to time T extends past T. ll. 7170–7171, the bridge: ξ₂ = 0 gives
+/-- Theorem B.3. by standard continuation theory: a smooth solution whose
+    H^k norm stays bounded up to time T extends past T. the bridge: ξ₂ = 0 gives
     the bound at every time. So the solution exists for all t ≥ 0. Here `A` is the set of times T
     up to which the solution exists, and `bounded T` is the H^k bound up to T. -/
 theorem B3 (A : Set ℝ) (down : ∀ T ∈ A, ∀ t ≤ T, t ∈ A) (h0 : (0 : ℝ) ∈ A)
@@ -8020,11 +8028,11 @@ theorem B3 (A : Set ℝ) (down : ∀ T ∈ A, ∀ t ≤ T, t ∈ A) (h0 : (0 : �
   obtain ⟨T', hT', hA⟩ := l7169 S below (l7170 S)
   exact absurd (le_csSup hbdd hA) (not_le.mpr hT')
 
-/-- ll. 7171–7172 — Theorem B.3: by the Sobolev inequality u is in Serrin's class: with q = 6 and
+/-- Theorem B.3: by the Sobolev inequality u is in Serrin's class: with q = 6 and
     p = ∞, 2/p + 3/q = 0 + 3/6 = 1/2 ≤ 1. -/
 theorem B3_serrin : (0 : ℚ) + 3 / 6 = 1 / 2 ∧ (1 : ℚ) / 2 ≤ 1 := by norm_num
 
-/-- ll. 7174–7178 — Theorem B.4: by A4, ∫_M ‖div(S)‖² dV = 0 and ξ₅ reduces to
+/-- Theorem B.4: by A4, ∫_M ‖div(S)‖² dV = 0 and ξ₅ reduces to
     rankval(V) − ordacc(A); with rankval(V) = r_alg and ordacc(A) = r_an, ξ₅ = 0 says r_alg = r_an. -/
 theorem B4 {M E : Type*} [MeasurableSpace M] [NormedAddCommGroup E]
     (μ : MeasureTheory.Measure M) (divS : M → E) (A4 : ∀ x, divS x = 0)
@@ -8033,7 +8041,7 @@ theorem B4 {M E : Type*} [MeasurableSpace M] [NormedAddCommGroup E]
   rw [← h1, ← h2]
   exact (xi5_ground μ divS A4 rankval ordacc).mp h
 
-/-- ll. 7181–7184 — Theorem B.5: an injective linear map between finite-dimensional spaces of equal
+/-- Theorem B.5: an injective linear map between finite-dimensional spaces of equal
     dimension is an isomorphism, hence surjective. -/
 theorem B5_linear {U W : Type*} [AddCommGroup U] [Module ℚ U] [FiniteDimensional ℚ U]
     [AddCommGroup W] [Module ℚ W] [FiniteDimensional ℚ W] (cl : U →ₗ[ℚ] W)
@@ -8041,43 +8049,43 @@ theorem B5_linear {U W : Type*} [AddCommGroup U] [Module ℚ U] [FiniteDimension
     Function.Surjective cl :=
   (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj
 
-/-- ll. 7179–7185 — Theorem B.5: Alg^p ⊆ Hdg^p(X), and ξ₆ = 0 is dim_ℚ Alg^p = dim_ℚ Hdg^p(X), so
+/-- Theorem B.5: Alg^p ⊆ Hdg^p(X), and ξ₆ = 0 is dim_ℚ Alg^p = dim_ℚ Hdg^p(X), so
     Alg^p = Hdg^p(X): every rational Hodge class is algebraic. -/
 theorem B5 {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
     (Hdg Alg : Submodule ℚ V) (h : Alg ≤ Hdg) (h0 : xi6 Hdg Alg = 0) : Alg = Hdg :=
   (xi6_eq_zero_iff Hdg Alg h).mp h0
 
-/-- ll. 7186–7192 — Theorem B.6: ξ₁ = 0 gives C(E) ≤ V(E) ≤ poly at every level. The full
+/-- Theorem B.6: ξ₁ = 0 gives C(E) ≤ V(E) ≤ poly at every level. The full
     argument is Chapter 25. -/
 theorem B6 (C V poly : ℝ → ℝ) (np : ∀ E, V E ≤ poly E) (h : xi1 C V = 0) : ∀ E, C E ≤ poly E :=
   xi1_poly C V poly np h
 
-/-- ll. 7195–7196 — Theorem B.7: in three dimensions the Ricci tensor determines the curvature.
+/-- Theorem B.7: in three dimensions the Ricci tensor determines the curvature.
     In an orthonormal frame Ric_ii = Σ_{j≠i} K_ij. If the metric is Einstein, Ric = (R/3)g, each
     coordinate plane has the same sectional curvature R/6: constant, here positive for R > 0. -/
 theorem B7_einstein (K12 K13 K23 R : ℝ) (r1 : K12 + K13 = R / 3) (r2 : K12 + K23 = R / 3)
     (r3 : K13 + K23 = R / 3) : K12 = R / 6 ∧ K13 = R / 6 ∧ K23 = R / 6 := by
   refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-/-- ll. 7193–7198 — Theorem B.7: ξ₇ = 0 is reached at the end state of Chapter 31. l. 7196, the
+/-- Theorem B.7: ξ₇ = 0 is reached at the end state of Chapter 31. the
     universal cover of a closed manifold with constant positive sectional curvature is the round S³
-    (Killing–Hopf); l. 7197, M³ is simply connected, so it is its own universal cover, and
+    (Killing–Hopf); M³ is simply connected, so it is its own universal cover, and
     M³ ≅ S³. Here `cover`, `roundS3` and `homeo` stand for those objects. -/
 theorem B7 {Mfd : Type*} (M3 S3 : Mfd) (cover : Mfd → Mfd) (homeo : Mfd → Mfd → Prop)
     (l7196 : homeo (cover M3) S3) (l7197 : cover M3 = M3) : homeo M3 S3 := by
   rw [← l7197]
   exact l7196
 
-/-! ## 24.3 The seven channels, step by step (ll. 7199–7215) -/
+/-! ## 24.3 The seven channels, step by step -/
 
-/-- ll. 7203–7206 — ξᵢ = Rᵢ ∘ Πᵢ, so ξᵢ = 0 is the classical claim, and
+/-- ξᵢ = Rᵢ ∘ Πᵢ, so ξᵢ = 0 is the classical claim, and
     Ξ = 0 ⟺ every ξᵢ = 0 ⟺ every classical residual vanishes. -/
 theorem bridge_step {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
     (∀ i, (B i).ξ s = 0 ↔ (B i).claim ((B i).proj s)) ∧
       (Xi B s = 0 ↔ ∀ i, (B i).claim ((B i).proj s)) :=
   ⟨fun i => bridge_identity (B i) s, projection_closure B s⟩
 
-/-- ll. 7207–7213 — Theorem 24.1 (counterfactual propagation), items 1–4: a failure of any one
+/-- Theorem 24.1 (counterfactual propagation), items 1–4: a failure of any one
     classical statement gives ξᵢ > 0, then Ξ ≠ 0 with the global defect positive (Lemma 5), and no
     channel certifiable. -/
 theorem theorem_24_1 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
@@ -8086,7 +8094,7 @@ theorem theorem_24_1 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge S
   ⟨(counterfactual m B s i fails).1, (counterfactual m B s i fails).2.1,
     (counterfactual m B s i fails).2.2, CF_step_4 m B s i fails⟩
 
-/-- ll. 7214–7215 — Theorem 24.1, item 5: Ξ ≠ 0 gives a product of indices above 1; some transport
+/-- Theorem 24.1, item 5: Ξ ≠ 0 gives a product of indices above 1; some transport
     has index above 1, and the state is not the ground state. -/
 theorem theorem_24_1_item5 {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠ 0) :
     1 < ∏ j, w (ℰ j).Δ ∧ ∃ j, 1 < w (ℰ j).Δ :=
@@ -8103,17 +8111,17 @@ section M_UEFCh25
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 25, ll. 7216–7478: the Statement; 25.1 Preamble;
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 25, the Statement; 25.1 Preamble;
   25.2 Part I, the Turing-to-UEF embedding (Definition ξ₁.1, Lemma ξ₁.0′, Lemma ξ₁.1,
   Corollary ξ₁.1.1, Lemma ξ₁.1.1); 25.3 Part II, the energy landscape (Lemma ξ₁.0, Lemma ξ₁.2,
   Lemma ξ₁.2′); 25.4 Part III, Theorem ξ₁.3; 25.5 Part IV, Theorem ξ₁.4; 25.6 the embedding chain;
   25.7 the nine steps.
 
-  Every line is here with its line number. A line the text derives is proved, including the
+  Every line is here. A line the text derives is proved, including the
   descent lemma it cites [99, 100], which is constructed here. The text marks its UEF inputs [M]:
-  Lemma ξ₁.2(b), "the UEF input [M] of the lemma" (ll. 7337–7341), and the start that ξ₁ = 0
-  supplies in Theorem ξ₁.4 (ll. 7403–7408). Each enters by its line number, as the text states it.
-  The embedding lands in ℝᵏ (l. 7251), so the landscape lemmas are stated in a real inner product
+  Lemma ξ₁.2(b), "the UEF input [M] of the lemma", and the start that ξ₁ = 0
+  supplies in Theorem ξ₁.4. Each enters as the text states it.
+  The embedding lands in ℝᵏ, so the landscape lemmas are stated in a real inner product
   space, where parallel transport is the identity and geodesics are segments.
   All arithmetic is exact. No floating point anywhere.
 -/
@@ -8124,9 +8132,9 @@ namespace UEF.Ch25
 
 open UEF.Channels UEF.Complexity
 
-/-! ## 25. ξ₁ — Consistency: the Statement (ll. 7216–7221) -/
+/-! ## 25. ξ₁ — Consistency: the Statement -/
 
-/-- ll. 7217–7218 — For an instance E of an NP problem, the residual ξ₁(E) = max(0, C(E) − V(E))
+/-- For an instance E of an NP problem, the residual ξ₁(E) = max(0, C(E) − V(E))
     = 0 gives C(E) ≤ V(E) ≤ poly(|E|). -/
 theorem statement_instance (C V poly : ℝ) (np : V ≤ poly) (h : max 0 (C - V) = 0) :
     C ≤ V ∧ V ≤ poly ∧ C ≤ poly :=
@@ -8138,37 +8146,37 @@ def classP {X : Type} (ea : Computability.FinEncoding X) : Set (Set X) :=
   {L | ∃ f : X → Bool, (∀ x, f x = true ↔ x ∈ L) ∧
     Nonempty (Turing.TM2ComputableInPolyTime ea Computability.finEncodingBoolBool f)}
 
-/-- NP (l. 7237): the languages with a verifier V(x, w), decided by a Turing machine in polynomial
+/-- NP: the languages with a verifier V(x, w), decided by a Turing machine in polynomial
     time, which accepts for some witness w of size at most p(n), n = |x|, exactly when x ∈ L. -/
 def classNP {X W : Type} (ea : Computability.FinEncoding X) (ep : Computability.FinEncoding (X × W))
     (wsize : W → ℕ) : Set (Set X) :=
   {L | ∃ V : X × W → Bool, Nonempty (Turing.TM2ComputableInPolyTime ep Computability.finEncodingBoolBool V) ∧
     ∃ p : Polynomial ℕ, ∀ x, x ∈ L ↔ ∃ w, wsize w ≤ p.eval (ea.encode x).length ∧ V (x, w) = true}
 
-/-- ll. 7420–7422 — NP ⊆ P and P ⊆ NP give P = NP. -/
+/-- NP ⊆ P and P ⊆ NP give P = NP. -/
 theorem P_eq_NP_of {X W : Type} (ea : Computability.FinEncoding X)
     (ep : Computability.FinEncoding (X × W)) (wsize : W → ℕ)
     (h₁ : classP ea ⊆ classNP ea ep wsize) (h₂ : classNP ea ep wsize ⊆ classP ea) :
     classP ea = classNP ea ep wsize :=
   Set.Subset.antisymm h₁ h₂
 
-/-! ## 25.1 Preamble (ll. 7222–7235)
+/-! ## 25.1 Preamble
 
   The bridge proceeds through three steps: (1) the witness hypercube embeds in the informational
   field I (Definition ξ₁.1, `Θ`, and Lemma ξ₁.0′, `Θ_injective`); (2) ξ₂ = 0 and ξ₇ = 0 make the
   landscape smooth (Lemma ξ₁.2, `lemma_xi1_2_a`, `lemma_xi1_2_step3`, `lemma_xi1_2_c`); (3) the
   deterministic gradient flow started in the basin of a witness ends at that witness in path length
   bounded by K·p(n) (Theorem ξ₁.3, `theorem_xi1_3`). The correspondence of geodesic length and
-  Turing time (ll. 7234–7235) is Lemma ξ₁.1 (`unit_step`) with Corollary ξ₁.1.1. -/
+  Turing time is Lemma ξ₁.1 (`unit_step`) with Corollary ξ₁.1.1. -/
 
-/-! ## 25.2 Part I: the Turing-to-UEF embedding (ll. 7236–7298) -/
+/-! ## 25.2 Part I: the Turing-to-UEF embedding -/
 
-/-- ll. 7240–7242 — a computation that halts at step h is padded by repeating its halting
+/-- a computation that halts at step h is padded by repeating its halting
     configuration with the time coordinate advanced. -/
 def padded {p : ℕ} (c : ℕ → Config p) (h t : ℕ) : Config p :=
   if t ≤ h then c t else { c h with t := t }
 
-/-- ll. 7241–7242 — every padded row carries its own time t. -/
+/-- every padded row carries its own time t. -/
 theorem padded_time {p : ℕ} (c : ℕ → Config p) (hc : ∀ t, (c t).t = t) (h t : ℕ) :
     (padded c h t).t = t := by
   unfold padded
@@ -8176,10 +8184,10 @@ theorem padded_time {p : ℕ} (c : ℕ → Config p) (hc : ∀ t, (c t).t = t) (
   · exact hc t
   · rfl
 
-/-- l. 7242 — every tableau has exactly p(n) + 1 rows c₀, …, c_{p(n)}. -/
+/-- every tableau has exactly p(n) + 1 rows c₀, …, c_{p(n)}. -/
 theorem rows (p : ℕ) : (Finset.range (p + 1)).card = p + 1 := Finset.card_range _
 
-/-- ll. 7251–7252 — the embedding lands in ℝᵏ with k = 1 + p(n) + 1 + 1 = p(n) + 3. -/
+/-- the embedding lands in ℝᵏ with k = 1 + p(n) + 1 + 1 = p(n) + 3. -/
 theorem k_eq (p : ℕ) :
     Module.finrank ℝ (ℝ × (Fin p → ℝ) × ℝ × ℝ) = 1 + p + 1 + 1 ∧ 1 + p + 1 + 1 = p + 3 := by
   refine ⟨?_, by ring⟩
@@ -8188,17 +8196,17 @@ theorem k_eq (p : ℕ) :
 
 instance {p : ℕ} : Nonempty (Config p) := ⟨⟨0, fun _ => 0, 0, 0⟩⟩
 
-/-- ll. 7253–7254 — the transition function δ of V induces δ_I : Θ(c_t) ↦ Θ(c_{t+1}) on I. -/
+/-- the transition function δ of V induces δ_I : Θ(c_t) ↦ Θ(c_{t+1}) on I. -/
 noncomputable def δI {p : ℕ} (δ : Config p → Config p) :
     (ℝ × (Fin p → ℝ) × ℝ × ℝ) → (ℝ × (Fin p → ℝ) × ℝ × ℝ) :=
   fun z => Θ (δ (Function.invFun Θ z))
 
-/-- l. 7254 — δ_I(Θ(c)) = Θ(δ(c)): well defined because Θ is injective (Lemma ξ₁.0′). -/
+/-- δ_I(Θ(c)) = Θ(δ(c)): well defined because Θ is injective (Lemma ξ₁.0′). -/
 theorem δI_spec {p : ℕ} (hp : 0 < p) (δ : Config p → Config p) (c : Config p) :
     δI δ (Θ c) = Θ (δ c) := by
   simp only [δI, Function.leftInverse_invFun (Θ_injective hp) c]
 
-/-- ll. 7256–7257 — Lemma ξ₁.0′, Step 1: two rows with t ≠ t′ differ in the last coordinate. -/
+/-- Lemma ξ₁.0′, Step 1: two rows with t ≠ t′ differ in the last coordinate. -/
 theorem injectivity_step1 {p : ℕ} (hp : 0 < p) (c c' : Config p) (h : c.t ≠ c'.t) :
     Θ c ≠ Θ c' := by
   intro he
@@ -8207,7 +8215,7 @@ theorem injectivity_step1 {p : ℕ} (hp : 0 < p) (c c' : Config p) (h : c.t ≠ 
   rw [div_left_inj' (Nat.cast_ne_zero.mpr hp.ne')] at this
   exact h (by exact_mod_cast this)
 
-/-- ll. 7258–7259 — Lemma ξ₁.0′, Step 2: configurations that differ in q, α or h have images that
+/-- Lemma ξ₁.0′, Step 2: configurations that differ in q, α or h have images that
     differ in that coordinate block, each encode being injective. -/
 theorem injectivity_step2 {p : ℕ} (c c' : Config p)
     (h : c.q ≠ c'.q ∨ c.tape ≠ c'.tape ∨ c.h ≠ c'.h) : Θ c ≠ Θ c' := by
@@ -8219,10 +8227,10 @@ theorem injectivity_step2 {p : ℕ} (c c' : Config p)
   · exact h (funext fun i => by exact_mod_cast congrFun ht i)
   · exact h (by exact_mod_cast hh)
 
-/-- l. 7255 — Lemma ξ₁.0′ (Injectivity): Θ is injective on configurations. -/
+/-- Lemma ξ₁.0′ (Injectivity): Θ is injective on configurations. -/
 theorem lemma_xi1_0' {p : ℕ} (hp : 0 < p) : Function.Injective (Θ (p := p)) := Θ_injective hp
 
-/-- ll. 7264–7270 — Lemma ξ₁.1, Step 1: 1/p(n) ≤ |Δ_t| ≤ B_V, and B_V depends only on V. The squares
+/-- Lemma ξ₁.1, Step 1: 1/p(n) ≤ |Δ_t| ≤ B_V, and B_V depends only on V. The squares
     are compared. -/
 theorem step_correspondence_step1 (Q A p : ℕ) (hp : 1 ≤ p) (dq dh : ℝ) (dα : Fin p → ℝ)
     (j : Fin p) (hq : |dq| ≤ (Q : ℝ) - 1) (hα : ∀ i, i ≠ j → dα i = 0)
@@ -8232,7 +8240,7 @@ theorem step_correspondence_step1 (Q A p : ℕ) (hp : 1 ≤ p) (dq dh : ℝ) (d�
         ≤ ((Q : ℝ) - 1) ^ 2 + ((A : ℝ) - 1) ^ 2 + 1 + 1 :=
   step_bounds Q A p hp dq dh dα j hq hα hαj hh
 
-/-- l. 7269 — the lower bound uses the time coordinate alone, so Δ_t ≠ 0. -/
+/-- the lower bound uses the time coordinate alone, so Δ_t ≠ 0. -/
 theorem delta_ne_zero (p : ℕ) (hp : 0 < p) (dq dh : ℝ) (dα : Fin p → ℝ) :
     0 < dq ^ 2 + ∑ i, dα i ^ 2 + dh ^ 2 + (1 / (p : ℝ)) ^ 2 := by
   have h1 : 0 < (1 / (p : ℝ)) ^ 2 := by
@@ -8241,10 +8249,10 @@ theorem delta_ne_zero (p : ℕ) (hp : 0 < p) (dq dh : ℝ) (dα : Fin p → ℝ)
   have h2 : 0 ≤ ∑ i, dα i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
   nlinarith [sq_nonneg dq, sq_nonneg dh]
 
-/-- l. 7271 — Lemma ξ₁.1, Step 2: σ_t(τ) = Θ(c_t) + τΔ_t. -/
+/-- Lemma ξ₁.1, Step 2: σ_t(τ) = Θ(c_t) + τΔ_t. -/
 def σ {V : Type*} [AddCommGroup V] [Module ℝ V] (a Δ : V) (τ : ℝ) : V := a + τ • Δ
 
-/-- ll. 7271–7272 — with Δ_t ≠ 0 the segment is non-degenerate: distinct τ give distinct points. -/
+/-- with Δ_t ≠ 0 the segment is non-degenerate: distinct τ give distinct points. -/
 theorem σ_injective {V : Type*} [AddCommGroup V] [Module ℝ V] (a Δ : V) (hΔ : Δ ≠ 0) :
     Function.Injective (σ a Δ) := by
   intro τ τ' h
@@ -8255,31 +8263,31 @@ theorem σ_injective {V : Type*} [AddCommGroup V] [Module ℝ V] (a Δ : V) (hΔ
   · exact hne (sub_eq_zero.mp h1)
   · exact hΔ h1
 
-/-- ll. 7274–7277 — Lemma ξ₁.1, Step 3: g_I(σ′_t, σ′_t) = |Δ_t|²/|Δ_t|² = 1. -/
+/-- Lemma ξ₁.1, Step 3: g_I(σ′_t, σ′_t) = |Δ_t|²/|Δ_t|² = 1. -/
 theorem step_correspondence_step3 (n2 : ℝ) (h : 0 < n2) : n2 / n2 = 1 := div_self h.ne'
 
-/-- ll. 7278–7279 — Lemma ξ₁.1, Step 4: ℓ(σ_t) = ∫₀¹ √(g_I(σ′_t, σ′_t)) dτ = ∫₀¹ 1 dτ = 1. -/
+/-- Lemma ξ₁.1, Step 4: ℓ(σ_t) = ∫₀¹ √(g_I(σ′_t, σ′_t)) dτ = ∫₀¹ 1 dτ = 1. -/
 theorem step_correspondence_step4 : ∫ _τ in (0 : ℝ)..1, Real.sqrt 1 = 1 := by simp
 
-/-- l. 7281 — along γ_w, at the point σ_t(τ), the time coordinate is (t + τ)/p(n): strictly
+/-- along γ_w, at the point σ_t(τ), the time coordinate is (t + τ)/p(n): strictly
     increasing in the path parameter s = t + τ, so γ_w never returns to a point it has passed. -/
 theorem time_strictMono (p : ℕ) (hp : 0 < p) : StrictMono fun s : ℝ => s / p := by
   have : (0 : ℝ) < p := by exact_mod_cast hp
   exact fun a b h => div_lt_div_of_pos_right h this
 
-/-- ll. 7280–7282 — Lemma ξ₁.1, Step 5: d_g is the intrinsic distance along the simple path γ_w; in
+/-- Lemma ξ₁.1, Step 5: d_g is the intrinsic distance along the simple path γ_w; in
     the g_I-arclength parameter s every step has length 1, so the distance between the points with
     parameters s and s′ is |s − s′|, and between Θ(c_t) and Θ(c_{t+1}) it is 1. -/
 theorem lemma_xi1_1 (t : ℕ) : |((t + 1 : ℕ) : ℝ) - (t : ℝ)| = 1 := by push_cast; simp
 
-/-- ll. 7283–7288 — Corollary ξ₁.1.1: ℓ(γ_w) = Σ_{t=0}^{p(n)−1} ℓ(σ_t) = Σ 1 = p(n). -/
+/-- Corollary ξ₁.1.1: ℓ(γ_w) = Σ_{t=0}^{p(n)−1} ℓ(σ_t) = Σ 1 = p(n). -/
 theorem corollary_xi1_1_1 (p : ℕ) : ∑ _t ∈ Finset.range p, (1 : ℝ) = p := tableau_length p
 
-/-- ll. 7292–7294 — Lemma ξ₁.1.1, Step 1: measured in the unit of one elementary transition c > 0,
+/-- Lemma ξ₁.1.1, Step 1: measured in the unit of one elementary transition c > 0,
     every step of the tableau has length c/c = 1. -/
 theorem canonicity_step1 (c : ℝ) (hc : 0 < c) : c / c = 1 := div_self hc.ne'
 
-/-- ll. 7295–7298 — Lemma ξ₁.1.1, Step 2: an arbitrary unit c > 0 multiplies every length by c;
+/-- Lemma ξ₁.1.1, Step 2: an arbitrary unit c > 0 multiplies every length by c;
     c·q(n) is a polynomial bound exactly when q(n) is. -/
 theorem canonicity_step2 (c : ℝ) (hc : 0 < c) (T : ℕ → ℝ) :
     (∃ q : Polynomial ℝ, ∀ n, T n ≤ q.eval (n : ℝ)) ↔
@@ -8293,24 +8301,24 @@ theorem canonicity_step2 (c : ℝ) (hc : 0 < c) (T : ℕ → ℝ) :
     have := mul_le_mul_of_nonneg_left (hq n) (inv_nonneg.mpr hc.le)
     rwa [← mul_assoc, inv_mul_cancel₀ hc.ne', one_mul] at this
 
-/-! ## 25.3 Part II: the UEF energy landscape and gradient dominance (ll. 7299–7365) -/
+/-! ## 25.3 Part II: the UEF energy landscape and gradient dominance -/
 
-/-- ll. 7300–7304 — E_I(w) = ‖Θ(c_{p(n)}(w)) − Θ(c_accept)‖² vanishes exactly when the final
+/-- E_I(w) = ‖Θ(c_{p(n)}(w)) − Θ(c_accept)‖² vanishes exactly when the final
     configuration is the accepting one, i.e. when V(x, w) accepts. -/
 theorem energy (p : ℕ) (hp : 0 < p) (cf ca : Config p) :
     ‖Θ cf - Θ ca‖ ^ 2 = 0 ↔ cf = ca :=
   energy_zero_iff hp cf ca
 
-/-- ll. 7305–7308 — two distinct witnesses differ in at least one bit written on the tape at
+/-- two distinct witnesses differ in at least one bit written on the tape at
     time 0: |Θ(c₀(w)) − Θ(c₀(w′))| ≥ 1; the vertices form a lattice of mesh at least 1. -/
 theorem vertex_mesh (p : ℕ) (w w' : Fin p → ℕ) (h : w ≠ w') :
     1 ≤ ‖(fun i => (w i : ℝ)) - fun i => (w' i : ℝ)‖ :=
   mesh w w' h
 
-/-- l. 7309 — Lemma ξ₁.0: the witness hypercube {0,1}^{p(n)} has 2^{p(n)} elements. -/
+/-- Lemma ξ₁.0: the witness hypercube {0,1}^{p(n)} has 2^{p(n)} elements. -/
 theorem hypercube_card (p : ℕ) : Fintype.card (Fin p → Fin 2) = 2 ^ p := by simp
 
-/-- ll. 7310–7315 — Lemma ξ₁.0: the hull of finitely many points, the image of the standard simplex
+/-- Lemma ξ₁.0: the hull of finitely many points, the image of the standard simplex
     Δₖ under a continuous map, is compact ((i)–(iii)) and connected. -/
 theorem lemma_xi1_0 {ι V : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [NormedAddCommGroup V]
     [NormedSpace ℝ V] (v : ι → V) :
@@ -8322,7 +8330,7 @@ theorem lemma_xi1_0 {ι V : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [
   exact ⟨(isCompact_stdSimplex ι).image hc,
     ((convex_stdSimplex ℝ ι).isConnected ⟨_, single_mem_stdSimplex ℝ i⟩).image _ hc.continuousOn⟩
 
-/-- ll. 7316–7319 — D := diam(I_w) ≤ p(n): the hull has the diameter of its vertices, and vertices
+/-- D := diam(I_w) ≤ p(n): the hull has the diameter of its vertices, and vertices
     whose coordinates differ in at most p(n) entries, each by at most the unit mesh, are at most
     √p(n) ≤ p(n) apart. -/
 theorem diameter (p : ℕ) (hp : 1 ≤ p) (S : Set (EuclideanSpace ℝ (Fin p)))
@@ -8349,7 +8357,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 local notation "⟪" x ", " y "⟫" => @inner ℝ _ _ x y
 
-/-- ll. 7329–7336 — Lemma ξ₁.2(a), Step 1: the Hessian ∇²E_I is continuous on the compact set
+/-- Lemma ξ₁.2(a), Step 1: the Hessian ∇²E_I is continuous on the compact set
     I_w and attains a finite maximum operator norm L; along the segment from w′ to w (parallel
     transport is the identity in ℝᵏ), ‖∇E_I(w) − ∇E_I(w′)‖ ≤ L·d(w, w′). -/
 theorem lemma_xi1_2_a (S : Set V) (hS : IsCompact S) (hconv : Convex ℝ S) (grad : V → V)
@@ -8362,7 +8370,7 @@ theorem lemma_xi1_2_a (S : Set V) (hS : IsCompact S) (hconv : Convex ℝ S) (gra
     (fun x hx => (hd x hx).hasFDerivWithinAt) (fun x hx => hL x hx) hw' hw
 
 omit [InnerProductSpace ℝ V] in
-/-- ll. 7342–7344 — Lemma ξ₁.2, Step 3 (no spurious critical points): with (b), μ > 0, E_min = 0
+/-- Lemma ξ₁.2, Step 3 (no spurious critical points): with (b), μ > 0, E_min = 0
     and E_I ≥ 0, a point of B with ∇E_I(w) = 0 has E_I(w) = 0. -/
 theorem lemma_xi1_2_step3 (E : V → ℝ) (grad : V → V) (μ : ℝ) (hμ : 0 < μ) (B : Set V)
     (b : ∀ w ∈ B, 2 * μ * (E w - 0) ≤ ‖grad w‖ ^ 2) (hE : ∀ w, 0 ≤ E w) (w : V) (hw : w ∈ B)
@@ -8372,13 +8380,13 @@ theorem lemma_xi1_2_step3 (E : V → ℝ) (grad : V → V) (μ : ℝ) (hμ : 0 <
   have : E w ≤ 0 := by nlinarith
   exact le_antisymm this (hE w)
 
-/-- ll. 7320–7321 — the basin B of w*: the points of I_w from which the gradient flow Φ of E_I stays
+/-- the basin B of w*: the points of I_w from which the gradient flow Φ of E_I stays
     in I_w and ends at w*. -/
 def basin (Iw : Set V) (Φ : ℝ → V → V) (wstar : V) : Set V :=
   {w | (∀ t, 0 ≤ t → Φ t w ∈ Iw) ∧ Tendsto (fun t => Φ t w) atTop (𝓝 wstar)}
 
 omit [InnerProductSpace ℝ V] in
-/-- ll. 7345–7348 — Lemma ξ₁.2(c), Step 4: a minimizer in B is a fixed point of the flow, and the
+/-- Lemma ξ₁.2(c), Step 4: a minimizer in B is a fixed point of the flow, and the
     flow from every point of B ends at w*, so the minimizer is w*. -/
 theorem lemma_xi1_2_c (Iw : Set V) (Φ : ℝ → V → V) (wstar m : V) (hm : m ∈ basin Iw Φ wstar)
     (fixed : ∀ t, Φ t m = m) : m = wstar := by
@@ -8386,7 +8394,7 @@ theorem lemma_xi1_2_c (Iw : Set V) (Φ : ℝ → V → V) (wstar m : V) (hm : m 
   exact tendsto_nhds_unique h hm.2
 
 omit [InnerProductSpace ℝ V] in
-/-- ll. 7349–7353 — two accepting witnesses v₁ ≠ v₂ at distance at least 1: the balls of radius
+/-- two accepting witnesses v₁ ≠ v₂ at distance at least 1: the balls of radius
     1/2 around them are disjoint. -/
 theorem two_witnesses (v₁ v₂ : V) (h : 1 ≤ dist v₁ v₂) :
     Disjoint (Metric.ball v₁ (1 / 2)) (Metric.ball v₂ (1 / 2)) := by
@@ -8396,7 +8404,7 @@ theorem two_witnesses (v₁ v₂ : V) (h : 1 ≤ dist v₁ v₂) :
   have := dist_triangle_left v₁ v₂ x
   linarith
 
-/-- ll. 7356–7359 — Lemma ξ₁.2′, Steps 1–2: with f = √(E_I − E_min), ∇f = ∇E_I/(2√(E_I − E_min)),
+/-- Lemma ξ₁.2′, Steps 1–2: with f = √(E_I − E_min), ∇f = ∇E_I/(2√(E_I − E_min)),
     and by Lemma ξ₁.2(b), |∇f| ≥ √(2μ(E_I − E_min))/(2√(E_I − E_min)) = √(μ/2). -/
 theorem quadratic_growth_step2 (μ e g : ℝ) (hμ : 0 < μ) (he : 0 < e) (hg : 0 ≤ g)
     (b : 2 * μ * e ≤ g ^ 2) : Real.sqrt (μ / 2) ≤ g / (2 * Real.sqrt e) := by
@@ -8413,19 +8421,19 @@ theorem quadratic_growth_step2 (μ e g : ℝ) (hμ : 0 < μ) (he : 0 < e) (hg : 
   rw [h2]
   exact h1
 
-/-- l. 7357 — Lemma ξ₁.2′, Step 1: where E_I − E_min > 0, f = √(E_I − E_min) is differentiable with
+/-- Lemma ξ₁.2′, Step 1: where E_I − E_min > 0, f = √(E_I − E_min) is differentiable with
     derivative (1/(2√(E_I − E_min)))·∇E_I. -/
 theorem quadratic_growth_step1 (E : V → ℝ) (dE : V →L[ℝ] ℝ) (w : V) (Emin : ℝ)
     (hE : HasFDerivAt E dE w) (hpos : E w - Emin ≠ 0) :
     HasFDerivAt (fun y => Real.sqrt (E y - Emin)) ((1 / (2 * Real.sqrt (E w - Emin))) • dE) w :=
   (hE.sub_const Emin).sqrt hpos
 
-/-- l. 7361 — Lemma ξ₁.2′, Step 3: along ẏ = −∇f/|∇f|², d f(y)/dτ = ⟨∇f, ẏ⟩ = −1. -/
+/-- Lemma ξ₁.2′, Step 3: along ẏ = −∇f/|∇f|², d f(y)/dτ = ⟨∇f, ẏ⟩ = −1. -/
 theorem quadratic_growth_step3 (g : V) (hg : g ≠ 0) : ⟪g, -((‖g‖ ^ 2)⁻¹ • g)⟫ = -1 := by
   rw [inner_neg_right, inner_smul_right, real_inner_self_eq_norm_sq,
     inv_mul_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hg))]
 
-/-- l. 7361 — with d f(y)/dτ = −1 on [0, τ], f(y(τ)) = f(w) − τ: f reaches 0 at τ* = f(w). -/
+/-- with d f(y)/dτ = −1 on [0, τ], f(y(τ)) = f(w) − τ: f reaches 0 at τ* = f(w). -/
 theorem quadratic_growth_reach (F : ℝ → ℝ) (τs : ℝ) (hτ : 0 ≤ τs)
     (hd : ∀ τ ∈ Icc 0 τs, HasDerivAt F (-1) τ) : F τs = F 0 - τs := by
   have := intervalIntegral.integral_eq_sub_of_hasDerivAt (f' := fun _ => (-1 : ℝ))
@@ -8433,7 +8441,7 @@ theorem quadratic_growth_reach (F : ℝ → ℝ) (τs : ℝ) (hτ : 0 ≤ τs)
   simp at this
   linarith
 
-/-- ll. 7362–7365 — Lemma ξ₁.2′, Steps 4–5: the flow path from y(0) = w has speed |ẏ| = 1/|∇f| ≤
+/-- Lemma ξ₁.2′, Steps 4–5: the flow path from y(0) = w has speed |ẏ| = 1/|∇f| ≤
     1/√(μ/2) = √(2/μ), so it ends within f(w)·√(2/μ) of w; at its end y(τ*) ∈ X*, hence
     d(w, X*)² ≤ (2/μ)(E_I(w) − E_min). -/
 theorem lemma_xi1_2' (μ : ℝ) (hμ : 0 < μ) (y v : ℝ → V) (τs : ℝ) (hτs : 0 ≤ τs)
@@ -8446,9 +8454,9 @@ theorem lemma_xi1_2' (μ : ℝ) (hμ : 0 < μ) (y v : ℝ → V) (τs : ℝ) (h�
   calc ‖y τs - y 0‖ ^ 2 ≤ (Real.sqrt (2 / μ) * τs) ^ 2 := pow_le_pow_left₀ h0 h 2
     _ = (2 / μ) * τs ^ 2 := by rw [mul_pow, Real.sq_sqrt (by positivity)]
 
-/-! ## 25.4 Part III: Theorem ξ₁.3, the deterministic flow bound (ll. 7366–7395) -/
+/-! ## 25.4 Part III: Theorem ξ₁.3, the deterministic flow bound -/
 
-/-- ll. 7371–7372 — Step 1, the descent lemma [99, 100], constructed: if ∇E is L-Lipschitz, then
+/-- Step 1, the descent lemma [99, 100], constructed: if ∇E is L-Lipschitz, then
     E(w + v) ≤ E(w) + ⟨∇E(w), v⟩ + (L/2)|v|². -/
 theorem descent_lemma (E : V → ℝ) (grad : V → V) (L : ℝ)
     (hE : ∀ x, HasFDerivAt E (innerSL ℝ (grad x)) x)
@@ -8499,25 +8507,25 @@ theorem descent_lemma (E : V → ℝ) (grad : V → V) (L : ℝ)
   simp only [sub_zero, one_smul, one_pow, ne_eq] at hmono
   linarith
 
-/-- ll. 7373–7374 — Step 2 (one step decrease): with v = −(1/L)∇E_I(w_j),
+/-- Step 2 (one step decrease): with v = −(1/L)∇E_I(w_j),
     E_I(w_{j+1}) ≤ E_I(w_j) − (1/2L)|∇E_I(w_j)|². -/
 theorem theorem_xi1_3_step2 (E : V → ℝ) (L : ℝ) (hL : 0 < L) (w g : V)
     (descent : ∀ v, E (w + v) ≤ E w + ⟪g, v⟫ + L / 2 * ‖v‖ ^ 2) :
     E (w + (-(1 / L)) • g) ≤ E w - 1 / (2 * L) * ‖g‖ ^ 2 :=
   one_step E L hL w g descent
 
-/-- ll. 7375–7377 — Step 3 (contraction of the excess): e_{j+1} ≤ (1 − μ/L)e_j. -/
+/-- Step 3 (contraction of the excess): e_{j+1} ≤ (1 − μ/L)e_j. -/
 theorem theorem_xi1_3_step3 (e e' g2 μ L : ℝ) (hL : 0 < L) (step : e' ≤ e - 1 / (2 * L) * g2)
     (dom : 2 * μ * e ≤ g2) : e' ≤ (1 - μ / L) * e :=
   contraction e e' g2 μ L hL step dom
 
-/-- ll. 7378–7380 — Step 4 (iteration): e_j ≤ (1 − μ/L)^j e₀ ≤ e^{−jμ/L} e₀, using 1 − x ≤ e^{−x}. -/
+/-- Step 4 (iteration): e_j ≤ (1 − μ/L)^j e₀ ≤ e^{−jμ/L} e₀, using 1 − x ≤ e^{−x}. -/
 theorem theorem_xi1_3_step4 (e : ℕ → ℝ) (μ L : ℝ) (hr : 0 ≤ 1 - μ / L) (he0 : 0 ≤ e 0)
     (h : ∀ j, e (j + 1) ≤ (1 - μ / L) * e j) (j : ℕ) :
     e j ≤ Real.exp (-(j * (μ / L))) * e 0 :=
   (iterate e _ hr h j).trans (mul_le_mul_of_nonneg_right (pow_le_exp _ hr j) he0)
 
-/-- ll. 7381–7383 — Step 5 (initial excess): at the minimizer w* the gradient vanishes, so the
+/-- Step 5 (initial excess): at the minimizer w* the gradient vanishes, so the
     descent lemma with base point w* gives e₀ ≤ (L/2)d(w₀, w*)² ≤ (L/2)D² ≤ (L/2)p(n)². -/
 theorem theorem_xi1_3_step5 (E : V → ℝ) (L : ℝ) (hL : 0 ≤ L) (wstar w0 : V) (D p : ℝ)
     (descent : ∀ v, E (wstar + v) ≤ E wstar + ⟪(0 : V), v⟫ + L / 2 * ‖v‖ ^ 2)
@@ -8528,7 +8536,7 @@ theorem theorem_xi1_3_step5 (E : V → ℝ) (L : ℝ) (hL : 0 ≤ L) (wstar w0 :
   have h1 : ‖w0 - wstar‖ ^ 2 ≤ p ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hD.trans hDp) 2
   nlinarith
 
-/-- ll. 7384–7385 — Step 6 (distance to the minimizers): by Lemma ξ₁.2′ and Step 4,
+/-- Step 6 (distance to the minimizers): by Lemma ξ₁.2′ and Step 4,
     d(w_j, X*)² ≤ (2/μ)e_j ≤ (2/μ)(L/2)p(n)²e^{−jμ/L} = (L/μ)p(n)²e^{−jμ/L}. -/
 theorem theorem_xi1_3_step6 (d2 ej e0 μ L P x : ℝ) (hμ : 0 < μ) (hqg : d2 ≤ (2 / μ) * ej)
     (h4 : ej ≤ Real.exp x * e0) (h5 : e0 ≤ L / 2 * P) :
@@ -8539,7 +8547,7 @@ theorem theorem_xi1_3_step6 (d2 ej e0 μ L P x : ℝ) (hμ : 0 < μ) (hqg : d2 �
   calc d2 ≤ (2 / μ) * (Real.exp x * (L / 2 * P)) := hqg.trans this
     _ = (L / μ) * P * Real.exp x := by field_simp; ring
 
-/-- ll. 7386–7391 — Step 7 (rounding): once j > t* = (L/μ)·log(4(L/μ)p(n)²), the squared distance is
+/-- Step 7 (rounding): once j > t* = (L/μ)·log(4(L/μ)p(n)²), the squared distance is
     below 1/4, so d(w_j, X*) < 1/2, and the nearest vertex is a point of X*: any other vertex is
     more than 1 − 1/2 = 1/2 away. -/
 theorem theorem_xi1_3_step7 (K P j : ℝ) (hK : 0 < K) (hP : 0 < P)
@@ -8550,7 +8558,7 @@ theorem theorem_xi1_3_step7_round {X : Type*} [MetricSpace X] (w wstar v : X)
     (hmesh : 1 ≤ dist v wstar) (h : dist w wstar < 1 / 2) : dist w wstar < dist w v :=
   rounding w wstar v hmesh h
 
-/-- ll. 7392–7395 — Step 8 (step count): ⌈t*⌉ = O(log p(n)) and log p(n) ≤ p(n), so
+/-- Step 8 (step count): ⌈t*⌉ = O(log p(n)) and log p(n) ≤ p(n), so
     ⌈t*⌉ ≤ K·p(n) with K = L/μ up to the constant in the logarithm. -/
 theorem theorem_xi1_3_step8 (K p : ℝ) (hK : 0 < K) (hp : 1 ≤ p) :
     K * Real.log (4 * K * p ^ 2) ≤ (K * (|Real.log (4 * K)| + 2)) * p := by
@@ -8567,9 +8575,9 @@ theorem theorem_xi1_3_step8 (K p : ℝ) (hK : 0 < K) (hp : 1 ≤ p) :
       _ ≤ |Real.log (4 * K)| * p := le_mul_of_one_le_right (abs_nonneg _) hp
   nlinarith
 
-/-- ll. 7367–7395 — Theorem ξ₁.3 (Polynomial Search Bound), all steps together. E_I has an
+/-- Theorem ξ₁.3 (Polynomial Search Bound), all steps together. E_I has an
     L-Lipschitz gradient (Lemma ξ₁.2(a)), E_I ≥ E_min = E_I(w*) = 0, gradient dominance holds on B
-    (Lemma ξ₁.2(b), the UEF input [M], l. 7341), quadratic growth holds on B (Lemma ξ₁.2′), the
+    (Lemma ξ₁.2(b), the UEF input [M]), quadratic growth holds on B (Lemma ξ₁.2′), the
     descent w_{j+1} = w_j − (1/L)∇E_I(w_j) stays in B and starts within D ≤ p(n) of w*, and distinct
     vertices are at least 1 apart (Part II). Then once j > t* = (L/μ)log(4(L/μ)p(n)²), w* is the
     vertex nearest to w_j. -/
@@ -8647,21 +8655,21 @@ theorem theorem_xi1_3 (E : V → ℝ) (grad : V → V) (L μ p : ℝ) (hL0 : 0 <
 
 end Landscape
 
-/-! ## 25.5 Part IV: Theorem ξ₁.4, the formal complexity class collapse (ll. 7396–7422) -/
+/-! ## 25.5 Part IV: Theorem ξ₁.4, the formal complexity class collapse -/
 
-/-- ll. 7400–7415 — the run time of A: O(p(n)) to construct Θ, O(p(n)) to place the start,
+/-- the run time of A: O(p(n)) to construct Θ, O(p(n)) to place the start,
     K·p(n) descent steps of O(p(n)) each, and p(n) to simulate V: O(p(n)²) in all. -/
 theorem theorem_xi1_4_runtime (c1 c2 c3 c4 K p : ℝ) (h1 : 0 ≤ c1) (h2 : 0 ≤ c2) (h4 : 0 ≤ c4)
     (hp : 1 ≤ p) :
     c1 * p + c2 * p + K * p * (c3 * p) + c4 * p ≤ (c1 + c2 + K * c3 + c4) * p ^ 2 :=
   runtime c1 c2 c3 c4 K p h1 h2 h4 hp
 
-/-! ## 25.6 The explicit complexity functional and the closed bridge (ll. 7423–7447) -/
+/-! ## 25.6 The explicit complexity functional and the closed bridge -/
 
-/-- ll. 7427–7438 — the complete embedding chain: (1) encode: Config(V) → ℝᵏ and (2) Θ into I(M)
+/-- the complete embedding chain: (1) encode: Config(V) → ℝᵏ and (2) Θ into I(M)
     are injective (Definition ξ₁.1, Lemma ξ₁.0′); (3) consecutive configurations are one geodesic
     unit apart (Lemma ξ₁.1); the tableau has length p(n) (Corollary ξ₁.1.1); (4) K·p(n) geodesic
-    steps of O(p(n)) each give O(p(n)²) Turing steps (Theorems ξ₁.3, ξ₁.4). ll. 7439–7441: every
+    steps of O(p(n)) each give O(p(n)²) Turing steps (Theorems ξ₁.3, ξ₁.4). every
     statement quantifies over an arbitrary verifier V. -/
 theorem embedding_chain (p : ℕ) (hp : 1 ≤ p) (c1 c2 c3 c4 K : ℝ) (h1 : 0 ≤ c1) (h2 : 0 ≤ c2)
     (h4 : 0 ≤ c4) :
@@ -8671,13 +8679,13 @@ theorem embedding_chain (p : ℕ) (hp : 1 ≤ p) (c1 c2 c3 c4 K : ℝ) (h1 : 0 �
   ⟨Θ_injective (by omega), lemma_xi1_1, tableau_length p,
     runtime c1 c2 c3 c4 K p h1 h2 h4 (by exact_mod_cast hp)⟩
 
-/-! ## 25.7 ξ₁ consistency: Ξ = 0 [M] ⟹ P = NP (ll. 7448–7478) -/
+/-! ## 25.7 ξ₁ consistency: Ξ = 0 [M] ⟹ P = NP -/
 
-/-- ll. 7449–7453 — items 1–2: Θ(c_t) = (encode(state), encode(tape), encode(head), t/p(n)); different
+/-- items 1–2: Θ(c_t) = (encode(state), encode(tape), encode(head), t/p(n)); different
     times differ in the last coordinate, equal times differ in state, tape or head: Θ is injective. -/
 theorem item_1_2 {p : ℕ} (hp : 0 < p) : Function.Injective (Θ (p := p)) := lemma_xi1_0' hp
 
-/-- ll. 7454–7460 — items 3–4: the time coordinate strictly increases, consecutive configurations are
+/-- items 3–4: the time coordinate strictly increases, consecutive configurations are
     1 apart, the path has length p(n); any other unit c > 0 rescales every length by c without
     changing the count of transitions. -/
 theorem item_3_4 (p : ℕ) (hp : 0 < p) (c : ℝ) :
@@ -8685,7 +8693,7 @@ theorem item_3_4 (p : ℕ) (hp : 0 < p) (c : ℝ) :
       ∑ _t ∈ Finset.range p, c = c * p := by
   refine ⟨time_strictMono p hp, tableau_length p, by simp [mul_comm]⟩
 
-/-- ll. 7469–7473 — item 8: one descent step contracts the excess, e_{j+1} ≤ (1 − μ/L)e_j. -/
+/-- item 8: one descent step contracts the excess, e_{j+1} ≤ (1 − μ/L)e_j. -/
 theorem item_8 (e e' g2 μ L : ℝ) (hL : 0 < L) (step : e' ≤ e - 1 / (2 * L) * g2)
     (dom : 2 * μ * e ≤ g2) : e' ≤ (1 - μ / L) * e :=
   contraction e e' g2 μ L hL step dom
@@ -8701,19 +8709,19 @@ section M_UEFCh26
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 26, ll. 7479–7625: the Statement; Part I, the
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 26, the Statement; Part I, the
   UEF NS projection (1)–(3); Part II, the bootstrap for S (Steps 1–3); Part III, the enstrophy
   with explicit C_UEF (Steps 1–6); Part IV, global regularity; 26.1, the summary.
 
-  Every line is here with its line number. A line the text derives is proved: the vanishing of
+  Every line is here. A line the text derives is proved: the vanishing of
   the transport terms and the dissipation identity (by integration by parts), the vector identities
   behind the vorticity equation and the curl of (S·∇)S, the Hölder and Cauchy–Schwarz bounds, the
   energy and Grönwall estimates, every explicit constant, the Serrin exponents, and the
-  continuation to all time. The Sobolev inequality on ℝ³ (l. 7581) is Mathlib's
+  continuation to all time. The Sobolev inequality on ℝ³ is Mathlib's
   Gagliardo–Nirenberg–Sobolev theorem, used as it stands. The lines the text cites and does not
-  derive — local existence (Evans [45], l. 7492), the Sobolev embedding Hᵐ ↪ W^{1,∞} (l. 7521),
-  Beale–Kato–Majda [84] (l. 7534), He–Xin [91] and Serrin [92] (ll. 7584–7586) — and the lines the
-  text marks [M] or [P] (ll. 7528–7529, 7554–7557, 7617) enter by their line numbers, as stated.
+  derive — local existence (Evans [45]), the Sobolev embedding Hᵐ ↪ W^{1,∞},
+  Beale–Kato–Majda [84], He–Xin [91] and Serrin [92] — and the lines the
+  text marks [M] or [P] enter as stated.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -8721,7 +8729,7 @@ open Real Filter Topology Set MeasureTheory
 
 namespace UEF.Ch26
 
-/-! ## Notation: fields on ℝ³ (ll. 7480, 7484–7486) -/
+/-! ## Notation: fields on ℝ³ -/
 
 /-- ℝ³ with its Euclidean structure and Lebesgue measure. -/
 abbrev R3 := EuclideanSpace ℝ (Fin 3)
@@ -8753,9 +8761,9 @@ def ε : Fin 3 → Fin 3 → Fin 3 → ℝ :=
 /-- (curl u)ᵢ = Σₖₗ εᵢₖₗ ∂ₖuₗ -/
 noncomputable def curl (u : Field) (i : Fin 3) (x : R3) : ℝ := ∑ k, ∑ l, ε i k l * pd (u l) k x
 
-/-! ## Statement and Part I, the UEF NS projection (ll. 7479–7486) -/
+/-! ## Statement and Part I, the UEF NS projection -/
 
-/-- ll. 7483–7486 — Part I: the projected system, for velocity u, pressure p and current S:
+/-- Part I: the projected system, for velocity u, pressure p and current S:
     (1) ∂ₜu + (u·∇)u = −∇p + νΔu + κ(S·∇)S [P];
     (2) ∂ₜS + (u·∇)S = (S·∇)u + ηΔS;
     (3) div u = 0, div S = 0. -/
@@ -8766,9 +8774,9 @@ def UEFSystem (ν κ η : ℝ) (u : ℝ → Field) (p : ℝ → R3 → ℝ) (S :
       adv (S t) (u t) i x + η * lapl (S t i) x) ∧
   (∀ t x, divg (u t) x = 0) ∧ (∀ t x, divg (S t) x = 0)
 
-/-! ## Part II: topological rigidity and bootstrap regularity of S (ll. 7487–7533) -/
+/-! ## Part II: topological rigidity and bootstrap regularity of S -/
 
-/-- l. 7500 — the transport term, pointwise: S·(u·∇)S = (1/2) u·∇|S|², because
+/-- the transport term, pointwise: S·(u·∇)S = (1/2) u·∇|S|², because
     ∂ⱼ|S|² = Σᵢ 2Sᵢ∂ⱼSᵢ. -/
 theorem transport_pointwise (Sx ux : Fin 3 → ℝ) (dS : Fin 3 → Fin 3 → ℝ) :
     ∑ i, Sx i * ∑ j, ux j * dS i j = (1 / 2) * ∑ j, ux j * ∑ i, 2 * Sx i * dS i j := by
@@ -8793,7 +8801,7 @@ theorem pd_normSq (S : Field) (hS : ∀ i, Differentiable ℝ (S i)) (j : Fin 3)
   rw [h.fderiv]
   simp [ContinuousLinearMap.sum_apply, mul_comm, mul_assoc]
 
-/-- l. 7500 — integration by parts, coordinate by coordinate: ∫ u·∇F = −∫ (div u) F; with
+/-- integration by parts, coordinate by coordinate: ∫ u·∇F = −∫ (div u) F; with
     div u = 0 the transport term ∫ S·(u·∇)S = (1/2)∫ u·∇|S|² vanishes. -/
 theorem ibp_div (u : Field) (F : R3 → ℝ) (hu : ∀ j, Differentiable ℝ (u j))
     (hF : Differentiable ℝ F)
@@ -8807,7 +8815,7 @@ theorem ibp_div (u : Field) (F : R3 → ℝ) (hu : ∀ j, Differentiable ℝ (u 
   simp only [h, divg, Finset.sum_mul]
   rw [integral_finset_sum _ fun j _ => i1 j, Finset.sum_neg_distrib]
 
-/-- l. 7500 — the transport term vanishes: ∫ S·(u·∇)S dx = (1/2)∫ u·∇|S|² dx = −(1/2)∫(div u)|S|² dx
+/-- the transport term vanishes: ∫ S·(u·∇)S dx = (1/2)∫ u·∇|S|² dx = −(1/2)∫(div u)|S|² dx
     = 0. -/
 theorem transport_vanishes (u S : Field) (hu : ∀ j, Differentiable ℝ (u j))
     (hS : ∀ i, Differentiable ℝ (S i)) (hdiv : ∀ x, divg u x = 0)
@@ -8826,7 +8834,7 @@ theorem transport_vanishes (u S : Field) (hu : ∀ j, Differentiable ℝ (u j))
   rw [integral_mul_left, ibp_div u _ hu hF i1 i2 i3]
   simp [hdiv]
 
-/-- ll. 7500–7501 — integrating by parts, ∫ f ∂ⱼ∂ⱼf dx = −∫ (∂ⱼf)² dx; summed, η∫ S·ΔS dx = −η‖∇S‖². -/
+/-- integrating by parts, ∫ f ∂ⱼ∂ⱼf dx = −∫ (∂ⱼf)² dx; summed, η∫ S·ΔS dx = −η‖∇S‖². -/
 theorem ibp_lapl (f : R3 → ℝ) (j : Fin 3) (hf : Differentiable ℝ f)
     (hf' : Differentiable ℝ (fun y => pd f j y))
     (i1 : Integrable (fun x => pd f j x * pd f j x))
@@ -8836,7 +8844,7 @@ theorem ibp_lapl (f : R3 → ℝ) (j : Fin 3) (hf : Differentiable ℝ f)
   have := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (v := e j) i1 i2 i3 hf hf'
   simpa [pd, sq] using this
 
-/-- ll. 7502–7503 — the stretching term is bounded by Hölder's inequality: if |f| ≤ M then
+/-- the stretching term is bounded by Hölder's inequality: if |f| ≤ M then
     |∫ f g h| ≤ M ‖g‖₂‖h‖₂. -/
 theorem holder3 (f g h : R3 → ℝ) (M : ℝ) (hM : ∀ x, |f x| ≤ M)
     (hg : Memℒp g 2) (hh : Memℒp h 2) (hfgh : Integrable (fun x => f x * g x * h x)) :
@@ -8863,7 +8871,7 @@ theorem holder3 (f g h : R3 → ℝ) (M : ℝ) (hM : ∀ x, |f x| ≤ M)
     _ = M * ((∫ x, g x ^ 2) ^ (1 / 2 : ℝ) * (∫ x, h x ^ 2) ^ (1 / 2 : ℝ)) := by
         congr 3 <;> (congr 1; funext x; rw [Real.rpow_two, sq_abs])
 
-/-- ll. 7506–7508 — from (1/2) d/dt X² = X X′ ≤ c X with X = ‖S‖_{L²} ≥ 0: d/dt X ≤ c (where X = 0
+/-- from (1/2) d/dt X² = X X′ ≤ c X with X = ‖S‖_{L²} ≥ 0: d/dt X ≤ c (where X = 0
     the minimum gives X′ = 0), and so X(t) ≤ X(0) + c t. -/
 theorem energy_linear (X : ℝ → ℝ) (c : ℝ) (hc : 0 ≤ c) (hX : Differentiable ℝ X)
     (hpos : ∀ t, 0 ≤ X t) (h : ∀ t, X t * deriv X t ≤ c * X t) (t : ℝ) (ht : 0 ≤ t) :
@@ -8879,7 +8887,7 @@ theorem energy_linear (X : ℝ → ℝ) (c : ℝ) (hc : 0 ≤ c) (hX : Different
   have := image_sub_le_mul_sub_of_deriv_le hX hd ht
   linarith
 
-/-- ll. 7509–7510 — the product rule ∂ₖ(f g) = (∂ₖf) g + f ∂ₖg. -/
+/-- the product rule ∂ₖ(f g) = (∂ₖf) g + f ∂ₖg. -/
 theorem pd_mul (f g : R3 → ℝ) (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (k : Fin 3)
     (x : R3) : pd (fun y => f y * g y) k x = pd f k x * g x + f x * pd g k x := by
   unfold pd
@@ -8887,7 +8895,7 @@ theorem pd_mul (f g : R3 → ℝ) (hf : Differentiable ℝ f) (hg : Differentiab
   simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
   ring
 
-/-- ll. 7509–7510 — ∂ₖ[(u·∇)S]ᵢ = ((∂ₖu·∇)S)ᵢ + ((u·∇)∂ₖS)ᵢ: the product rule applied to each
+/-- ∂ₖ[(u·∇)S]ᵢ = ((∂ₖu·∇)S)ᵢ + ((u·∇)∂ₖS)ᵢ: the product rule applied to each
     term uⱼ∂ⱼSᵢ; the same with u and S exchanged gives ∂ₖ[(S·∇)u] = (∂ₖS·∇)u + (S·∇)∂ₖu. -/
 theorem commutator (u S : Field) (i k : Fin 3) (hu : ∀ j, Differentiable ℝ (u j))
     (hS : ∀ j, Differentiable ℝ (fun y => pd (S i) j y)) (x : R3) :
@@ -8904,7 +8912,7 @@ theorem commutator (u S : Field) (i k : Fin 3) (hu : ∀ j, Differentiable ℝ (
     ContinuousLinearMap.smul_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun j _ => by ring
 
-/-- ll. 7517–7518 — Grönwall: d/dt X ≤ 2C_u X + 2C_topo C₀ gives
+/-- Grönwall: d/dt X ≤ 2C_u X + 2C_topo C₀ gives
     X(t) ≤ (X(0) + C_topo C₀/C_u) e^{2C_u t}. -/
 theorem gronwall_grad (X X' : ℝ → ℝ) (Cu Ctopo C0 T : ℝ) (hCu : 0 < Cu) (hc : 0 ≤ Ctopo * C0)
     (hcont : ContinuousOn X (Icc 0 T))
@@ -8923,7 +8931,7 @@ theorem gronwall_grad (X X' : ℝ → ℝ) (Cu Ctopo C0 T : ℝ) (hCu : 0 < Cu) 
   have hnn : 0 ≤ Ctopo * C0 / Cu := div_nonneg hc hCu.le
   nlinarith
 
-/-- l. 7519 — adding the two bounds, ‖S(t)‖_{H¹} ≤ C₁ on [0, T]. -/
+/-- adding the two bounds, ‖S(t)‖_{H¹} ≤ C₁ on [0, T]. -/
 theorem H1_bound (a b : ℝ → ℝ) (S0 G0 c Cu D T : ℝ) (hc : 0 ≤ c) (hCu : 0 ≤ Cu)
     (ha : ∀ t ∈ Icc 0 T, a t ≤ S0 + c * t)
     (hb : ∀ t ∈ Icc 0 T, b t ≤ (G0 + D) * Real.exp (2 * Cu * t)) (hG : 0 ≤ G0 + D) :
@@ -8936,8 +8944,7 @@ theorem H1_bound (a b : ℝ → ℝ) (S0 G0 c Cu D T : ℝ) (hc : 0 ≤ c) (hCu 
   have := hb t ht
   nlinarith [mul_le_mul_of_nonneg_left h2 hG]
 
-/-- ll. 7520–7524 — Step 3: under ‖S‖_{Hᵐ}, ‖u‖_{Hᵐ} ≤ 2C₀, the Sobolev embedding Hᵐ ↪ W^{1,∞} (l. 7521,
-    constant C_Sob) gives ‖S‖_{L∞} ≤ 2C_Sob C₀ =: C_topo, ‖∇S‖_{L∞} ≤ 2C_Sob C₀ =: C_geom and
+/-- Step 3: under ‖S‖_{Hᵐ}, ‖u‖_{Hᵐ} ≤ 2C₀, the Sobolev embedding Hᵐ ↪ W^{1,∞} (constant C_Sob) gives ‖S‖_{L∞} ≤ 2C_Sob C₀ =: C_topo, ‖∇S‖_{L∞} ≤ 2C_Sob C₀ =: C_geom and
     ‖∇u‖_{L∞} ≤ 2C_Sob C₀ =: C_u. -/
 theorem step3_constants (CSob C0 normS normU sInf gSInf gUInf : ℝ) (hC : 0 ≤ CSob)
     (bS : normS ≤ 2 * C0) (bU : normU ≤ 2 * C0)
@@ -8946,9 +8953,9 @@ theorem step3_constants (CSob C0 normS normU sInf gSInf gUInf : ℝ) (hC : 0 ≤
     sInf ≤ 2 * CSob * C0 ∧ gSInf ≤ 2 * CSob * C0 ∧ gUInf ≤ 2 * CSob * C0 := by
   refine ⟨?_, ?_, ?_⟩ <;> nlinarith [mul_le_mul_of_nonneg_left bS hC, mul_le_mul_of_nonneg_left bU hC]
 
-/-- ll. 7526–7531 — the continuity channel [M]. ξ₂ = 0 (5.1) holds the supremum over t of
+/-- the continuity channel [M]. ξ₂ = 0 (5.1) holds the supremum over t of
     ‖φ(I) − R‖ at the finite viscous level νΔ(P + A); the bridge Π₂ of 24.2 carries the gradient flow
-    to ∇u (l. 7528), so on the ground state sup_{t ≥ 0} ‖∇u(t)‖_{L²} ≤ B₂ := νΔ(P + A) < ∞, a bound
+    to ∇u, so on the ground state sup_{t ≥ 0} ‖∇u(t)‖_{L²} ≤ B₂ := νΔ(P + A) < ∞, a bound
     that does not depend on the interval. -/
 theorem continuity_channel {F : Type*} [NormedAddCommGroup F] (φI R : ℝ → F) (ν lapPA : ℝ)
     (gradU : ℝ → ℝ) (ground : ∀ T, UEF.Channels.xi2 φI R T ν lapPA = 0)
@@ -8957,9 +8964,9 @@ theorem continuity_channel {F : Type*} [NormedAddCommGroup F] (φI R : ℝ → F
   intro t ht
   exact (l7528 t).trans (UEF.Channels.xi2_all_time φI R ν lapPA ground t ht)
 
-/-! ## Part III: bounding the enstrophy with explicit C_UEF (ll. 7534–7576) -/
+/-! ## Part III: bounding the enstrophy with explicit C_UEF -/
 
-/-- ll. 7537–7539 — Step 1, at each point, with aᵢⱼ = ∂ⱼuᵢ and bᵢⱼₖ = ∂ₖ∂ⱼuᵢ (symmetric in j, k):
+/-- Step 1, at each point, with aᵢⱼ = ∂ⱼuᵢ and bᵢⱼₖ = ∂ₖ∂ⱼuᵢ (symmetric in j, k):
     curl((u·∇)u) = (u·∇)ω − (ω·∇)u + ω (div u). With div u = 0 this is the vortex term of the
     vorticity equation. -/
 theorem vorticity_jet (ux : Fin 3 → ℝ) (a : Fin 3 → Fin 3 → ℝ) (b : Fin 3 → Fin 3 → Fin 3 → ℝ)
@@ -8973,13 +8980,13 @@ theorem vorticity_jet (ux : Fin 3 → ℝ) (a : Fin 3 → Fin 3 → ℝ) (b : Fi
   simp only [e1]
   fin_cases i <;> simp [Fin.sum_univ_three, ε] <;> ring
 
-/-- l. 7538 — the pressure gradient drops out: curl ∇p = 0, since the Hessian hₗₖ = ∂ₖ∂ₗp is
+/-- the pressure gradient drops out: curl ∇p = 0, since the Hessian hₗₖ = ∂ₖ∂ₗp is
     symmetric. -/
 theorem curl_grad (h : Fin 3 → Fin 3 → ℝ) (hs : ∀ k l, h l k = h k l) (i : Fin 3) :
     ∑ k, ∑ l, ε i k l * h l k = 0 := by
   fin_cases i <;> simp [Fin.sum_univ_three, ε, hs 1 2, hs 0 2, hs 0 1]
 
-/-- ll. 7547–7548 — Step 4: [curl(S·∇S)]ⱼ = εⱼₖₗ(∂ₖSᵢ)(∂ᵢSₗ) + εⱼₖₗ Sᵢ ∂ₖ∂ᵢSₗ: the product rule for
+/-- Step 4: [curl(S·∇S)]ⱼ = εⱼₖₗ(∂ₖSᵢ)(∂ᵢSₗ) + εⱼₖₗ Sᵢ ∂ₖ∂ᵢSₗ: the product rule for
     ∂ₖ(Sᵢ∂ᵢSₗ), at each point. -/
 theorem curl_SgradS_jet (Sx : Fin 3 → ℝ) (dS : Fin 3 → Fin 3 → ℝ) (ddS : Fin 3 → Fin 3 → Fin 3 → ℝ)
     (j : Fin 3) :
@@ -8991,10 +8998,10 @@ theorem curl_SgradS_jet (Sx : Fin 3 → ℝ) (dS : Fin 3 → Fin 3 → ℝ) (ddS
   refine Finset.sum_congr rfl fun l _ => ?_
   rw [← mul_add, ← Finset.sum_add_distrib]
 
-/-- ll. 7549–7559 — Taking L² norms with the triangle inequality and Hölder:
+/-- Taking L² norms with the triangle inequality and Hölder:
     ‖curl(S·∇S)‖ ≤ ‖∇S‖_{L∞}‖∇S‖_{L²} + ‖S‖_{L∞}‖∇²S‖_{L²} ≤ C_geom C₁ + C_topo C₅ =: C_curl, with
     ‖∇S‖_{L²} ≤ C₁ (Part II), ‖S‖_{L∞} ≤ C_topo, ‖∇S‖_{L∞} ≤ C_geom, and the ξ₅ = 0 bound
-    ‖∇²S‖_{L²} ≤ C₅ := C_K7(1 + ‖S₀‖_{H²}) (ll. 7554–7557, with C_K7 from the couplings [P]). -/
+    ‖∇²S‖_{L²} ≤ C₅ := C_K7(1 + ‖S₀‖_{H²}) (with C_K7 from the couplings [P]). -/
 theorem Ccurl_bound {F : Type*} [NormedAddCommGroup F] (A B : F) (gSInf gS2 SInf ggS2 Cgeom C1 Ctopo
     C5 : ℝ) (hA : ‖A‖ ≤ gSInf * gS2) (hB : ‖B‖ ≤ SInf * ggS2) (h1 : gSInf ≤ Cgeom) (h2 : gS2 ≤ C1)
     (h3 : SInf ≤ Ctopo) (l7556 : ggS2 ≤ C5) (p2 : 0 ≤ gS2) (p4 : 0 ≤ ggS2) (p5 : 0 ≤ Cgeom)
@@ -9005,7 +9012,7 @@ theorem Ccurl_bound {F : Type*} [NormedAddCommGroup F] (A B : F) (gSInf gS2 SInf
     _ ≤ Cgeom * C1 + Ctopo * C5 := by
         gcongr
 
-/-- ll. 7560–7563 — Cauchy–Schwarz: |B_back| = |κ⟨ω, curl(S·∇S)⟩| ≤ κ‖ω‖ C_curl =: C_UEF‖ω‖, with
+/-- Cauchy–Schwarz: |B_back| = |κ⟨ω, curl(S·∇S)⟩| ≤ κ‖ω‖ C_curl =: C_UEF‖ω‖, with
     C_UEF = κ[C_geom C₁ + C_topo C₅]. -/
 theorem back_reaction {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (ω c : H)
     (κ Ccurl : ℝ) (hκ : 0 ≤ κ) (hc : ‖c‖ ≤ Ccurl) :
@@ -9016,7 +9023,7 @@ theorem back_reaction {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ 
     _ ≤ κ * (‖ω‖ * Ccurl) := by gcongr
     _ = κ * Ccurl * ‖ω‖ := by ring
 
-/-- ll. 7567–7568 — Step 5: inserting Steps 3 and 4 into Step 2 and multiplying by 2,
+/-- Step 5: inserting Steps 3 and 4 into Step 2 and multiplying by 2,
     d/dt‖ω‖² ≤ K₁‖ω‖² + K₂‖ω‖ − 2ν‖∇ω‖², K₁ = 2C_u, K₂ = 2C_UEF. -/
 theorem enstrophy_step5 (dy y w stretch Bback diss Cu CUEF ν : ℝ)
     (step2 : dy / 2 = stretch - ν * diss + Bback) (step3 : stretch ≤ Cu * y)
@@ -9024,13 +9031,13 @@ theorem enstrophy_step5 (dy y w stretch Bback diss Cu CUEF ν : ℝ)
     dy ≤ 2 * Cu * y + 2 * CUEF * w - 2 * ν * diss := by
   linarith
 
-/-- l. 7569 — √y ≤ (1 + y)/2. -/
+/-- √y ≤ (1 + y)/2. -/
 theorem sqrt_le_half (y : ℝ) (hy : 0 ≤ y) : Real.sqrt y ≤ (1 + y) / 2 := by
   have h := sq_nonneg (Real.sqrt y - 1)
   rw [sub_sq, Real.sq_sqrt hy] at h
   linarith
 
-/-- ll. 7569–7574 — Step 6 (Grönwall): with y = ‖ω‖², dropping the dissipation and using
+/-- Step 6 (Grönwall): with y = ‖ω‖², dropping the dissipation and using
     √y ≤ (1 + y)/2, dy/dt ≤ (K₁ + K₂/2)y + K₂/2, and
     y(t) ≤ (y(0) + K₂/(2K₁ + K₂)) e^{(K₁ + K₂/2)t}. -/
 theorem enstrophy_gronwall (y y' : ℝ → ℝ) (K1 K2 T : ℝ) (hK1 : 0 ≤ K1) (hK2 : 0 ≤ K2)
@@ -9055,16 +9062,16 @@ theorem enstrophy_gronwall (y y' : ℝ → ℝ) (K1 K2 T : ℝ) (hK1 : 0 ≤ K1)
   have hnn : 0 ≤ K2 / (2 * K1 + K2) := div_nonneg hK2 (by linarith)
   nlinarith
 
-/-! ## Part IV: global regularity (ll. 7577–7589) -/
+/-! ## Part IV: global regularity -/
 
-/-- l. 7577 — at each point, |∇u|² − |ω|² = Σᵢⱼ ∂ⱼuᵢ ∂ᵢuⱼ; integrated (by parts twice) this is
-    ∫(div u)², which is 0 for div u = 0, so ‖∇u‖_{L²} = ‖ω‖_{L²} (l. 7617, marked [M]). -/
+/-- at each point, |∇u|² − |ω|² = Σᵢⱼ ∂ⱼuᵢ ∂ᵢuⱼ; integrated (by parts twice) this is
+    ∫(div u)², which is 0 for div u = 0, so ‖∇u‖_{L²} = ‖ω‖_{L²} (marked [M]). -/
 theorem grad_curl_jet (a : Fin 3 → Fin 3 → ℝ) :
     ∑ i, ∑ j, a i j ^ 2 - ∑ i, (∑ k, ∑ l, ε i k l * a l k) ^ 2 = ∑ i, ∑ j, a i j * a j i := by
   simp [Fin.sum_univ_three, ε]
   ring
 
-/-- l. 7581 — the Sobolev inequality on ℝ³, from Mathlib (Gagliardo–Nirenberg–Sobolev): for a
+/-- the Sobolev inequality on ℝ³, from Mathlib (Gagliardo–Nirenberg–Sobolev): for a
     continuously differentiable, compactly supported u on ℝ³, ‖u‖_{L⁶} ≤ C_S‖∇u‖_{L²}, since
     1/6 = 1/2 − 1/3. -/
 theorem sobolev_R3 {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -9075,16 +9082,16 @@ theorem sobolev_R3 {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Finit
     (by norm_num) (by simp) (by simp; norm_num)
   simpa using h
 
-/-- ll. 7581–7583 — ‖u‖_{L⁶} ≤ C_S‖∇u‖_{L²} ≤ C_S B₂ for every t, and with q = 6, p = ∞,
+/-- ‖u‖_{L⁶} ≤ C_S‖∇u‖_{L²} ≤ C_S B₂ for every t, and with q = 6, p = ∞,
     2/p + 3/q = 0 + 3/6 = 1/2 ≤ 1: Serrin's condition. -/
 theorem serrin (CS B2 g : ℝ) (hCS : 0 ≤ CS) (hg : g ≤ B2) :
     CS * g ≤ CS * B2 ∧ (0 : ℚ) + 3 / 6 = 1 / 2 ∧ (1 : ℚ) / 2 ≤ 1 :=
   ⟨mul_le_mul_of_nonneg_left hg hCS, by norm_num, by norm_num⟩
 
-/-- ll. 7583–7589 — continuation to all time. `A` is the set of times T up to which the strong
-    solution exists. ll. 7584–7586: for the MHD system with magnetic field √κ S, a velocity bounded
+/-- continuation to all time. `A` is the set of times T up to which the strong
+    solution exists. for the MHD system with magnetic field √κ S, a velocity bounded
     in L⁶ uniformly in time keeps the solution smooth past every finite time it has reached
-    (He–Xin [91]; Serrin [92] for S₀ = 0); ll. 7581–7583 give that bound for every t. So the strong
+    (He–Xin [91]; Serrin [92] for S₀ = 0); give that bound for every t. So the strong
     solution extends to all t ≥ 0. -/
 theorem global_regularity (A : Set ℝ) (down : ∀ T ∈ A, ∀ t ≤ T, t ∈ A) (h0 : (0 : ℝ) ∈ A)
     (L6bounded : ℝ → Prop)
@@ -9113,20 +9120,19 @@ section M_UEFCh27
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 27, ll. 7626–7714: the Statement and setting;
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 27, the Statement and setting;
   Part I, the master action (Steps 1–4); Part II, exact decoupling (Steps 5–7); Part III, the
   functional-analysis bound (Steps 8–11); Part IV, the Wightman axioms (Steps 12–15); 27.1, the
   summary.
 
-  Every line is here with its line number. A line the text derives is proved: the Hodge star signs
+  Every line is here. A line the text derives is proved: the Hodge star signs
   ** = −1 on 3-forms and ** = +1 on 2-forms in four Euclidean dimensions, the isometry of *, the
   gauge invariance of Tr(B ∧ F), the kinetic term of B, the completed square with the cancelled
   cross terms, the transverse mass term, the momentum-space kernel, the canonical normalization,
   the coercivity and the propagator, the asymptotic constant of Step 12, and the gap of Steps 14–15.
-  The lines the text cites and does not derive — the Poincaré lemma (l. 7635), the Gaussian integral
-  over b (l. 7655), the Bessel function asymptotics (ll. 7674–7676), the Osterwalder–Schrader
-  reconstruction [83] (ll. 7679–7683) — and the lines it marks [M] or [P] (ll. 7641, 7686–7689) enter
-  by their line numbers, as stated.
+  The lines the text cites and does not derive — the Poincaré lemma, the Gaussian integral
+  over b, the Bessel function asymptotics, the Osterwalder–Schrader
+  reconstruction [83] — and the lines it marks [M] or [P] enter as stated.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -9134,7 +9140,7 @@ open Real
 
 namespace UEF.Ch27
 
-/-! ## Forms on ℝ⁴ and the Hodge star (ll. 7629–7631) -/
+/-! ## Forms on ℝ⁴ and the Hodge star -/
 
 /-- A form on ℝ⁴ at a point, by its coefficients on the basis e_I, I ⊆ {0, 1, 2, 3}; a k-form has
     coefficients only on the I with |I| = k. -/
@@ -9147,7 +9153,7 @@ def inv (I J : Finset (Fin 4)) : ℕ := ((I ×ˢ J).filter fun p => p.2 < p.1).c
 /-- the sign (−1)^{inv(I,J)} -/
 def sgn (I J : Finset (Fin 4)) : ℤ := (-1) ^ inv I J
 
-/-- l. 7629 — the Hodge star: *e_I = sgn(I, Iᶜ) e_{Iᶜ}, so e_I ∧ *e_I = vol. -/
+/-- the Hodge star: *e_I = sgn(I, Iᶜ) e_{Iᶜ}, so e_I ∧ *e_I = vol. -/
 def star (α : Form4) : Form4 := fun J => (sgn Jᶜ J : ℝ) * α Jᶜ
 
 /-- ⟨α, β⟩ = Σ_I α_I β_I, the pointwise inner product of forms (α ∧ *β = ⟨α, β⟩ vol). -/
@@ -9179,19 +9185,19 @@ theorem star_star_one (α : Form4) (J : Finset (Fin 4)) (hJ : J.card = 1) :
   rw [star_star_apply, sgn_mul_sgn_one J hJ]
   simp
 
-/-- l. 7636 — ** = −1 on 3-forms in four Euclidean dimensions. -/
+/-- ** = −1 on 3-forms in four Euclidean dimensions. -/
 theorem star_star_three (α : Form4) (J : Finset (Fin 4)) (hJ : J.card = 3) :
     star (star α) J = -α J := by
   rw [star_star_apply, sgn_mul_sgn_three J hJ]
   simp
 
-/-- l. 7649 — ** = +1 on 2-forms in four Euclidean dimensions. -/
+/-- ** = +1 on 2-forms in four Euclidean dimensions. -/
 theorem star_star_two (α : Form4) (J : Finset (Fin 4)) (hJ : J.card = 2) :
     star (star α) J = α J := by
   rw [star_star_apply, sgn_mul_sgn_two J hJ]
   simp
 
-/-- ll. 7630–7631 — the Hodge star is an isometry: ⟨*α, *β⟩ = ⟨α, β⟩. -/
+/-- the Hodge star is an isometry: ⟨*α, *β⟩ = ⟨α, β⟩. -/
 theorem star_isometry (α β : Form4) : ip (star α) (star β) = ip α β := by
   unfold ip star
   have h : ∀ J : Finset (Fin 4),
@@ -9204,22 +9210,22 @@ theorem star_isometry (α β : Form4) : ip (star α) (star β) = ip α β := by
   simp only [h]
   exact Fintype.sum_equiv (Equiv.mk compl compl compl_compl compl_compl) _ _ fun J => rfl
 
-/-- l. 7630 — for forms of equal degree, α ∧ *β = β ∧ *α: ⟨α, β⟩ = ⟨β, α⟩. -/
+/-- for forms of equal degree, α ∧ *β = β ∧ *α: ⟨α, β⟩ = ⟨β, α⟩. -/
 theorem ip_symm (α β : Form4) : ip α β = ip β α := by
   unfold ip
   simp only [mul_comm]
 
-/-- l. 7631 — the Hodge star commutes with the Laplacian, which on ℝ⁴ acts on each coefficient. -/
+/-- the Hodge star commutes with the Laplacian, which on ℝ⁴ acts on each coefficient. -/
 theorem star_comm_lapl (L : ℝ →ₗ[ℝ] ℝ) (α : Form4) :
     star (fun I => L (α I)) = fun J => L (star α J) := by
   funext J
   simp only [star]
   rw [← smul_eq_mul, ← L.map_smul, smul_eq_mul]
 
-/-! ## Part I: the master action (ll. 7632–7647) -/
+/-! ## Part I: the master action -/
 
-/-- ll. 7633–7637 — Steps 1–2: A4, div S = 0, is d*S = 0, so *S is a closed 3-form; by the Poincaré
-    lemma on the contractible ℝ⁴ (l. 7635) *S = dB for a 2-form B; applying * (** = −1),
+/-- Steps 1–2: A4, div S = 0, is d*S = 0, so *S is a closed 3-form; by the Poincaré
+    lemma on the contractible ℝ⁴ *S = dB for a 2-form B; applying * (** = −1),
     S = −*dB. -/
 theorem step2 (S dB : Form4) (hS : ∀ J : Finset (Fin 4), J.card ≠ 1 → S J = 0)
     (l7635 : star S = dB) : S = fun J => -star dB J := by
@@ -9231,7 +9237,7 @@ theorem step2 (S dB : Form4) (hS : ∀ J : Finset (Fin 4), J.card ≠ 1 → S J 
   · rw [hS J hJ]
     simp
 
-/-- ll. 7641–7643 — Step 3: under a gauge transformation, F → gFg⁻¹ and B → gBg⁻¹ (per component),
+/-- Step 3: under a gauge transformation, F → gFg⁻¹ and B → gBg⁻¹ (per component),
     and Tr(B ∧ F) is invariant: Tr(gBg⁻¹ gFg⁻¹) = Tr(BF). -/
 theorem gauge_invariant {N : Type*} [Fintype N] [DecidableEq N] (B F g : Matrix N N ℂ)
     (hg : IsUnit g.det) : Matrix.trace (g * B * g⁻¹ * (g * F * g⁻¹)) = Matrix.trace (B * F) := by
@@ -9249,14 +9255,14 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
 
 local notation "⟪" x ", " y "⟫" => @inner ℝ _ _ x y
 
-/-- ll. 7644–7647 — Step 4: with d† the adjoint of d and Δ = dd† + d†d, the gauge d†B = 0 gives
+/-- Step 4: with d† the adjoint of d and Δ = dd† + d†d, the gauge d†B = 0 gives
     ΔB = d†dB and ⟨dB, dB⟩ = ⟨B, d†dB⟩ = ⟨B, ΔB⟩. -/
 theorem step4 (d : V →ₗ[ℝ] W) (dstar : W →ₗ[ℝ] V) (d' : V →ₗ[ℝ] V) (d'star : V →ₗ[ℝ] V)
     (adj : ∀ x y, ⟪d x, y⟫ = ⟪x, dstar y⟫) (B : V) (gauge : d'star B = 0) :
     ⟪d B, d B⟫ = ⟪B, d' (d'star B) + dstar (d B)⟫ := by
   rw [gauge, map_zero, zero_add, adj]
 
-/-- ll. 7660–7664 — Step 8: A = A_T + A_L with dA_L = 0, d†A_T = 0, ΔA_T = d†dA_T and d†Δ⁻¹ = Δ⁻¹d†:
+/-- Step 8: A = A_T + A_L with dA_L = 0, d†A_T = 0, ΔA_T = d†dA_T and d†Δ⁻¹ = Δ⁻¹d†:
     ⟨dA, Δ⁻¹dA⟩ = ⟨A_T, d†Δ⁻¹dA_T⟩ = ⟨A_T, Δ⁻¹d†dA_T⟩ = ⟨A_T, Δ⁻¹ΔA_T⟩ = ‖A_T‖². -/
 theorem step8 (d : V →ₗ[ℝ] W) (dstar : W →ₗ[ℝ] V) (Δ : V →ₗ[ℝ] V) (ΔinvW : W →ₗ[ℝ] W)
     (ΔinvV : V →ₗ[ℝ] V) (adj : ∀ x y, ⟪d x, y⟫ = ⟪x, dstar y⟫)
@@ -9267,13 +9273,13 @@ theorem step8 (d : V →ₗ[ℝ] W) (dstar : W →ₗ[ℝ] V) (Δ : V →ₗ[ℝ
 
 end Hilbert
 
-/-! ## Part II: exact decoupling (ll. 7648–7658) -/
+/-! ## Part II: exact decoupling -/
 
 section Decoupling
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 
-/-- ll. 7649–7654 — Steps 5–6: S_B(B) = (1/2κ²)⟨B, ΔB⟩ + iλ⟨B, *F⟩, with ⟨·,·⟩ symmetric bilinear and Δ
+/-- Steps 5–6: S_B(B) = (1/2κ²)⟨B, ΔB⟩ + iλ⟨B, *F⟩, with ⟨·,·⟩ symmetric bilinear and Δ
     symmetric with inverse Δ⁻¹. Set B = B₀ + b with B₀ = −iλκ²Δ⁻¹(*F): the cross terms cancel and
     S_B = (1/2κ²)⟨b, Δb⟩ + (λ²κ²/2)⟨*F, Δ⁻¹*F⟩. -/
 theorem complete_square (β : LinearMap.BilinForm ℂ V) (hsymm : ∀ x y, β x y = β y x)
@@ -9297,7 +9303,7 @@ theorem complete_square (β : LinearMap.BilinForm ℂ V) (hsymm : ∀ x y, β x 
   rw [hI]
   ring
 
-/-- ll. 7655–7658 — Step 7: * is an isometry commuting with Δ⁻¹, so ⟨*F, Δ⁻¹*F⟩ = ⟨F, Δ⁻¹F⟩. -/
+/-- Step 7: * is an isometry commuting with Δ⁻¹, so ⟨*F, Δ⁻¹*F⟩ = ⟨F, Δ⁻¹F⟩. -/
 theorem step7 (β : LinearMap.BilinForm ℂ V) (st Δinv : V →ₗ[ℂ] V) (iso : ∀ x y, β (st x) (st y) = β x y)
     (comm : ∀ x, Δinv (st x) = st (Δinv x)) (F : V) :
     β (st F) (Δinv (st F)) = β F (Δinv F) := by
@@ -9305,16 +9311,16 @@ theorem step7 (β : LinearMap.BilinForm ℂ V) (st Δinv : V →ₗ[ℂ] V) (iso
 
 end Decoupling
 
-/-! ## Part III: the functional-analysis bound (ll. 7659–7672) -/
+/-! ## Part III: the functional-analysis bound -/
 
-/-- ll. 7665–7666 — Step 9: in momentum space ‖dA‖² gives p²δ − pp: Σ_{μ<ν}(p_μA_ν − p_νA_μ)²
+/-- Step 9: in momentum space ‖dA‖² gives p²δ − pp: Σ_{μ<ν}(p_μA_ν − p_νA_μ)²
     = p²|A|² − (p·A)² (here summed over all ordered pairs, which counts each twice). -/
 theorem step9_curl (p A : Fin 4 → ℝ) :
     ∑ μ, ∑ ν, (p μ * A ν - p ν * A μ) ^ 2 / 2 = (∑ μ, p μ ^ 2) * (∑ μ, A μ ^ 2) - (∑ μ, p μ * A μ) ^ 2 := by
   simp only [Fin.sum_univ_four]
   ring
 
-/-- ll. 7665–7667 — Step 9: the projector onto transverse fields is δ − pp/p²: the transverse part
+/-- Step 9: the projector onto transverse fields is δ − pp/p²: the transverse part
     A_T = A − (p·A/p²)p has |A_T|² = |A|² − (p·A)²/p², and p·A_T = 0. -/
 theorem step9_transverse (p A : Fin 4 → ℝ) (hp : ∑ μ, p μ ^ 2 ≠ 0) :
     let AT := fun μ => A μ - (∑ ν, p ν * A ν) / (∑ ν, p ν ^ 2) * p μ
@@ -9328,7 +9334,7 @@ theorem step9_transverse (p A : Fin 4 → ℝ) (hp : ∑ μ, p μ ^ 2 ≠ 0) :
   · field_simp
     ring
 
-/-- ll. 7666–7669 — Steps 9–10: with m_UEF = gλκ, λ²κ² = m²_UEF/g², so the quadratic action
+/-- Steps 9–10: with m_UEF = gλκ, λ²κ² = m²_UEF/g², so the quadratic action
     (1/2g²)‖dA‖² + (λ²κ²/2)‖A_T‖² has kernel (1/g²)[(p²δ − pp) + m²_UEF(δ − pp/p²)], and A = gÃ gives
     (1/2)‖dÃ‖² + (m²_UEF/2)‖Ã_T‖²: a vector field of mass m_UEF, positive when g, λ, κ > 0. -/
 theorem step10 (g lam κ dA2 AT2 : ℝ) (hg : g ≠ 0) :
@@ -9340,7 +9346,7 @@ theorem step10 (g lam κ dA2 AT2 : ℝ) (hg : g ≠ 0) :
 theorem mass_pos (g lam κ : ℝ) (hg : 0 < g) (hl : 0 < lam) (hk : 0 < κ) : 0 < g * lam * κ := by
   positivity
 
-/-- ll. 7670–7672 — Step 11 (coercivity): p²δ − pp ≥ 0 (Cauchy–Schwarz), so E[Ã] ≥ m²_UEF‖Ã_T‖², and
+/-- Step 11 (coercivity): p²δ − pp ≥ 0 (Cauchy–Schwarz), so E[Ã] ≥ m²_UEF‖Ã_T‖², and
     the transverse propagator 1/(p² + m²_UEF) has no pole at p² = 0. -/
 theorem step11 (p A : Fin 4 → ℝ) (m AT2 dA2 : ℝ)
     (hdA : dA2 = (∑ μ, p μ ^ 2) * (∑ μ, A μ ^ 2) - (∑ μ, p μ * A μ) ^ 2) (hm : 0 < m) :
@@ -9352,9 +9358,9 @@ theorem step11 (p A : Fin 4 → ℝ) (m AT2 dA2 : ℝ)
   have : 0 ≤ ∑ μ, p μ ^ 2 := Finset.sum_nonneg fun μ _ => sq_nonneg _
   positivity
 
-/-! ## Part IV: the Wightman axioms (ll. 7673–7689) -/
+/-! ## Part IV: the Wightman axioms -/
 
-/-- ll. 7674–7676 — Step 12: with K₁(z) ~ √(π/(2z))e^{−z} (the Bessel asymptotics cited at l. 7675),
+/-- Step 12: with K₁(z) ~ √(π/(2z))e^{−z} (the Bessel asymptotics cited at),
     |x|^{3/2}e^{m|x|}·(m/(4π²|x|))K₁(m|x|) → (m/(4π²))·√(π/(2m)) = √m/(2^{5/2}π^{3/2}). -/
 theorem step12_constant (m : ℝ) (hm : 0 < m) :
     m / (4 * π ^ 2) * Real.sqrt (π / (2 * m)) = Real.sqrt m / (2 ^ ((5 : ℝ) / 2) * π ^ ((3 : ℝ) / 2)) := by
@@ -9377,13 +9383,13 @@ theorem step12_constant (m : ℝ) (hm : 0 < m) :
     Real.mul_self_sqrt hπ.le, Real.mul_self_sqrt hm.le]
   ring
 
-/-- ll. 7676–7678 — Step 12: decay as e^{−m|x|} gives connected correlations bounded by
+/-- Step 12: decay as e^{−m|x|} gives connected correlations bounded by
     C exp(−Δ₀|x − y|) with Δ₀ ≥ m_UEF: for Δ₀ ≤ m, e^{−m r} ≤ e^{−Δ₀ r} for r ≥ 0. -/
 theorem step12_decay (m Δ₀ r C : ℝ) (hr : 0 ≤ r) (hC : 0 ≤ C) (h : Δ₀ ≤ m) :
     C * Real.exp (-(m * r)) ≤ C * Real.exp (-(Δ₀ * r)) :=
   mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith)) hC
 
-/-- ll. 7684–7689 — Steps 14–15 [M]: beyond quadratic order the causality channel bounds the theory:
+/-- Steps 14–15 [M]: beyond quadratic order the causality channel bounds the theory:
     ξ₃ = max(0, m_UEF − Δ₀), and Ξ = 0 gives ξ₃ = 0, so Δ₀ ≥ m_UEF; with λ, κ > 0 [P] and g > 0,
     m_UEF = gλκ > 0: the ξ₃ gap Δ₀ ≥ m_UEF > 0. -/
 theorem steps14_15 (g lam κ Δ₀ : ℝ) (hg : 0 < g) (hl : 0 < lam) (hk : 0 < κ)
@@ -9401,19 +9407,19 @@ section M_UEFCh28
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 28, ll. 7715–8011: Phase I (Definition 1,
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 28, Phase I (Definition 1,
   Lemmas 1.1–1.2); Phase II (Definitions 2–3, Theorem ξ₄.2.1); Phase III (Stone's Theorem, built in
   UEFStone.lean); Phase IV (Theorems ξ₄.4.1, ξ₄.4.2, the Gamma factor); Phase V; Phase VI
   (Theorem ξ₄.6); Theorem ξ₄.5; 28.8, the summary.
 
-  Every line is here with its line number. A line the text derives is proved, and so are two
+  Every line is here. A line the text derives is proved, and so are two
   lines it cites that Mathlib does not state in this form, constructed here from Mathlib's Smith
-  normal form for submodules: the index of the image lattice is |det Δ| (ll. 7737–7738) and the
-  factorization Δ = U·diag(d)·V (l. 7743). The text's other cited
-  lines enter by their line numbers, as stated: Fourier inversion (ll. 7771–7772), the
-  non-vanishing of an exponential sum off a discrete set (ll. 7777–7778), the spectral theorem
-  (l. 7948), the Weil explicit formula [80, 94] (l. 7871), the Hadamard factorization [93]
-  (l. 7928), and the line the text marks [M], Ξ = 0 ⟹ ξ₄ = 0 (l. 7967).
+  normal form for submodules: the index of the image lattice is |det Δ| and the
+  factorization Δ = U·diag(d)·V. The text's other cited
+  lines enter as stated: Fourier inversion, the
+  non-vanishing of an exponential sum off a discrete set, the spectral theorem
+ , the Weil explicit formula [80, 94], the Hadamard factorization [93]
+ , and the line the text marks [M], Ξ = 0 ⟹ ξ₄ = 0.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -9423,24 +9429,23 @@ namespace UEF.Ch28
 
 open UEF.Riemann
 
-/-! ## Phase I: the algebraic foundation (ll. 7721–7752) -/
+/-! ## Phase I: the algebraic foundation -/
 
-/-- ll. 7724–7731 — Definition 1 and Lemma 1.1: w_Δ = [Λ : Δ(Λ)], and w_{Δ₁∘Δ₂} = w_{Δ₁}·w_{Δ₂}
+/-- Definition 1 and Lemma 1.1: w_Δ = [Λ : Δ(Λ)], and w_{Δ₁∘Δ₂} = w_{Δ₁}·w_{Δ₂}
     (tower property; Δ₁ injective), for transports of finite index. -/
 theorem lemma_1_1 {r : ℕ} (T₁ T₂ : UEF.Global.Transport r) :
     UEF.Global.w (T₁.Δ * T₂.Δ) = UEF.Global.w T₁.Δ * UEF.Global.w T₂.Δ :=
   UEF.Global.lemma_1_1 T₁ T₂
 
-/-- l. 7738 — Lemma 1.2, Step 1: w_Δ = |det Δ| = 1 exactly when Δ ∈ GL(Λ). -/
+/-- Lemma 1.2, Step 1: w_Δ = |det Δ| = 1 exactly when Δ ∈ GL(Λ). -/
 theorem step1 {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) : weight Δ = 1 ↔ IsUnit Δ :=
   weight_one_iff Δ
 
-/-- ll. 7739–7741 — Step 2: prime weight ⇒ irreducible. -/
+/-- Step 2: prime weight ⇒ irreducible. -/
 theorem step2 {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hp : (weight Δ).Prime) : Irred Δ :=
   prime_irreducible Δ hp
 
-/-- ll. 7742–7747 — Step 3: composite weight ⇒ reducible. With Δ = U·diag(d)·V (Smith normal form,
-    l. 7743) and U, V ∈ GL(Λ), d₁⋯d_r = ±m; a prime q | m dividing d_j gives
+/-- Step 3: composite weight ⇒ reducible. With Δ = U·diag(d)·V (Smith normal form) and U, V ∈ GL(Λ), d₁⋯d_r = ±m; a prime q | m dividing d_j gives
     Δ₁ = U·diag(1, …, q, …, 1), Δ₂ = diag(d₁, …, d_j/q, …, d_r)·V have weights q > 1 and m/q > 1,
     so neither is an automorphism. -/
 theorem step3 {r : ℕ} (Δ U V : Matrix (Fin r) (Fin r) ℤ) (d : Fin r → ℤ) (q : ℕ) (j : Fin r)
@@ -9474,7 +9479,7 @@ theorem step3 {r : ℕ} (Δ U V : Matrix (Fin r) (Fin r) ℤ) (d : Fin r → ℤ
     rw [hq1] at hw
     exact hm (hw ▸ hq)
 
-/-- ll. 7736–7738 — Lemma 1.2, Step 1: fix a basis, so Δ is an integer r × r matrix; with det Δ ≠ 0 the
+/-- Lemma 1.2, Step 1: fix a basis, so Δ is an integer r × r matrix; with det Δ ≠ 0 the
     index of the image lattice is w_Δ = [Λ : Δ(Λ)] = |det Δ|. Constructed from Mathlib's Smith normal
     form for submodules. -/
 theorem index_eq_natAbs_det {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hΔ : Δ.det ≠ 0) :
@@ -9537,7 +9542,7 @@ theorem index_eq_natAbs_det {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hΔ : �
     Int.isUnit_iff_natAbs_eq.mp hP, mul_one]
   exact (map_prod Int.natAbsHom snf.a Finset.univ).symm
 
-/-- l. 7743 — the Smith normal form, as Step 3 uses it: Δ = U·diag(d)·V with U, V ∈ GL(Λ).
+/-- the Smith normal form, as Step 3 uses it: Δ = U·diag(d)·V with U, V ∈ GL(Λ).
     Constructed from Mathlib's Smith normal form for submodules. -/
 theorem snf_factor {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hΔ : Δ.det ≠ 0) :
     ∃ (U V : Matrix (Fin r) (Fin r) ℤ) (d : Fin r → ℤ), IsUnit U ∧ IsUnit V ∧
@@ -9618,13 +9623,13 @@ theorem snf_factor {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hΔ : Δ.det ≠
   · rw [hΔeq, hL, LinearMap.toMatrix'_comp, hD']
     simp only [Matrix.mul_assoc]
 
-/-- ll. 7736–7738 — Step 1: for a transport of finite index, w_Δ = [Λ : Δ(Λ)] = |det Δ|. -/
+/-- Step 1: for a transport of finite index, w_Δ = [Λ : Δ(Λ)] = |det Δ|. -/
 theorem step1_weight {r : ℕ} (T : UEF.Global.Transport r) : UEF.Global.w T.Δ = weight T.Δ := by
   have hd : T.Δ.det ≠ 0 := UEF.Global.det_ne_zero T
   rw [weight, ← index_eq_natAbs_det T.Δ hd]
   rfl
 
-/-- ll. 7742–7747 — Step 3, in full: a transport of composite weight m > 1 factors into two
+/-- Step 3, in full: a transport of composite weight m > 1 factors into two
     non-automorphisms. By the Smith normal form Δ = U·diag(d)·V, m = |d₁⋯d_r|; the least prime
     factor q of m divides some d_j, and Step 3 applies. -/
 theorem step3_full {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hm1 : 1 < weight Δ)
@@ -9650,29 +9655,29 @@ theorem step3_full {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) (hm1 : 1 < weight
   obtain ⟨j, -, hj⟩ := (Prime.dvd_finset_prod_iff (Nat.prime_iff_prime_int.mp hq) d).mp hqd
   exact step3 Δ U V d q j hU hΔ hq hj hm
 
-/-- ll. 7748–7752 — Steps 4–5: Δ is irreducible exactly when w_Δ is prime, and every prime p is the
+/-- Steps 4–5: Δ is irreducible exactly when w_Δ is prime, and every prime p is the
     weight of Δ_p = diag(p, 1, …, 1): the classes of irreducible transports are in bijection with the
     rational primes. -/
 theorem step5 (r p : ℕ) :
     weight (Matrix.diagonal fun i : Fin (r + 1) => if i = 0 then (p : ℤ) else 1) = p :=
   prime_transport r p
 
-/-! ## Phase II: construction of the RKHS (ll. 7753–7784) -/
+/-! ## Phase II: construction of the RKHS -/
 
-/-- ll. 7754–7755 — Definition 2: δ_Δ = log w_Δ, and δ_{Δ₁∘Δ₂} = δ_{Δ₁} + δ_{Δ₂}. -/
+/-- Definition 2: δ_Δ = log w_Δ, and δ_{Δ₁∘Δ₂} = δ_{Δ₁} + δ_{Δ₂}. -/
 theorem definition_2 {r : ℕ} (Δ₁ Δ₂ : Matrix (Fin r) (Fin r) ℤ) (h₁ : weight Δ₁ ≠ 0)
     (h₂ : weight Δ₂ ≠ 0) :
     Real.log (weight (Δ₁ * Δ₂)) = Real.log (weight Δ₁) + Real.log (weight Δ₂) :=
   defect_adds Δ₁ Δ₂ h₁ h₂
 
-/-- ll. 7757–7763 — Definition 3: K(x) = exp(−|x|/2), K(x, y) = K(x − y). -/
+/-- Definition 3: K(x) = exp(−|x|/2), K(x, y) = K(x − y). -/
 noncomputable def K (x : ℝ) : ℝ := Real.exp (-(|x| / 2))
 
 theorem K_zero : K 0 = 1 := by simp [K]
 
 theorem K_even (x : ℝ) : K (-x) = K x := by simp [K, abs_neg]
 
-/-- ll. 7769–7770 — Theorem ξ₄.2.1, Step 1: ∫₀^∞ e^{−ax}cos(tx) dx = a/(a² + t²) for a > 0. -/
+/-- Theorem ξ₄.2.1, Step 1: ∫₀^∞ e^{−ax}cos(tx) dx = a/(a² + t²) for a > 0. -/
 theorem laplace_cos (a t : ℝ) (ha : 0 < a) :
     ∫ x in Ioi (0 : ℝ), Real.exp (-a * x) * Real.cos (t * x) = a / (a ^ 2 + t ^ 2) := by
   have hden : 0 < a ^ 2 + t ^ 2 := by positivity
@@ -9724,13 +9729,13 @@ theorem laplace_cos (a t : ℝ) (ha : 0 < a) :
   simp [F]
   field_simp
 
-/-- ll. 7768–7770 — Step 1: with a = 1/2, 2 · (1/2)/((1/2)² + t²) = 1/(1/4 + t²). -/
+/-- Step 1: with a = 1/2, 2 · (1/2)/((1/2)² + t²) = 1/(1/4 + t²). -/
 theorem fourier_K (t : ℝ) : 2 * ((1 / 2) / ((1 / 2) ^ 2 + t ^ 2)) = 1 / (1 / 4 + t ^ 2) := by
   have : 0 < 1 / 4 + t ^ 2 := by positivity
   field_simp
   ring
 
-/-- l. 7774 — Step 3 (mass): (1/2π)∫ dt/(1/4 + t²) = (1/2π)·π/(1/2) = 1. -/
+/-- Step 3 (mass): (1/2π)∫ dt/(1/4 + t²) = (1/2π)·π/(1/2) = 1. -/
 theorem mass : 1 / (2 * π) * ∫ t : ℝ, 1 / (1 / 4 + t ^ 2) = 1 := by
   have h : ∀ t : ℝ, 1 / (1 / 4 + t ^ 2) = 4 * (1 + (2 * t) ^ 2)⁻¹ := by
     intro t
@@ -9744,7 +9749,7 @@ theorem mass : 1 / (2 * π) * ∫ t : ℝ, 1 / (1 / 4 + t ^ 2) = 1 := by
   field_simp
   ring
 
-/-- ll. 7775–7776 — Step 4: Σᵢⱼ cᵢ c̄ⱼ e^{it(xᵢ − xⱼ)} = |Σᵢ cᵢ e^{itxᵢ}|², at each t. -/
+/-- Step 4: Σᵢⱼ cᵢ c̄ⱼ e^{it(xᵢ − xⱼ)} = |Σᵢ cᵢ e^{itxᵢ}|², at each t. -/
 theorem gram_eq_normSq {n : ℕ} (c : Fin n → ℂ) (x : Fin n → ℝ) (t : ℝ) :
     ∑ i, ∑ j, c i * (starRingEnd ℂ) (c j) * Complex.exp (I * ((t : ℂ) * ((x i : ℂ) - (x j : ℂ)))) =
       ((Complex.normSq (∑ i, c i * Complex.exp (I * ((t : ℂ) * (x i : ℂ))))) : ℂ) := by
@@ -9759,7 +9764,7 @@ theorem gram_eq_normSq {n : ℕ} (c : Fin n → ℂ) (x : Fin n → ℝ) (t : �
   simp only [he]
   rw [Complex.normSq_eq_conj_mul_self, mul_comm, map_sum, Finset.sum_mul_sum]
 
-/-- ll. 7783–7784 — Step 5: the reproducing property and |f(y)| = |⟨f, K_y⟩| ≤ ‖f‖ K(0)^{1/2} = ‖f‖. -/
+/-- Step 5: the reproducing property and |f(y)| = |⟨f, K_y⟩| ≤ ‖f‖ K(0)^{1/2} = ‖f‖. -/
 theorem reproducing_bound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (f Ky : H)
     (hK : ‖Ky‖ ^ 2 = K 0) : ‖@inner ℂ _ _ f Ky‖ ≤ ‖f‖ := by
   rw [K_zero] at hK
@@ -9767,18 +9772,18 @@ theorem reproducing_bound {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 
   calc ‖@inner ℂ _ _ f Ky‖ ≤ ‖f‖ * ‖Ky‖ := norm_inner_le_norm f Ky
     _ = ‖f‖ := by rw [h1, mul_one]
 
-/-! ## Phase III: self-adjointness via Stone's Theorem (ll. 7785–7827) -/
+/-! ## Phase III: self-adjointness via Stone's Theorem -/
 
-/-- ll. 7790–7793 — Step 1: U(s)K_y(x) = K(x + s − y) = K_{y−s}(x). -/
+/-- Step 1: U(s)K_y(x) = K(x + s − y) = K_{y−s}(x). -/
 theorem translate (x s y : ℝ) : K (x + s - y) = K (x - (y - s)) := by ring_nf
 
-/-- ll. 7794–7796 — Step 2: ⟨U(s)K_a, U(s)K_b⟩ = K((a − s) − (b − s)) = K(a − b). -/
+/-- Step 2: ⟨U(s)K_a, U(s)K_b⟩ = K((a − s) − (b − s)) = K(a − b). -/
 theorem translate_inner (a b s : ℝ) : K ((a - s) - (b - s)) = K (a - b) := by ring_nf
 
-/-- ll. 7798–7799 — Step 2: U(s)U(t)K_y = K_{y−s−t} = U(s + t)K_y. -/
+/-- Step 2: U(s)U(t)K_y = K_{y−s−t} = U(s + t)K_y. -/
 theorem translate_group (y s t : ℝ) : (y - t) - s = y - (s + t) := by ring
 
-/-- ll. 7801–7802 — Step 2′: ‖U(s)K_y − K_y‖² = K(0) − 2Re K(s) + K(0) = 2(1 − e^{−|s|/2}) → 0. -/
+/-- Step 2′: ‖U(s)K_y − K_y‖² = K(0) − 2Re K(s) + K(0) = 2(1 − e^{−|s|/2}) → 0. -/
 theorem strong_continuity_kernel (s : ℝ) : K 0 - 2 * K s + K 0 = 2 * (1 - Real.exp (-(|s| / 2))) := by
   simp [K]
   ring
@@ -9788,7 +9793,7 @@ theorem strong_continuity_limit :
   have h : Continuous fun s : ℝ => 2 * (1 - Real.exp (-(|s| / 2))) := by fun_prop
   simpa using h.tendsto 0
 
-/-- ll. 7803–7807 — Step 2′: for a finite combination f_N with ‖f − f_N‖ < ε and U(s) an isometry,
+/-- Step 2′: for a finite combination f_N with ‖f − f_N‖ < ε and U(s) an isometry,
     ‖U(s)f − f‖ < 2ε + ‖U(s)f_N − f_N‖. -/
 theorem strong_continuity_extend {H : Type*} [NormedAddCommGroup H] (Us : H →+ H)
     (iso : ∀ g, ‖Us g‖ = ‖g‖) (f fN : H) (ε : ℝ) (h : ‖f - fN‖ < ε) :
@@ -9800,7 +9805,7 @@ theorem strong_continuity_extend {H : Type*} [NormedAddCommGroup H] (Us : H →+
     _ = ‖f - fN‖ + ‖Us fN - fN‖ + ‖f - fN‖ := by rw [iso, norm_sub_rev fN f]
     _ < 2 * ε + ‖Us fN - fN‖ := by linarith
 
-/-- ll. 7808–7822 — Step 3 (Stone's Theorem [88], constructed in UEFStone.lean): a strongly
+/-- Step 3 (Stone's Theorem [88], constructed in UEFStone.lean): a strongly
     continuous one-parameter unitary group has a self-adjoint generator H on its dense domain,
     U(s) = exp(isH), and Spec(H) ⊂ ℝ. -/
 theorem step3_stone {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
@@ -9808,15 +9813,15 @@ theorem step3_stone {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     IsSelfAdjoint G.H ∧ G.Generates G.H ∧ ∀ μ ∈ UEF.Stone.Spec G.H, μ.im = 0 :=
   ⟨G.H_selfAdjoint, G.generates_H, G.spectrum_real⟩
 
-/-! ## Phase IV: the transport determinant and the trace formula (ll. 7828–7923) -/
+/-! ## Phase IV: the transport determinant and the trace formula -/
 
-/-- ll. 7831–7836, 7849–7857 — Theorem ξ₄.4.1, Steps 3–6: for Re(s) > 1,
+/-- Theorem ξ₄.4.1, Steps 3–6: for Re(s) > 1,
     det(I − L_s)⁻¹ = exp(Σ_{k≥1} Z_k(s)/k) = Π_p(1 − p^{−s})⁻¹ = ζ(s). -/
 theorem theorem_xi4_4_1 (s : ℂ) (hs : 1 < s.re) :
     Complex.exp (∑' k : ℕ, Z (k + 1) s / ((k + 1 : ℕ) : ℂ)) = riemannZeta s :=
   transport_determinant s hs
 
-/-- ll. 7858–7863 — Step 7 (continuation): ζ is analytic on ℂ ∖ {1}; an analytic function there that
+/-- Step 7 (continuation): ζ is analytic on ℂ ∖ {1}; an analytic function there that
     equals ζ on Re(s) > 1 equals ζ everywhere it is defined (identity theorem). -/
 theorem continuation (F : ℂ → ℂ) (hF : DifferentiableOn ℂ F {1}ᶜ)
     (h : ∀ s : ℂ, 1 < s.re → F s = riemannZeta s) : ∀ s, s ≠ 1 → F s = riemannZeta s := by
@@ -9835,11 +9840,11 @@ theorem continuation (F : ℂ → ℂ) (hF : DifferentiableOn ℂ F {1}ᶜ)
   intro s hs
   exact hFa.eqOn_of_preconnected_of_eventuallyEq hZa hconn h2 hev hs
 
-/-- l. 7873 — the completed ζ: ζ_c(s) = (1/2)s(s − 1)π^{−s/2}Γ(s/2)ζ(s), written through Mathlib's
+/-- the completed ζ: ζ_c(s) = (1/2)s(s − 1)π^{−s/2}Γ(s/2)ζ(s), written through Mathlib's
     Λ₀ as ζ_c(s) = (1/2)(s(s − 1)Λ₀(s) + 1). -/
 noncomputable def ζc (s : ℂ) : ℂ := (1 / 2) * (s * (s - 1) * completedRiemannZeta₀ s + 1)
 
-/-- l. 7873 — for s ≠ 0, 1, ζ_c(s) = (1/2)s(s − 1)Λ(s), Λ(s) = π^{−s/2}Γ(s/2)ζ(s). -/
+/-- for s ≠ 0, 1, ζ_c(s) = (1/2)s(s − 1)Λ(s), Λ(s) = π^{−s/2}Γ(s/2)ζ(s). -/
 theorem ζc_eq (s : ℂ) (h0 : s ≠ 0) (h1 : s ≠ 1) :
     ζc s = (1 / 2) * (s * (s - 1)) * completedRiemannZeta s := by
   rw [ζc, completedRiemannZeta_eq]
@@ -9847,7 +9852,7 @@ theorem ζc_eq (s : ℂ) (h0 : s ≠ 0) (h1 : s ≠ 1) :
   field_simp
   ring
 
-/-- l. 7874 — ζ_c is entire (the factor s(s − 1) cancels the poles) and ζ_c(s) = ζ_c(1 − s). -/
+/-- ζ_c is entire (the factor s(s − 1) cancels the poles) and ζ_c(s) = ζ_c(1 − s). -/
 theorem ζc_entire_symm : Differentiable ℂ ζc ∧ ∀ s, ζc (1 - s) = ζc s := by
   refine ⟨?_, fun s => ?_⟩
   · unfold ζc
@@ -9856,11 +9861,11 @@ theorem ζc_entire_symm : Differentiable ℂ ζc ∧ ∀ s, ζc (1 - s) = ζc s 
   · rw [ζc, ζc, completedRiemannZeta₀_one_sub]
     ring
 
-/-- l. 7931 — ζ_c(0) = ζ_c(1) = 1/2. -/
+/-- ζ_c(0) = ζ_c(1) = 1/2. -/
 theorem ζc_zero_one : ζc 0 = 1 / 2 ∧ ζc 1 = 1 / 2 := by
   simp [ζc]
 
-/-- l. 7879 — Step 3: Φ(s) = h(−i(s − 1/2)); Φ(1/2 + ir) = h(r) and Φ(ρ) = h(γ_ρ). -/
+/-- Step 3: Φ(s) = h(−i(s − 1/2)); Φ(1/2 + ir) = h(r) and Φ(ρ) = h(γ_ρ). -/
 theorem test_function (h : ℂ → ℂ) (r : ℝ) (ρ : ℂ) :
     h (-I * ((1 / 2 + I * r) - ((1 / 2 : ℝ) : ℂ))) = h r ∧
       h (-I * (ρ - ((1 / 2 : ℝ) : ℂ))) = h (γ ρ) := by
@@ -9871,14 +9876,14 @@ theorem test_function (h : ℂ → ℂ) (r : ℝ) (ρ : ℂ) :
   rw [I_sq]
   ring
 
-/-- ll. 7891–7893 — Step 6 (folding): for even h, Φ(1 − u) = Φ(u). -/
+/-- Step 6 (folding): for even h, Φ(1 − u) = Φ(u). -/
 theorem fold (h : ℂ → ℂ) (heven : ∀ z, h (-z) = h z) (u : ℂ) :
     h (-I * ((1 - u) - 1 / 2)) = h (-I * (u - 1 / 2)) := by
   rw [← heven]
   congr 1
   ring
 
-/-- ll. 7905–7906 — Step 7 (ii): 1/(1/2 + ir) + 1/(ir − 1/2) = 2ir/(−r² − 1/4), odd in r. -/
+/-- Step 7 (ii): 1/(1/2 + ir) + 1/(ir − 1/2) = 2ir/(−r² − 1/4), odd in r. -/
 theorem pole_bracket (r : ℝ) :
     1 / (1 / 2 + I * r) + 1 / (I * r - 1 / 2) = 2 * I * r / (-(r : ℂ) ^ 2 - 1 / 4) := by
   have h1 : (1 / 2 + I * r) ≠ 0 := by
@@ -9891,17 +9896,17 @@ theorem pole_bracket (r : ℝ) :
   rw [div_add_div _ _ h1 h2, div_eq_div_iff (mul_ne_zero h1 h2) h3]
   linear_combination (-2 * I * (r : ℂ) ^ 3) * I_sq
 
-/-! ## Phase VI: the spectral bridge, and Theorem ξ₄.5 (ll. 7937–8011) -/
+/-! ## Phase VI: the spectral bridge, and Theorem ξ₄.5 -/
 
-/-- ll. 7950–7951 — Theorem ξ₄.6, Step 3: γ_ρ = t − i(β − 1/2) is real exactly when β = 1/2. -/
+/-- Theorem ξ₄.6, Step 3: γ_ρ = t − i(β − 1/2) is real exactly when β = 1/2. -/
 theorem bridge_step3 (ρ : ℂ) : (γ ρ).im = 0 ↔ ρ.re = 1 / 2 := gamma_real_iff ρ
 
-/-- ll. 7957–7962 — unitarity and the critical line: |e^{i(log p)γ_ρ}| = p^{β − 1/2}. -/
+/-- unitarity and the critical line: |e^{i(log p)γ_ρ}| = p^{β − 1/2}. -/
 theorem unitarity_line (p : ℕ) (hp : 0 < p) (ρ : ℂ) :
     Complex.abs (Complex.exp (I * (Real.log p : ℂ) * γ ρ)) = (p : ℝ) ^ (ρ.re - 1 / 2) :=
   unitarity p hp ρ
 
-/-- ll. 7964–7971 — Theorem ξ₄.5 (spectral reading): if every γ_ρ lies in Spec(H) for the Stone
+/-- Theorem ξ₄.5 (spectral reading): if every γ_ρ lies in Spec(H) for the Stone
     generator H, then, H being self-adjoint, Spec(H) ⊂ ℝ, so Im γ_ρ = −(β − 1/2) = 0 and β = 1/2. -/
 theorem theorem_xi4_5_spectral {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [CompleteSpace E] (G : UEF.Stone.UnitaryGroup E)
@@ -9909,8 +9914,8 @@ theorem theorem_xi4_5_spectral {E : Type*} [NormedAddCommGroup E] [InnerProductS
     ∀ ρ, NontrivialZero ρ → ρ.re = 1 / 2 := fun ρ hρ =>
   (gamma_real_iff ρ).mp (G.spectrum_real _ (step3 ρ hρ))
 
-/-- ll. 7967, 7972–7973, 8009–8011 — Theorem ξ₄.5: on the ground state Ξ = 0, ξ₄ = 0 [M]
-    (l. 7967), and ξ₄ = sup|Re ρ − 1/2| = 0 places every non-trivial zero on Re s = 1/2. -/
+/-- Theorem ξ₄.5: on the ground state Ξ = 0, ξ₄ = 0 [M]
+   , and ξ₄ = sup|Re ρ − 1/2| = 0 places every non-trivial zero on Re s = 1/2. -/
 theorem theorem_xi4_5 (l7967 : ξ₄ = 0) :
     ∀ s : ℂ, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 → s.re = 1 / 2 :=
   xi4_zero_iff.mp l7967
@@ -9926,19 +9931,18 @@ section M_UEFCh29
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 29, ll. 8012–8085: the Statement; Part I, the two
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 29, the Statement; Part I, the two
   ranks and the channel (Steps 1–3); Part II, fractures and the Tate–Shafarevich group (Steps 4–5);
   Part III, finiteness (Steps 6–7); Part IV, the exact sequence and the rank equality (Steps 8–10);
   29.1, the summary.
 
-  Every line is here with its line number. A line the text derives is proved: the channel with its
+  Every line is here. A line the text derives is proved: the channel with its
   identifications, the energy count e₀(|Sha| − 1) ≤ ℰ_frac, the finiteness |Sha| ≤ 1 + ℰ_frac/e₀,
   the vanishing divergence term, |T/pT| = |T[p]| for the torsion, the vanishing of Sha[p] for every
   p not dividing |Sha|, the collapse of the exact sequence, and r_alg = r_an. The lines the text
-  cites — Mordell–Weil [95] (l. 8015), modularity [35, 96] (l. 8017), the Selmer sequence (l. 8047)
+  cites — Mordell–Weil [95], modularity [35, 96], the Selmer sequence
   — and the lines it marks [M] — the identifications rankval(V) = r_alg, ordacc(A) = r_an
-  (l. 8022), finite total energy (l. 8022–8023), and the fracture bridge (ll. 8028–8034) — enter by
-  their line numbers, as stated.
+ , finite total energy, and the fracture bridge — enter as stated.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -9946,18 +9950,18 @@ namespace UEF.Ch29
 
 open UEF.Channels
 
-/-! ## Part I: the two ranks and the channel (ll. 8014–8023) -/
+/-! ## Part I: the two ranks and the channel -/
 
-/-- ll. 8020–8022 — Step 3: ξ₅ = rankval(V) − ordacc(A) − ∫_M ‖div S‖² dV = 0, with the bridge
-    identifications rankval(V) = r_alg and ordacc(A) = r_an (l. 8022): r_alg − r_an − ∫‖div S‖² = 0. -/
+/-- Step 3: ξ₅ = rankval(V) − ordacc(A) − ∫_M ‖div S‖² dV = 0, with the bridge
+    identifications rankval(V) = r_alg and ordacc(A) = r_an: r_alg − r_an − ∫‖div S‖² = 0. -/
 theorem step3 (rankval ordacc J r_alg r_an : ℝ) (h : xi5 rankval ordacc J = 0)
     (l8022a : rankval = r_alg) (l8022b : ordacc = r_an) : r_alg - r_an - J = 0 := by
   rw [← l8022a, ← l8022b]
   exact h
 
-/-! ## Part II: fractures and the Tate–Shafarevich group (ll. 8024–8036) -/
+/-! ## Part II: fractures and the Tate–Shafarevich group -/
 
-/-- ll. 8031–8034 — Step 5: each nontrivial σ ∈ Sha carries fracture energy e(σ) ≥ e₀ > 0; distinct
+/-- Step 5: each nontrivial σ ∈ Sha carries fracture energy e(σ) ≥ e₀ > 0; distinct
     elements give disjoint fractures whose energies add, and all of them together are at most
     ℰ_frac. So for every finite set T of elements, e₀(|T| − 1) ≤ ℰ_frac. -/
 theorem step5 {Sha : Type*} [AddCommGroup Sha] [DecidableEq Sha] (e : Sha → ℝ) (e₀ ℰ : ℝ)
@@ -9977,9 +9981,9 @@ theorem step5 {Sha : Type*} [AddCommGroup Sha] [DecidableEq Sha] (e : Sha → �
     _ ≤ _ := h1
     _ ≤ ℰ := l8033
 
-/-! ## Part III: finiteness of Sha (ll. 8037–8044) -/
+/-! ## Part III: finiteness of Sha -/
 
-/-- ll. 8038–8041 — Step 6: if Sha were infinite, the bound of Step 5 would force ℰ_frac → ∞; the
+/-- Step 6: if Sha were infinite, the bound of Step 5 would force ℰ_frac → ∞; the
     UEF demands finite total energy, so Sha is finite and |Sha| ≤ 1 + ℰ_frac/e₀. -/
 theorem step6 {Sha : Type*} (e₀ ℰ : ℝ) (he₀ : 0 < e₀)
     (bound : ∀ T : Finset Sha, e₀ * ((T.card : ℝ) - 1) ≤ ℰ) :
@@ -10005,15 +10009,15 @@ theorem step6 {Sha : Type*} (e₀ ℰ : ℝ) (he₀ : 0 < e₀)
   have h := hb Finset.univ
   rwa [Finset.card_univ, ← Nat.card_eq_fintype_card] at h
 
-/-- ll. 8042–8044 — Step 7: on the ground state A4 holds exactly, div(S) = 0, so ∫_M ‖div S‖² dV = 0. -/
+/-- Step 7: on the ground state A4 holds exactly, div(S) = 0, so ∫_M ‖div S‖² dV = 0. -/
 theorem step7 {M E : Type*} [MeasurableSpace M] [NormedAddCommGroup E]
     (μ : MeasureTheory.Measure M) (divS : M → E) (A4 : ∀ x, divS x = 0) :
     ∫ x, ‖divS x‖ ^ 2 ∂μ = 0 :=
   A4_integral μ divS A4
 
-/-! ## Part IV: collapse of the exact sequence and the rank equality (ll. 8045–8058) -/
+/-! ## Part IV: collapse of the exact sequence and the rank equality -/
 
-/-- ll. 8048–8049 — Step 8: for a finite abelian group T, |T/pT| = |T[p]|: the map x ↦ p•x has
+/-- Step 8: for a finite abelian group T, |T/pT| = |T[p]|: the map x ↦ p•x has
     kernel T[p] and image pT. With E(ℚ) ≅ ℤ^{r_alg} ⊕ E(ℚ)_tors this gives
     dim E(ℚ)/pE(ℚ) = r_alg + dim E(ℚ)[p]. -/
 theorem step8_torsion (T : Type*) [AddCommGroup T] [Finite T] (n : ℕ) :
@@ -10031,13 +10035,13 @@ theorem step8_torsion (T : Type*) [AddCommGroup T] [Finite T] (n : ℕ) :
     rw [h2, ← h1, mul_comm]
   exact Nat.eq_of_mul_eq_mul_left hpos this
 
-/-- ll. 8048–8049 — the free part: (ℤ^r)/p(ℤ^r) has p^r elements, so over 𝔽_p its dimension is r. -/
+/-- the free part: (ℤ^r)/p(ℤ^r) has p^r elements, so over 𝔽_p its dimension is r. -/
 theorem step8_free (r p : ℕ) (hp : p.Prime) :
     Nat.card ((Fin r → ZMod p)) = p ^ r := by
   have : Fact p.Prime := ⟨hp⟩
   simp [Nat.card_eq_fintype_card, ZMod.card]
 
-/-- ll. 8050–8051 — Step 9: a finite group has trivial p-torsion for every prime p not dividing its
+/-- Step 9: a finite group has trivial p-torsion for every prime p not dividing its
     order: Sha[p] = 0. -/
 theorem step9_torsion (G : Type*) [AddCommGroup G] [Finite G] (p : ℕ) (hp : p.Prime)
     (hd : ¬p ∣ Nat.card G) (x : G) (hx : p • x = 0) : x = 0 := by
@@ -10046,23 +10050,27 @@ theorem step9_torsion (G : Type*) [AddCommGroup G] [Finite G] (p : ℕ) (hp : p.
   · exact AddMonoid.addOrderOf_eq_one_iff.mp h
   · exact absurd (h ▸ addOrderOf_dvd_natCard x) hd
 
-/-- l. 8051 — all but finitely many p: the primes dividing |Sha| are finitely many. -/
+/-- all but finitely many p: the primes dividing |Sha| are finitely many. -/
 theorem step9_finitely_many (n : ℕ) : {p : ℕ | p.Prime ∧ p ∣ n ∧ n ≠ 0}.Finite :=
   (n.primeFactors.finite_toSet).subset fun _p ⟨hp, hd, hn⟩ => Nat.mem_primeFactors.mpr ⟨hp, hd, hn⟩
 
-/-- ll. 8046–8052 — Step 9: in the exact sequence 0 → E(ℚ)/pE(ℚ) →f Sel⁽ᵖ⁾ →g Sha[p] → 0 (l. 8047),
+/-- Step 9: in the exact sequence 0 → E(ℚ)/pE(ℚ) →f Sel⁽ᵖ⁾ →g Sha[p] → 0,
     with Sha[p] = 0 the sequence collapses: f is an isomorphism E(ℚ)/pE(ℚ) ≅ Sel⁽ᵖ⁾(E/ℚ). -/
 theorem step9_collapse {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
     (f : A →+ B) (g : B →+ C) (hf : Function.Injective f)
     (exact : ∀ b, g b = 0 ↔ ∃ a, f a = b) (hC : ∀ c : C, c = 0) : Function.Bijective f :=
   ⟨hf, fun b => (exact b).mp (hC _)⟩
 
-/-- l. 8053 — then r_alg = dim Sel⁽ᵖ⁾(E/ℚ) − dim E(ℚ)[p]. -/
-theorem step9_rank (r_alg dimQuot dimSel dimTors : ℕ) (l8048 : dimQuot = r_alg + dimTors)
-    (iso : dimQuot = dimSel) : r_alg = dimSel - dimTors := by
-  omega
+/-- then r_alg = dim Sel⁽ᵖ⁾(E/ℚ) − dim E(ℚ)[p]. -/
+theorem sub_cancel_nat (n : ℕ) : ∀ m, (n + m) - m = n
+  | 0 => rfl
+  | m + 1 => (Nat.succ_sub_succ_eq_sub (n + m) m).trans (sub_cancel_nat n m)
 
-/-- ll. 8055–8058 — Step 10: with the fracture term zero (Step 7), ξ₅ = 0 reads rankval(V) = ordacc(A),
+theorem step9_rank (r_alg dimQuot dimSel dimTors : ℕ) (l8048 : dimQuot = r_alg + dimTors)
+    (iso : dimQuot = dimSel) : r_alg = dimSel - dimTors :=
+  (sub_cancel_nat r_alg dimTors).symm.trans (congrArg (· - dimTors) (l8048.symm.trans iso))
+
+/-- Step 10: with the fracture term zero (Step 7), ξ₅ = 0 reads rankval(V) = ordacc(A),
     which under the identifications of Step 3 is r_alg = r_an. -/
 theorem step10 {M E : Type*} [MeasurableSpace M] [NormedAddCommGroup E]
     (μ : MeasureTheory.Measure M) (divS : M → E) (A4 : ∀ x, divS x = 0)
@@ -10082,18 +10090,18 @@ section M_UEFCh30
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 30, ll. 8086–8152: the Statement; Part I, the
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 30, the Statement; Part I, the
   Kähler metric (Steps 1–4); Part II, the unimodular lattice constraint (Steps 5–6); Part III, the
   fixed part theorem (Steps 7–9); Part IV, the exact sequence collapse (Step 10); 30.1, the summary.
 
-  Every line is here with its line number. A line the text derives is proved: Alg^p ⊆ Hdg^p, the
+  Every line is here. A line the text derives is proved: Alg^p ⊆ Hdg^p, the
   complement T^p with Hdg^p = Alg^p ⊕ T^p and the unique splitting α = α_alg + α_T with α_T of
   type (p, p), the equivalence of the classical statement with T^p ∩ H^{p,p} ∩ H^{2p}(X, ℚ) = 0, the
   unimodularity of every transport on the ground state (Global Closure), the vanishing of a ghost
   class, and Hdg^p = Alg^p with ξ₆ = 0. The lines the text cites — the Hodge decomposition
-  (ll. 8091–8092) and Deligne's theorem of the fixed part [87] (ll. 8110–8112) — and the lines it
-  marks [M] — the projection of Q_ab (l. 8090), stability of the monodromy (ll. 8106–8108), and the
-  algebraicity of global classes (ll. 8113–8117) — enter by their line numbers, as stated.
+  and Deligne's theorem of the fixed part [87] — and the lines it
+  marks [M] — the projection of Q_ab, stability of the monodromy, and the
+  algebraicity of global classes — enter as stated.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -10105,13 +10113,13 @@ section Hodge
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-/-- ll. 8093–8095 — Step 3: the class of an algebraic cycle is rational and of type (p, p) (l. 8094),
+/-- Step 3: the class of an algebraic cycle is rational and of type (p, p),
     so the image Alg^p of the cycle class map lies in Hdg^p(X) = H^{2p}(X, ℚ) ∩ H^{p,p}(X). -/
 theorem step3 (H2p Hpp Alg : Submodule ℚ V) (l8094a : Alg ≤ H2p) (l8094b : Alg ≤ Hpp) :
     Alg ≤ H2p ⊓ Hpp :=
   le_inf l8094a l8094b
 
-/-- ll. 8096–8098 — Step 4: extend a basis of Alg^p to one of Hdg^p; the added vectors span a
+/-- Step 4: extend a basis of Alg^p to one of Hdg^p; the added vectors span a
     complement T^p: Hdg^p = Alg^p ⊕ T^p, Alg^p ∩ T^p = 0. -/
 theorem step4_complement (Hdg Alg : Submodule ℚ V) (h : Alg ≤ Hdg) :
     ∃ T : Submodule ℚ V, T ≤ Hdg ∧ Alg ⊓ T = ⊥ ∧ Alg ⊔ T = Hdg := by
@@ -10133,7 +10141,7 @@ theorem step4_complement (Hdg Alg : Submodule ℚ V) (h : Alg ≤ Hdg) :
       have := congrArg Subtype.val hat
       simpa using this
 
-/-- ll. 8098–8100 — Step 4: any Hodge class splits uniquely as α = α_alg + α_T, and since α and α_alg
+/-- Step 4: any Hodge class splits uniquely as α = α_alg + α_T, and since α and α_alg
     are of type (p, p), so is α_T. -/
 theorem step4_split (Hpp Alg T : Submodule ℚ V) (hd : Alg ⊓ T = ⊥) (α a t a' t' : V)
     (ha : a ∈ Alg) (ht : t ∈ T) (ha' : a' ∈ Alg) (ht' : t' ∈ T) (h1 : α = a + t)
@@ -10151,7 +10159,7 @@ theorem step4_split (Hpp Alg T : Submodule ℚ V) (hd : Alg ⊓ T = ⊥) (α a t
     rw [this]
     exact Hpp.sub_mem hα haH
 
-/-- l. 8101 — the classical statement of ξ₆ (Alg^p = Hdg^p) is equivalent to T^p ∩ Hdg^p = 0. -/
+/-- the classical statement of ξ₆ (Alg^p = Hdg^p) is equivalent to T^p ∩ Hdg^p = 0. -/
 theorem step4_equiv (Hdg Alg T : Submodule ℚ V) (hT : T ≤ Hdg) (hd : Alg ⊓ T = ⊥)
     (hs : Alg ⊔ T = Hdg) : Alg = Hdg ↔ T ⊓ Hdg = ⊥ := by
   rw [inf_eq_left.mpr hT]
@@ -10162,14 +10170,13 @@ theorem step4_equiv (Hdg Alg T : Submodule ℚ V) (hT : T ≤ Hdg) (hd : Alg ⊓
   · intro h
     rw [← hs, h, sup_bot_eq]
 
-/-- ll. 8118–8120 — Step 9: a ghost class in H^{p,p}(X) ∩ T^p that is algebraic (Steps 6–8,
-    ll. 8106–8117) lies in Alg^p ∩ T^p = 0, so it is 0. -/
+/-- Step 9: a ghost class in H^{p,p}(X) ∩ T^p that is algebraic (Steps 6–8) lies in Alg^p ∩ T^p = 0, so it is 0. -/
 theorem step9 (Alg T : Submodule ℚ V) (hd : Alg ⊓ T = ⊥) (α : V) (hT : α ∈ T)
     (l8113_l8117 : α ∈ Alg) : α = 0 := by
   have : α ∈ Alg ⊓ T := ⟨l8113_l8117, hT⟩
   rwa [hd, Submodule.mem_bot] at this
 
-/-- ll. 8122–8125 — Step 10: every Hodge class has α_T = 0, so Hdg^p = Alg^p; the cokernel of
+/-- Step 10: every Hodge class has α_T = 0, so Hdg^p = Alg^p; the cokernel of
     0 → Alg^p → Hdg^p is 0, dim_ℚ(H^{p,p} ∩ H^{2p}(ℚ)) = dim_ℚ Alg^p, and ξ₆ = 0. -/
 theorem step10 [FiniteDimensional ℚ V] (Hdg Alg T : Submodule ℚ V) (hAlg : Alg ≤ Hdg) (hs : Alg ⊔ T = Hdg)
     (hT0 : ∀ α ∈ T, α = 0) : Alg = Hdg ∧ xi6 Hdg Alg = 0 := by
@@ -10179,7 +10186,7 @@ theorem step10 [FiniteDimensional ℚ V] (Hdg Alg T : Submodule ℚ V) (hAlg : A
 
 end Hodge
 
-/-- ll. 8103–8105 — Step 5: Ξ = 0 gives ∏ w_Δ = 1 (Global Closure, 8.5), hence every transport has
+/-- Step 5: Ξ = 0 gives ∏ w_Δ = 1 (Global Closure, 8.5), hence every transport has
     w_Δ = 1: no fractional index. -/
 theorem step5 {r : ℕ} (ℰ : Fin 7 → UEF.Global.Transport r) (ground : UEF.Global.Ξ ℰ = 0) :
     ∀ i, UEF.Global.w (ℰ i).Δ = 1 := by
@@ -10192,7 +10199,7 @@ theorem step5 {r : ℕ} (ℰ : Fin 7 → UEF.Global.Transport r) (ground : UEF.G
     Finset.single_le_prod' (fun j _ => hge j) (Finset.mem_univ i)
   omega
 
-/-- l. 8105 — a transport of weight 1 acts as a unimodular automorphism: |det Δ| = 1 ⟺ Δ ∈ GL. -/
+/-- a transport of weight 1 acts as a unimodular automorphism: |det Δ| = 1 ⟺ Δ ∈ GL. -/
 theorem step5_unimodular {r : ℕ} (Δ : Matrix (Fin r) (Fin r) ℤ) :
     UEF.Riemann.weight Δ = 1 ↔ IsUnit Δ :=
   UEF.Riemann.weight_one_iff Δ
@@ -10208,19 +10215,18 @@ section M_UEFCh31
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
-  Source: UEF Release, 01_Manuscript.pdf, Chapter 31, ll. 8153–8231: the Statement; Part I,
+  Source: UEF Release, 01_Manuscript.pdf, Chapter 31, the Statement; Part I,
   geometric relaxation (Steps 1–2); Part II, discrete CIO intervention (Steps 3–5); Part III, the
   structural correspondence (Step 6); Part IV, resolution (Steps 7–10); 31.1, the summary.
 
-  Every line is here with its line number. A line the text derives is proved: the channel ξ₇ in both
+  Every line is here. A line the text derives is proved: the channel ξ₇ in both
   of its written forms, the three-dimensional inequality (λ₁ + λ₂ + λ₃)² ≤ 3(λ₁² + λ₂² + λ₃²), so
   |Ric|² ≥ R²/3 and ∂ₜR ≥ ΔR + (2/3)R², the non-decrease of the minimum, the minimizer K(Ψ) over the
   admissible branches, the volume bound Vol(t) ≤ Vol(0)e^{|R_min(0)|t}, the surgery count, and
   ξ₇ = 0 at the end state; the Einstein step of Theorem B.7 is in UEFCh24.lean. The lines the text
-  cites — Hamilton [85] with DeTurck [86] (ll. 8160–8161), Hamilton 1982 (ll. 8165–8167), Perelman
-  [38, 39, 40], Colding–Minicozzi [98] and Morgan–Tian [97] (ll. 8170–8172, 8184, 8192–8193), the
-  space forms (ll. 8194–8196) — and the lines it marks [M] (ll. 8188–8190, 8228–8229) enter by
-  their line numbers, as stated.
+  cites — Hamilton [85] with DeTurck [86], Hamilton 1982, Perelman
+  [38, 39, 40], Colding–Minicozzi [98] and Morgan–Tian [97], the
+  space forms — and the lines it marks [M] enter as stated.
   All arithmetic is exact. No floating point anywhere.
 -/
 
@@ -10230,19 +10236,19 @@ namespace UEF.Ch31
 
 open UEF.Channels
 
-/-- l. 8157 — ξ₇ = ‖R(g) − R_round‖_{L²(M)} − |topinv(γ) − inv(S³)|; l. 8203 writes it with "+".
+/-- ξ₇ = ‖R(g) − R_round‖_{L²(M)} − |topinv(γ) − inv(S³)|; writes it with "+".
     Both forms, as written. -/
 theorem channel_forms {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : ℝ) :
     xi7 Rg Rround topinv inv = ‖Rg - Rround‖ - |topinv - inv| ∧
       xi7sum Rg Rround topinv inv = ‖Rg - Rround‖ + |topinv - inv| :=
   ⟨rfl, rfl⟩
 
-/-- ll. 8162–8164, 8207–8208 — Step 2: in three dimensions (λ₁ + λ₂ + λ₃)² ≤ 3(λ₁² + λ₂² + λ₃²), so
+/-- Step 2: in three dimensions (λ₁ + λ₂ + λ₃)² ≤ 3(λ₁² + λ₂² + λ₃²), so
     |Ric|² ≥ R²/3. -/
 theorem ric_bound (l1 l2 l3 : ℝ) : (l1 + l2 + l3) ^ 2 / 3 ≤ l1 ^ 2 + l2 ^ 2 + l3 ^ 2 := by
   nlinarith [sq_nonneg (l1 - l2), sq_nonneg (l2 - l3), sq_nonneg (l1 - l3)]
 
-/-- ll. 8162–8164 — ∂ₜR = ΔR + 2|Ric|² with |Ric|² ≥ R²/3 gives ∂ₜR ≥ ΔR + (2/3)R². -/
+/-- ∂ₜR = ΔR + 2|Ric|² with |Ric|² ≥ R²/3 gives ∂ₜR ≥ ΔR + (2/3)R². -/
 theorem scalar_evolution (dtR lapR l1 l2 l3 : ℝ)
     (evol : dtR = lapR + 2 * (l1 ^ 2 + l2 ^ 2 + l3 ^ 2)) :
     lapR + 2 / 3 * (l1 + l2 + l3) ^ 2 ≤ dtR := by
@@ -10250,19 +10256,19 @@ theorem scalar_evolution (dtR lapR l1 l2 l3 : ℝ)
   rw [evol]
   linarith
 
-/-- l. 8165 — the minimum of R never decreases: at a spatial minimum ΔR ≥ 0, so d/dt R_min ≥
+/-- the minimum of R never decreases: at a spatial minimum ΔR ≥ 0, so d/dt R_min ≥
     (2/3)R_min² ≥ 0, and R_min is non-decreasing. -/
 theorem min_nondecreasing (m : ℝ → ℝ) (hm : Differentiable ℝ m)
     (hd : ∀ t, 2 / 3 * m t ^ 2 ≤ deriv m t) : Monotone m :=
   monotone_of_deriv_nonneg hm fun t => le_trans (by positivity) (hd t)
 
-/-- ll. 8173–8178 — Step 4: K(Ψ_trauma) = argmin_{B ∈ P∞} E(B); over a finite nonempty set of
+/-- Step 4: K(Ψ_trauma) = argmin_{B ∈ P∞} E(B); over a finite nonempty set of
     admissible branches the minimizer exists. -/
 theorem collapse_argmin {β : Type*} (P : Finset β) (hP : P.Nonempty) (E : β → ℝ) :
     ∃ B ∈ P, ∀ B' ∈ P, E B ≤ E B' :=
   P.exists_min_image E hP
 
-/-- ll. 8180–8183 — Step 5: dVol/dt = −∫R dV ≤ −R_min(0)·Vol ≤ |R_min(0)|·Vol keeps
+/-- Step 5: dVol/dt = −∫R dV ≤ −R_min(0)·Vol ≤ |R_min(0)|·Vol keeps
     Vol(t) ≤ Vol(0)e^{|R_min(0)|t} on [0, T] (Grönwall). -/
 theorem volume_bound (Vol Vol' : ℝ → ℝ) (Rmin0 T : ℝ) (hcont : ContinuousOn Vol (Icc 0 T))
     (hd : ∀ t ∈ Ico 0 T, HasDerivWithinAt Vol (Vol' t) (Ici t) t)
@@ -10278,7 +10284,7 @@ theorem volume_bound (Vol Vol' : ℝ → ℝ) (Rmin0 T : ℝ) (hcont : Continuou
       linarith) t ht
   rwa [sub_zero, gronwallBound_ε0] at h
 
-/-- ll. 8183–8186 — Step 5: each surgery at scale at least h > 0 removes volume at least ch³ [39], and
+/-- Step 5: each surgery at scale at least h > 0 removes volume at least ch³ [39], and
     the bounded volume can lose ch³ only finitely many times: N·ch³ ≤ Vol(0)e^{|R_min(0)|T} gives
     N ≤ Vol(0)e^{|R_min(0)|T}/(ch³). -/
 theorem surgery_count (N : ℕ) (c h V : ℝ) (hc : 0 < c) (hh : 0 < h)
@@ -10286,23 +10292,24 @@ theorem surgery_count (N : ℕ) (c h V : ℝ) (hc : 0 < c) (hh : 0 < h)
   rw [le_div_iff₀ (by positivity)]
   exact l8185
 
-/-- ll. 8197–8198 — Step 9: the end-state metric has ‖R(g_final) − R_round‖ = 0 and topinv(γ) =
+/-- Step 9: the end-state metric has ‖R(g_final) − R_round‖ = 0 and topinv(γ) =
     inv(S³), so ξ₇ = 0. -/
 theorem end_state {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : ℝ)
     (hR : Rg = Rround) (hT : topinv = inv) :
     xi7 Rg Rround topinv inv = 0 ∧ xi7sum Rg Rround topinv inv = 0 :=
   ⟨by simp [xi7, hR, hT], (xi7sum_eq_zero_iff Rg Rround topinv inv).mpr ⟨hR, hT⟩⟩
 
-/-- ll. 8197–8200 — Steps 9–10: reversing the surgeries, M³ is a connected sum of copies of S³
-    (ll. 8194–8196, 8228–8229), and a connected sum with S³ changes nothing, so M³ ≅ S³. Here `cs`
+/-- Steps 9–10: reversing the surgeries, M³ is a connected sum of copies of S³
+   , and a connected sum with S³ changes nothing, so M³ ≅ S³. Here `cs`
     is the connected sum on homeomorphism classes and `S3` the class of S³. -/
 theorem reassembly {Cls : Type*} (cs : Cls → Cls → Cls) (S3 : Cls) (unit : ∀ X, cs X S3 = X)
     (n : ℕ) : (List.replicate (n + 1) S3).foldl cs S3 = S3 := by
-  induction n with
-  | zero => simp [unit]
-  | succ k ih =>
-    rw [List.replicate_succ', List.foldl_append]
-    simp [ih, unit]
+  have h : ∀ k, (List.replicate k S3).foldl cs S3 = S3 := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih => exact (congrArg (fun z => (List.replicate k S3).foldl cs z) (unit S3)).trans ih
+  exact h (n + 1)
 
 end UEF.Ch31
 
@@ -10712,19 +10719,19 @@ section Thesis
 variable {S : Type u} {R : Rule S → Prop} {E : Stmts S} (L : Ledger R E)
 
 theorem thesis_formal :
-    Proves R E L.U ∧ Proves R L.U E ∧ Reciprocal R E L.U ∧ Th R E = Th R L.U ∧
+    Proves R E L.U ∧ Proves R L.U E ∧ Reciprocal R E L.U ∧ Th R E ≐ Th R L.U ∧
       ExactlyOne (MutuallyDerivable (R := R) E) :=
   ⟨R1 L, R2 L, (R3 L).1, (R3 L).2, (R5 L).1⟩
 
 theorem Th_is_derivable (X : Stmts S) (φ : S) : Th R X φ ↔ Derives R X φ := Iff.rfl
 
 theorem Th_closure (X Y : Stmts S) :
-    X ⊆ Th R X ∧ Th R (Th R X) = Th R X ∧ (X ⊆ Y → Th R X ⊆ Th R Y) :=
+    X ⊆ Th R X ∧ Th R (Th R X) ≐ Th R X ∧ (X ⊆ Y → Th R X ⊆ Th R Y) :=
   derivability R X Y
 
 theorem proves_iff (T U : Stmts S) : Proves R T U ↔ U ⊆ Th R T := Iff.rfl
 
-theorem theory_iff (T : Stmts S) : IsTheory R T ↔ T = Th R T := Iff.rfl
+theorem theory_iff (T : Stmts S) : IsTheory R T ↔ T ≐ Th R T := Iff.rfl
 
 theorem ledger :
     E ⊆ L.U ∧ ∀ i, E (L.line i) ∨ Th R (fun φ => ∃ j, j < i ∧ L.line j = φ) (L.line i) :=
@@ -11035,7 +11042,7 @@ section Bridge
 variable {S : Type u} {R : Rule S → Prop}
 
 theorem deductive_reciprocity {E U : Stmts S} (hEU : Proves R E U) (hUE : Proves R U E) :
-    Th R E = Th R U :=
+    Th R E ≐ Th R U :=
   reciprocity R hEU hUE
 
 theorem mutual_derivability {E U : Stmts S} (hEU : Proves R E U) (hUE : Proves R U E) :
@@ -11061,13 +11068,13 @@ theorem forward : Proves R E L.U := R1 L
 
 theorem reverse : Proves R L.U E := R2 L
 
-theorem reciprocity_ : Reciprocal R E L.U ∧ Th R E = Th R L.U := R3 L
+theorem reciprocity_ : Reciprocal R E L.U ∧ Th R E ≐ Th R L.U := R3 L
 
-theorem fixed_point : Th R (Th R L.U) = Th R L.U ∧ Th R L.U = Th R E := R4 L
+theorem fixed_point : Th R (Th R L.U) ≐ Th R L.U ∧ Th R L.U ≐ Th R E := R4 L
 
-theorem uniqueness : ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R E = Th R L.U := R5 L
+theorem uniqueness : ExactlyOne (MutuallyDerivable (R := R) E) ∧ Th R E ≐ Th R L.U := R5 L
 
-theorem rigidity {T' : Stmts S} (hT : IsTheory R T') (hne : T' ≠ Th R E) :
+theorem rigidity {T' : Stmts S} (hT : IsTheory R T') (hne : ¬ T' ≐ Th R E) :
     ¬ (Proves R E T' ∧ Proves R T' E) :=
   R6 hT hne
 
@@ -11092,9 +11099,9 @@ theorem complete_result {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpac
     -- E ⊢ U ∧ U ⊢ E ⇒ E ≡ U
     Reciprocal R E L.U ∧
     -- Th(E) = Th(U)
-    Th R E = Th R L.U ∧
+    Th R E ≐ Th R L.U ∧
     -- Th(Th(U)) = Th(U)
-    Th R (Th R L.U) = Th R L.U ∧
+    Th R (Th R L.U) ≐ Th R L.U ∧
     -- ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E]
     ExactlyOne (MutuallyDerivable (R := R) E) :=
   ⟨⟨(Roots.roots history start PD).1, (Roots.roots history start PD).2.1,
@@ -11880,6 +11887,22 @@ theorem rearrange {a b c d : Nat} (h1 : a ≤ b) (h2 : c ≤ d) : a * d + b * c 
   rw [this]
   exact Nat.le_add_right _ _
 
+/-- (n + m) − m = n -/
+theorem sub_cancel (n : Nat) : ∀ m, (n + m) - m = n
+  | 0 => rfl
+  | m + 1 => (Nat.succ_sub_succ_eq_sub (n + m) m).trans (sub_cancel n m)
+
+theorem recip_pos_nat (n k D : Nat) :
+    ((n + 1 + k) * D + n * 0) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + ((n + 1 + k) * 0 + n * D) * 1 := by
+  rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one, Nat.mul_one, Nat.zero_mul,
+    Nat.add_zero, Nat.one_mul, right_distrib, right_distrib, Nat.one_mul, Nat.left_distrib, Nat.mul_one,
+    Nat.mul_comm D k, Nat.add_comm (n * D + D) (k * D), Nat.add_assoc (k * D) D (n * D),
+    Nat.add_comm D (n * D)]
+
+theorem recip_neg_nat (p k D : Nat) :
+    (p * 0 + (p + 1 + k) * D) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + (p * D + (p + 1 + k) * 0) * 1 := by
+  rw [Nat.add_comm (p * 0), Nat.add_comm (p * D)]; exact recip_pos_nat p k D
+
 end N
 
 /-! ## Integers: a − b, written as the pair (a, b) -/
@@ -12648,6 +12671,172 @@ theorem prod_diff {a b c d K1 K2 w1 w2 : Q} (hK1 : le zero K1) (hK2 : le zero K2
   le_congr (eq_symm (product_split a b c d)) (eq_refl _)
     (add_le_add (mul_bound hK1 ha ha' h1 h1') (mul_bound hK2 hd hd' h2 h2'))
 
+/-! ### Division of fractions -/
+
+/-- 1/q: (p − n)/(den + 1) ↦ (den + 1)/(p − n) -/
+def recip (q : Q) : Q :=
+  if q.num.n < q.num.p then ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩
+  else ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩
+
+/-- x / y = x · (1/y) -/
+def div (x y : Q) : Q := mul x (recip y)
+
+theorem recip_of_pos {q : Q} (h : q.num.n < q.num.p) :
+    recip q = ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩ := if_pos h
+
+theorem recip_of_neg {q : Q} (h : q.num.p < q.num.n) :
+    recip q = ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩ :=
+  if_neg fun h' => Nat.lt_irrefl _ (Nat.lt_trans h h')
+
+theorem eq_zero_of {q : Q} (e : q.num.p = q.num.n) : eq q zero := by
+  show q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1
+  rw [e]; exact Nat.add_comm _ _
+
+theorem ne_zero_of_lt {q : Q} (h : q.num.n < q.num.p) : ¬ eq q zero := fun e => by
+  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
+  rw [e'] at h; exact Nat.lt_irrefl _ h
+
+theorem ne_zero_of_gt {q : Q} (h : q.num.p < q.num.n) : ¬ eq q zero := fun e => by
+  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
+  rw [e'] at h; exact Nat.lt_irrefl _ h
+
+theorem mul_recip_pos {q : Q} (h : q.num.n < q.num.p) : eq (mul q (recip q)) one := by
+  rw [recip_of_pos h]
+  obtain ⟨k, hk⟩ := Nat.le.dest h
+  have hs : q.num.p - (q.num.n + 1) = k := by
+    rw [← hk, Nat.add_comm (q.num.n + 1) k]; exact N.sub_cancel k (q.num.n + 1)
+  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d =
+    1 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d + (q.num.p * 0 + q.num.n * q.d) * 1
+  rw [d_mul]
+  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (q.d * (q.num.p - (q.num.n + 1) + 1)) =
+    1 * (q.d * (q.num.p - (q.num.n + 1) + 1)) + (q.num.p * 0 + q.num.n * q.d) * 1
+  rw [hs, ← hk]
+  exact N.recip_pos_nat q.num.n k q.d
+
+theorem mul_recip_neg {q : Q} (h : q.num.p < q.num.n) : eq (mul q (recip q)) one := by
+  rw [recip_of_neg h]
+  obtain ⟨k, hk⟩ := Nat.le.dest h
+  have hs : q.num.n - (q.num.p + 1) = k := by
+    rw [← hk, Nat.add_comm (q.num.p + 1) k]; exact N.sub_cancel k (q.num.p + 1)
+  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d =
+    1 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d + (q.num.p * q.d + q.num.n * 0) * 1
+  rw [d_mul]
+  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (q.d * (q.num.n - (q.num.p + 1) + 1)) =
+    1 * (q.d * (q.num.n - (q.num.p + 1) + 1)) + (q.num.p * q.d + q.num.n * 0) * 1
+  rw [hs, ← hk]
+  exact N.recip_neg_nat q.num.p k q.d
+
+/-- q · (1/q) = 1 for every q ≠ 0 -/
+theorem mul_recip {q : Q} (hq : ¬ eq q zero) : eq (mul q (recip q)) one :=
+  match Nat.lt_or_ge q.num.n q.num.p with
+  | .inl h => mul_recip_pos h
+  | .inr h => mul_recip_neg (Nat.lt_of_le_of_ne h fun e => hq (eq_zero_of e))
+
+theorem one_mul (x : Q) : eq (mul one x) x := eq_trans (mul_comm one x) (mul_one x)
+
+/-- (x / y) · y = x for every y ≠ 0 -/
+theorem div_mul_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (mul (div x y) y) x :=
+  eq_trans (mul_assoc x (recip y) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip hy))) (mul_one x))
+
+/-- (x · y) / y = x for every y ≠ 0 -/
+theorem mul_div_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (div (mul x y) y) x :=
+  eq_trans (mul_assoc x y (recip y)) (eq_trans (mul_congr (eq_refl x) (mul_recip hy)) (mul_one x))
+
+/-- the reciprocal is the only r with q · r = 1 -/
+theorem recip_unique {q r : Q} (hq : ¬ eq q zero) (h : eq (mul q r) one) : eq r (recip q) :=
+  eq_trans (eq_symm (mul_one r)) (eq_trans (mul_congr (eq_refl r) (eq_symm (mul_recip hq)))
+    (eq_trans (eq_symm (mul_assoc r q (recip q))) (eq_trans (mul_congr (eq_trans (mul_comm r q) h)
+      (eq_refl _)) (one_mul _))))
+
+theorem recip_congr {q q' : Q} (hq' : ¬ eq q' zero) (hq : ¬ eq q zero) (e : eq q q') :
+    eq (recip q) (recip q') :=
+  recip_unique hq' (eq_trans (mul_congr (eq_symm e) (eq_refl _)) (mul_recip hq))
+
+theorem neg_mul (a b : Q) : eq (mul (neg a) b) (neg (mul a b)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right b a) (neg_congr (mul_comm b a)))
+
+theorem sub_congr {a a' b b' : Q} (ha : eq a a') (hb : eq b b') : eq (sub a b) (sub a' b') :=
+  add_congr ha (neg_congr hb)
+
+theorem sub_mul (v w u : Q) : eq (mul (sub v w) u) (sub (mul v u) (mul w u)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_sub u v w) (sub_congr (mul_comm u v) (mul_comm u w)))
+
+/-- 1/u − 1/v = (v − u) · (1/u · 1/v) -/
+theorem recip_sub {u v : Q} (hu : ¬ eq u zero) (hv : ¬ eq v zero) :
+    eq (sub (recip u) (recip v)) (mul (sub v u) (mul (recip u) (recip v))) :=
+  eq_symm (eq_trans (sub_mul _ _ _) (sub_congr
+    (eq_trans (mul_congr (eq_refl v) (mul_comm _ _)) (eq_trans (eq_symm (mul_assoc _ _ _))
+      (eq_trans (mul_congr (mul_recip hv) (eq_refl _)) (one_mul _))))
+    (eq_trans (eq_symm (mul_assoc _ _ _)) (eq_trans (mul_congr (mul_recip hu) (eq_refl _))
+      (one_mul _)))))
+
+theorem le_of_add_le_add_right {a b c : Q} (h : le (add a c) (add b c)) : le a b :=
+  have cancel : ∀ x, eq (add (add x c) (neg c)) x := fun x =>
+    eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _) (add_neg c)) (add_zero x))
+  le_congr (cancel a) (cancel b) (add_le_add_left (neg c) h)
+
+theorem neg_nonpos {a : Q} (h : le zero a) : le (neg a) zero :=
+  le_congr (zero_add (neg a)) (add_neg a) (add_le_add_left (neg a) h)
+
+theorem recip_nonneg {u : Q} (h : u.num.n < u.num.p) : le zero (recip u) := by
+  rw [recip_of_pos h]; exact zero_le_of rfl
+
+/-- u ≥ 1/(N+1) gives p > n -/
+theorem pos_of_le_inv {N : Nat} {u : Q} (h : le (inv N) u) : u.num.n < u.num.p :=
+  match Nat.lt_or_ge u.num.n u.num.p with
+  | .inl hl => hl
+  | .inr hg => by
+    have h' : 1 * u.d + u.num.n * (N + 1) ≤ u.num.p * (N + 1) + 0 * u.d := h
+    rw [Nat.one_mul, Nat.zero_mul, Nat.add_zero] at h'
+    have h2 : u.num.n * (N + 1) + 1 ≤ u.d + u.num.n * (N + 1) := by
+      rw [Nat.add_comm u.d]; exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le _)) _
+    exact (Nat.lt_irrefl _ (Nat.le_trans h2 (Nat.le_trans h' (Nat.mul_le_mul_right (N + 1) hg)))).elim
+
+/-- (1/(N+1)) · (N+1) = 1 -/
+theorem inv_mul_over (N : Nat) : eq (mul (inv N) (over (N + 1) 0)) one := by
+  show (1 * (N + 1)) * 1 + 0 * (0 + N + 1) = 1 * (0 + N + 1) + (0 + 0 * (N + 1)) * 1
+  rw [Nat.zero_add, Nat.zero_add, Nat.zero_mul, Nat.zero_mul]
+  exact congrArg (· + 0) (Nat.mul_one _)
+
+/-- u ≥ 1/(N+1) gives 1/u ≤ N + 1 -/
+theorem recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (recip u) (over (N + 1) 0) :=
+  have hq : ¬ eq u zero := ne_zero_of_lt (pos_of_le_inv h)
+  le_congr (mul_one _)
+    (eq_trans (eq_symm (mul_assoc _ u _)) (eq_trans (mul_congr (eq_trans (mul_comm _ u)
+      (mul_recip hq)) (eq_refl _)) (one_mul _)))
+    (mul_le_mul_left (recip_nonneg (pos_of_le_inv h))
+      (le_trans (le_of_eq (eq_symm (inv_mul_over N))) (mul_le_mul_right (over_nonneg _ _) h)))
+
+theorem neg_recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (neg (recip u)) (over (N + 1) 0) :=
+  le_trans (neg_nonpos (recip_nonneg (pos_of_le_inv h))) (over_nonneg _ _)
+
+/-- K · 1/((n+1)K + N + 1) ≤ 1/(n+1) -/
+theorem scaled_sq (K n N : Nat) : le (mul (over K 0) (inv ((n + 1) * K + N))) (inv n) := by
+  show (K * 1) * (n + 1) + 0 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) ≤
+    1 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) + 0 * (n + 1)
+  rw [Nat.mul_one, Nat.zero_mul, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero, Nat.zero_add,
+    Nat.one_mul, Nat.mul_comm K]
+  exact Nat.le_trans (Nat.le_add_right _ N) (Nat.le_succ _)
+
+theorem mul_left_comm (a b c : Q) : eq (mul a (mul b c)) (mul b (mul a c)) :=
+  eq_trans (eq_symm (mul_assoc a b c)) (eq_trans (mul_congr (mul_comm a b) (eq_refl c)) (mul_assoc b a c))
+
+theorem right_distrib (a b c : Q) : eq (mul (add a b) c) (add (mul a c) (mul b c)) :=
+  eq_trans (mul_comm _ _) (eq_trans (left_distrib c a b) (add_congr (mul_comm c a) (mul_comm c b)))
+
+theorem mul_zero (x : Q) : eq (mul x zero) zero := by
+  show (x.num.p * 0 + x.num.n * 0) * 1 + 0 * (mul x zero).d = 0 * (mul x zero).d + (x.num.p * 0 + x.num.n * 0) * 1
+  exact Nat.add_comm _ _
+
+theorem zero_mul (x : Q) : eq (mul zero x) zero := eq_trans (mul_comm _ _) (mul_zero x)
+
+/-- (A + B) + (C + D) = (A + C) + (D + B) -/
+theorem swap3 (A B C D : Q) : eq (add (add A B) (add C D)) (add (add A C) (add D B)) :=
+  eq_trans (swap_mid A B C D) (add_congr (eq_refl _) (add_comm B D))
+
 end Q
 
 /-! ## Real numbers: regular sequences of fractions -/
@@ -13060,7 +13249,324 @@ theorem mul_assoc (x y z : R) : eq (mul (mul x y) z) (mul x (mul y z)) :=
     (le_scale (Nat.le_trans h1 (Nat.le_mul_of_pos_right _ h1)))
     (fun m => (assoc_close x y z kx ky kz m).1) (fun m => (assoc_close x y z kx ky kz m).2)
 
+
+/-! ### Division of real numbers -/
+
+/-- x sits clear of zero on the positive side: x_N ≥ 3/(N+1) at some N. -/
+structure Pos (x : R) where
+  N : Nat
+  clear : Q.le (Q.over 3 N) (x.seq N)
+
+/-- from N on, every term is at least 1/(N+1) -/
+theorem Pos.low {x : R} (P : Pos x) {m : Nat} (hm : P.N ≤ m) : Q.le (Q.inv P.N) (x.seq m) :=
+  Q.le_of_add_le_add_right (Q.le_congr (Q.eq_symm (Q.over_add 1 2 P.N))
+    (Q.add_congr (Q.eq_refl _) (Q.over_add 1 1 P.N))
+    (Q.le_trans P.clear (Q.le_trans (Q.le_of_sub_le (x.reg P.N m))
+      (Q.add_le_add (Q.le_refl _) (Q.add_le_add (Q.le_refl _) (Q.inv_le hm))))))
+
+/-- a real number clear of zero is not zero -/
+theorem Pos.ne_zero {x : R} (P : Pos x) : ¬ eq x zero := fun h =>
+  have h1 : 3 * (P.N + 1) + 0 * (P.N + 1) ≤ 2 * (P.N + 1) + 0 * (P.N + 1) :=
+    Q.le_trans P.clear (Q.le_congr (Q.sub_zero _) (Q.over_add 1 1 P.N) (h P.N).1)
+  have h2 : 2 * (P.N + 1) + (P.N + 1) ≤ 2 * (P.N + 1) + 0 := Nat.le_trans
+    (Nat.le_of_eq (Nat.succ_mul 2 (P.N + 1)).symm) (Nat.le_trans (Nat.le_add_right _ _)
+      (Nat.le_trans h1 (Nat.le_of_eq (congrArg (2 * (P.N + 1) + ·) (Nat.zero_mul _)))))
+  Nat.not_succ_le_zero P.N (N.le_of_add_le_add_right (Nat.le_trans (Nat.le_of_eq (Nat.add_comm _ _))
+    (Nat.le_trans h2 (Nat.le_of_eq (Nat.add_comm _ _)))))
+
+/-- the index (n+1)(N+1)² + N -/
+def jdx {x : R} (P : Pos x) (n : Nat) : Nat := (n + 1) * ((P.N + 1) * (P.N + 1)) + P.N
+
+theorem N_le_jdx {x : R} (P : Pos x) (n : Nat) : P.N ≤ jdx P n := Nat.le_add_left _ _
+
+theorem le_jdx {x : R} (P : Pos x) (n : Nat) : n ≤ jdx P n :=
+  Nat.le_trans (Nat.le_succ n) (Nat.le_trans (Nat.le_mul_of_pos_right (n + 1)
+    (Nat.le_trans (Nat.succ_pos P.N) (Nat.le_mul_of_pos_right _ (Nat.succ_pos P.N))))
+    (Nat.le_add_right _ _))
+
+theorem term_low {x : R} (P : Pos x) (n : Nat) : Q.le (Q.inv P.N) (x.seq (jdx P n)) :=
+  P.low (N_le_jdx P n)
+
+/-- (1/x)ₙ = 1/x_{(n+1)(N+1)²+N} -/
+def recipPos (x : R) (P : Pos x) : R :=
+  ⟨fun n => Q.recip (x.seq (jdx P n)), fun m n =>
+    have hu := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P m))
+    have hv := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P n))
+    have RR := Q.abs_mul_le (Q.over_nonneg (P.N + 1) 0) (Q.recip_le (term_low P m))
+      (Q.neg_recip_le (term_low P m)) (Q.recip_le (term_low P n)) (Q.neg_recip_le (term_low P n))
+    Q.le_congr (Q.eq_symm (Q.recip_sub hu hv)) (Q.add_comm (Q.inv n) (Q.inv m))
+      (Q.le_trans (Q.mul_bound (inv_add_nonneg (jdx P n) (jdx P m)) (x.reg (jdx P n) (jdx P m))
+          (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg (jdx P m) (jdx P n)))
+          RR.1 RR.2)
+        (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _)
+          (Q.le_congr (Q.mul_congr (Q.eq_symm (Q.over_mul (P.N + 1) (P.N + 1))) (Q.eq_refl _))
+            (Q.eq_refl _)
+            (Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_refl _)
+              (Q.add_le_add (Q.scaled_sq ((P.N + 1) * (P.N + 1)) n P.N)
+                (Q.scaled_sq ((P.N + 1) * (P.N + 1)) m P.N))))))⟩
+
+theorem recip_close (x : R) (P : Pos x) (m : Nat) :
+    Q.le (Q.sub ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))
+      (one.seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) ∧
+    Q.le (Q.sub (one.seq (2 * (P.N + 1) * (m + 1)))
+      ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) :=
+  have hi := le_idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))
+  have hj := Nat.le_trans hi (le_jdx P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))))
+  have low := term_low P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1)))
+  have hb := Q.ne_zero_of_lt (Q.pos_of_le_inv low)
+  have Kb := Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.half m)
+    (Q.add_le_add (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hi))
+        (Q.scaled (P.N + 1) m))
+      (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hj))
+        (Q.scaled (P.N + 1) m)))
+  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_refl _) (Q.eq_symm (Q.mul_recip hb)))
+      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
+     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _) (x.reg _ _)
+         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg _ _))
+         (Q.recip_le low) (Q.neg_recip_le low))
+       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb)),
+   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_symm (Q.mul_recip hb)) (Q.eq_refl _))
+      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
+     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _)
+         (Q.le_congr (Q.eq_refl _) (Q.add_comm _ _) (x.reg _ _))
+         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _) (x.reg _ _))
+         (Q.recip_le low) (Q.neg_recip_le low))
+       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb))⟩
+
+/-- x · (1/x) = 1 -/
+theorem mul_recipPos (x : R) (P : Pos x) : eq (mul x (recipPos x P)) one :=
+  eq_of_close 1 (fun m => 2 * (P.N + 1) * (m + 1)) (le_scale (Nat.succ_pos P.N))
+    (fun m => (recip_close x P m).1) (fun m => (recip_close x P m).2)
+
+theorem kbound_neg (y : R) : kbound (neg y) = kbound y :=
+  congrArg (· + 2) (Nat.add_comm _ _)
+
+theorem idx_neg (x y : R) (n : Nat) : idx x (neg y) n = idx x y n :=
+  congrArg (fun k => 2 * (kbound x + k) * (n + 1)) (kbound_neg y)
+
+/-- x · (−y) = −(x · y) -/
+theorem mul_neg_right (x y : R) : eq (mul x (neg y)) (neg (mul x y)) := eq_of_seq fun n => by
+  show Q.eq (Q.mul (x.seq (idx x (neg y) n)) (Q.neg (y.seq (idx x (neg y) n))))
+    (Q.neg (Q.mul (x.seq (idx x y n)) (y.seq (idx x y n))))
+  rw [idx_neg x y n]
+  exact Q.mul_neg_right _ _
+
+/-- (−x) · y = −(x · y) -/
+theorem neg_mul (x y : R) : eq (mul (neg x) y) (neg (mul x y)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right y x) (neg_congr (mul_comm y x)))
+
+theorem neg_zero : eq (neg zero) zero := eq_of_seq fun _ => Q.neg_zero
+
+/-- x is apart from zero: it sits clear of zero on one side. -/
+inductive Apart (x : R) : Type
+  | pos : Pos x → Apart x
+  | neg : Pos (neg x) → Apart x
+
+/-- a real number apart from zero is not zero -/
+theorem Apart.ne_zero {x : R} : Apart x → ¬ eq x zero
+  | .pos P => P.ne_zero
+  | .neg P => fun h => P.ne_zero (eq_trans (neg_congr h) neg_zero)
+
+/-- 1/x -/
+def recip (x : R) : Apart x → R
+  | .pos P => recipPos x P
+  | .neg P => neg (recipPos (neg x) P)
+
+/-- x · (1/x) = 1 for every x apart from zero -/
+theorem mul_recip (x : R) : (a : Apart x) → eq (mul x (recip x a)) one
+  | .pos P => mul_recipPos x P
+  | .neg P => eq_trans (mul_neg_right x _) (eq_trans (eq_symm (neg_mul x _)) (mul_recipPos (neg x) P))
+
+/-- x / y = x · (1/y) -/
+def div (x y : R) (a : Apart y) : R := mul x (recip y a)
+
+/-- (x / y) · y = x -/
+theorem div_mul_cancel (x y : R) (a : Apart y) : eq (mul (div x y a) y) x :=
+  eq_trans (mul_assoc x (recip y a) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip y a))) (mul_one x))
+
+/-- (x · y) / y = x -/
+theorem mul_div_cancel (x y : R) (a : Apart y) : eq (div (mul x y) y a) x :=
+  eq_trans (mul_assoc x y (recip y a)) (eq_trans (mul_congr (eq_refl x) (mul_recip y a)) (mul_one x))
+
 end R
+
+
+/-! ## Exact symbols
+
+  A constant with a defining equation s · s = d is the symbol s held to that equation. Every number
+  built from it is exactly a + b·s, with a and b fractions. -/
+
+structure Sym (d : Q) where
+  a : Q
+  b : Q
+
+namespace Sym
+variable {d : Q}
+
+/-- a + b s = a' + b' s: a = a' and b = b' -/
+def eq (x y : Sym d) : Prop := Q.eq x.a y.a ∧ Q.eq x.b y.b
+
+instance (x y : Sym d) : Decidable (eq x y) := instDecidableAnd
+
+def ofQ (q : Q) : Sym d := ⟨q, Q.zero⟩
+def zero : Sym d := ofQ Q.zero
+def one : Sym d := ofQ Q.one
+/-- the symbol itself -/
+def s : Sym d := ⟨Q.zero, Q.one⟩
+def add (x y : Sym d) : Sym d := ⟨Q.add x.a y.a, Q.add x.b y.b⟩
+def neg (x : Sym d) : Sym d := ⟨Q.neg x.a, Q.neg x.b⟩
+def sub (x y : Sym d) : Sym d := add x (neg y)
+/-- (a + b s)(c + e s) = (ac + d·be) + (ae + bc) s -/
+def mul (x y : Sym d) : Sym d :=
+  ⟨Q.add (Q.mul x.a y.a) (Q.mul d (Q.mul x.b y.b)), Q.add (Q.mul x.a y.b) (Q.mul x.b y.a)⟩
+/-- the conjugate a − b s -/
+def conj (x : Sym d) : Sym d := ⟨x.a, Q.neg x.b⟩
+/-- the norm a² − d b² -/
+def norm (x : Sym d) : Q := Q.sub (Q.mul x.a x.a) (Q.mul d (Q.mul x.b x.b))
+/-- 1/x = (a − b s)/(a² − d b²) -/
+def recip (x : Sym d) : Sym d := ⟨Q.div x.a (norm x), Q.div (Q.neg x.b) (norm x)⟩
+def div (x y : Sym d) : Sym d := mul x (recip y)
+
+theorem eq_refl (x : Sym d) : eq x x := ⟨Q.eq_refl _, Q.eq_refl _⟩
+theorem eq_symm {x y : Sym d} (h : eq x y) : eq y x := ⟨Q.eq_symm h.1, Q.eq_symm h.2⟩
+theorem eq_trans {x y z : Sym d} (h₁ : eq x y) (h₂ : eq y z) : eq x z :=
+  ⟨Q.eq_trans h₁.1 h₂.1, Q.eq_trans h₁.2 h₂.2⟩
+
+theorem add_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
+  ⟨Q.add_congr hx.1 hy.1, Q.add_congr hx.2 hy.2⟩
+theorem neg_congr {x y : Sym d} (h : eq x y) : eq (neg x) (neg y) := ⟨Q.neg_congr h.1, Q.neg_congr h.2⟩
+theorem mul_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
+  ⟨Q.add_congr (Q.mul_congr hx.1 hy.1) (Q.mul_congr (Q.eq_refl d) (Q.mul_congr hx.2 hy.2)),
+   Q.add_congr (Q.mul_congr hx.1 hy.2) (Q.mul_congr hx.2 hy.1)⟩
+
+theorem add_comm (x y : Sym d) : eq (add x y) (add y x) := ⟨Q.add_comm _ _, Q.add_comm _ _⟩
+theorem add_assoc (x y z : Sym d) : eq (add (add x y) z) (add x (add y z)) :=
+  ⟨Q.add_assoc _ _ _, Q.add_assoc _ _ _⟩
+theorem add_zero (x : Sym d) : eq (add x zero) x := ⟨Q.add_zero _, Q.add_zero _⟩
+theorem add_neg (x : Sym d) : eq (add x (neg x)) zero := ⟨Q.add_neg _, Q.add_neg _⟩
+
+theorem mul_comm (x y : Sym d) : eq (mul x y) (mul y x) :=
+  ⟨Q.add_congr (Q.mul_comm _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_comm _ _)),
+   Q.eq_trans (Q.add_comm _ _) (Q.add_congr (Q.mul_comm _ _) (Q.mul_comm _ _))⟩
+
+theorem mul_assoc (x y z : Sym d) : eq (mul (mul x y) z) (mul x (mul y z)) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.right_distrib _ _ _)) (Q.left_distrib _ _ _)))
+    (Q.eq_trans (Q.eq_trans (Q.add_congr
+        (Q.add_congr (Q.mul_assoc _ _ _)
+          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
+        (Q.add_congr
+          (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _)) (Q.mul_left_comm _ _ _))
+          (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
+      (Q.swap3 _ _ _ _))
+      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _)
+        (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _))))),
+   Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _) (Q.right_distrib _ _ _))
+    (Q.eq_trans (Q.eq_trans (Q.add_congr
+        (Q.add_congr (Q.mul_assoc _ _ _)
+          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))
+            (Q.mul_left_comm _ _ _))))
+        (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))
+      (Q.swap3 _ _ _ _))
+      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _))))⟩
+
+theorem left_distrib (x y z : Sym d) : eq (mul x (add y z)) (add (mul x y) (mul x z)) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _)))
+    (Q.swap_mid _ _ _ _),
+   Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _)) (Q.swap_mid _ _ _ _)⟩
+
+theorem mul_one (x : Sym d) : eq (mul x one) x :=
+  ⟨Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_zero _))
+      (Q.mul_zero _))) (Q.add_zero _),
+   Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_one _)) (Q.zero_add _)⟩
+
+/-- s · s = d -/
+theorem s_sq : eq (mul (s : Sym d) s) (ofQ d) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_congr (Q.eq_refl d) (Q.mul_one _)))
+      (Q.eq_trans (Q.zero_add _) (Q.mul_one d)),
+   Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.mul_zero _)) (Q.add_zero _)⟩
+
+/-- x · conj x = a² − d b² -/
+theorem mul_conj (x : Sym d) : eq (mul x (conj x)) (ofQ (norm x)) :=
+  ⟨Q.add_congr (Q.eq_refl (Q.mul x.a x.a))
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_neg_right x.b x.b)) (Q.mul_neg_right d (Q.mul x.b x.b))),
+   Q.eq_trans (Q.add_congr (Q.mul_neg_right x.a x.b) (Q.mul_comm x.b x.a)) (Q.neg_add (Q.mul x.a x.b))⟩
+
+/-- x · (c r + e r s) = ((x · (c + e s)) scaled by r) -/
+theorem mul_scale (x : Sym d) (c e r : Q) :
+    eq (mul x ⟨Q.mul c r, Q.mul e r⟩)
+      ⟨Q.mul (mul x ⟨c, e⟩).a r, Q.mul (mul x ⟨c, e⟩).b r⟩ :=
+  ⟨Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _)
+      (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))),
+   Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))⟩
+
+/-- x · (1/x) = 1 for every x whose norm is not zero -/
+theorem mul_recip {x : Sym d} (h : ¬ Q.eq (norm x) Q.zero) : eq (mul x (recip x)) one :=
+  eq_trans (mul_scale x x.a (Q.neg x.b) (Q.recip (norm x)))
+    ⟨Q.eq_trans (Q.mul_congr (mul_conj x).1 (Q.eq_refl _)) (Q.mul_recip h),
+     Q.eq_trans (Q.mul_congr (mul_conj x).2 (Q.eq_refl _)) (Q.zero_mul _)⟩
+
+/-- (x / y) · y = x -/
+theorem div_mul_cancel (x : Sym d) {y : Sym d} (h : ¬ Q.eq (norm y) Q.zero) :
+    eq (mul (div x y) y) x :=
+  eq_trans (mul_assoc x (recip y) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip h))) (mul_one x))
+
+end Sym
+
+/-! ## The constants -/
+
+namespace Const
+
+/-- the whole number k as a fraction -/
+def nat (k : Nat) : Q := Q.over k 0
+/-- the inverse of two -/
+def half : Q := Q.inv 1
+
+/-- √2: the symbol with √2 · √2 = 2 -/
+def sqrt2 : Sym (nat 2) := Sym.s
+/-- √3: the symbol with √3 · √3 = 3 -/
+def sqrt3 : Sym (nat 3) := Sym.s
+/-- √5: the symbol with √5 · √5 = 5 -/
+def sqrt5 : Sym (nat 5) := Sym.s
+/-- i: the symbol with i · i = −1 -/
+def i : Sym (Q.neg Q.one) := Sym.s
+/-- φ = (1 + √5)/2 -/
+def phi : Sym (nat 5) := ⟨half, half⟩
+/-- φ⁻¹ = (√5 − 1)/2 -/
+def invPhi : Sym (nat 5) := ⟨Q.neg half, half⟩
+/-- the silver ratio 1 + √2 -/
+def silver : Sym (nat 2) := ⟨Q.one, Q.one⟩
+
+theorem sqrt2_sq : Sym.eq (Sym.mul sqrt2 sqrt2) (Sym.ofQ (nat 2)) := Sym.s_sq
+theorem sqrt3_sq : Sym.eq (Sym.mul sqrt3 sqrt3) (Sym.ofQ (nat 3)) := Sym.s_sq
+theorem sqrt5_sq : Sym.eq (Sym.mul sqrt5 sqrt5) (Sym.ofQ (nat 5)) := Sym.s_sq
+theorem i_sq : Sym.eq (Sym.mul i i) (Sym.ofQ (Q.neg Q.one)) := Sym.s_sq
+
+/-- φ · φ = φ + 1 -/
+theorem phi_sq : Sym.eq (Sym.mul phi phi) (Sym.add phi Sym.one) := by decide
+/-- φ · φ⁻¹ = 1 -/
+theorem phi_invPhi : Sym.eq (Sym.mul phi invPhi) Sym.one := by decide
+/-- φ⁻¹ = φ − 1 -/
+theorem invPhi_eq : Sym.eq invPhi (Sym.sub phi Sym.one) := by decide
+/-- φ⁻¹ · φ⁻¹ + φ⁻¹ − 1 = 0 -/
+theorem invPhi_fixed : Sym.eq (Sym.sub (Sym.add (Sym.mul invPhi invPhi) invPhi) Sym.one) Sym.zero := by
+  decide
+/-- the reciprocal of φ is φ⁻¹ -/
+theorem recip_phi : Sym.eq (Sym.recip phi) invPhi := by decide
+/-- the silver ratio: δ · δ = 2δ + 1 -/
+theorem silver_sq : Sym.eq (Sym.mul silver silver) (Sym.add (Sym.add silver silver) Sym.one) := by decide
+/-- the inverse of √2 is half of √2: 1/√2 = √2/2 -/
+theorem recip_sqrt2 : Sym.eq (Sym.recip sqrt2) ⟨Q.zero, half⟩ := by decide
+/-- the inverse of √3 is a third of √3 -/
+theorem recip_sqrt3 : Sym.eq (Sym.recip sqrt3) ⟨Q.zero, Q.inv 2⟩ := by decide
+/-- cos 60° = 1/2 and cos 30° = √3/2: (√3/2)² + (1/2)² = 1 -/
+theorem equilateral : Sym.eq (Sym.add (Sym.mul (⟨Q.zero, half⟩ : Sym (nat 3)) ⟨Q.zero, half⟩)
+    (Sym.mul (Sym.ofQ half) (Sym.ofQ half))) Sym.one := by decide
+
+end Const
 
 end UEF.Num
 
