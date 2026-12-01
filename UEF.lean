@@ -11842,6 +11842,18 @@ theorem le_of_add_le_add_right {a b c : Nat} : a + c ≤ b + c → a ≤ b := by
 /-- (a + b) + (c + d) rearranged as (a + c) + (b + d). -/
 theorem swap4 (a b c d : Nat) : a + b + (c + d) = a + c + (b + d) := Nat.add_add_add_comm a b c d
 
+theorem le_of_mul_le_mul_right {a b c : Nat} (hc : 0 < c) (h : a * c ≤ b * c) : a ≤ b := by
+  cases Nat.lt_or_ge b a with
+  | inl hba =>
+    have h1 : (b + 1) * c ≤ a * c := Nat.mul_le_mul_right c hba
+    rw [right_distrib, Nat.one_mul] at h1
+    exact absurd (Nat.le_trans h1 h) (Nat.not_le_of_gt (Nat.lt_add_of_pos_right hc))
+  | inr hab => exact hab
+
+theorem succ_mul_succ (a b : Nat) : (a + 1) * (b + 1) = a * b + a + b + 1 := by
+  rw [right_distrib, Nat.left_distrib, Nat.mul_one, Nat.one_mul]
+  exact (Nat.add_assoc (a * b + a) b 1).symm
+
 end N
 
 /-! ## Integers: a − b, written as the pair (a, b) -/
@@ -11928,7 +11940,179 @@ theorem mul_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (mul x y) (
   eq_trans (mul_congr_left y hx)
     (eq_trans (mul_comm x' y) (eq_trans (mul_congr_left x' hy) (mul_comm y' x')))
 
+theorem eq_of_parts {x y : Z} (hp : x.p = y.p) (hn : x.n = y.n) : eq x y := by
+  unfold eq
+  rw [hp, hn]
+
+theorem mul_assoc (x y z : Z) : eq (mul (mul x y) z) (mul x (mul y z)) := by
+  apply eq_of_parts
+  · show (x.p * y.p + x.n * y.n) * z.p + (x.p * y.n + x.n * y.p) * z.n =
+      x.p * (y.p * z.p + y.n * z.n) + x.n * (y.p * z.n + y.n * z.p)
+    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
+      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.p, ← N.mul_assoc x.p y.n z.n,
+      ← N.mul_assoc x.n y.p z.n, ← N.mul_assoc x.n y.n z.p,
+      N.swap4 (x.p * y.p * z.p) (x.n * y.n * z.p), Nat.add_comm (x.n * y.n * z.p)]
+  · show (x.p * y.p + x.n * y.n) * z.n + (x.p * y.n + x.n * y.p) * z.p =
+      x.p * (y.p * z.n + y.n * z.p) + x.n * (y.p * z.p + y.n * z.n)
+    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
+      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.n, ← N.mul_assoc x.p y.n z.p,
+      ← N.mul_assoc x.n y.p z.p, ← N.mul_assoc x.n y.n z.n,
+      N.swap4 (x.p * y.p * z.n) (x.n * y.n * z.n), Nat.add_comm (x.n * y.n * z.n)]
+
+theorem mul_zero (x : Z) : eq (mul x zero) zero := by
+  apply eq_of_parts <;> rfl
+
+/-! ### Order on the integers -/
+
+/-- x ≤ y: a + d ≤ c + b for x = (a, b), y = (c, d). -/
+def le (x y : Z) : Prop := x.p + y.n ≤ y.p + x.n
+
+instance (x y : Z) : Decidable (le x y) := Nat.decLe _ _
+
+def lt (x y : Z) : Prop := ¬ le y x
+
+theorem le_refl (x : Z) : le x x := Nat.le_refl _
+
+theorem le_total (x y : Z) : le x y ∨ le y x := Nat.le_total _ _
+
+theorem le_trans {x y z : Z} (hxy : le x y) (hyz : le y z) : le x z := by
+  unfold le at *
+  have h : x.p + y.n + (y.p + z.n) ≤ y.p + x.n + (z.p + y.n) := Nat.add_le_add hxy hyz
+  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
+  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
+  exact N.le_of_add_le_add_right h
+
+theorem le_antisymm {x y : Z} (hxy : le x y) (hyx : le y x) : eq x y :=
+  Nat.le_antisymm hxy hyx
+
+theorem add_le_add {x x' y y' : Z} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') := by
+  unfold le add at *
+  show x.p + y.p + (x'.n + y'.n) ≤ x'.p + y'.p + (x.n + y.n)
+  rw [N.swap4, N.swap4 x'.p]
+  exact Nat.add_le_add hx hy
+
+theorem le_of_eq {x y : Z} (h : eq x y) : le x y := Nat.le_of_eq h
+
+/-! ### Scaling by a whole number -/
+
+def scale (x : Z) (k : Nat) : Z := ⟨x.p * k, x.n * k⟩
+
+theorem scale_congr {x y : Z} (k : Nat) (h : eq x y) : eq (scale x k) (scale y k) := by
+  unfold eq scale at *
+  show x.p * k + y.n * k = y.p * k + x.n * k
+  rw [← N.right_distrib, ← N.right_distrib, h]
+
+theorem scale_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : eq (scale x k) (scale y k)) : eq x y := by
+  unfold eq scale at *
+  have h' : x.p * k + y.n * k = y.p * k + x.n * k := h
+  rw [← N.right_distrib, ← N.right_distrib] at h'
+  exact Nat.eq_of_mul_eq_mul_right hk h'
+
+theorem scale_scale (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale x (a * b)) := by
+  apply eq_of_parts
+  · exact N.mul_assoc x.p a b
+  · exact N.mul_assoc x.n a b
+
+theorem scale_comm (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale (scale x b) a) :=
+  eq_trans (scale_scale x a b) (eq_trans (by rw [Nat.mul_comm a b]; exact eq_refl _)
+    (eq_symm (scale_scale x b a)))
+
+theorem scale_le {x y : Z} (k : Nat) (h : le x y) : le (scale x k) (scale y k) := by
+  unfold le scale at *
+  show x.p * k + y.n * k ≤ y.p * k + x.n * k
+  rw [← N.right_distrib, ← N.right_distrib]
+  exact Nat.mul_le_mul_right k h
+
+theorem scale_le_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : le (scale x k) (scale y k)) : le x y := by
+  unfold le scale at *
+  have h' : x.p * k + y.n * k ≤ y.p * k + x.n * k := h
+  rw [← N.right_distrib, ← N.right_distrib] at h'
+  exact N.le_of_mul_le_mul_right hk h'
+
+theorem scale_add (x y : Z) (k : Nat) : eq (scale (add x y) k) (add (scale x k) (scale y k)) := by
+  apply eq_of_parts
+  · exact N.right_distrib x.p y.p k
+  · exact N.right_distrib x.n y.n k
+
+theorem scale_mul (x y : Z) (a b : Nat) : eq (scale (mul x y) (a * b)) (mul (scale x a) (scale y b)) := by
+  apply eq_of_parts
+  · show (x.p * y.p + x.n * y.n) * (a * b) = x.p * a * (y.p * b) + x.n * a * (y.n * b)
+    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.p b, ← N.mul_assoc x.p y.p,
+      N.mul_assoc x.n a, N.mul_left_comm a y.n b, ← N.mul_assoc x.n y.n]
+  · show (x.p * y.n + x.n * y.p) * (a * b) = x.p * a * (y.n * b) + x.n * a * (y.p * b)
+    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.n b, ← N.mul_assoc x.p y.n,
+      N.mul_assoc x.n a, N.mul_left_comm a y.p b, ← N.mul_assoc x.n y.p]
+
 end Z
+
+/-! ## Fractions: num / (den + 1) -/
+
+structure Q where
+  num : Z
+  den : Nat
+
+namespace Q
+
+/-- the denominator, den + 1 -/
+def d (x : Q) : Nat := x.den + 1
+
+theorem d_pos (x : Q) : 0 < x.d := Nat.succ_pos _
+
+/-- num/d and num'/d' are the same fraction: num·d' = num'·d. -/
+def eq (x y : Q) : Prop := Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
+
+instance (x y : Q) : Decidable (eq x y) := Nat.decEq _ _
+
+def ofZ (z : Z) : Q := ⟨z, 0⟩
+def zero : Q := ofZ Z.zero
+def one : Q := ofZ Z.one
+
+def add (x y : Q) : Q := ⟨Z.add (Z.scale x.num y.d) (Z.scale y.num x.d), x.den * y.den + x.den + y.den⟩
+def neg (x : Q) : Q := ⟨Z.neg x.num, x.den⟩
+def sub (x y : Q) : Q := add x (neg y)
+def mul (x y : Q) : Q := ⟨Z.mul x.num y.num, x.den * y.den + x.den + y.den⟩
+
+/-- x ≤ y: num·d' ≤ num'·d. -/
+def le (x y : Q) : Prop := Z.le (Z.scale x.num y.d) (Z.scale y.num x.d)
+
+instance (x y : Q) : Decidable (le x y) := Nat.decLe _ _
+
+def lt (x y : Q) : Prop := ¬ le y x
+
+theorem d_add (x y : Q) : (add x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
+
+theorem d_mul (x y : Q) : (mul x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
+
+theorem eq_refl (x : Q) : eq x x := Z.eq_refl _
+
+theorem eq_symm {x y : Q} (h : eq x y) : eq y x := Z.eq_symm h
+
+theorem eq_trans {x y z : Q} (hxy : eq x y) (hyz : eq y z) : eq x z := by
+  unfold eq at *
+  have h1 := Z.scale_congr z.d hxy
+  have h2 := Z.scale_congr x.d hyz
+  have h3 : Z.eq (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
+    Z.eq_trans h1 (Z.eq_trans (Z.scale_comm y.num x.d z.d) h2)
+  have h4 : Z.eq (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
+    Z.eq_trans (Z.scale_comm x.num z.d y.d) (Z.eq_trans h3 (Z.scale_comm z.num y.d x.d))
+  exact Z.scale_cancel (d_pos y) h4
+
+theorem le_refl (x : Q) : le x x := Z.le_refl _
+
+theorem le_total (x y : Q) : le x y ∨ le y x := Z.le_total _ _
+
+theorem le_trans {x y z : Q} (hxy : le x y) (hyz : le y z) : le x z := by
+  unfold le at *
+  have h1 := Z.scale_le z.d hxy
+  have h2 := Z.scale_le x.d hyz
+  have h3 : Z.le (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
+    Z.le_trans h1 (Z.le_trans (Z.le_of_eq (Z.scale_comm y.num x.d z.d)) h2)
+  have h4 : Z.le (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
+    Z.le_trans (Z.le_of_eq (Z.scale_comm x.num z.d y.d))
+      (Z.le_trans h3 (Z.le_of_eq (Z.scale_comm z.num y.d x.d)))
+  exact Z.scale_le_cancel (d_pos y) h4
+
+end Q
 
 end UEF.Num
 
