@@ -11554,3 +11554,250 @@ def constitutive (derivedOrRequired : Bool) : Category :=
 end UEF.S1
 
 end M_S1
+
+section M_One
+
+namespace UEF.One
+
+open UEF.Exact
+
+/-- The one stability constant: Ξ = 0. -/
+def stability : Defects := fun _ => D.zero
+
+/-- The i-th projection of the one state. -/
+def projection (i : Fin 7) (Ξ : Defects) : D := Ξ i
+
+/-- Every projection of the one stability constant is zero. -/
+theorem seven_projections : ∀ i, D.IsZero (projection i stability) := fun _ => rfl
+
+/-- The one constant is the zero-defect state: F* = 0. -/
+theorem one_constant (m : Measure) : D.IsZero (Fstar m stability) :=
+  (lemma5 m stability).mpr seven_projections
+
+/-- Each projection is solved, and all seven together. -/
+theorem all_solved (m : Measure) : SolveAll m stability :=
+  fun i => ⟨seven_projections i, one_constant m⟩
+
+/-- No projection stands alone: one open channel leaves every channel unsolved. -/
+theorem none_alone (m : Measure) (Ξ : Defects) (i j : Fin 7) (hj : ¬ D.IsZero (Ξ j)) :
+    ¬ Solve m i Ξ :=
+  lock m Ξ i j hj
+
+end UEF.One
+
+end M_One
+
+section M_ZeroInfinity
+
+namespace UEF.One
+
+/-! 0 = ∞: zero and infinity are one point seen from two sides; reciprocity carries each to the other. -/
+
+/-- The projective line over 𝔽₇: the seven residues and ∞ (`none`). -/
+abbrev P1F7 := Option (Fin 7)
+
+/-- x ↦ 1/x: 0 ↦ ∞, ∞ ↦ 0, and x ↦ x⁻¹ mod 7. -/
+def recip : P1F7 → P1F7
+  | none => some ⟨0, by decide⟩
+  | some ⟨0, _⟩ => none
+  | some ⟨1, _⟩ => some ⟨1, by decide⟩
+  | some ⟨2, _⟩ => some ⟨4, by decide⟩
+  | some ⟨3, _⟩ => some ⟨5, by decide⟩
+  | some ⟨4, _⟩ => some ⟨2, by decide⟩
+  | some ⟨5, _⟩ => some ⟨3, by decide⟩
+  | some ⟨6, _⟩ => some ⟨6, by decide⟩
+  | some ⟨n + 7, h⟩ => absurd (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ h))))))) (Nat.not_succ_le_zero n)
+
+theorem zero_to_infinity : recip (some ⟨0, by decide⟩) = none := rfl
+theorem infinity_to_zero : recip none = some ⟨0, by decide⟩ := rfl
+
+theorem recip_recip : ∀ x, recip (recip x) = x
+  | none => rfl
+  | some ⟨0, _⟩ => rfl | some ⟨1, _⟩ => rfl | some ⟨2, _⟩ => rfl | some ⟨3, _⟩ => rfl
+  | some ⟨4, _⟩ => rfl | some ⟨5, _⟩ => rfl | some ⟨6, _⟩ => rfl
+  | some ⟨n + 7, h⟩ => absurd (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ h))))))) (Nat.not_succ_le_zero n)
+
+end UEF.One
+
+end M_ZeroInfinity
+
+section M_S3
+
+namespace UEF.S3
+
+universe u v w
+
+/-! ## 3. The Law of Reciprocity -/
+
+/-! ### 3.5 The universal tuple-encoding theorem -/
+
+section Encoding
+variable {ι : Type u} (X : ι → Type v)
+
+/-- X = {(i, x) : x ∈ Xᵢ}, the disjoint tagged union. -/
+abbrev Tagged := Σ i, X i
+
+/-- Tags prevent elements from different sorts from being conflated. -/
+theorem tags {i j : ι} {x : X i} {y : X j} (h : (⟨i, x⟩ : Tagged X) = ⟨j, y⟩) : i = j :=
+  congrArg Sigma.fst h
+
+/-- Equal tagged elements of one sort are equal elements. -/
+theorem untag {i : ι} {a a' : X i} (h : (⟨i, a⟩ : Tagged X) = ⟨i, a'⟩) : a = a' := by
+  cases h
+  rfl
+
+/-- A relation R ⊆ Xᵢ × Xⱼ becomes the tuples ((i, x₁), (j, x₂)). -/
+def encodeRel {i j : ι} (R : BinRel (X i) (X j)) : BinRel (Tagged X) (Tagged X) :=
+  {p | ∃ a b, p.1 = ⟨i, a⟩ ∧ p.2 = ⟨j, b⟩ ∧ (a, b) ∈ R}
+
+/-- Decoding reads the tags and returns the relation. -/
+def decodeRel (i j : ι) (T : BinRel (Tagged X) (Tagged X)) : BinRel (X i) (X j) :=
+  {q | ((⟨i, q.1⟩ : Tagged X), (⟨j, q.2⟩ : Tagged X)) ∈ T}
+
+/-- Decode(Encode(R)) = R, on every pair. -/
+theorem decode_encode_rel {i j : ι} (R : BinRel (X i) (X j)) (a : X i) (b : X j) :
+    (a, b) ∈ decodeRel X i j (encodeRel X R) ↔ (a, b) ∈ R :=
+  ⟨fun ⟨a', b', h1, h2, h⟩ => by
+    have e1 : a = a' := untag X h1
+    have e2 : b = b' := untag X h2
+    rw [e1, e2]
+    exact h,
+   fun h => ⟨a, b, rfl, rfl, h⟩⟩
+
+/-- A function f : Xᵢ → Xⱼ enters as its graph, (i, x) ↦ (j, f x); decoding returns the graph. -/
+theorem decode_encode_fun {i j : ι} (f : X i → X j) (a : X i) (b : X j) :
+    (a, b) ∈ decodeRel X i j (encodeRel X (fgraph f)) ↔ (a, b) ∈ fgraph f :=
+  decode_encode_rel X (fgraph f) a b
+
+/-- A constant c ∈ Xᵢ enters as (i, c); decoding returns c. -/
+theorem decode_encode_const {i : ι} (c c' : X i) : (⟨i, c'⟩ : Tagged X) = ⟨i, c⟩ ↔ c' = c :=
+  ⟨fun h => untag X h, fun h => h ▸ rfl⟩
+
+/-- A weight w on a tuple is appended as another coordinate; decoding returns it. -/
+def encodeW {i j : ι} {Wt : Type w} (R : Set (X i × X j × Wt)) : Set (Tagged X × Tagged X × Wt) :=
+  {p | ∃ a b, p.1 = ⟨i, a⟩ ∧ p.2.1 = ⟨j, b⟩ ∧ (a, b, p.2.2) ∈ R}
+
+theorem decode_encode_weight {i j : ι} {Wt : Type w} (R : Set (X i × X j × Wt)) (a : X i) (b : X j)
+    (wt : Wt) : ((⟨i, a⟩ : Tagged X), (⟨j, b⟩ : Tagged X), wt) ∈ encodeW X R ↔ (a, b, wt) ∈ R :=
+  ⟨fun ⟨a', b', h1, h2, h⟩ => by
+    have e1 : a = a' := untag X h1
+    have e2 : b = b' := untag X h2
+    rw [e1, e2]
+    exact h,
+   fun h => ⟨a, b, rfl, rfl, h⟩⟩
+
+end Encoding
+
+/-! ### 3.5.2 Functions are not a separate species -/
+
+section Functions
+variable {α : Type u} {β : Type v}
+
+/-- For each a there is exactly one b with (a, b) ∈ Γ_f. -/
+theorem graph_unique (f : α → β) (a : α) : ∃ b, (a, b) ∈ fgraph f ∧ ∀ b', (a, b') ∈ fgraph f → b' = b :=
+  ⟨f a, ⟨a, rfl⟩, fun b' ⟨a', h⟩ => by
+    have e1 : a' = a := congrArg Prod.fst h
+    have e2 : f a' = b' := congrArg Prod.snd h
+    rw [← e2, e1]⟩
+
+/-- Define g(a) as that unique b: then g = f. -/
+theorem recover (f g : α → β) (hg : ∀ a, (a, g a) ∈ fgraph f) : ∀ a, g a = f a :=
+  fun a => match graph_unique f a with
+    | ⟨_, _, hu⟩ => (hu (g a) (hg a)).trans (hu (f a) ⟨a, rfl⟩).symm
+
+end Functions
+
+/-! ### 3.5.3 Matrices, weights, probabilities and amplitudes -/
+
+section Matrices
+variable {m : Type u} {n : Type v} {V : Type w}
+
+/-- R_M = {(i, j, M_ij)}. -/
+def matrixRel (M : m → n → V) : Set (m × n × V) := {t | t.2.2 = M t.1 t.2.1}
+
+/-- Reading the triple with first coordinates (i, j) returns M_ij. -/
+theorem matrix_read (M : m → n → V) (i : m) (j : n) (x : V) :
+    (i, j, x) ∈ matrixRel M ↔ x = M i j := Iff.rfl
+
+theorem matrix_entry (M : m → n → V) (i : m) (j : n) : (i, j, M i j) ∈ matrixRel M := rfl
+
+end Matrices
+
+/-! ### 3.6 The composition theorem -/
+
+section Composition
+variable {A : Type u} {B : Type v} {C : Type w} {D : Type u}
+
+/-- Theorem 3.6.1 — (a, d) ∈ T ∘ (S ∘ R) exactly when ∃ c, (c, d) ∈ T and ∃ b, (a, b) ∈ R and
+    (b, c) ∈ S; the same condition is membership in (T ∘ S) ∘ R. -/
+theorem composition_assoc (R : BinRel A B) (S : BinRel B C) (T : BinRel C D) (a : A) (d : D) :
+    (a, d) ∈ relComp (relComp R S) T ↔ (a, d) ∈ relComp R (relComp S T) :=
+  ⟨fun ⟨c, ⟨b, hR, hS⟩, hT⟩ => ⟨b, hR, c, hS, hT⟩,
+   fun ⟨b, hR, c, hS, hT⟩ => ⟨c, ⟨b, hR, hS⟩, hT⟩⟩
+
+/-- Corollary 3.6.2 — when every relation is a function, the composite relation is the composite
+    function. -/
+theorem composition_functions (f : A → B) (g : B → C) (a : A) (c : C) :
+    (a, c) ∈ relComp (fgraph f) (fgraph g) ↔ (a, c) ∈ fgraph (g ∘ f) :=
+  ⟨fun ⟨b, ⟨a', h1⟩, ⟨b', h2⟩⟩ => by
+      have e1 : a' = a := congrArg Prod.fst h1
+      have e2 : f a' = b := congrArg Prod.snd h1
+      have e3 : b' = b := congrArg Prod.fst h2
+      have e4 : g b' = c := congrArg Prod.snd h2
+      refine ⟨a', ?_⟩
+      show (a', g (f a')) = (a, c)
+      rw [e2, ← e3, e4, e1],
+   fun ⟨x, h⟩ => by
+      have e1 : x = a := congrArg Prod.fst h
+      have e2 : g (f x) = c := congrArg Prod.snd h
+      refine ⟨f a, ⟨a, rfl⟩, ⟨f a, ?_⟩⟩
+      show (f a, g (f a)) = (f a, c)
+      rw [← e1, e2]⟩
+
+/-- Corollary 3.6.3 — weighted links (input, output, weight) compose on the shared coordinate into
+    one typed relation, keeping the weights. -/
+def weightedComp {W₁ W₂ : Type u} (R : Set (A × B × W₁)) (S : Set (B × C × W₂)) :
+    Set (A × C × (W₁ × W₂)) :=
+  {t | ∃ b, (t.1, b, t.2.2.1) ∈ R ∧ (b, t.2.1, t.2.2.2) ∈ S}
+
+theorem weighted_chain {W₁ W₂ : Type u} (R : Set (A × B × W₁)) (S : Set (B × C × W₂)) (a : A) (c : C)
+    (w₁ : W₁) (w₂ : W₂) :
+    (a, c, (w₁, w₂)) ∈ weightedComp R S ↔ ∃ b, (a, b, w₁) ∈ R ∧ (b, c, w₂) ∈ S := Iff.rfl
+
+end Composition
+
+/-! ### 3.7 Mathematics inside the common substrate -/
+
+/-- Γ ⊢ φ ⟺ there exists a finite valid derivation path from Γ to φ. -/
+theorem derivation_path {S : Type u} (R : Rule S → Prop) (Γ : Stmts S) (φ : S) :
+    Th R Γ φ ↔ Derives R Γ φ := Iff.rfl
+
+/-! ### 3.8 Computation inside the common substrate -/
+
+/-- Theorem 3.8.1 — a run c₀ → c₁ → … of a deterministic machine δ is a path in the relation Δ = Γ_δ:
+    (c_k, c_{k+1}) ∈ Δ. -/
+theorem computation_path {Cfg : Type u} (δ : Cfg → Cfg) (c : ℕ → Cfg) (run : ∀ k, c (k + 1) = δ (c k))
+    (k : ℕ) : (c k, c (k + 1)) ∈ fgraph δ :=
+  ⟨c k, by rw [run k]⟩
+
+/-- A nondeterministic machine: a run is a path whose every step is in Δ. -/
+def IsRun {Cfg : Type u} (Δ : BinRel Cfg Cfg) (c : ℕ → Cfg) : Prop := ∀ k, (c k, c (k + 1)) ∈ Δ
+
+/-! ### 3.9 Language inside the common substrate -/
+
+/-- Theorem 3.9.1 — a finite utterance is a function from an index set to a symbol set, hence a
+    relation, and it is recovered from that relation. -/
+theorem utterance {Sym : Type u} {k : ℕ} (utt : Fin k → Sym) (g : Fin k → Sym)
+    (hg : ∀ i, (i, g i) ∈ fgraph utt) : ∀ i, g i = utt i :=
+  recover utt g hg
+
+/-- A semantic assignment with context: Sem ⊆ Expr × Context × Int. -/
+abbrev Sem (Expr Ctx Int' : Type u) := Set (Expr × Ctx × Int')
+
+end UEF.S3
+
+end M_S3
