@@ -11854,6 +11854,16 @@ theorem succ_mul_succ (a b : Nat) : (a + 1) * (b + 1) = a * b + a + b + 1 := by
   rw [right_distrib, Nat.left_distrib, Nat.mul_one, Nat.one_mul]
   exact (Nat.add_assoc (a * b + a) b 1).symm
 
+/-- If (m + 1)·u ≤ (m + 1)·v + K for every m, then u ≤ v. -/
+theorem archimedean {u v K : Nat} (h : ∀ m : Nat, u * (m + 1) ≤ v * (m + 1) + K) : u ≤ v := by
+  cases Nat.lt_or_ge v u with
+  | inl hvu =>
+    have h1 : (v + 1) * (K + 1) ≤ u * (K + 1) := Nat.mul_le_mul_right _ hvu
+    have h2 := Nat.le_trans h1 (h K)
+    rw [right_distrib, Nat.one_mul] at h2
+    exact absurd h2 (Nat.not_le_of_gt (Nat.add_lt_add_left (Nat.lt_succ_self K) _))
+  | inr hge => exact hge
+
 end N
 
 /-! ## Integers: a − b, written as the pair (a, b) -/
@@ -12043,6 +12053,33 @@ theorem scale_mul (x y : Z) (a b : Nat) : eq (scale (mul x y) (a * b)) (mul (sca
     rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.n b, ← N.mul_assoc x.p y.n,
       N.mul_assoc x.n a, N.mul_left_comm a y.p b, ← N.mul_assoc x.n y.p]
 
+theorem scale_eq_of {x : Z} {a b : Nat} (h : a = b) : eq (scale x a) (scale x b) := by
+  rw [h]
+  exact eq_refl _
+
+theorem neg_congr {x y : Z} (h : eq x y) : eq (neg x) (neg y) := by
+  unfold eq neg at *
+  show x.n + y.p = y.n + x.p
+  rw [Nat.add_comm x.n, Nat.add_comm y.n]
+  exact h.symm
+
+theorem scale_neg (x : Z) (k : Nat) : eq (scale (neg x) k) (neg (scale x k)) := eq_refl _
+
+theorem le_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
+  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
+
+/-- If (m + 1)·A ≤ (m + 1)·B + K for every m, then A ≤ B. -/
+theorem archimedean (A B : Z) (K : Nat)
+    (h : ∀ m : Nat, le (scale A (m + 1)) (add (scale B (m + 1)) ⟨K, 0⟩)) : le A B := by
+  unfold le
+  apply N.archimedean (K := K)
+  intro m
+  have hm := h m
+  unfold le scale add at hm
+  have hm' : A.p * (m + 1) + B.n * (m + 1) ≤ B.p * (m + 1) + K + A.n * (m + 1) := hm
+  rw [Nat.add_right_comm (B.p * (m + 1)) K, ← N.right_distrib, ← N.right_distrib] at hm'
+  exact hm'
+
 end Z
 
 /-! ## Fractions: num / (den + 1) -/
@@ -12112,7 +12149,293 @@ theorem le_trans {x y z : Q} (hxy : le x y) (hyz : le y z) : le x z := by
       (Z.le_trans h3 (Z.le_of_eq (Z.scale_comm z.num y.d x.d)))
   exact Z.scale_le_cancel (d_pos y) h4
 
+theorem add_comm (x y : Q) : eq (add x y) (add y x) := by
+  show Z.eq (Z.scale (add x y).num (add y x).d) (Z.scale (add y x).num (add x y).d)
+  rw [d_add, d_add, Nat.mul_comm y.d x.d]
+  exact Z.scale_congr _ (Z.add_comm _ _)
+
+theorem mul_comm (x y : Q) : eq (mul x y) (mul y x) := by
+  show Z.eq (Z.scale (mul x y).num (mul y x).d) (Z.scale (mul y x).num (mul x y).d)
+  rw [d_mul, d_mul, Nat.mul_comm y.d x.d]
+  exact Z.scale_congr _ (Z.mul_comm _ _)
+
+theorem mul_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') := by
+  show Z.eq (Z.scale (Z.mul x.num y.num) (mul x' y').d) (Z.scale (Z.mul x'.num y'.num) (mul x y).d)
+  rw [d_mul, d_mul]
+  exact Z.eq_trans (Z.scale_mul _ _ _ _)
+    (Z.eq_trans (Z.mul_congr hx hy) (Z.eq_symm (Z.scale_mul _ _ _ _)))
+
+theorem add_congr_left {x x' : Q} (y : Q) (hx : eq x x') : eq (add x y) (add x' y) := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
+    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
+  rw [d_add, d_add]
+  have hA : Z.eq (Z.scale (Z.scale x.num y.d) (x'.d * y.d))
+      (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
+        (Z.eq_trans (Z.eq_symm (Z.scale_scale _ _ _))
+          (Z.eq_trans (Z.scale_congr _ hx)
+            (Z.eq_trans (Z.scale_scale _ _ _)
+              (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
+                (Z.eq_symm (Z.scale_scale _ _ _)))))))
+  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d))
+      (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _))
+        (Z.eq_symm (Z.scale_scale _ _ _)))
+  exact Z.eq_trans (Z.scale_add _ _ _)
+    (Z.eq_trans (Z.add_congr hA hB) (Z.eq_symm (Z.scale_add _ _ _)))
+
+theorem add_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
+  eq_trans (add_congr_left y hx)
+    (eq_trans (add_comm x' y) (eq_trans (add_congr_left x' hy) (add_comm y' x')))
+
+theorem neg_congr {x y : Q} (h : eq x y) : eq (neg x) (neg y) := by
+  show Z.eq (Z.scale (Z.neg x.num) y.d) (Z.scale (Z.neg y.num) x.d)
+  exact Z.eq_trans (Z.scale_neg _ _) (Z.eq_trans (Z.neg_congr h) (Z.eq_symm (Z.scale_neg _ _)))
+
+theorem eq_of_num {x y : Q} (hn : Z.eq x.num y.num) (hd : x.d = y.d) : eq x y := by
+  show Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
+  rw [hd]
+  exact Z.scale_congr _ hn
+
+theorem add_assoc (x y z : Q) : eq (add (add x y) z) (add x (add y z)) := by
+  apply eq_of_num
+  · show Z.eq (Z.add (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) z.d)
+        (Z.scale z.num (add x y).d))
+      (Z.add (Z.scale x.num (add y z).d) (Z.scale (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d)) x.d))
+    rw [d_add, d_add]
+    refine Z.eq_trans (Z.add_congr (Z.eq_trans (Z.scale_add _ _ _)
+      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _))) (Z.eq_refl _)) ?_
+    refine Z.eq_trans ?_ (Z.add_congr (Z.eq_refl _) (Z.eq_symm (Z.eq_trans (Z.scale_add _ _ _)
+      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _)))))
+    refine Z.eq_trans (Z.add_assoc _ _ _) (Z.add_congr (Z.eq_refl _) (Z.add_congr ?_ ?_))
+    · exact Z.scale_eq_of (Nat.mul_comm _ _)
+    · exact Z.scale_eq_of (Nat.mul_comm _ _)
+  · rw [d_add, d_add, d_add, d_add]
+    exact N.mul_assoc _ _ _
+
+theorem add_zero (x : Q) : eq (add x zero) x := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num 1) (Z.scale Z.zero x.d)) x.d) (Z.scale x.num (add x zero).d)
+  rw [d_add]
+  apply Z.eq_of_parts
+  · show (x.num.p * 1 + 0 * x.d) * x.d = x.num.p * (x.d * 1)
+    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+  · show (x.num.n * 1 + 0 * x.d) * x.d = x.num.n * (x.d * 1)
+    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+
+theorem add_neg (x : Q) : eq (add x (neg x)) zero := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num x.d) (Z.scale (Z.neg x.num) x.d)) 1)
+    (Z.scale Z.zero (add x (neg x)).d)
+  unfold Z.eq Z.scale Z.add Z.neg Z.zero
+  show (x.num.p * x.d + x.num.n * x.d) * 1 + 0 * (add x (neg x)).d =
+    0 * (add x (neg x)).d + (x.num.n * x.d + x.num.p * x.d) * 1
+  rw [Nat.zero_mul, Nat.add_zero, Nat.zero_add, Nat.add_comm (x.num.p * x.d)]
+
+theorem le_of_eq {x y : Q} (h : eq x y) : le x y := Z.le_of_eq h
+
+theorem le_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
+  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
+
+theorem add_le_add_left {x x' : Q} (y : Q) (h : le x x') : le (add x y) (add x' y) := by
+  show Z.le (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
+    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
+  rw [d_add, d_add]
+  have hA : Z.le (Z.scale (Z.scale x.num y.d) (x'.d * y.d)) (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
+    Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
+      (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
+        (Z.le_trans (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _)))
+          (Z.le_trans (Z.scale_le _ h)
+            (Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
+              (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
+                (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _))))))))
+  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d)) (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _)) (Z.eq_symm (Z.scale_scale _ _ _)))
+  exact Z.le_trans (Z.le_of_eq (Z.scale_add _ _ _))
+    (Z.le_trans (Z.add_le_add hA (Z.le_of_eq hB)) (Z.le_of_eq (Z.eq_symm (Z.scale_add _ _ _))))
+
+theorem add_le_add {x x' y y' : Q} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') :=
+  le_trans (add_le_add_left y hx)
+    (le_congr (add_comm y x') (add_comm y' x') (add_le_add_left x' hy))
+
+/-- k/(m + 1) -/
+def over (k m : Nat) : Q := ⟨Z.ofNat k, m⟩
+
+/-- 1/(n + 1) -/
+def inv (n : Nat) : Q := over 1 n
+
+/-- If a ≤ b + k/(m + 1) for every m, then a ≤ b. -/
+theorem archimedean (a b : Q) (k : Nat) (h : ∀ m, le a (add b (over k m))) : le a b := by
+  apply Z.archimedean _ _ (k * (b.d * a.d))
+  intro m
+  have hm := h m
+  have hm' : Z.le (Z.scale a.num (b.d * (m + 1)))
+      (Z.scale (Z.add (Z.scale b.num (m + 1)) (Z.scale (Z.ofNat k) b.d)) a.d) := by
+    have e : (add b (over k m)).d = b.d * (m + 1) := d_add b (over k m)
+    unfold le at hm
+    rw [e] at hm
+    exact hm
+  refine Z.le_congr ?_ ?_ hm'
+  · exact Z.eq_symm (Z.scale_scale _ _ _)
+  · refine Z.eq_trans (Z.scale_add _ _ _) (Z.add_congr ?_ ?_)
+    · exact Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _))
+        (Z.eq_symm (Z.scale_scale _ _ _)))
+    · refine Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_of_parts rfl ?_)
+      exact Nat.zero_mul _
+
+theorem zero_add (x : Q) : eq (add zero x) x := eq_trans (add_comm zero x) (add_zero x)
+
+theorem neg_add (x : Q) : eq (add (neg x) x) zero := eq_trans (add_comm (neg x) x) (add_neg x)
+
+/-- (a + b) + (c + d) = (a + c) + (b + d) -/
+theorem swap_mid (a b c d : Q) : eq (add (add a b) (add c d)) (add (add a c) (add b d)) :=
+  eq_trans (add_assoc a b (add c d))
+    (eq_trans (add_congr (eq_refl a) (eq_symm (add_assoc b c d)))
+      (eq_trans (add_congr (eq_refl a) (add_congr (add_comm b c) (eq_refl d)))
+        (eq_trans (add_congr (eq_refl a) (add_assoc c b d)) (eq_symm (add_assoc a c (add b d))))))
+
+/-- (a − b) + (b − c) = a − c -/
+theorem telescope (a b c : Q) : eq (add (sub a b) (sub b c)) (sub a c) :=
+  eq_trans (add_assoc a (neg b) (add b (neg c)))
+    (add_congr (eq_refl a) (eq_trans (eq_symm (add_assoc (neg b) b (neg c)))
+      (eq_trans (add_congr (neg_add b) (eq_refl (neg c))) (zero_add (neg c)))))
+
+/-- a/(m+1) + b/(m+1) = (a + b)/(m+1) -/
+theorem over_add (a b m : Nat) : eq (add (over a m) (over b m)) (over (a + b) m) := by
+  show Z.eq (Z.scale (add (over a m) (over b m)).num (m + 1)) (Z.scale (Z.ofNat (a + b)) (add (over a m) (over b m)).d)
+  rw [d_add]
+  apply Z.eq_of_parts
+  · show (a * (m + 1) + b * (m + 1)) * (m + 1) = (a + b) * ((m + 1) * (m + 1))
+    rw [← N.right_distrib, N.mul_assoc]
+  · show (0 * (m + 1) + 0 * (m + 1)) * (m + 1) = 0 * ((m + 1) * (m + 1))
+    rw [Nat.zero_mul, Nat.zero_mul, Nat.zero_mul]
+
+theorem neg_add_distrib (c d : Q) : eq (neg (add c d)) (add (neg c) (neg d)) := eq_refl _
+
+theorem neg_neg (b : Q) : eq (neg (neg b)) b := eq_refl _
+
+/-- (a + b) − (c + d) = (a − c) + (b − d) -/
+theorem sub_add_add (a b c d : Q) : eq (sub (add a b) (add c d)) (add (sub a c) (sub b d)) :=
+  eq_trans (add_congr (eq_refl _) (neg_add_distrib c d)) (swap_mid a b (neg c) (neg d))
+
+/-- (−a) − (−b) = b − a -/
+theorem sub_neg_neg (a b : Q) : eq (sub (neg a) (neg b)) (sub b a) :=
+  eq_trans (add_congr (eq_refl _) (neg_neg b)) (add_comm _ _)
+
+/-- 1/(2n+2) + 1/(2n+2) = 1/(n+1) -/
+theorem half (n : Nat) : eq (add (inv (2 * n + 1)) (inv (2 * n + 1))) (inv n) := by
+  refine eq_trans (over_add 1 1 (2 * n + 1)) ?_
+  apply Z.eq_of_parts
+  · show 2 * (n + 1) = 1 * (2 * n + 1 + 1)
+    rw [Nat.one_mul, Nat.mul_succ]
+  · show 0 * (n + 1) = 0 * (2 * n + 1 + 1)
+    rw [Nat.zero_mul, Nat.zero_mul]
+
+theorem zero_le_of {x : Q} (h : x.num.n = 0) : le zero x := by
+  show 0 * x.d + x.num.n * 1 ≤ x.num.p * 1 + 0 * x.d
+  rw [h, Nat.zero_mul, Nat.zero_mul]
+  exact Nat.zero_le _
+
+theorem sub_self (x : Q) : eq (sub x x) zero := add_neg x
+
 end Q
+
+/-! ## Real numbers: regular sequences of fractions -/
+
+/-- A real number: fractions x₀, x₁, … with x_m − x_n ≤ 1/(m+1) + 1/(n+1) for all m, n. -/
+structure R where
+  seq : Nat → Q
+  reg : ∀ m n, Q.le (Q.sub (seq m) (seq n)) (Q.add (Q.inv m) (Q.inv n))
+
+namespace R
+
+/-- x = y: |x_n − y_n| ≤ 2/(n + 1) for every n. -/
+def eq (x y : R) : Prop :=
+  ∀ n, Q.le (Q.sub (x.seq n) (y.seq n)) (Q.add (Q.inv n) (Q.inv n)) ∧
+    Q.le (Q.sub (y.seq n) (x.seq n)) (Q.add (Q.inv n) (Q.inv n))
+
+theorem inv_add_nonneg (m n : Nat) : Q.le Q.zero (Q.add (Q.inv m) (Q.inv n)) :=
+  Q.zero_le_of (show 0 * (n + 1) + 0 * (m + 1) = 0 by rw [Nat.zero_mul, Nat.zero_mul])
+
+theorem two_inv_nonneg (n : Nat) : Q.le Q.zero (Q.add (Q.inv n) (Q.inv n)) := inv_add_nonneg n n
+
+theorem eq_refl (x : R) : eq x x := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+theorem eq_symm {x y : R} (h : eq x y) : eq y x := fun n => ⟨(h n).2, (h n).1⟩
+
+/-- The bound in the transitivity step:
+    ((1/n + 1/m) + 2/m) + (2/m + (1/m + 1/n)) = 2/n + 6/m. -/
+theorem bound (n m : Nat) :
+    Q.eq (Q.add (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
+      (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n))))
+      (Q.add (Q.add (Q.inv n) (Q.inv n)) (Q.over 6 m)) := by
+  have m2 : Q.eq (Q.add (Q.inv m) (Q.inv m)) (Q.over 2 m) := Q.over_add 1 1 m
+  have m3 : Q.eq (Q.add (Q.inv m) (Q.add (Q.inv m) (Q.inv m))) (Q.over 3 m) :=
+    Q.eq_trans (Q.add_congr (Q.eq_refl _) m2) (Q.over_add 1 2 m)
+  have hA : Q.eq (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
+      (Q.add (Q.inv n) (Q.over 3 m)) :=
+    Q.eq_trans (Q.add_assoc _ _ _) (Q.add_congr (Q.eq_refl _) m3)
+  have hB : Q.eq (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n)))
+      (Q.add (Q.inv n) (Q.over 3 m)) :=
+    Q.eq_trans (Q.add_comm _ _) (Q.eq_trans (Q.add_congr (Q.add_comm _ _) (Q.eq_refl _)) hA)
+  exact Q.eq_trans (Q.add_congr hA hB) (Q.eq_trans (Q.swap_mid _ _ _ _)
+    (Q.add_congr (Q.eq_refl _) (Q.over_add 3 3 m)))
+
+/-- x_n − z_n = ((x_n − x_m) + (x_m − y_m)) + ((y_m − z_m) + (z_m − z_n)) -/
+theorem split (a b c d e : Q) :
+    Q.eq (Q.add (Q.add (Q.sub a b) (Q.sub b c)) (Q.add (Q.sub c d) (Q.sub d e))) (Q.sub a e) :=
+  Q.eq_trans (Q.add_congr (Q.telescope a b c) (Q.telescope c d e)) (Q.telescope a c e)
+
+theorem le_half {x y z : R} (hxy : eq x y) (hyz : eq y z) (n : Nat) :
+    Q.le (Q.sub (x.seq n) (z.seq n)) (Q.add (Q.inv n) (Q.inv n)) := by
+  apply Q.archimedean _ _ 6
+  intro m
+  exact Q.le_congr (split _ (x.seq m) (y.seq m) (z.seq m) _) (bound n m)
+    (Q.add_le_add (Q.add_le_add (x.reg n m) (hxy m).1) (Q.add_le_add (hyz m).1 (z.reg m n)))
+
+theorem eq_trans {x y z : R} (hxy : eq x y) (hyz : eq y z) : eq x z := fun n =>
+  ⟨le_half hxy hyz n, le_half (eq_symm hyz) (eq_symm hxy) n⟩
+
+/-! ### Addition and negation of real numbers -/
+
+/-- (x + y)ₙ = x_{2n+1} + y_{2n+1} -/
+def add (x y : R) : R :=
+  ⟨fun n => Q.add (x.seq (2 * n + 1)) (y.seq (2 * n + 1)), fun m n =>
+    Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half m) (Q.half n)))
+      (Q.add_le_add (x.reg _ _) (y.reg _ _))⟩
+
+/-- (−x)ₙ = −xₙ -/
+def neg (x : R) : R :=
+  ⟨fun n => Q.neg (x.seq n), fun m n =>
+    Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.add_comm _ _) (x.reg n m)⟩
+
+theorem add_congr {x x' y y' : R} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
+      (Q.add_le_add (hx _).1 (hy _).1),
+   Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
+      (Q.add_le_add (hx _).2 (hy _).2)⟩
+
+theorem add_comm (x y : R) : eq (add x y) (add y x) := fun n =>
+  ⟨Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
+      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
+      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+theorem neg_congr {x y : R} (h : eq x y) : eq (neg x) (neg y) := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).2,
+   Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).1⟩
+
+/-- the fraction q as a real number: the constant sequence -/
+def ofQ (q : Q) : R :=
+  ⟨fun _ => q, fun m n => Q.le_congr (Q.eq_symm (Q.sub_self q)) (Q.eq_refl _) (inv_add_nonneg m n)⟩
+
+end R
 
 end UEF.Num
 
