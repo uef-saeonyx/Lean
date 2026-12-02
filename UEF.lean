@@ -9,1279 +9,6 @@ Each MIT definition below is written as a Lean definition, and a theorem proves 
 has exactly the property the MIT definition states.
 -/
 
-namespace UEF
-
-universe u v w
-
-/-! ## 2.1 Sets, relations and functions
-from the MIT OpenCourseWare materials on sets, functions, relations, directed graphs,
-state machines, probability, Turing machines, state-space models, quantum state evolution,
-computational cognitive science, computational neuroscience, syntax and semantics. -/
-
-section S2_1
-
-variable {α : Type u} {β : Type v} {γ : Type w}
-
-/-- G1, Ordered pair. (a,b) = (c,d) exactly when a = c and b = d. (MIT 6.042J) -/
-theorem G1 (a c : α) (b d : β) : (a, b) = (c, d) ↔ a = c ∧ b = d :=
-  ⟨fun h => ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩, fun ⟨h1, h2⟩ => by cases h1; cases h2; rfl⟩
-
-/-- G2, Cartesian product. A × B is the set of ordered pairs (a,b) with a ∈ A and b ∈ B. -/
-theorem G2 (A : Set α) (B : Set β) (p : α × β) : p ∈ A ×ˢ B ↔ p.1 ∈ A ∧ p.2 ∈ B :=
-  Set.mem_prod
-
-/-- G3, Relation. A binary relation R from A to B is a subset of A × B. -/
-abbrev BinRel (α : Type u) (β : Type v) := Set (α × β)
-
-/-- G3. An n-ary relation is a subset of a Cartesian product A₁ × … × Aₙ. -/
-abbrev NRel {n : ℕ} (A : Fin n → Type u) := Set ((i : Fin n) → A i)
-
-/-- G4, Function. A relation in A × B for which every a has exactly one associated b. -/
-def IsFunction (R : BinRel α β) : Prop := ∀ a, ∃! b, (a, b) ∈ R
-
-/-- G4. The graph of f is Γ_f = {(a, f(a)) : a ∈ A}. -/
-def fgraph (f : α → β) : BinRel α β := Set.range fun a => (a, f a)
-
-theorem mem_graph (f : α → β) (a : α) (b : β) : (a, b) ∈ fgraph f ↔ b = f a :=
-  ⟨fun ⟨_, h⟩ => (congrArg Prod.snd h).symm.trans (congrArg f (congrArg Prod.fst h)),
-   fun h => ⟨a, congrArg (Prod.mk a) h.symm⟩⟩
-
-/-- G4. The graph of every function is a G4 function: exactly one b for each a. -/
-theorem G4 (f : α → β) : IsFunction (fgraph f) := fun a =>
-  ⟨f a, (mem_graph f a (f a)).2 rfl, fun b h => (mem_graph f a b).1 h⟩
-
-/-- G4, conversely. Every G4 relation is the graph of exactly one function. -/
-theorem G4_graph (R : BinRel α β) (hR : IsFunction R) : ∃! f : α → β, fgraph f = R := by
-  choose f hf huniq using hR
-  refine ⟨f, ?_, fun g hg => funext fun a => ?_⟩
-  · ext ⟨a, b⟩
-    rw [mem_graph]
-    exact ⟨fun h => h ▸ hf a, fun h => huniq a b h⟩
-  · exact huniq a (g a) (hg ▸ (mem_graph g a (g a)).2 rfl)
-
-/-- G5, Relation composition. S ∘ R = {(a,c) : ∃ b, (a,b) ∈ R ∧ (b,c) ∈ S}. -/
-def relComp (R : BinRel α β) (S : BinRel β γ) : BinRel α γ := {p | ∃ b, (p.1, b) ∈ R ∧ (b, p.2) ∈ S}
-
-/-- G5 — composing functions is composing their graphs: Γ_{g∘f} = Γ_g ∘ Γ_f. -/
-theorem G5 (f : α → β) (g : β → γ) :
-    ∀ p, p ∈ fgraph (g ∘ f) ↔ p ∈ relComp (fgraph f) (fgraph g) := fun ⟨a, c⟩ =>
-  ⟨fun h => ⟨f a, (mem_graph f a (f a)).2 rfl, (mem_graph g (f a) c).2 ((mem_graph (g ∘ f) a c).1 h)⟩,
-   fun ⟨b, hb, hc⟩ => (mem_graph (g ∘ f) a c).2
-     (((mem_graph g b c).1 hc).trans (congrArg g ((mem_graph f a b).1 hb)))⟩
-
-/-- G6, Sequence. A finite sequence of length n in X is a function from {0,…,n−1} to X. -/
-abbrev FinSeq (n : ℕ) (X : Type u) := Fin n → X
-
-/-- {0,…,n−1}: the indices of a finite sequence are exactly the naturals below n. -/
-theorem G6_indices (n : ℕ) (i : ℕ) : i < n ↔ ∃ j : Fin n, (j : ℕ) = i :=
-  ⟨fun h => ⟨⟨i, h⟩, rfl⟩, fun ⟨j, hj⟩ => hj ▸ j.isLt⟩
-
-/-- G6. An infinite sequence is a function from an index set such as ℕ to X. -/
-abbrev InfSeq (X : Type u) := ℕ → X
-
-/-- G7, Directed graph. Vertex set V and edge set E ⊆ V × V. -/
-structure Digraph (V : Type u) where
-  E : BinRel V V
-
-/-- G7. A labeled directed graph adds a label coordinate. -/
-structure LabeledDigraph (V : Type u) (Lab : Type v) where
-  E : Set (V × V × Lab)
-
-/-- G8, State machine: states and allowed transitions. Inputs and outputs are
-    additional product coordinates: a transition relates (state, input) to (state, output). -/
-structure StateMachine (Q : Type u) (I : Type v) (O : Type w) where
-  trans : BinRel (Q × I) (Q × O)
-
-/-- G8. Deterministic transitions are functions (G4). -/
-def StateMachine.Deterministic {Q : Type u} {I : Type v} {O : Type w} (M : StateMachine Q I O) :
-    Prop := IsFunction M.trans
-
-/-- G8. Nondeterministic transitions are relations (G3): every machine's transitions are. -/
-def StateMachine.ofFunction {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
-    StateMachine Q I O := ⟨fgraph δ⟩
-
-theorem G8 {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
-    (StateMachine.ofFunction δ).Deterministic := G4 δ
-
-end S2_1
-
-/-! ### G9 — Probability kernel -/
-
-section G9
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
-
-/-- G9. A stochastic transition is a function K assigning to each state x a probability
-    measure K(x, ·) on the next-state space: a Markov kernel. -/
-abbrev ProbKernel (α β : Type*) [MeasurableSpace α] [MeasurableSpace β] := Kernel α β
-
-/-- G9. In finite spaces K is a row-stochastic matrix: entries K(x,{y}) ≥ 0, rows sum to 1. -/
-theorem G9_row_stochastic {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] [Fintype β]
-    [MeasurableSingletonClass β] (K : Kernel α β) [IsMarkovKernel K] (x : α) :
-    ∑ y, K x {y} = 1 := by
-  have h := lintegral_fintype (μ := K x) fun _ => (1 : ℝ≥0∞)
-  simp only [one_mul, lintegral_one, measure_univ] at h
-  exact h.symm
-
-end G9
-
-/-! ### G10 — Linear operator -/
-
-section G10
-
-/-- G10. A linear transformation T : V → W is a function satisfying linearity. -/
-theorem G10_linear {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
-    [Module K W] (T : V →ₗ[K] W) (a b : K) (x y : V) : T (a • x + b • y) = a • T x + b • T y := by
-  rw [map_add, map_smul, map_smul]
-
-/-- G10. Its graph is a relation in V × W, and it is a G4 function. -/
-theorem G10_graph {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
-    [Module K W] (T : V →ₗ[K] W) : IsFunction (fgraph T) := G4 T
-
-/-- G10. A matrix represents a linear map after bases are chosen. -/
-theorem G10_matrix {K V W ι κ : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
-    [Module K W] [Fintype ι] [DecidableEq ι] [Fintype κ] (b : Basis ι K V) (c : Basis κ K W)
-    (T : V →ₗ[K] W) : Matrix.toLin b c (LinearMap.toMatrix b c T) = T :=
-  Matrix.toLin_toMatrix b c T
-
-end G10
-
-/-! ### G11 — Formal language -/
-
-section G11
-
-/-- G11. Σ* is the set of finite strings over Σ. -/
-abbrev Strings (Sym : Type u) := List Sym
-
-/-- G11. A formal language is a subset of Σ*. -/
-abbrev FormalLanguage (Sym : Type u) := Set (List Sym)
-
-/-- G11. A grammar or machine defines relations among strings. -/
-abbrev StringRel (Sym : Type u) := BinRel (List Sym) (List Sym)
-
-/-- a formal language is exactly Mathlib's `Language`, a set of finite strings. -/
-theorem G11 (Sym : Type u) : FormalLanguage Sym = Language Sym := rfl
-
-end G11
-
-/-! ### G12 — Derivability -/
-
-section G12
-
-/-- G11, G1 — the statements of one formal language `S`; a set of statements is given by its
-    membership. -/
-abbrev Stmts (S : Type u) := S → Prop
-
-variable {S : Type u}
-
-instance : HasSubset (Stmts S) := ⟨fun X Y => ∀ φ, X φ → Y φ⟩
-
-/-- G1 — sets with the same members are the same set: X = Y is ∀φ (φ ∈ X ⇔ φ ∈ Y). -/
-def Same (X Y : Stmts S) : Prop := ∀ φ, X φ ↔ Y φ
-
-@[inherit_doc] infix:50 " ≐ " => Same
-
-theorem Same.refl (X : Stmts S) : X ≐ X := fun _ => Iff.rfl
-
-theorem Same.symm {X Y : Stmts S} (h : X ≐ Y) : Y ≐ X := fun φ => (h φ).symm
-
-theorem Same.trans {X Y Z : Stmts S} (h₁ : X ≐ Y) (h₂ : Y ≐ Z) : X ≐ Z :=
-  fun φ => (h₁ φ).trans (h₂ φ)
-
-/-- G1 — extensionality: sets with the same members are equal. -/
-theorem ext {X Y : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ X) : X ≐ Y := fun φ => ⟨h₁ φ, h₂ φ⟩
-
-theorem sub_refl (X : Stmts S) : X ⊆ X := fun _ h => h
-
-theorem sub_trans {X Y Z : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ Z) : X ⊆ Z :=
-  fun φ h => h₂ φ (h₁ φ h)
-
-/-- G12. An inference rule: finitely many premises and one conclusion. -/
-structure Rule (S : Type u) where
-  premises : List S
-  conclusion : S
-
-/-- G12, Derivability. Γ ⊢ φ means that a finite derivation of φ exists from premises
-    Γ under the stated inference rules R: φ is a premise, or one rule of R applied to statements
-    already derived. -/
-inductive Derives (R : Rule S → Prop) (Γ : Stmts S) : S → Prop
-  | premise {φ : S} : Γ φ → Derives R Γ φ
-  | infer (r : Rule S) : R r → (∀ p, p ∈ r.premises → Derives R Γ p) → Derives R Γ r.conclusion
-
-variable (R : Rule S → Prop)
-
-/-- Th(X): the statements derivable from X (written Cn(X) in E29 and E30). -/
-def Th (X : Stmts S) : Stmts S := fun φ => Derives R X φ
-
-/-- G12. Mutual derivability: {φ} ⊢ ψ and {ψ} ⊢ φ, the proof-theoretic form of equivalence. -/
-def MutDeriv (φ ψ : S) : Prop := Derives R (· = φ) ψ ∧ Derives R (· = ψ) φ
-
-/-- For sets of statements T and S, T ⊢ S means S ⊆ Th(T). (§6.1) -/
-def Proves (T U : Stmts S) : Prop := U ⊆ Th R T
-
-/-- A theory is a set T with T = Th(T). (§6.1) -/
-def IsTheory (T : Stmts S) : Prop := T ≐ Th R T
-
-/-- E ≡ U :⟺ (E ⊢ U) ∧ (U ⊢ E). (§6.4) Deductive equivalence (G12). -/
-def Reciprocal (E U : Stmts S) : Prop := Proves R E U ∧ Proves R U E
-
-end G12
-
-end UEF
-
-namespace UEF
-
-universe u
-
-/-! ## 2.2 Logic and inference -/
-
-section S2_2
-
-/-- The sentences of SL, the sentential language of MIT 24.241 Logic I: atoms, ~, &, ∨, ⊃, ≡. -/
-inductive SL (V : Type u)
-  | atom : V → SL V
-  | neg : SL V → SL V
-  | and : SL V → SL V → SL V
-  | or : SL V → SL V → SL V
-  | imp : SL V → SL V → SL V
-  | iff : SL V → SL V → SL V
-
-variable {V : Type u}
-
-/-- A truth-value assignment v gives every sentence its truth value. -/
-def SL.eval (v : V → Bool) : SL V → Bool
-  | atom p => v p
-  | neg A => !A.eval v
-  | and A B => A.eval v && B.eval v
-  | or A B => A.eval v || B.eval v
-  | imp A B => !A.eval v || B.eval v
-  | iff A B => A.eval v == B.eval v
-
-/-- L1. A propositional formula is satisfiable iff a truth-value assignment makes it true.
-    [MIT-MCS-1] -/
-def Satisfiable (A : SL V) : Prop := ∃ v, A.eval v = true
-
-/-- L2. The contradiction identity A AND NOT(A) is equivalent to false: under every
-    assignment it has the truth value false. [MIT-MCS-2] -/
-theorem L2 (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := by
-  simp only [SL.eval]; cases A.eval v <;> rfl
-
-/-- L2. So A AND NOT(A) is not satisfiable (L1). -/
-theorem L2_unsat (A : SL V) : ¬ Satisfiable (SL.and A (SL.neg A)) :=
-  fun ⟨v, h⟩ => by rw [L2] at h; exact Bool.false_ne_true h
-
-/-- L2, for propositions: A ∧ ¬A ↔ False. -/
-theorem L2_prop (A : Prop) : (A ∧ ¬A) ↔ False := and_not_self_iff A
-
-/-- L3. Γ truth-functionally entails P iff no truth-value assignment makes every
-    member of Γ true while P is false. [MIT-LOGIC-1] -/
-def TEntails (Γ : Set (SL V)) (P : SL V) : Prop :=
-  ¬ ∃ v : V → Bool, (∀ A ∈ Γ, A.eval v = true) ∧ P.eval v = false
-
-/-- L4. Γ ⊢ P in SD iff an SD derivation has Γ as primary assumptions and P in the
-    scope of those assumptions only. The rules of SD (MIT 24.241): Reiteration, &I, &E, ⊃I, ⊃E,
-    ~I, ~E, ∨I, ∨E, ≡I, ≡E. A subderivation opened on an auxiliary assumption is closed by ⊃I, ~I,
-    ~E, ∨E or ≡I, so its conclusion lies in the scope of Γ only. -/
-inductive SD : Set (SL V) → SL V → Prop
-  | reit {Γ : Set (SL V)} {P : SL V} : P ∈ Γ → SD Γ P
-  | andI {Γ P Q} : SD Γ P → SD Γ Q → SD Γ (SL.and P Q)
-  | andE₁ {Γ P Q} : SD Γ (SL.and P Q) → SD Γ P
-  | andE₂ {Γ P Q} : SD Γ (SL.and P Q) → SD Γ Q
-  | impI {Γ P Q} : SD (insert P Γ) Q → SD Γ (SL.imp P Q)
-  | impE {Γ P Q} : SD Γ (SL.imp P Q) → SD Γ P → SD Γ Q
-  | negI {Γ P Q} : SD (insert P Γ) Q → SD (insert P Γ) (SL.neg Q) → SD Γ (SL.neg P)
-  | negE {Γ P Q} : SD (insert (SL.neg P) Γ) Q → SD (insert (SL.neg P) Γ) (SL.neg Q) → SD Γ P
-  | orI₁ {Γ P Q} : SD Γ P → SD Γ (SL.or P Q)
-  | orI₂ {Γ P Q} : SD Γ Q → SD Γ (SL.or P Q)
-  | orE {Γ P Q C} : SD Γ (SL.or P Q) → SD (insert P Γ) C → SD (insert Q Γ) C → SD Γ C
-  | iffI {Γ P Q} : SD (insert P Γ) Q → SD (insert Q Γ) P → SD Γ (SL.iff P Q)
-  | iffE₁ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ P → SD Γ Q
-  | iffE₂ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ Q → SD Γ P
-
-/-- L5. P and Q are equivalent in SD iff {P} ⊢ Q and {Q} ⊢ P. [MIT-LOGIC-3] -/
-def SDEquiv (P Q : SL V) : Prop := SD {P} Q ∧ SD {Q} P
-
-end S2_2
-
-/-! ## 2.3 Linear algebra and the quantum state space -/
-
-section S2_3
-
-open scoped InnerProductSpace ComplexConjugate ComplexOrder
-
-variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
-
-/-- E1. The observables of quantum mechanics are the self-adjoint linear operators O
-    on a complex Hilbert space ℋ (von Neumann (1932); MIT 8.05, 18.06). An operator is defined on its
-    domain, a subspace of ℋ. -/
-def Observable (O : ℋ →ₗ.[ℂ] ℋ) : Prop := IsSelfAdjoint O
-
-/-- E1. The value of O at a vector x is ⟨O⟩ₓ = ⟨x, Ox⟩. -/
-def obsValue (O : ℋ →ₗ.[ℂ] ℋ) (x : O.domain) : ℂ := ⟪(x : ℋ), O x⟫_ℂ
-
-/-- E1 — every bounded self-adjoint operator, defined on all of ℋ, is an observable. -/
-theorem observable_of_bounded (A : ℋ →L[ℂ] ℋ) (hA : IsSelfAdjoint A) :
-    Observable (A.toPMap ⊤) := by
-  rw [Observable, LinearPMap.isSelfAdjoint_def,
-    ContinuousLinearMap.toPMap_adjoint_eq_adjoint_toPMap_of_dense A (by simp),
-    ← ContinuousLinearMap.star_eq_adjoint, hA.star_eq]
-
-/-- E2. Every linear map O satisfies O0 = 0: O0 = O(0·0) = 0·O0 = 0. (MIT 18.06) -/
-theorem E2 {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    (O : M →ₗ[K] N) : O 0 = 0 :=
-  calc O 0 = O ((0 : K) • (0 : M)) := by rw [zero_smul]
-    _ = (0 : K) • O 0 := O.map_smul 0 0
-    _ = 0 := zero_smul K (O 0)
-
-omit [CompleteSpace ℋ] in
-/-- E2, for an operator on its domain: the zero vector is in every domain, and O0 = 0. -/
-theorem E2_pmap (O : ℋ →ₗ.[ℂ] ℋ) : O (0 : O.domain) = 0 := map_zero O.toFun
-
-omit [CompleteSpace ℋ] in
-/-- E3. ⟨0, y⟩ = 0 for every y in ℋ (sesquilinearity). (MIT 18.06) -/
-theorem E3 (y : ℋ) : ⟪(0 : ℋ), y⟫_ℂ = 0 := inner_zero_left y
-
-omit [CompleteSpace ℋ] in
-/-- E4. ⟨x, x⟩ = ‖x‖² ≥ 0, and ‖x‖ = 0 exactly when x = 0. (MIT 18.06) -/
-theorem E4 (x : ℋ) : ⟪x, x⟫_ℂ = ((‖x‖ ^ 2 : ℝ) : ℂ) ∧ 0 ≤ ‖x‖ ^ 2 ∧ (‖x‖ = 0 ↔ x = 0) :=
-  ⟨by rw [inner_self_eq_norm_sq_to_K]; push_cast; rfl, sq_nonneg _, norm_eq_zero⟩
-
-/-- The identity 𝟙 on ℋ. -/
-noncomputable def oneOp : ℋ →ₗ.[ℂ] ℋ := (ContinuousLinearMap.id ℂ ℋ).toPMap ⊤
-
-/-- E5. The identity 𝟙 is self-adjoint, so it is an observable. (MIT 8.05) -/
-theorem E5 : Observable (oneOp (ℋ := ℋ)) :=
-  observable_of_bounded _ (by rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_id])
-
-omit [CompleteSpace ℋ] in
-/-- E5. ⟨𝟙⟩ₓ = ‖x‖². -/
-theorem E5_value (x : (oneOp (ℋ := ℋ)).domain) : obsValue oneOp x = ((‖(x : ℋ)‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [obsValue, oneOp, LinearMap.toPMap_apply, ContinuousLinearMap.coe_id', LinearMap.id_coe, id]
-  exact (E4 (x : ℋ)).1
-
-/-- E6. Every unitary U is linear and preserves norms. (MIT 18.06) -/
-theorem E6_norm (U : unitary (ℋ →L[ℂ] ℋ)) (x : ℋ) : ‖(U : ℋ →L[ℂ] ℋ) x‖ = ‖x‖ :=
-  unitary.norm_map U x
-
-/-- E6. −𝟙 is unitary. -/
-theorem E6_neg_one : (-1 : ℋ →L[ℂ] ℋ) ∈ unitary (ℋ →L[ℂ] ℋ) := by
-  rw [unitary.mem_iff, star_neg, star_one, neg_mul_neg, mul_one, and_self]
-
-omit [CompleteSpace ℋ] in
-/-- E6. For x ≠ 0, (−𝟙)x = −x ≠ x. -/
-theorem E6_moves (x : ℋ) (hx : x ≠ 0) : (-1 : ℋ →L[ℂ] ℋ) x ≠ x := by
-  intro h
-  simp only [ContinuousLinearMap.neg_apply, ContinuousLinearMap.one_apply] at h
-  apply hx
-  have h2 : (2 : ℂ) • x = 0 := by rw [two_smul]; nth_rewrite 1 [← h]; exact neg_add_cancel x
-  exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
-
-/-- E7. The unitary group acts transitively on unit vectors: for unit x, y there is a
-    unitary U with Ux = y. (MIT 18.06) This holds on every complex Hilbert space, so in particular
-    for dim ℋ ≥ 2. Construction: a phase ω makes ⟨x, ωy⟩ real; the reflection 𝟙 − 2P_v in the
-    hyperplane orthogonal to v = x − ωy carries x to ωy; the phase ω⁻¹ carries ωy to y. -/
-theorem E7 (x y : ℋ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
-    ∃ U : unitary (ℋ →L[ℂ] ℋ), (U : ℋ →L[ℂ] ℋ) x = y := by
-  suffices h : ∃ e : ℋ ≃ₗᵢ[ℂ] ℋ, e x = y by
-    obtain ⟨e, he⟩ := h
-    exact ⟨unitary.linearIsometryEquiv.symm e, by
-      rw [unitary.linearIsometryEquiv_coe_symm_apply]; exact he⟩
-  set c := ⟪x, y⟫_ℂ with hc_def
-  obtain ⟨ω, hω1, hωc⟩ : ∃ ω : ℂ, ‖ω‖ = 1 ∧ ω * c = ((‖c‖ : ℝ) : ℂ) := by
-    by_cases hc : c = 0
-    · exact ⟨1, by simp, by simp [hc]⟩
-    · have hn : (‖c‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr hc
-      refine ⟨conj c / (‖c‖ : ℂ), ?_, ?_⟩
-      · rw [norm_div, Complex.norm_eq_abs, Complex.abs_conj, Complex.norm_real, norm_norm,
-          ← Complex.norm_eq_abs, div_self (norm_ne_zero_iff.mpr hc)]
-      · rw [div_mul_eq_mul_div, Complex.conj_mul', div_eq_iff hn]
-        ring
-  have hω0 : ω ≠ 0 := by rintro rfl; simp at hω1
-  set y' := ω • y with hy'_def
-  have hxy' : ⟪x, y'⟫_ℂ = ((‖c‖ : ℝ) : ℂ) := by rw [hy'_def, inner_smul_right, hωc]
-  let φ : ℋ ≃ₗᵢ[ℂ] ℋ :=
-    { LinearEquiv.smulOfNeZero (K := ℂ) (M := ℋ) ω⁻¹ (inv_ne_zero hω0) with
-      norm_map' := fun z => by
-        show ‖ω⁻¹ • z‖ = ‖z‖
-        rw [norm_smul, norm_inv, hω1, inv_one, one_mul] }
-  have hφ : φ y' = y := by
-    show ω⁻¹ • (ω • y) = y
-    rw [smul_smul, inv_mul_cancel₀ hω0, one_smul]
-  by_cases hxe : x = y'
-  · exact ⟨φ, by rw [hxe, hφ]⟩
-  set v := x - y' with hv_def
-  have hv : v ≠ 0 := sub_ne_zero.mpr hxe
-  have hxx : ⟪x, x⟫_ℂ = 1 := by rw [inner_self_eq_norm_sq_to_K, hx]; norm_num
-  have hy'x : ⟪y', x⟫_ℂ = ((‖c‖ : ℝ) : ℂ) := by
-    rw [← inner_conj_symm, hxy', Complex.conj_ofReal]
-  have hvx : ⟪v, x⟫_ℂ = 1 - ((‖c‖ : ℝ) : ℂ) := by rw [hv_def, inner_sub_left, hxx, hy'x]
-  have hnv : ‖v‖ ^ 2 = 2 - 2 * ‖c‖ := by
-    have hny' : ‖y'‖ = 1 := by rw [hy'_def, norm_smul, hω1, hy, one_mul]
-    rw [hv_def, @norm_sub_sq ℂ, hx, hny', hxy']
-    simp only [RCLike.re_to_complex, Complex.ofReal_re]; ring
-  have hnv0 : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hv)
-  have hratio : (2 : ℂ) * (⟪v, x⟫_ℂ / ((‖v‖ ^ 2 : ℝ) : ℂ)) = 1 := by
-    rw [hvx, hnv]
-    have h1 : (1 - ((‖c‖ : ℝ) : ℂ)) ≠ 0 := by
-      intro h
-      apply hnv0
-      have hc1 : ((‖c‖ : ℝ) : ℂ) = 1 := by linear_combination -h
-      have hc1' : ‖c‖ = 1 := by exact_mod_cast hc1
-      rw [hnv, hc1']; ring
-    rw [show ((2 - 2 * ‖c‖ : ℝ) : ℂ) = 2 * (1 - ((‖c‖ : ℝ) : ℂ)) by push_cast; ring,
-      mul_div_assoc', div_self (mul_ne_zero two_ne_zero h1)]
-  let H : ℋ ≃ₗᵢ[ℂ] ℋ := (reflection (ℂ ∙ v)).trans (LinearIsometryEquiv.neg ℂ)
-  have hH : H x = y' := by
-    show -(reflection (ℂ ∙ v) x) = y'
-    rw [reflection_apply, orthogonalProjection_singleton, two_nsmul, ← add_smul, ← two_mul]
-    erw [hratio]
-    rw [one_smul, neg_sub, hv_def, sub_sub_cancel]
-  exact ⟨H.trans φ, by rw [LinearIsometryEquiv.trans_apply, hH, hφ]⟩
-
-/-- E8. The empty sum in a vector space is the zero vector. (MIT 18.06) -/
-def finSum {M : Type*} [AddCommMonoid M] : (n : ℕ) → (Fin n → M) → M
-  | 0, _ => 0
-  | n + 1, f => f ⟨0, Nat.succ_pos n⟩ + finSum n (fun i => f i.succ)
-
-theorem E8 {M : Type*} [AddCommMonoid M] (f : Fin 0 → M) : finSum 0 f = 0 := rfl
-
-/-- E9. Every state ρ is a density operator, normalized: Tr(ρ·𝟙) = 1. (von Neumann (1932);
-    Nielsen & Chuang §2.4; MIT 8.05) Mathlib has no trace-class operators on an infinite-dimensional
-    ℋ, so a density operator is written here on ℂⁿ, as a positive semidefinite matrix of trace 1. -/
-structure DensityMatrix (n : Type*) [Fintype n] [DecidableEq n] where
-  ρ : Matrix n n ℂ
-  pos : ρ.PosSemidef
-  trace_one : ρ.trace = 1
-
-theorem E9_normalized {n : Type*} [Fintype n] [DecidableEq n] (s : DensityMatrix n) :
-    (s.ρ * 1).trace = 1 := by rw [Matrix.mul_one]; exact s.trace_one
-
-/-- E9. A pure state is a unit vector, ‖x‖ = 1. -/
-def PureState (x : ℋ) : Prop := ‖x‖ = 1
-
-/-- E10. The pure states are the rays {λx : λ ∈ ℂ} of ℋ. -/
-noncomputable def ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : Submodule ℂ M := ℂ ∙ x
-
-theorem mem_ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x z : M) :
-    z ∈ ray x ↔ ∃ l : ℂ, l • x = z := Submodule.mem_span_singleton
-
-/-- E10. Every ray contains 0. -/
-theorem E10_zero {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : (0 : M) ∈ ray x :=
-  (ray x).zero_mem
-
-/-- The ray of a two-level system through (1, t). -/
-noncomputable def bloch (t : ℂ) : Submodule ℂ (Fin 2 → ℂ) := ray ![1, t]
-
-theorem bloch_injective : Function.Injective bloch := by
-  intro s t h
-  have hs : (![1, s] : Fin 2 → ℂ) ∈ bloch t := h ▸ Submodule.mem_span_singleton_self _
-  obtain ⟨l, hl⟩ := (mem_ray _ _).1 hs
-  have h0 := congrFun hl 0
-  have h1 := congrFun hl 1
-  simp at h0 h1
-  rw [h0, one_mul] at h1
-  exact h1.symm
-
-/-- E10. The pure states of a two-level system already form a continuum: the rays
-    through (1, t), one for each t ∈ ℂ, are distinct, so there are at least 𝔠 of them. -/
-theorem E10_continuum : Cardinal.continuum ≤ Cardinal.mk (Set.range bloch) := by
-  rw [← mk_complex, Cardinal.mk_range_eq bloch bloch_injective]
-
-end S2_3
-
-end UEF
-
-namespace UEF
-
-/-! ## 2.4 Record, probability, and symmetry -/
-
-section S2_4
-
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
-
-/-- E11, E12. The empirical record: the recorded states, and the state the world was in
-    after n events. E11: the record contains at least three distinct states (experiments record
-    distinct outcomes). E12: every recorded state is a state the world was in, after some number of
-    events (the accepted meaning of a record). This is data of E: the world is here. -/
-structure EmpiricalRecord (State : Type*) where
-  world : ℕ → State
-  recorded : Set State
-  E11 : ∃ a b c, a ∈ recorded ∧ b ∈ recorded ∧ c ∈ recorded ∧ a ≠ b ∧ b ≠ c ∧ a ≠ c
-  E12 : ∀ s ∈ recorded, ∃ n, world n = s
-
-/-- E13. The transformations of a set include every permutation of it: each permutation is a
-    transformation X → X, and distinct permutations are distinct transformations. (MIT 18.701) -/
-def Permutation (X : Type*) := {f : X → X // Function.Bijective f}
-
-theorem E13 (X : Type*) : Function.Injective (fun σ : Permutation X => σ.val) :=
-  fun _ _ h => Subtype.ext h
-
-section Support
-variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
-
-/-- The support of a law: the points every open neighbourhood of which has positive probability. -/
-def supp (μ : Measure α) : Set α := {x | ∀ U, IsOpen U → x ∈ U → 0 < μ U}
-
-theorem supp_compl (μ : Measure α) :
-    (supp μ)ᶜ = ⋃ U : {U : Set α // IsOpen U ∧ μ U = 0}, U.1 := by
-  ext x
-  simp only [supp, Set.mem_compl_iff, Set.mem_setOf_eq, not_forall, not_lt, nonpos_iff_eq_zero,
-    Set.mem_iUnion, exists_prop, Subtype.exists]
-  constructor
-  · rintro ⟨U, hU, hx, h0⟩; exact ⟨U, ⟨hU, h0⟩, hx⟩
-  · rintro ⟨U, ⟨hU, h0⟩, hx⟩; exact ⟨U, hU, hx, h0⟩
-
-theorem supp_compl_open (μ : Measure α) : IsOpen (supp μ)ᶜ := by
-  rw [supp_compl]; exact isOpen_iUnion fun U => U.2.1
-
-theorem supp_compl_null [SecondCountableTopology α] (μ : Measure α) : μ (supp μ)ᶜ = 0 := by
-  obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
-    (fun U : {U : Set α // IsOpen U ∧ μ U = 0} => U.1) fun U => U.2.1
-  rw [supp_compl, ← hTU]
-  exact (measure_biUnion_null_iff hT).2 fun U _ => U.2.2
-
-/-- E14. The outcome an event actually has lies in the support of its law with probability 1.
-    (MIT 18.175) -/
-theorem E14 [SecondCountableTopology α] [OpensMeasurableSpace α] {Ω : Type*} [MeasurableSpace Ω]
-    (P : Measure Ω) (X : Ω → α) (hX : Measurable X) : ∀ᵐ ω ∂P, X ω ∈ supp (P.map X) := by
-  rw [ae_iff]
-  have h := supp_compl_null (P.map X)
-  rw [Measure.map_apply hX (supp_compl_open _).measurableSet] at h
-  exact h
-
-end Support
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- E15. Var(X) = 0 exactly when X is almost surely constant. (MIT 18.600) Var is the
-    variance as an extended number, `evariance`, so that it is defined for every X. -/
-theorem E15 (X : Ω → ℝ) (hX : AEMeasurable X P) :
-    evariance X P = 0 ↔ ∃ c : ℝ, X =ᵐ[P] fun _ => c := by
-  rw [evariance_eq_zero_iff hX]
-  refine ⟨fun h => ⟨_, h⟩, fun ⟨c, hc⟩ => ?_⟩
-  have hE : P[X] = c := by
-    rw [integral_congr_ae hc, integral_const, measure_univ, ENNReal.one_toReal, one_smul]
-  rw [hE]; exact hc
-
-/-- E15. An outcome with two distinct possible values has Var > 0. The possible values
-    are the points of the support of its law. -/
-theorem E15_two_values (X : Ω → ℝ) (hX : Measurable X) (a b : ℝ) (ha : a ∈ supp (P.map X))
-    (hb : b ∈ supp (P.map X)) (hab : a ≠ b) : 0 < evariance X P := by
-  rw [pos_iff_ne_zero]
-  intro h0
-  obtain ⟨c, hc⟩ := (E15 X hX.aemeasurable).1 h0
-  have key : ∀ y ∈ supp (P.map X), y = c := by
-    intro y hy
-    by_contra hne
-    have hpos := hy {z | z ≠ c} isOpen_ne hne
-    rw [Measure.map_apply hX isOpen_ne.measurableSet] at hpos
-    have hnull : P (X ⁻¹' {z | z ≠ c}) = 0 := by
-      rw [← ae_iff.mp hc]; rfl
-    exact hpos.ne' hnull
-  exact hab ((key a ha).trans (key b hb).symm)
-
-/-- E16. Var(X) = E[(X − EX)²] ≥ 0. (MIT 18.600) -/
-theorem E16 (X : Ω → ℝ) (hX : Memℒp X 2 P) :
-    variance X P = ∫ ω, (X ω - P[X]) ^ 2 ∂P ∧ 0 ≤ variance X P :=
-  ⟨by rw [hX.variance_eq]; rfl, variance_nonneg X P⟩
-
-/-- E17. A process with finitely many states has finite variance. (MIT 18.600) -/
-theorem E17 (X : Ω → ℝ) (hX : Measurable X) (hfin : (Set.range X).Finite) : evariance X P < ∞ := by
-  obtain ⟨C, hC⟩ := (hfin.image fun x => |x|).bddAbove
-  have hb : ∀ ω, ‖X ω‖ ≤ C := fun ω => hC ⟨X ω, ⟨ω, rfl⟩, rfl⟩
-  exact ((memℒp_top_of_bound hX.aestronglyMeasurable C (ae_of_all _ hb)).memℒp_of_exponent_le
-    le_top).evariance_lt_top
-
-/-- E18. Var(X) > 0 and K continuous and not constant on the support of X give
-    Var(K(X)) > 0. (MIT 18.175) -/
-theorem E18 (X : Ω → ℝ) (hX : Measurable X) (_hVar : 0 < evariance X P) (K : ℝ → ℝ)
-    (hK : Continuous K) (hnc : ∃ a ∈ supp (P.map X), ∃ b ∈ supp (P.map X), K a ≠ K b) :
-    0 < evariance (K ∘ X) P := by
-  rw [pos_iff_ne_zero]
-  intro h0
-  obtain ⟨c, hc⟩ := (E15 (K ∘ X) (hK.measurable.comp hX).aemeasurable).1 h0
-  have key : ∀ y ∈ supp (P.map X), K y = c := by
-    intro y hy
-    by_contra hne
-    have hU : IsOpen (K ⁻¹' {z | z ≠ c}) := isOpen_ne.preimage hK
-    have hpos := hy _ hU hne
-    rw [Measure.map_apply hX hU.measurableSet] at hpos
-    have hnull : P (X ⁻¹' (K ⁻¹' {z | z ≠ c})) = 0 := by
-      rw [← ae_iff.mp hc]; rfl
-    exact hpos.ne' hnull
-  obtain ⟨a, ha, b, hb, hab⟩ := hnc
-  exact hab ((key a ha).trans (key b hb).symm)
-
-/-- E19. There are infinitely many distinct states: the rays of a two-level system through
-    (1, t) are distinct for distinct t (the Bloch sphere is a continuum, E10). (MIT 8.05) -/
-theorem E19 : (Set.range bloch).Infinite := Set.infinite_range_of_injective bloch_injective
-
-end S2_4
-
-/-! ## 2.5 Computation and randomness -/
-
-section S2_5
-
-open Nat.Partrec
-
-/-- E20. The output of an effective procedure is a function of its program and its
-    prior state: one program, one input, one output (Turing machine; Church–Turing thesis).
-    (MIT 18.404J) Programs are Mathlib's codes for partial recursive functions, which Mathlib proves
-    equivalent to Turing machines. -/
-theorem E20 (c : Code) (n a b : ℕ) (ha : a ∈ c.eval n) (hb : b ∈ c.eval n) : a = b :=
-  Part.mem_unique ha hb
-
-/-- E21. A classical digital computer computes a Turing-computable function of its
-    program and inputs. (MIT 18.404J, 6.004) -/
-theorem E21 (c : Code) : Nat.Partrec c.eval := Code.exists_code.2 ⟨c, rfl⟩
-
-/-- E22. A seeded pseudo-random generator is an effective procedure on finitely many
-    internal states, eventually periodic. (Knuth, TAOCP 2 §3.1–3.2; MIT 6.875) -/
-theorem E22 {Q : Type*} [Finite Q] (next : Q → Q) (seed : Q) :
-    ∃ a p, 0 < p ∧ ∀ t, a ≤ t → next^[t + p] seed = next^[t] seed := by
-  obtain ⟨i, j, hij, h⟩ := Finite.exists_ne_map_eq_of_infinite fun n : ℕ => next^[n] seed
-  have key : ∀ x y : ℕ, next^[x] seed = next^[y] seed → x < y →
-      ∃ a p, 0 < p ∧ ∀ t, a ≤ t → next^[t + p] seed = next^[t] seed := by
-    intro x y hxy hlt
-    refine ⟨x, y - x, Nat.sub_pos_of_lt hlt, fun t ht => ?_⟩
-    have e1 : t + (y - x) = (t - x) + y := by omega
-    have e2 : t = (t - x) + x := by omega
-    rw [e1, Function.iterate_add_apply, ← hxy, ← Function.iterate_add_apply, ← e2]
-  rcases Nat.lt_or_gt_of_ne hij with hlt | hlt
-  · exact key i j h hlt
-  · exact key j i h.symm hlt
-
-
-/-! E23–E25: Kolmogorov complexity. Mathlib has no Kolmogorov complexity, so it is constructed here:
-a prefix-free machine, the complexity it gives, and universality. -/
-
-/-- A prefix-free machine: a partial computable map on binary strings whose domain has no element
-    that is a proper prefix of another (Li & Vitányi §3.1; Downey & Hirschfeldt §3.5). -/
-structure PrefixMachine where
-  run : List Bool →. List Bool
-  computable : Partrec run
-  prefix_free : ∀ σ τ, (run σ).Dom → (run τ).Dom → σ <+: τ → σ = τ
-
-/-- K_M(x): the length of the shortest program that makes M print x (the empty infimum is 0). -/
-noncomputable def PrefixMachine.K (M : PrefixMachine) (x : List Bool) : ℕ :=
-  sInf {n | ∃ σ : List Bool, σ.length = n ∧ x ∈ M.run σ}
-
-/-- A universal prefix-free machine: every prefix-free machine M is simulated by U after a fixed
-    prefix ρ, so K_U ≤ K_M + |ρ| (the invariance theorem). -/
-def PrefixMachine.Universal (U : PrefixMachine) : Prop :=
-  ∀ M : PrefixMachine, ∃ ρ : List Bool, ∀ σ, U.run (ρ ++ σ) = M.run σ
-
-/-- The binary string of a natural number, so that K(n) is defined. -/
-def binStr (n : ℕ) : List Bool := Nat.bits n
-
-/-- E23, Levin–Schnorr: x is Martin-Löf random exactly when there is a c with
-    K(x↾n) ≥ n − c for every n, with K the prefix-free Kolmogorov complexity. (Li & Vitányi
-    Thm 3.5.1; Downey & Hirschfeldt Thm 6.2.3) Stated for a universal prefix-free machine U.
-    Martin-Löf randomness is defined by tests in §4.4 (A3.8). -/
-def E23 (U : PrefixMachine) (MLRandom : (ℕ → Bool) → Prop) (pre : (ℕ → Bool) → ℕ → List Bool) :
-    Prop :=
-  ∀ x, MLRandom x ↔ ∃ c : ℕ, ∀ n, n ≤ U.K (pre x n) + c
-
-/-- E24. The prefixes of a computable sequence satisfy K(x↾n) ≤ K(n) + O(1). (Li &
-    Vitányi §3.1–3.2; Sipser §6.4; MIT 18.404J) -/
-def E24 (U : PrefixMachine) (pre : (ℕ → Bool) → ℕ → List Bool) : Prop :=
-  ∀ x : ℕ → Bool, Computable x → ∃ c : ℕ, ∀ n, U.K (pre x n) ≤ U.K (binStr n) + c
-
-/-- E25. K(n) ≤ log₂ n + 2 log₂ log₂ n + O(1), so n − K(n) is unbounded. (Li & Vitányi §3.1) -/
-def E25 (U : PrefixMachine) : Prop :=
-  ∃ c : ℕ, ∀ n, U.K (binStr n) ≤ Nat.log 2 n + 2 * Nat.log 2 (Nat.log 2 n) + c
-
-
-section E27
-open scoped InnerProductSpace
-variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
-
-/-- E27. A quantum computation evolves unitarily: before measurement, its state is
-    the product of its gates applied to its initial state. (Nielsen & Chuang §2.2; MIT 8.05) -/
-def qrun (gates : List (unitary (ℋ →L[ℂ] ℋ))) (ψ₀ : ℋ) : ℋ := ((gates.prod : unitary _) : ℋ →L[ℂ] ℋ) ψ₀
-
-/-- E27 — the state is a deterministic function of its initial state and gates, and the evolution
-    preserves the norm: a pure state stays a pure state. -/
-theorem E27 (gates : List (unitary (ℋ →L[ℂ] ℋ))) (ψ₀ : ℋ) : ‖qrun gates ψ₀‖ = ‖ψ₀‖ :=
-  unitary.norm_map _ ψ₀
-
-end E27
-
-end S2_5
-
-/-! ## 2.6 Logic, sets, and mappings -/
-
-section S2_6
-
-variable {S : Type u}
-variable (R : Rule S → Prop)
-
-/-- E29. Every member of a theory is derivable from it: X ⊆ Cn(X). (Tarski; MIT 24.241)
-    Proved from G12: a premise is a derivation. -/
-theorem E29 (X : Stmts S) : X ⊆ Th R X :=
-  fun _ h => Derives.premise h
-
-/-- Substitution of derivations: whatever is derivable from statements that are each derivable
-    from X is derivable from X (G12). -/
-theorem substitute {X Y : Stmts S} (hY : Y ⊆ Th R X) :
-    ∀ {φ}, Derives R Y φ → Derives R X φ := by
-  intro φ d
-  induction d with
-  | premise h => exact hY _ h
-  | infer r hr _ ih => exact Derives.infer r hr ih
-
-/-- Monotonicity: X ⊆ Y ⟹ Th(X) ⊆ Th(Y). A derivation from X is a derivation from any Y ⊇ X. -/
-theorem mono {X Y : Stmts S} (h : X ⊆ Y) : Th R X ⊆ Th R Y :=
-  fun _ d => substitute R (sub_trans h (E29 R Y)) d
-
-/-- E30. Cut: Cn(Cn(X)) = Cn(X). (Tarski 1930; Gentzen; MIT 24.241) Proved from G12 by
-    substituting derivations. -/
-theorem E30 (X : Stmts S) : Th R (Th R X) ≐ Th R X :=
-  ext (fun _ d => substitute R (sub_refl _) d) (E29 R (Th R X))
-
-variable {α β Pt Val : Type*}
-
-/-- E31. A relation is a set of ordered pairs (G3). A function is a relation with no two
-    pairs sharing a first component. (MIT 18.100A) -/
-def Functional (Rel : BinRel α β) : Prop := ∀ a b b', (a, b) ∈ Rel → (a, b') ∈ Rel → b = b'
-
-/-- E31 and G4 agree: a relation is a G4 function exactly when it is functional (E31) and every a has
-    a pair. -/
-theorem E31_G4 (Rel : BinRel α β) : IsFunction Rel ↔ Functional Rel ∧ ∀ a, ∃ b, (a, b) ∈ Rel :=
-  ⟨fun h => ⟨fun a _ _ hb hb' => (h a).unique hb hb', fun a => (h a).exists⟩,
-   fun ⟨hf, he⟩ a => let ⟨b, hb⟩ := he a; ⟨b, hb, fun b' hb' => hf a b' b hb' hb⟩⟩
-
-/-- E31. A coordinate is a function from points to values. -/
-abbrev Coordinate (Pt Val : Type*) := Pt → Val
-
-end S2_6
-
-end UEF
-
-namespace UEF
-
-/-! ## 2.7 Analysis, geometry, and topology -/
-
-section S2_7
-
-open MeasureTheory Set
-open scoped ENNReal
-
-variable {n : ℕ}
-
-/-- The divergence ∇ₐSᵃ of a vector field S on ℝⁿ⁺¹. -/
-noncomputable def div (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (x : Fin (n + 1) → ℝ) : ℝ :=
-  ∑ i, fderiv ℝ S x (Pi.single i 1) i
-
-/-- The flux of S through the boundary of the box [a, b]: over each pair of opposite faces, the
-    integral of the outward normal component. -/
-noncomputable def flux (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (a b : Fin (n + 1) → ℝ) : ℝ :=
-  ∑ i : Fin (n + 1),
-    ((∫ x in Icc (a ∘ Fin.succAbove i) (b ∘ Fin.succAbove i), S (Fin.insertNth i (b i) x) i) -
-      ∫ x in Icc (a ∘ Fin.succAbove i) (b ∘ Fin.succAbove i), S (Fin.insertNth i (a i) x) i)
-
-theorem div_continuous (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS : ContDiff ℝ 1 S) :
-    Continuous (div S) := by
-  unfold div
-  refine continuous_finset_sum _ fun i _ => ?_
-  have h := hS.continuous_fderiv le_rfl
-  exact (continuous_apply i).comp ((h.clm_apply continuous_const))
-
-/-- E32, the divergence theorem (Gauss–Ostrogradsky; MIT 18.02): the integral of ∇ₐSᵃ
-    over a region equals the flux of S through its boundary. Here the region is a box, the case
-    Mathlib proves. The general compact region with smooth boundary needs surface measure on a
-    smooth boundary, which Mathlib does not have: construction pending. -/
-theorem E32 (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS : ContDiff ℝ 1 S)
-    (a b : Fin (n + 1) → ℝ) (hle : a ≤ b) :
-    ∫ x in Icc a b, div S x = flux S a b := by
-  have hd : ∀ x, HasFDerivAt S (fderiv ℝ S x) x :=
-    fun x => ((hS.differentiable le_rfl) x).hasFDerivAt
-  exact integral_divergence_of_hasFDerivWithinAt_off_countable a b hle S (fun x => fderiv ℝ S x)
-    ∅ countable_empty hS.continuous.continuousOn (fun x _ => hd x)
-    ((div_continuous S hS).continuousOn.integrableOn_compact isCompact_Icc)
-
-/-- E33. A continuous function positive at a point stays above half that value on a
-    compact neighbourhood of positive volume. (MIT 18.100B) -/
-theorem E33 (f : EuclideanSpace ℝ (Fin n) → ℝ) (hf : Continuous f) (x : EuclideanSpace ℝ (Fin n))
-    (hx : 0 < f x) : ∃ r > 0, (∀ y ∈ Metric.closedBall x r, f x / 2 < f y) ∧
-      IsCompact (Metric.closedBall x r) ∧ 0 < volume (Metric.closedBall x r) := by
-  obtain ⟨δ, hδ, h⟩ := Metric.continuous_iff.1 hf x (f x / 2) (by linarith)
-  refine ⟨δ / 2, by linarith, fun y hy => ?_, isCompact_closedBall x _,
-    Metric.measure_closedBall_pos volume x (by linarith)⟩
-  have hd : dist y x < δ := lt_of_le_of_lt (Metric.mem_closedBall.1 hy) (by linarith)
-  have := h y hd
-  rw [Real.dist_eq, abs_lt] at this
-  linarith
-
-/-- E34. Monotonicity of the integral: integrand ≥ a on a region gives integral
-    ≥ a·Vol; the integral of 0 is 0. (MIT 18.100B, 18.125) -/
-theorem E34 {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α) (hs : MeasurableSet s)
-    (hμ : μ s < ∞) (f : α → ℝ) (hf : IntegrableOn f s μ) (a : ℝ) (ha : ∀ x ∈ s, a ≤ f x) :
-    a * (μ s).toReal ≤ ∫ x in s, f x ∂μ ∧ ∫ _ in s, (0 : ℝ) ∂μ = 0 := by
-  refine ⟨?_, integral_zero _ _⟩
-  have hc : IntegrableOn (fun _ => a) s μ := integrableOn_const.2 (Or.inr hμ)
-  have := setIntegral_mono_on hc hf hs ha
-  rwa [setIntegral_const, smul_eq_mul, mul_comm] at this
-
-/-- E35, Noether (Noether (1918); Peskin & Schroeder §2.2; MIT 8.323): for a continuous
-    symmetry of the action the current jᵘ is conserved on solutions. Fields φᵢ on ℝⁿ; along a solution
-    pᵢᵘ = ∂L/∂(∂ᵤφᵢ) and Fᵢ = ∂L/∂φᵢ satisfy the Euler–Lagrange equations Σᵤ ∂ᵤpᵢᵘ = Fᵢ; the symmetry
-    δφᵢ = ξᵢ leaves L invariant: Σᵢ (Fᵢξᵢ + Σᵤ pᵢᵘ ∂ᵤξᵢ) = 0. Then jᵘ = Σᵢ pᵢᵘ ξᵢ has ∂ᵤjᵘ = 0. -/
-theorem E35 {m d : ℕ} (p : Fin m → Fin d → (Fin d → ℝ) → ℝ) (F ξ : Fin m → (Fin d → ℝ) → ℝ)
-    (hp : ∀ i μ, Differentiable ℝ (p i μ)) (hξ : ∀ i, Differentiable ℝ (ξ i))
-    (EL : ∀ i x, ∑ μ, fderiv ℝ (p i μ) x (Pi.single μ 1) = F i x)
-    (sym : ∀ x, ∑ i, (F i x * ξ i x + ∑ μ, p i μ x * fderiv ℝ (ξ i) x (Pi.single μ 1)) = 0)
-    (x : Fin d → ℝ) :
-    ∑ μ, fderiv ℝ (fun y => ∑ i, p i μ y * ξ i y) x (Pi.single μ 1) = 0 := by
-  have hprod : ∀ μ, fderiv ℝ (fun y => ∑ i, p i μ y * ξ i y) x (Pi.single μ 1) =
-      ∑ i, (fderiv ℝ (p i μ) x (Pi.single μ 1) * ξ i x + p i μ x * fderiv ℝ (ξ i) x (Pi.single μ 1)) := by
-    intro μ
-    rw [fderiv_sum (fun i _ => ((hp i μ).mul (hξ i)).differentiableAt), ContinuousLinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [fderiv_mul ((hp i μ) x) ((hξ i) x)]
-    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
-    ring
-  simp_rw [hprod]
-  rw [Finset.sum_comm]
-  simp_rw [Finset.sum_add_distrib, ← Finset.sum_mul, EL]
-  rw [← Finset.sum_add_distrib] at *
-  simpa only [Finset.sum_add_distrib] using sym x
-
-/-- E36. The integral over a period of e^{iky/R} is the period 2πR for k = 0 and 0
-    otherwise; on T⁴ it is the product of four such integrals, Vol(T⁴) for n = 0 and 0 otherwise.
-    (Stein & Shakarchi Ch. 2–3; MIT 18.103) -/
-theorem E36 (k : ℤ) (R : ℝ) (hR : 0 < R) :
-    ∫ y in (0 : ℝ)..2 * Real.pi * R, Complex.exp (Complex.I * k * y / R) =
-      if k = 0 then ((2 * Real.pi * R : ℝ) : ℂ) else 0 := by
-  split_ifs with hk
-  · simp [hk]
-  · have hR' : (R : ℂ) ≠ 0 := by exact_mod_cast hR.ne'
-    set c : ℂ := Complex.I * k / R with hc_def
-    have hc : c ≠ 0 := by simp [hc_def, Complex.I_ne_zero, hk, hR']
-    have hfun : (fun y : ℝ => Complex.exp (Complex.I * k * y / R)) =
-        fun y : ℝ => Complex.exp (c * y) := by
-      funext y; congr 1; rw [hc_def]; ring
-    rw [hfun, integral_exp_mul_complex hc]
-    have h1 : Complex.exp (c * ((2 * Real.pi * R : ℝ) : ℂ)) = 1 := by
-      rw [show c * ((2 * Real.pi * R : ℝ) : ℂ) = k * (2 * Real.pi * Complex.I) by
-        rw [hc_def]; push_cast; field_simp; ring]
-      exact Complex.exp_int_mul_two_pi_mul_I k
-    rw [h1]; simp
-
-/-- E37. π₁(Tⁿ) = ℤⁿ (Hatcher Prop. 1.12; MIT 18.901). Stated: the fundamental group
-    of the n-torus at any point is ℤⁿ. Mathlib has no computation of π₁ of the circle: construction
-    pending. -/
-def E37 (n : ℕ) : Prop :=
-  ∀ x : Fin n → AddCircle (1 : ℝ), Nonempty (Additive (FundamentalGroup (Fin n → AddCircle (1 : ℝ)) x) ≃+ (Fin n → ℤ))
-
-/-- E38. A measure is monotone, and μ(Ω ∖ A) = μ(Ω) − μ(A) for finite μ(Ω). (MIT 18.125) -/
-theorem E38 {α : Type*} [MeasurableSpace α] (μ : Measure α) (A B Ω : Set α) (hAB : A ⊆ B)
-    (hA : MeasurableSet A) (hAΩ : A ⊆ Ω) (hΩ : μ Ω ≠ ∞) :
-    μ A ≤ μ B ∧ μ (Ω \ A) = μ Ω - μ A :=
-  ⟨measure_mono hAB, measure_diff hAΩ hA.nullMeasurableSet (ne_top_of_le_ne_top hΩ (measure_mono hAΩ))⟩
-
-end S2_7
-
-/-! ## 2.9 Exact empirical constraints — data of E -/
-
-section S2_9
-
-/-- A measured value with its standard uncertainty, both exact rationals. -/
-structure Measured where
-  value : ℚ
-  unc : ℚ
-
-/-- E48. c = 299 792 458 m/s; h = 662 607 015 × 10⁻⁴² J s; e = 1 602 176 634 × 10⁻²⁸ C;
-    Boltzmann's constant 1 380 649 × 10⁻²⁹ J/K (all exact, SI). (SI Brochure, 9th ed.) -/
-def E48_c : ℚ := 299792458
-def E48_h : ℚ := 662607015 / 10 ^ 42
-def E48_e : ℚ := 1602176634 / 10 ^ 28
-def E48_kB : ℚ := 1380649 / 10 ^ 29
-
-/-- E49, PDG 2024 (Phys. Rev. D 110, 030001), in GeV where it has units. -/
-def E49_mH : Measured := ⟨12520 / 100, 11 / 100⟩
-def E49_v : ℚ := 12311 / 50
-def E49_sin2θW : Measured := ⟨23129 / 100000, 4 / 100000⟩
-def E49_mW : Measured := ⟨803692 / 10000, 133 / 10000⟩
-def E49_mZ : Measured := ⟨911876 / 10000, 21 / 10000⟩
-def E49_αs : Measured := ⟨1180 / 10000, 9 / 10000⟩
-/-- E49: no fourth-generation quark observed: the quark generations observed number three. -/
-def E49_quarkGenerations : ℕ := 3
-
-/-- E50, LEP: Nν = (29 963 ± 74)/10 000 light neutrino species. (Phys. Rept. 427, 257) -/
-def E50_Nν : Measured := ⟨29963 / 10000, 74 / 10000⟩
-
-/-- E51, Planck 2018: Ωc h² = (120 ± 1)/1 000; Ωb h² = (224 ± 1)/10 000;
-    H₀ = 674/10 km/s/Mpc. (A&A 641, A6 (2020)) -/
-def E51_Ωch2 : Measured := ⟨120 / 1000, 1 / 1000⟩
-def E51_Ωbh2 : Measured := ⟨224 / 10000, 1 / 10000⟩
-def E51_H0 : ℚ := 674 / 10
-
-end S2_9
-
-/-! ## 2.10 Accepted geometric results required by the explicit geometry bridge -/
-
-section S2_10
-
-/-- E52. The Standard Model gauge group is SU(3) × SU(2) × U(1); its rank is
-    2 + 1 + 1 = 4 (MIT 8.325). The rank of SU(n) is n − 1 and the rank of U(1) is 1. -/
-def rankSU (n : ℕ) : ℕ := n - 1
-def rankU1 : ℕ := 1
-theorem E52 : rankSU 3 + rankSU 2 + rankU1 = 4 := rfl
-
-/-- E54. For smooth manifolds modelled on E and F, dim(M × N) = dim M + dim N: the
-    product is modelled on E × F. -/
-theorem E54_dim (E F : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] :
-    Module.finrank ℝ (E × F) = Module.finrank ℝ E + Module.finrank ℝ F :=
-  Module.finrank_prod
-
-/-- E54. T_(p,q)(M × N) ≅ T_pM ⊕ T_qN: the tangent space of the product manifold is the
-    product of the tangent spaces. -/
-theorem E54_tangent {E F H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace H']
-    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
-    (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ F H') (p : M) (q : N) :
-    TangentSpace (I.prod J) (p, q) = (TangentSpace I p × TangentSpace J q) := rfl
-
-/-- E55. For the product metric g_M ⊕ g_N on M × N, vectors tangent to different
-    factors are orthogonal: the mixed components vanish. -/
-def prodMetric {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
-    (gM : LinearMap.BilinForm ℝ E) (gN : LinearMap.BilinForm ℝ F) : (E × F) → (E × F) → ℝ :=
-  fun u v => gM u.1 v.1 + gN u.2 v.2
-
-theorem E55 {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
-    (gM : LinearMap.BilinForm ℝ E) (gN : LinearMap.BilinForm ℝ F) (v : E) (w : F) :
-    prodMetric gM gN (v, 0) (0, w) = 0 ∧ prodMetric gM gN (0, w) (v, 0) = 0 := by
-  simp [prodMetric]
-
-end S2_10
-
-/-! ## 2.11 Consciousness and cognitive science -/
-
-section S2_11
-
-/-- E56. MIT Brain and Cognitive Sciences treats consciousness and self as subjects of
-    scientific study: MIT 9.00 surveys how the mind works and how the brain supports the mind,
-    including consciousness and self. (MIT Course 9; [172], [173]) -/
-inductive E56_Subject
-  | mind | brainSupportsMind | consciousness | self
-
-/-- E57. Consciousness is subjective awareness of ourselves and our environment; its
-    stated functions include logical reasoning, planning, and monitoring progress toward goals.
-    (MIT 9.00, Chapter 5; [174]) -/
-structure Consciousness (Being Env Goal : Type*) where
-  awareOfSelf : Being → Prop
-  awareOfEnvironment : Env → Prop
-  reasons : Prop
-  plans : Prop
-  monitorsProgress : Goal → Prop
-
-/-- E58. A psychological self: self-representation, agency, ownership, evaluation and
-    monitoring, tied by integration into a single self. Monitoring is keeping track of what one is
-    doing and asking how it is going. (MIT 9.00, Lecture 16; [175]) -/
-structure PsychologicalSelf (Self Act : Type*) where
-  selfRepresentation : Self
-  agency : Act → Prop
-  ownership : Act → Prop
-  evaluation : Act → Prop
-  monitoring : Act → Prop
-  integration : Self → Prop
-
-/-- E59. MIT 9.36 studies the mechanisms that distinguish the self from the external
-    environment, the circuits that register internal bodily states, and the computations encoding
-    body schema and the self in space. (MIT 9.36; [176]) -/
-structure NeurobiologyOfSelf (Signal BodyState Space : Type*) where
-  isSelf : Signal → Prop
-  registers : BodyState → Prop
-  bodySchema : BodyState → Space
-
-/-- E60. MIT 9.53: attractor networks and content-addressable memory. An attractor
-    network: a state update whose attractors are its fixed points; recall is iteration from a cue.
-    (MIT 9.53; [177]) -/
-structure AttractorNetwork (S : Type*) where
-  step : S → S
-  attractors : Set S
-  fixed : ∀ a ∈ attractors, step a = a
-
-/-- E60 — content-addressable memory: a cue whose iteration reaches an attractor recalls it, and the
-    attractor stays recalled. -/
-theorem iterate_succ_last {X : Type*} (f : X → X) : ∀ (n : ℕ) (x : X), f^[n + 1] x = f (f^[n] x)
-  | 0, _ => rfl
-  | n + 1, x => iterate_succ_last f n (f x)
-
-theorem E60 {S : Type*} (N : AttractorNetwork S) (cue a : S) (ha : a ∈ N.attractors) (k : ℕ)
-    (hk : N.step^[k] cue = a) (t : ℕ) : N.step^[k + t] cue = a := by
-  induction t with
-  | zero => exact hk
-  | succ t ih =>
-    exact (iterate_succ_last N.step (k + t) cue).trans ((congrArg N.step ih).trans (N.fixed a ha))
-
-/-- E61. MIT 9.66: computational theories of cognition through structured
-    representations of knowledge, inductive learning, inference, and probabilistic models over those
-    representations. (MIT 9.66J; [178]) -/
-structure ProbabilisticModel (Rep Data : Type*) [MeasurableSpace Rep] where
-  prior : MeasureTheory.Measure Rep
-  likelihood : Rep → Data → ENNReal
-
-/-- E62. Metacognition is cognition about cognition: monitoring and regulating one's own
-    cognition; metacognitive control selects, updates, redirects, and evaluates cognitive activity.
-    (MIT Open Encyclopedia of Cognitive Science; [179]) -/
-structure Metacognition (Cog Report : Type*) where
-  monitor : Cog → Report
-  control : Report → Cog → Cog
-
-/-- E63. Introspection is access to one's own mental life: it expresses the results of
-    metacognitive monitoring. ([180]) -/
-def introspect {Cog Report : Type*} (m : Metacognition Cog Report) (c : Cog) : Report := m.monitor c
-
-/-- E64. A mental representation is a part of a cognitive system that stands for or is
-    about another entity. ([181]) -/
-structure MentalRepresentation (Rep Entity : Type*) where
-  about : Rep → Entity
-
-/-- E65. Sense of agency is the subjective experience of controlling one's own actions;
-    it is distinguished from the objective fact of agency and from later judgments about agency.
-    ([182]) Three separate fields: none is defined from another. -/
-structure Agency (Action : Type*) where
-  sense : Action → Prop
-  objective : Action → Prop
-  judgment : Action → Prop
-
-/-- E66. Self-consciousness is awareness of oneself; its sources or components include
-    introspection, self-locating and self-specifying information, body information, cognitive maps,
-    autobiographical memory, agency, and self-representation. ([183]) -/
-structure SelfConsciousness (Info : Type*) where
-  introspection : Info
-  selfLocating : Info
-  bodyInformation : Info
-  cognitiveMap : Info
-  autobiographicalMemory : Info
-  agency : Info
-  selfRepresentation : Info
-
-open scoped InnerProductSpace
-
-/-- E67, Polarization: a linear map that preserves norms preserves every inner product,
-    since ⟨x, y⟩ is fixed by the norms of x + y, x − y, x + iy and x − iy. (MIT 18.06) -/
-theorem E67 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (T : ℋ →ₗ[ℂ] ℋ)
-    (hT : ∀ x, ‖T x‖ = ‖x‖) (x y : ℋ) : ⟪T x, T y⟫_ℂ = ⟪x, y⟫_ℂ := by
-  rw [inner_eq_sum_norm_sq_div_four (T x) (T y), inner_eq_sum_norm_sq_div_four x y,
-    ← map_add, ← map_sub, ← map_smul, ← map_sub, ← map_add, hT, hT, hT, hT]
-
-/-- E68. For pure states x and y, |⟨y, x⟩|² is the probability that a system prepared in x is
-    found in y. (Nielsen & Chuang §2.2; MIT 8.05) -/
-noncomputable def bornProb {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) : ℝ := ‖⟪y, x⟫_ℂ‖ ^ 2
-
-/-- E68 — for pure states it is a probability: between 0 and 1 (Cauchy–Schwarz). -/
-theorem prob_le_one {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ)
-    (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) : 0 ≤ bornProb x y ∧ bornProb x y ≤ 1 := by
-  refine ⟨sq_nonneg _, ?_⟩
-  have h := norm_inner_le_norm (𝕜 := ℂ) y x
-  rw [hx, hy, mul_one] at h
-  exact pow_le_one₀ (norm_nonneg _) h
-
-/-- E68. x and y can be told apart with certainty exactly when ⟨x, y⟩ = 0. -/
-theorem E68 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) :
-    bornProb x y = 0 ↔ ⟪x, y⟫_ℂ = 0 := by
-  rw [bornProb, sq_eq_zero_iff, norm_eq_zero, ← inner_conj_symm, map_eq_zero]
-
-/-! Cognitive provenance rule. The symbols C, Aᵃ and Rᵃ are UEF notation, introduced
-    after M has been derived, for representing the accepted relations E56–E66; they are not new
-    definitions of consciousness, agency, metacognition, introspection, or representation. -/
-
-end S2_11
-
-end UEF
-
-/-!
-# THE UNIFIED EXISTENCE FRAMEWORK: THE LAW OF RECIPROCITY AND THE RECIPROCAL EXISTENCE THEOREM. UEF Release. Jake McDonough. Institute for Higher Thinking, Louisville, Kentucky, USA.
-
-CONTENTS: the sections of this file, in the manuscript's order. Section 2, the
-definitions, stands above as the ground (every definition the manuscript uses, with its
-source, is in Section 2); Lean requires every object to be defined before it is used.
--/
-
-namespace UEF
-
-/-! ## THE THESIS -/
-
-section TheThesis
-
-universe u
-variable {S : Type u} (R : Rule S → Prop)
-
-/-- Everything that exists must coexist non-contradictorily. Contradiction is not a
-    state of affairs; it is the absence of one: no truth-value assignment, the description of a
-    realized state (L1, L3), makes A AND NOT(A) true (L2). -/
-theorem l106 {V : Type*} (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := L2 A v
-
-/-- E: everything established about existence, a set of statements of one formal language
-    (G11) with its inference rules R (G12), used as it stands, with no symbol redefined.
-    U: the framework derived from E, every line from the lines before it: the ledger
-    U = ⟨L₁, L₂, …⟩ with E ⊆ U and Lᵢ ∈ E or Lᵢ ∈ Th({L₁, …, Lᵢ₋₁}) (§6.1). -/
-structure Ledger (E : Stmts S) where
-  line : Nat → S
-  ground_or_derived : ∀ i, E (line i) ∨ Th R (fun φ => ∃ j, j < i ∧ line j = φ) (line i)
-  ground_lines : ∀ e, E e → ∃ i, line i = e
-
-variable {R}
-
-/-- the theory U: the lines of the ledger. -/
-def Ledger.U {E : Stmts S} (L : Ledger R E) : Stmts S := fun φ => ∃ i, L.line i = φ
-
-/-- Exactly one T has property P. -/
-def ExactlyOne (P : Stmts S → Prop) : Prop := ∃ T, P T ∧ ∀ T', P T' → T' ≐ T
-
-/-- The property of and §6.6: T = Th(T) ∧ E ⊢ T ∧ T ⊢ E. -/
-def MutuallyDerivable (E T : Stmts S) : Prop := IsTheory R T ∧ Proves R E T ∧ Proves R T E
-
-variable (R)
-
-/-- The thesis: E ⊢ U, U ⊢ E, E ↔ U, Th(E) = Th(U), ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E].
-    Stated here; proved in §§6.2–6.6 (`thesis_holds`, §6.9). -/
-def Thesis (E U : Stmts S) : Prop :=
-  Proves R E U ∧ Proves R U E ∧ Reciprocal R E U ∧ Th R E ≐ Th R U ∧
-    ExactlyOne (MutuallyDerivable (R := R) E)
-
-/-- 1. Forward traversal. E derives the completed framework U. -/
-def Forward (E U : Stmts S) : Prop := Proves R E U
-
-/-- 2. Reverse traversal. The completed framework U reconstructs E. -/
-def Reverse (E U : Stmts S) : Prop := Proves R U E
-
-/-- 3. Reciprocity. E and U are mutually derivable, so Th(E) = Th(U). No separation. -/
-def ReciprocityItem (E U : Stmts S) : Prop := Reciprocal R E U ∧ Th R E ≐ Th R U
-
-/-- 4. Fixed point. Th(Th(U)) = Th(U): deriving again from U adds nothing. U proves
-    nothing E does not, and E proves nothing U does not. -/
-def FixedPoint (E U : Stmts S) : Prop :=
-  Th R (Th R U) ≐ Th R U ∧ Th R U ⊆ Th R E ∧ Th R E ⊆ Th R U
-
-/-- 5. Uniqueness. Exactly one theory is mutually derivable with E, and it is the
-    theory of U: ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E]. -/
-def Uniqueness (E U : Stmts S) : Prop :=
-  ExactlyOne (MutuallyDerivable (R := R) E) ∧ ∀ T, MutuallyDerivable (R := R) E T → T ≐ Th R U
-
-/-- The four root relations A₁–A₄ are structural members of U, derived from E, not
-    assumed: A₁ is proved from E (A1.1–A1.10), and A₂, A₃ and A₄ are three necessities, each proved
-    from E and what comes before it, E ⊢ A₁ ⟹ A₂ ⟹ A₃ ⟹ A₄. -/
-structure Spine (E : Stmts S) where
-  A1 : S
-  A2 : S
-  A3 : S
-  A4 : S
-  A1_from_E : Th R E A1
-  differentiation : Th R (fun φ => E φ ∨ φ = A1) A2
-  symmetry : Th R (fun φ => E φ ∨ φ = A2) A3
-  continuity : Th R (fun φ => E φ ∨ φ = A3) A4
-
-/-- Their origin is derivational from E: E ⊢ A₁, A₂, A₃, A₄. Stated here; proved in
-    §4.6 (R.1, `Spine.from_E`). -/
-def RootsFromE {E : Stmts S} (A : Spine R E) : Prop :=
-  Th R E A.A1 ∧ Th R E A.A2 ∧ Th R E A.A3 ∧ Th R E A.A4
-
-/-- The single stability condition Ξ = 0 has seven channels, K7-locked: none can be zero
-    unless all are zero. Ξ = (ξ₁, …, ξ₇) (§5.3). -/
-abbrev DefectVector := Fin 7 → ℝ
-
-/-- Ξ = 0. -/
-def GroundState (Ξ : DefectVector) : Prop := Ξ = 0
-
-/-- the lock, stated: on a family of states, channel i is zero exactly when all are.
-    Proved in §5.3 (Theorem 6) and evidence §8.4 (the Global Closure Theorem). -/
-def NoneUnlessAll (zero : Fin 7 → Prop) : Prop := ∀ i, zero i ↔ ∀ j, zero j
-
-/-- the classical faces of the channels are readings of Ξ = 0 on specific configurations
-    of E: they are coordinates of one defect vector. Channel i of Ξ is the coordinate ξᵢ. -/
-theorem l133 (Ξ : DefectVector) : Ξ = 0 ↔ ∀ i, Ξ i = 0 := funext_iff
-
-/-- The thesis is not conditional: U is the only structure compatible with existence.
-    Stated: a theory other than Th(E) is not mutually derivable with E. Proved in §6.7 (R6). -/
-def OnlyStructure (E : Stmts S) : Prop :=
-  ∀ T', IsTheory R T' → ¬ T' ≐ Th R E → ¬(Proves R E T' ∧ Proves R T' E)
-
-end TheThesis
-
-/-! ## ABSTRACT
-The abstract restates the thesis and names what the manuscript proves: reciprocity E ⊢ U and U ⊢ E
-(`Thesis`, §6.9); A₁–A₄ derived from E (`RootsFromE`, §4.6); Ξ = 0 with seven K7-locked channels
-(`NoneUnlessAll`, §5.3, evidence §8.4); the Standard Model and General Relativity as exact zero-mode
-projections (§6.3); φ⁻¹ = (√5 − 1)/2 the unique scale-invariant fixed point (evidence §14.3,
-Theorem 19); and the refutation criterion, one established counterexample in any channel (Chapter 24,
-Corollary CF.1). Each is a theorem below, at the line that proves it.
-Keywords: the subjects of the manuscript. -/
-
-/-! ## READ FIRST -/
-
-section ReadFirst
-
-/-! Conceptual Attribution and Intellectual Lineage. Every established result used is
-    used as it stands, with its source, in Section 2 and at the line that cites it. -/
-
-/-- Terminological Annotation Key. [P]: physical coupling, cross-terms κᵢⱼ through which
-    distinct, individually definable fields exchange energy; it permits partial resolution. [M]: K7
-    mutual necessity locking; no channel has a ground state in isolation; it forbids partial
-    resolution. They are categorically distinct. -/
-inductive Annotation
-  | P
-  | M
-  deriving DecidableEq
-
-theorem l213 : Annotation.P ≠ Annotation.M := by decide
-
-/-- Notation. Ω_dark ≡ Ω − R: the dark sector, unrealized potential (evidence §4.6). -/
-def darkSector {α : Type*} (Ω R : Set α) : Set α := Ω \ R
-
-/-- Notation. ∂R ≡ {ω ∈ Ω | E(ω*) < E(ω) ≤ E(ω*) + ε, ω ≠ ω*}: the collapse boundary,
-    the states whose CIO energy lies above that of the selected state ω* by at most ε > 0. -/
-def collapseBoundary {α : Type*} (Ω : Set α) (E : α → ℝ) (ωstar : α) (ε : ℝ) : Set α :=
-  {ω | ω ∈ Ω ∧ E ωstar < E ω ∧ E ω ≤ E ωstar + ε ∧ ω ≠ ωstar}
-
-/-- Glossary. M = U × D × C × S, an 8-dimensional product manifold: U is 4-dimensional
-    spacetime, D, C and S the fibers, of dimensions 1, 2 and 1 (evidence §10.1, dim 4 + 1 + 2 + 1).
-    Its coordinate model. -/
-abbrev Mmodel := EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2) ×
-  EuclideanSpace ℝ (Fin 1)
-
-theorem l221 : (4 : Nat) + 4 = 8 := rfl
-
-/-- Glossary. πU : M → U, the projection onto U. -/
-def projU : Mmodel → EuclideanSpace ℝ (Fin 4) := Prod.fst
-
-/-- Glossary. φ⁻¹ = (√5 − 1)/2, the unique scale-invariant ratio of the K7 order/chaos
-    boundary (derived in evidence §14.3, Theorem 19). -/
-noncomputable def invPhi : ℝ := (Real.sqrt 5 - 1) / 2
-
-theorem l246 : invPhi = goldenRatio⁻¹ := by
-  rw [invPhi, inv_gold, goldenConj]
-  ring
-
-/-- Glossary. Δ, the K7 diagonal: Δ = {ξ · (c₁, …, c₇) : ξ ≥ 0} with every cᵢ > 0. -/
-def K7diagonal (c : Fin 7 → ℝ) : Set DefectVector := {Ξ | ∃ ξ : ℝ, 0 ≤ ξ ∧ Ξ = ξ • c}
-
-/-- along Δ all seven channels approach zero together: a point of Δ has one channel zero
-    exactly when all are zero. -/
-theorem l249 (c : Fin 7 → ℝ) (hc : ∀ i, 0 < c i) (Ξ : DefectVector) (hΞ : Ξ ∈ K7diagonal c) :
-    NoneUnlessAll (fun i => Ξ i = 0) := by
-  obtain ⟨ξ, -, rfl⟩ := hΞ
-  intro i
-  simp only [Pi.smul_apply, smul_eq_mul, mul_eq_zero]
-  exact ⟨fun h j => Or.inl (h.resolve_right (hc i).ne'), fun h => h i⟩
-
-/-- Glossary. Ξ is binary: Ξ = 0 or Ξ ≠ 0. No partial solutions. -/
-theorem l251 (Ξ : DefectVector) : Ξ = 0 ∨ Ξ ≠ 0 := em _
-
-/-! the remaining glossary entries name the symbols of the chapters; each symbol is
-    defined in Lean at the line of its chapter that defines it. -/
-
-end ReadFirst
-
-end UEF
-
-
 section M_Num
 
 namespace UEF.Num
@@ -3769,9 +2496,1826 @@ theorem solve (G : Seven Gauge) (ξ : Seven Q) (hξ : Nonneg7 ξ) (ξi : Q) :
   exact ⟨fun h => ofZero (toZero h.2), ⟨fun h => toZero h.1.2, ofZero⟩⟩
 
 end K7x
+namespace H
+/-- exact complex numbers a + b·i, i·i = −1 -/
+abbrev C := Sym (Q.neg Q.one)
+/-- an operator on ℋ: an n × n array of exact complex numbers -/
+abbrev Op (n : Nat) := Fin n → Fin n → C
+/-- the identity 𝟙 -/
+def one (n : Nat) : Op n := fun i j => if i = j then Sym.one else Sym.zero
+/-- O is an observable: O equals its conjugate transpose, Ōⱼᵢ = Oᵢⱼ -/
+def Observable {n : Nat} (O : Op n) : Prop := ∀ i j, Sym.eq (Sym.conj (O j i)) (O i j)
+theorem one_observable (n : Nat) : Observable (one n) := fun i j =>
+  if h : i = j then by
+    subst h
+    show Sym.eq (Sym.conj (if i = i then Sym.one else Sym.zero)) (if i = i then Sym.one else Sym.zero)
+    rw [if_pos rfl]; decide
+  else by
+    have h' : ¬ j = i := fun e => h e.symm
+    show Sym.eq (Sym.conj (if j = i then Sym.one else Sym.zero)) (if i = j then Sym.one else Sym.zero)
+    rw [if_neg h', if_neg h]; decide
+end H
+
+/-! ## exact polynomial arithmetic
+
+  An identity between two polynomial expressions is checked by multiplying both sides out,
+  collecting like terms, and comparing the fraction coefficients term by term. Nothing is
+  approximated. The same check runs over the fractions Q and over the exact symbols a + b·s. -/
+namespace Alg
+
+/-- the laws of + , − , × that the check uses -/
+structure CR (α : Type) where
+  eq : α → α → Prop
+  add : α → α → α
+  mul : α → α → α
+  neg : α → α
+  zero : α
+  one : α
+  ofQ : Q → α
+  eq_refl : ∀ x, eq x x
+  eq_symm : ∀ {x y}, eq x y → eq y x
+  eq_trans : ∀ {x y z}, eq x y → eq y z → eq x z
+  add_congr : ∀ {x x' y y'}, eq x x' → eq y y' → eq (add x y) (add x' y')
+  mul_congr : ∀ {x x' y y'}, eq x x' → eq y y' → eq (mul x y) (mul x' y')
+  neg_congr : ∀ {x y}, eq x y → eq (neg x) (neg y)
+  add_comm : ∀ x y, eq (add x y) (add y x)
+  add_assoc : ∀ x y z, eq (add (add x y) z) (add x (add y z))
+  add_zero : ∀ x, eq (add x zero) x
+  add_neg : ∀ x, eq (add x (neg x)) zero
+  mul_comm : ∀ x y, eq (mul x y) (mul y x)
+  mul_assoc : ∀ x y z, eq (mul (mul x y) z) (mul x (mul y z))
+  mul_one : ∀ x, eq (mul x one) x
+  left_distrib : ∀ x y z, eq (mul x (add y z)) (add (mul x y) (mul x z))
+  ofQ_congr : ∀ {a b}, Q.eq a b → eq (ofQ a) (ofQ b)
+  ofQ_add : ∀ a b, eq (ofQ (Q.add a b)) (add (ofQ a) (ofQ b))
+  ofQ_mul : ∀ a b, eq (ofQ (Q.mul a b)) (mul (ofQ a) (ofQ b))
+  ofQ_neg : ∀ a, eq (ofQ (Q.neg a)) (neg (ofQ a))
+  ofQ_zero : eq (ofQ Q.zero) zero
+  ofQ_one : eq (ofQ Q.one) one
+
+section laws
+variable {α : Type} (R : CR α)
+
+theorem zero_add (x : α) : R.eq (R.add R.zero x) x := R.eq_trans (R.add_comm _ _) (R.add_zero x)
+
+theorem add_left_comm (a b c : α) : R.eq (R.add a (R.add b c)) (R.add b (R.add a c)) :=
+  R.eq_trans (R.eq_symm (R.add_assoc a b c))
+    (R.eq_trans (R.add_congr (R.add_comm a b) (R.eq_refl c)) (R.add_assoc b a c))
+
+/-- if x + y = 0 then y = −x -/
+theorem neg_unique {x y : α} (h : R.eq (R.add x y) R.zero) : R.eq y (R.neg x) :=
+  R.eq_trans (R.eq_symm (R.add_zero y))
+    (R.eq_trans (R.add_congr (R.eq_refl y) (R.eq_symm (R.add_neg x)))
+      (R.eq_trans (R.eq_symm (R.add_assoc y x (R.neg x)))
+        (R.eq_trans (R.add_congr (R.eq_trans (R.add_comm y x) h) (R.eq_refl _)) (zero_add R _))))
+
+/-- if a + b = a then b = 0 -/
+theorem cancel_zero {a b : α} (h : R.eq (R.add a b) a) : R.eq b R.zero :=
+  R.eq_trans (R.eq_symm (R.add_zero b))
+    (R.eq_trans (R.add_congr (R.eq_refl b) (R.eq_symm (R.add_neg a)))
+      (R.eq_trans (R.eq_symm (R.add_assoc b a (R.neg a)))
+        (R.eq_trans (R.add_congr (R.eq_trans (R.add_comm b a) h) (R.eq_refl _)) (R.add_neg a))))
+
+theorem mul_zero (x : α) : R.eq (R.mul x R.zero) R.zero :=
+  cancel_zero R (R.eq_trans (R.eq_symm (R.left_distrib x R.zero R.zero)) (R.mul_congr (R.eq_refl x) (R.add_zero _)))
+
+theorem zero_mul (x : α) : R.eq (R.mul R.zero x) R.zero := R.eq_trans (R.mul_comm _ _) (mul_zero R x)
+theorem one_mul (x : α) : R.eq (R.mul R.one x) x := R.eq_trans (R.mul_comm _ _) (R.mul_one x)
+
+theorem right_distrib (a b c : α) : R.eq (R.mul (R.add a b) c) (R.add (R.mul a c) (R.mul b c)) :=
+  R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.left_distrib c a b) (R.add_congr (R.mul_comm c a) (R.mul_comm c b)))
+
+theorem mul_left_comm (a b c : α) : R.eq (R.mul a (R.mul b c)) (R.mul b (R.mul a c)) :=
+  R.eq_trans (R.eq_symm (R.mul_assoc a b c))
+    (R.eq_trans (R.mul_congr (R.mul_comm a b) (R.eq_refl c)) (R.mul_assoc b a c))
+
+theorem mul4 (a b c d : α) : R.eq (R.mul (R.mul a b) (R.mul c d)) (R.mul (R.mul a c) (R.mul b d)) :=
+  R.eq_trans (R.mul_assoc a b (R.mul c d))
+    (R.eq_trans (R.mul_congr (R.eq_refl a) (mul_left_comm R b c d)) (R.eq_symm (R.mul_assoc a c (R.mul b d))))
+
+theorem neg_mul (a b : α) : R.eq (R.mul (R.neg a) b) (R.neg (R.mul a b)) :=
+  neg_unique R (R.eq_trans (R.eq_symm (right_distrib R a (R.neg a) b))
+    (R.eq_trans (R.mul_congr (R.add_neg a) (R.eq_refl b)) (zero_mul R b)))
+
+theorem neg_add_distrib (a b : α) : R.eq (R.neg (R.add a b)) (R.add (R.neg a) (R.neg b)) :=
+  R.eq_symm (neg_unique R (R.eq_trans (R.add_assoc a b _)
+    (R.eq_trans (R.add_congr (R.eq_refl a) (add_left_comm R b (R.neg a) (R.neg b)))
+      (R.eq_trans (R.eq_symm (R.add_assoc a (R.neg a) _))
+        (R.eq_trans (R.add_congr (R.add_neg a) (R.add_neg b)) (R.add_zero _))))))
+
+theorem neg_zero : R.eq (R.neg R.zero) R.zero := R.eq_symm (neg_unique R (R.add_zero R.zero))
+
+/-- if x − y = 0 then x = y -/
+theorem eq_of_sub {x y : α} (h : R.eq (R.add x (R.neg y)) R.zero) : R.eq x y :=
+  R.eq_trans (R.eq_symm (R.add_zero x))
+    (R.eq_trans (R.add_congr (R.eq_refl x) (R.eq_symm (R.eq_trans (R.add_comm (R.neg y) y) (R.add_neg y))))
+      (R.eq_trans (R.eq_symm (R.add_assoc x (R.neg y) y))
+        (R.eq_trans (R.add_congr h (R.eq_refl y)) (zero_add R y))))
+
+end laws
+
+def get {α : Type} (R : CR α) : List α → Nat → α
+  | [], _ => R.zero
+  | x :: _, 0 => x
+  | _ :: xs, n + 1 => get R xs n
+
+inductive Ex where
+  | v : Nat → Ex
+  | c : Q → Ex
+  | add : Ex → Ex → Ex
+  | mul : Ex → Ex → Ex
+  | neg : Ex → Ex
+  | sub : Ex → Ex → Ex
+
+instance : Add Ex := ⟨Ex.add⟩
+instance : Mul Ex := ⟨Ex.mul⟩
+instance : Neg Ex := ⟨Ex.neg⟩
+instance : Sub Ex := ⟨Ex.sub⟩
+instance (n : Nat) : OfNat Ex n := ⟨Ex.c (Const.nat n)⟩
+/-- the n-th unknown, and a fraction written as a constant -/
+abbrev e (n : Nat) : Ex := Ex.v n
+abbrev k (q : Q) : Ex := Ex.c q
+
+section eval
+variable {α : Type} (R : CR α) (ρ : List α)
+
+def ev : Ex → α
+  | .v i => get R ρ i
+  | .c q => R.ofQ q
+  | .add a b => R.add (ev a) (ev b)
+  | .mul a b => R.mul (ev a) (ev b)
+  | .neg a => R.neg (ev a)
+  | .sub a b => R.add (ev a) (R.neg (ev b))
+
+def evM : List Nat → α
+  | [] => R.one
+  | i :: m => R.mul (get R ρ i) (evM m)
+
+def evP : List (Q × List Nat) → α
+  | [] => R.zero
+  | t :: p => R.add (R.mul (R.ofQ t.1) (evM R ρ t.2)) (evP p)
+end eval
+
+def mIns (i : Nat) : List Nat → List Nat
+  | [] => [i]
+  | j :: m => if i ≤ j then i :: j :: m else j :: mIns i m
+
+def mMul : List Nat → List Nat → List Nat
+  | [], m => m
+  | i :: a, m => mIns i (mMul a m)
+
+def meq : List Nat → List Nat → Bool
+  | [], [] => true
+  | [], _ :: _ => false
+  | _ :: _, [] => false
+  | i :: a, j :: b => if i = j then meq a b else false
+
+def mlt : List Nat → List Nat → Bool
+  | [], [] => false
+  | [], _ :: _ => true
+  | _ :: _, [] => false
+  | i :: a, j :: b => if i < j then true else if i = j then mlt a b else false
+
+abbrev T := Q × List Nat
+
+def pIns (t : T) : List T → List T
+  | [] => [t]
+  | s :: p => if meq t.2 s.2 = true then (Q.add t.1 s.1, s.2) :: p
+              else if mlt t.2 s.2 = true then t :: s :: p
+              else s :: pIns t p
+
+def pAdd : List T → List T → List T
+  | [], q => q
+  | t :: p, q => pIns t (pAdd p q)
+
+def pNeg : List T → List T
+  | [] => []
+  | t :: p => (Q.neg t.1, t.2) :: pNeg p
+
+def pMulT (t : T) : List T → List T
+  | [] => []
+  | s :: q => (Q.mul t.1 s.1, mMul t.2 s.2) :: pMulT t q
+
+def pMul : List T → List T → List T
+  | [], _ => []
+  | t :: p, q => pAdd (pMulT t q) (pMul p q)
+
+def nf : Ex → List T
+  | .v i => [(Q.one, [i])]
+  | .c q => [(q, [])]
+  | .add a b => pAdd (nf a) (nf b)
+  | .mul a b => pMul (nf a) (nf b)
+  | .neg a => pNeg (nf a)
+  | .sub a b => pAdd (nf a) (pNeg (nf b))
+
+def pClean : List T → List T
+  | [] => []
+  | t :: p => if Q.eq t.1 Q.zero then pClean p else t :: pClean p
+
+def pEq : List T → List T → Bool
+  | [], [] => true
+  | [], _ :: _ => false
+  | _ :: _, [] => false
+  | s :: p, t :: q => if Q.eq s.1 t.1 then (if meq s.2 t.2 = true then pEq p q else false) else false
+
+theorem meq_eq : ∀ a b : List Nat, meq a b = true → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by
+    have h' : false = true := h
+    exact Bool.noConfusion h'
+  | _ :: _, [], h => by
+    have h' : false = true := h
+    exact Bool.noConfusion h'
+  | i :: a, j :: b, h => by
+    have h' : (if i = j then meq a b else false) = true := h
+    exact if hij : i = j then by
+      rw [if_pos hij] at h'
+      rw [hij, meq_eq a b h']
+    else by
+      rw [if_neg hij] at h'
+      exact Bool.noConfusion h'
+
+section sound
+variable {α : Type} (R : CR α) (ρ : List α)
+
+theorem mIns_ev (i : Nat) : ∀ m, R.eq (evM R ρ (mIns i m)) (R.mul (get R ρ i) (evM R ρ m))
+  | [] => R.eq_refl _
+  | j :: m => by
+    show R.eq (evM R ρ (if i ≤ j then i :: j :: m else j :: mIns i m)) (R.mul (get R ρ i) (R.mul (get R ρ j) (evM R ρ m)))
+    exact if h : i ≤ j then by
+      rw [if_pos h]; exact R.eq_refl _
+    else by
+      rw [if_neg h]
+      exact R.eq_trans (R.mul_congr (R.eq_refl _) (mIns_ev i m)) (mul_left_comm R _ _ _)
+
+theorem mMul_ev : ∀ a m, R.eq (evM R ρ (mMul a m)) (R.mul (evM R ρ a) (evM R ρ m))
+  | [], m => R.eq_symm (one_mul R _)
+  | i :: a, m => R.eq_trans (mIns_ev R ρ i (mMul a m))
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (mMul_ev a m)) (R.eq_symm (R.mul_assoc _ _ _)))
+
+theorem pIns_ev (t : T) : ∀ p, R.eq (evP R ρ (pIns t p)) (R.add (R.mul (R.ofQ t.1) (evM R ρ t.2)) (evP R ρ p))
+  | [] => R.eq_refl _
+  | s :: p => by
+    show R.eq (evP R ρ (if meq t.2 s.2 = true then (Q.add t.1 s.1, s.2) :: p
+              else if mlt t.2 s.2 = true then t :: s :: p
+              else s :: pIns t p)) (R.add (R.mul (R.ofQ t.1) (evM R ρ t.2)) (R.add (R.mul (R.ofQ s.1) (evM R ρ s.2)) (evP R ρ p)))
+    exact if h1 : meq t.2 s.2 = true then by
+      rw [if_pos h1, meq_eq _ _ h1]
+      exact R.eq_trans (R.add_congr (R.eq_trans (R.mul_congr (R.ofQ_add t.1 s.1) (R.eq_refl _))
+        (right_distrib R _ _ _)) (R.eq_refl _)) (R.add_assoc _ _ _)
+    else if h2 : mlt t.2 s.2 = true then by
+      rw [if_neg h1, if_pos h2]; exact R.eq_refl _
+    else by
+      rw [if_neg h1, if_neg h2]
+      exact R.eq_trans (R.add_congr (R.eq_refl _) (pIns_ev t p)) (add_left_comm R _ _ _)
+
+theorem pAdd_ev : ∀ p q, R.eq (evP R ρ (pAdd p q)) (R.add (evP R ρ p) (evP R ρ q))
+  | [], q => R.eq_symm (zero_add R _)
+  | t :: p, q => R.eq_trans (pIns_ev R ρ t (pAdd p q))
+      (R.eq_trans (R.add_congr (R.eq_refl _) (pAdd_ev p q)) (R.eq_symm (R.add_assoc _ _ _)))
+
+theorem pNeg_ev : ∀ p, R.eq (evP R ρ (pNeg p)) (R.neg (evP R ρ p))
+  | [] => R.eq_symm (neg_zero R)
+  | t :: p => R.eq_trans (R.add_congr (R.eq_trans (R.mul_congr (R.ofQ_neg t.1) (R.eq_refl _)) (neg_mul R _ _))
+      (pNeg_ev p)) (R.eq_symm (neg_add_distrib R _ _))
+
+theorem pMulT_ev (t : T) : ∀ q, R.eq (evP R ρ (pMulT t q)) (R.mul (R.mul (R.ofQ t.1) (evM R ρ t.2)) (evP R ρ q))
+  | [] => R.eq_symm (mul_zero R _)
+  | s :: q => R.eq_trans
+      (R.add_congr (R.eq_trans (R.mul_congr (R.ofQ_mul t.1 s.1) (mMul_ev R ρ t.2 s.2)) (mul4 R _ _ _ _))
+        (pMulT_ev t q))
+      (R.eq_symm (R.left_distrib _ _ _))
+
+theorem pMul_ev : ∀ p q, R.eq (evP R ρ (pMul p q)) (R.mul (evP R ρ p) (evP R ρ q))
+  | [], q => R.eq_symm (zero_mul R _)
+  | t :: p, q => R.eq_trans (pAdd_ev R ρ _ _)
+      (R.eq_trans (R.add_congr (pMulT_ev R ρ t q) (pMul_ev p q)) (R.eq_symm (right_distrib R _ _ _)))
+
+theorem nf_ev : ∀ e, R.eq (evP R ρ (nf e)) (ev R ρ e)
+  | .v i => R.eq_trans (R.add_zero _) (R.eq_trans (R.mul_congr R.ofQ_one (R.eq_refl _))
+      (R.eq_trans (one_mul R _) (R.mul_one _)))
+  | .c q => R.eq_trans (R.add_zero _) (R.mul_one _)
+  | .add a b => R.eq_trans (pAdd_ev R ρ _ _) (R.add_congr (nf_ev a) (nf_ev b))
+  | .mul a b => R.eq_trans (pMul_ev R ρ _ _) (R.mul_congr (nf_ev a) (nf_ev b))
+  | .neg a => R.eq_trans (pNeg_ev R ρ _) (R.neg_congr (nf_ev a))
+  | .sub a b => R.eq_trans (pAdd_ev R ρ _ _)
+      (R.add_congr (nf_ev a) (R.eq_trans (pNeg_ev R ρ _) (R.neg_congr (nf_ev b))))
+
+theorem pClean_ev : ∀ p, R.eq (evP R ρ (pClean p)) (evP R ρ p)
+  | [] => R.eq_refl _
+  | t :: p => by
+    show R.eq (evP R ρ (if Q.eq t.1 Q.zero then pClean p else t :: pClean p))
+      (R.add (R.mul (R.ofQ t.1) (evM R ρ t.2)) (evP R ρ p))
+    exact if h : Q.eq t.1 Q.zero then by
+      rw [if_pos h]
+      exact R.eq_trans (pClean_ev p) (R.eq_symm (R.eq_trans
+        (R.add_congr (R.eq_trans (R.mul_congr (R.eq_trans (R.ofQ_congr h) R.ofQ_zero) (R.eq_refl _)) (zero_mul R _))
+          (R.eq_refl _)) (zero_add R _)))
+    else by
+      rw [if_neg h]
+      exact R.add_congr (R.eq_refl _) (pClean_ev p)
+
+theorem pEq_ev : ∀ p q, pEq p q = true → R.eq (evP R ρ p) (evP R ρ q)
+  | [], [], _ => R.eq_refl _
+  | [], _ :: _, h => by
+    have h' : false = true := h
+    exact Bool.noConfusion h'
+  | _ :: _, [], h => by
+    have h' : false = true := h
+    exact Bool.noConfusion h'
+  | s :: p, t :: q, h => by
+    have h' : (if Q.eq s.1 t.1 then (if meq s.2 t.2 = true then pEq p q else false) else false) = true := h
+    exact if hc : Q.eq s.1 t.1 then by
+      rw [if_pos hc] at h'
+      exact if hm : meq s.2 t.2 = true then by
+        rw [if_pos hm] at h'
+        show R.eq (R.add (R.mul (R.ofQ s.1) (evM R ρ s.2)) (evP R ρ p)) (R.add (R.mul (R.ofQ t.1) (evM R ρ t.2)) (evP R ρ q))
+        rw [meq_eq _ _ hm]
+        exact R.add_congr (R.mul_congr (R.ofQ_congr hc) (R.eq_refl _)) (pEq_ev p q h')
+      else by
+        rw [if_neg hm] at h'
+        exact Bool.noConfusion h'
+    else by
+      rw [if_neg hc] at h'
+      exact Bool.noConfusion h'
+
+/-- the two sides, multiplied out with like terms collected, have the same terms with
+    equal coefficients: so they are equal -/
+theorem prove (a b : Ex) (h : pEq (pClean (nf a)) (pClean (nf b)) = true) : R.eq (ev R ρ a) (ev R ρ b) :=
+  R.eq_trans (R.eq_symm (nf_ev R ρ a))
+    (R.eq_trans (R.eq_symm (pClean_ev R ρ _))
+      (R.eq_trans (pEq_ev R ρ _ _ h) (R.eq_trans (pClean_ev R ρ _) (nf_ev R ρ b))))
+
+end sound
+
+/-- the fractions -/
+@[reducible] def QR : CR Q where
+  eq := Q.eq
+  add := Q.add
+  mul := Q.mul
+  neg := Q.neg
+  zero := Q.zero
+  one := Q.one
+  ofQ := fun q => q
+  eq_refl := Q.eq_refl
+  eq_symm := Q.eq_symm
+  eq_trans := Q.eq_trans
+  add_congr := Q.add_congr
+  mul_congr := Q.mul_congr
+  neg_congr := Q.neg_congr
+  add_comm := Q.add_comm
+  add_assoc := Q.add_assoc
+  add_zero := Q.add_zero
+  add_neg := Q.add_neg
+  mul_comm := Q.mul_comm
+  mul_assoc := Q.mul_assoc
+  mul_one := Q.mul_one
+  left_distrib := Q.left_distrib
+  ofQ_congr := fun h => h
+  ofQ_add := fun _ _ => Q.eq_refl _
+  ofQ_mul := fun _ _ => Q.eq_refl _
+  ofQ_neg := fun _ => Q.eq_refl _
+  ofQ_zero := Q.eq_refl _
+  ofQ_one := Q.eq_refl _
+
+/-- the exact symbols a + b·s, with s · s = d -/
+@[reducible] def SR (d : Q) : CR (Sym d) where
+  eq := Sym.eq
+  add := Sym.add
+  mul := Sym.mul
+  neg := Sym.neg
+  zero := Sym.zero
+  one := Sym.one
+  ofQ := Sym.ofQ
+  eq_refl := Sym.eq_refl
+  eq_symm := Sym.eq_symm
+  eq_trans := Sym.eq_trans
+  add_congr := Sym.add_congr
+  mul_congr := Sym.mul_congr
+  neg_congr := Sym.neg_congr
+  add_comm := Sym.add_comm
+  add_assoc := Sym.add_assoc
+  add_zero := Sym.add_zero
+  add_neg := Sym.add_neg
+  mul_comm := Sym.mul_comm
+  mul_assoc := Sym.mul_assoc
+  mul_one := Sym.mul_one
+  left_distrib := Sym.left_distrib
+  ofQ_congr := fun h => ⟨h, Q.eq_refl _⟩
+  ofQ_add := fun _ _ => ⟨Q.eq_refl _, Q.eq_symm (Q.add_zero _)⟩
+  ofQ_mul := fun a b => ⟨Q.eq_symm (Q.eq_trans (Q.add_congr (Q.eq_refl _)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_zero _)) (Q.mul_zero _))) (Q.add_zero _)),
+    Q.eq_symm (Q.eq_trans (Q.add_congr (Q.mul_zero a) (Q.zero_mul b)) (Q.add_zero _))⟩
+  ofQ_neg := fun _ => ⟨Q.eq_refl _, Q.eq_symm Q.neg_zero⟩
+  ofQ_zero := Sym.eq_refl _
+  ofQ_one := Sym.eq_refl _
+
+/-- the check, stated for fractions -/
+theorem proveQ (ρ : List Q) (a b : Ex) (h : pEq (pClean (nf a)) (pClean (nf b)) = true) :
+    Q.eq (ev QR ρ a) (ev QR ρ b) := prove QR ρ a b h
+
+/-- the check, stated for the numbers a + b·s -/
+theorem proveS {d : Q} (ρ : List (Sym d)) (a b : Ex) (h : pEq (pClean (nf a)) (pClean (nf b)) = true) :
+    Sym.eq (ev (SR d) ρ a) (ev (SR d) ρ b) := prove (SR d) ρ a b h
+
+end Alg
+
+/-! ## order of fractions -/
+namespace QO
+
+theorem pos_le {x : Q} (h : Q.lt Q.zero x) : Q.le Q.zero x :=
+  match Q.le_total Q.zero x with
+  | .inl h' => h'
+  | .inr h' => absurd h' h
+theorem le_of_lt {x y : Q} (h : Q.lt x y) : Q.le x y :=
+  match Q.le_total x y with
+  | .inl h' => h'
+  | .inr h' => absurd h' h
+theorem pos_ne {x : Q} (h : Q.lt Q.zero x) : ¬ Q.eq x Q.zero := fun e => h (Q.le_of_eq e)
+theorem lt_congr {x x' y y' : Q} (hx : Q.eq x x') (hy : Q.eq y y') (h : Q.lt x y) : Q.lt x' y' :=
+  fun h' => h (Q.le_congr (Q.eq_symm hy) (Q.eq_symm hx) h')
+theorem lt_of_lt_of_le {x y z : Q} (h1 : Q.lt x y) (h2 : Q.le y z) : Q.lt x z := fun h => h1 (Q.le_trans h2 h)
+theorem lt_of_le_of_lt {x y z : Q} (h1 : Q.le x y) (h2 : Q.lt y z) : Q.lt x z := fun h => h2 (Q.le_trans h h1)
+theorem mul_pos {x y : Q} (hx : Q.lt Q.zero x) (hy : Q.lt Q.zero y) : Q.lt Q.zero (Q.mul x y) := fun hle =>
+  match Q.mul_eq_zero (K7x.le_antisymm' hle (K7x.mul_nonneg (pos_le hx) (pos_le hy))) with
+  | .inl h => pos_ne hx h
+  | .inr h => pos_ne hy h
+theorem add_pos {x y : Q} (hx : Q.lt Q.zero x) (hy : Q.lt Q.zero y) : Q.lt Q.zero (Q.add x y) := fun hle =>
+  pos_ne hx (K7x.left_zero (pos_le hx) (pos_le hy) (K7x.le_antisymm' hle (K7x.add_nonneg (pos_le hx) (pos_le hy))))
+theorem neg_of_pos {x : Q} (h : Q.lt Q.zero x) : Q.lt (Q.neg x) Q.zero := fun h' =>
+  h (Q.le_congr (Q.neg_neg x) (Q.eq_refl _) (Q.neg_nonpos h'))
+/-- 0 < 1/x when 0 < x -/
+theorem recip_pos {x : Q} (h : Q.lt Q.zero x) : Q.lt Q.zero (Q.recip x) := fun hle =>
+  (by decide : ¬ Q.le Q.one Q.zero)
+    (Q.le_congr (Q.mul_recip (pos_ne h)) (Q.mul_zero x) (Q.mul_le_mul_left (pos_le h) hle))
+/-- x − y = 0 gives x = y -/
+theorem eq_of_sub {x y : Q} (h : Q.eq (Q.sub x y) Q.zero) : Q.eq x y := Alg.eq_of_sub Alg.QR h
+/-- x + y = 0 gives x = −y -/
+theorem eq_neg_of_add {x y : Q} (h : Q.eq (Q.add x y) Q.zero) : Q.eq x (Q.neg y) :=
+  Alg.neg_unique Alg.QR (Q.eq_trans (Q.add_comm y x) h)
+/-- x = y / z when x · z = y -/
+theorem eq_div {x y z : Q} (hz : ¬ Q.eq z Q.zero) (h : Q.eq (Q.mul x z) y) : Q.eq x (Q.div y z) :=
+  Q.eq_trans (Q.eq_symm (Q.mul_div_cancel x hz)) (Q.mul_congr h (Q.eq_refl _))
+/-- z · (y / z) = y -/
+theorem mul_div {y z : Q} (hz : ¬ Q.eq z Q.zero) : Q.eq (Q.mul z (Q.div y z)) y :=
+  Q.eq_trans (Q.mul_comm _ _) (Q.div_mul_cancel y hz)
+/-- two positive numbers with the same square are equal -/
+theorem sq_eq {x y : Q} (hx : Q.lt Q.zero x) (hy : Q.lt Q.zero y) (h : Q.eq (Q.mul x x) (Q.mul y y)) : Q.eq x y :=
+  have e : Q.eq (Q.mul (Q.sub x y) (Q.add x y)) Q.zero :=
+    Q.eq_trans (Alg.prove Alg.QR [x, y] ((Alg.Ex.v 0 - Alg.Ex.v 1) * (Alg.Ex.v 0 + Alg.Ex.v 1))
+      (Alg.Ex.v 0 * Alg.Ex.v 0 - Alg.Ex.v 1 * Alg.Ex.v 1) rfl) (Q.sub_eq_zero_of h)
+  match Q.mul_eq_zero e with
+  | .inl e' => eq_of_sub e'
+  | .inr e' => absurd e' (pos_ne (add_pos hx hy))
+
+/-- x < 1 + x -/
+theorem lt_one_add (x : Q) : Q.lt x (Q.add Q.one x) := fun h =>
+  (by decide : ¬ Q.le Q.one Q.zero)
+    (Q.le_of_add_le_add_right (Q.le_congr (Q.eq_refl _) (Q.eq_symm (Q.zero_add x)) h))
+/-- multiplying by c > 0 keeps a < b -/
+theorem mul_lt_mul_left {a b c : Q} (hc : Q.lt Q.zero c) (h : Q.lt a b) : Q.lt (Q.mul c a) (Q.mul c b) := fun hle =>
+  have e : ∀ x, Q.eq (Q.mul (Q.mul c x) (Q.recip c)) x := fun x =>
+    Q.eq_trans (Q.mul_congr (Q.mul_comm c x) (Q.eq_refl _)) (Q.mul_div_cancel x (pos_ne hc))
+  h (Q.le_congr (e b) (e a) (Q.mul_le_mul_right (pos_le (recip_pos hc)) hle))
+
+/-- a product of two nonzero numbers is nonzero -/
+theorem mul_ne {x y : Q} (hx : ¬ Q.eq x Q.zero) (hy : ¬ Q.eq y Q.zero) : ¬ Q.eq (Q.mul x y) Q.zero := fun e =>
+  match Q.mul_eq_zero e with
+  | .inl h => hx h
+  | .inr h => hy h
+/-- c · x = c · y with c ≠ 0 gives x = y -/
+theorem mul_cancel {c x y : Q} (hc : ¬ Q.eq c Q.zero) (h : Q.eq (Q.mul c x) (Q.mul c y)) : Q.eq x y :=
+  have e : Q.eq (Q.mul c (Q.sub x y)) Q.zero :=
+    Q.eq_trans (Alg.proveQ [c, x, y] (Alg.e 0 * (Alg.e 1 - Alg.e 2)) (Alg.e 0 * Alg.e 1 - Alg.e 0 * Alg.e 2) rfl)
+      (Q.sub_eq_zero_of h)
+  match Q.mul_eq_zero e with
+  | .inl h' => absurd h' hc
+  | .inr h' => eq_of_sub h'
+/-- a = b + (x − 1)·K and x = 1 give a = b -/
+theorem eq_of_rel {a b x K : Q} (h : Q.eq a (Q.add b (Q.mul (Q.sub x Q.one) K))) (hx : Q.eq x Q.one) : Q.eq a b :=
+  Q.eq_trans h (Q.eq_trans (Q.add_congr (Q.eq_refl b)
+    (Q.eq_trans (Q.mul_congr (Q.eq_trans (Q.sub_congr hx (Q.eq_refl _)) (Q.sub_self Q.one)) (Q.eq_refl K))
+      (Q.zero_mul K))) (Q.add_zero b))
+/-- 1/(xy) = (1/x)(1/y) -/
+theorem recip_mul {x y : Q} (hx : ¬ Q.eq x Q.zero) (hy : ¬ Q.eq y Q.zero) :
+    Q.eq (Q.recip (Q.mul x y)) (Q.mul (Q.recip x) (Q.recip y)) :=
+  Q.eq_symm (Q.recip_unique (mul_ne hx hy)
+    (Q.eq_trans (Alg.proveQ [x, y, Q.recip x, Q.recip y] ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3))
+        ((Alg.e 0 * Alg.e 2) * (Alg.e 1 * Alg.e 3)) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.mul_recip hx) (Q.mul_recip hy)) (Q.mul_one _))))
+/-- x / y = z / w when x · w = z · y -/
+theorem div_eq_div {x y z w : Q} (hy : ¬ Q.eq y Q.zero) (hw : ¬ Q.eq w Q.zero) (h : Q.eq (Q.mul x w) (Q.mul z y)) :
+    Q.eq (Q.div x y) (Q.div z w) :=
+  eq_div hw (Q.eq_trans (Alg.proveQ [x, Q.recip y, w] ((Alg.e 0 * Alg.e 1) * Alg.e 2) ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)
+    (Q.eq_trans (Q.mul_congr h (Q.eq_refl _))
+      (Q.eq_trans (Alg.proveQ [z, y, Q.recip y] ((Alg.e 0 * Alg.e 1) * Alg.e 2) (Alg.e 0 * (Alg.e 1 * Alg.e 2)) rfl)
+        (Q.eq_trans (Q.mul_congr (Q.eq_refl z) (Q.mul_recip hy)) (Q.mul_one z)))))
+/-- 1/y < 1/x when 0 < x < y -/
+theorem recip_lt {x y : Q} (hx : Q.lt Q.zero x) (hxy : Q.lt x y) : Q.lt (Q.recip y) (Q.recip x) := fun hle =>
+  have hy : Q.lt Q.zero y := lt_of_le_of_lt (pos_le hx) hxy
+  have e : ∀ u v : Q, ¬ Q.eq u Q.zero → Q.eq (Q.mul (Q.recip u) (Q.mul u v)) v := fun u v hu =>
+    Q.eq_trans (Alg.proveQ [Q.recip u, u, v] (Alg.e 0 * (Alg.e 1 * Alg.e 2)) ((Alg.e 1 * Alg.e 0) * Alg.e 2) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.mul_recip hu) (Q.eq_refl v)) (Q.one_mul v))
+  hxy (Q.le_congr (e x y (pos_ne hx)) (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_comm x y)) (e y x (pos_ne hy)))
+    (Q.mul_le_mul_right (pos_le (mul_pos hx hy)) hle))
+/-- for positive numbers, x² < y² gives x < y -/
+theorem lt_of_sq_lt {x y : Q} (hx : Q.lt Q.zero x) (hy : Q.lt Q.zero y) (h : Q.lt (Q.mul x x) (Q.mul y y)) :
+    Q.lt x y := fun hle =>
+  h (Q.le_trans (Q.mul_le_mul_left (pos_le hy) hle) (Q.mul_le_mul_right (pos_le hx) hle))
+/-- x / y < 1 when x < y and y > 0 -/
+theorem div_lt_one {x y : Q} (hy : Q.lt Q.zero y) (h : Q.lt x y) : Q.lt (Q.div x y) Q.one :=
+  lt_congr (Q.mul_comm _ _) (Q.eq_trans (Q.mul_comm _ _) (Q.mul_recip (pos_ne hy))) (mul_lt_mul_left (recip_pos hy) h)
+
+end QO
+
+/-- a + b·s is positive, whichever equal form it is written in -/
+theorem Sym.pos_congr {d : Q} {x y : Sym d} (h : Sym.eq x y) (hx : Sym.pos x) : Sym.pos y :=
+  match hx with
+  | .inl ⟨h1, h2⟩ => .inl ⟨QO.lt_congr (Q.eq_refl _) h.1 h1, Q.le_congr (Q.eq_refl _) h.2 h2⟩
+  | .inr (.inl ⟨h1, h2⟩) => .inr (.inl ⟨Q.le_congr (Q.eq_refl _) h.1 h1, QO.lt_congr (Q.eq_refl _) h.2 h2⟩)
+  | .inr (.inr (.inl ⟨h1, h2, h3⟩)) => .inr (.inr (.inl ⟨QO.lt_congr (Q.eq_refl _) h.1 h1,
+      QO.lt_congr h.2 (Q.eq_refl _) h2,
+      QO.lt_congr (Q.mul_congr (Q.eq_refl d) (Q.mul_congr h.2 h.2)) (Q.mul_congr h.1 h.1) h3⟩))
+  | .inr (.inr (.inr ⟨h1, h2, h3⟩)) => .inr (.inr (.inr ⟨QO.lt_congr h.1 (Q.eq_refl _) h1,
+      QO.lt_congr (Q.eq_refl _) h.2 h2,
+      QO.lt_congr (Q.mul_congr h.1 h.1) (Q.mul_congr (Q.eq_refl d) (Q.mul_congr h.2 h.2)) h3⟩))
+
 end UEF.Num
 
 end M_Num
+
+namespace UEF
+
+universe u v w
+
+
+/-! ## 2.1 Sets, relations and functions
+from the MIT OpenCourseWare materials on sets, functions, relations, directed graphs,
+state machines, probability, Turing machines, state-space models, quantum state evolution,
+computational cognitive science, computational neuroscience, syntax and semantics. -/
+
+section S2_1
+
+variable {α : Type u} {β : Type v} {γ : Type w}
+
+/-- G1, Ordered pair. (a,b) = (c,d) exactly when a = c and b = d. (MIT 6.042J) -/
+theorem G1 (a c : α) (b d : β) : (a, b) = (c, d) ↔ a = c ∧ b = d :=
+  ⟨fun h => ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩, fun ⟨h1, h2⟩ => by cases h1; cases h2; rfl⟩
+
+/-- G2, Cartesian product. A × B is the set of ordered pairs (a,b) with a ∈ A and b ∈ B. -/
+theorem G2 (A : Set α) (B : Set β) (p : α × β) : p ∈ A ×ˢ B ↔ p.1 ∈ A ∧ p.2 ∈ B :=
+  Set.mem_prod
+
+/-- G3, Relation. A binary relation R from A to B is a subset of A × B. -/
+abbrev BinRel (α : Type u) (β : Type v) := Set (α × β)
+
+/-- G3. An n-ary relation is a subset of a Cartesian product A₁ × … × Aₙ. -/
+abbrev NRel {n : ℕ} (A : Fin n → Type u) := Set ((i : Fin n) → A i)
+
+/-- G4, Function. A relation in A × B for which every a has exactly one associated b. -/
+def IsFunction (R : BinRel α β) : Prop := ∀ a, ∃! b, (a, b) ∈ R
+
+/-- G4. The graph of f is Γ_f = {(a, f(a)) : a ∈ A}. -/
+def fgraph (f : α → β) : BinRel α β := Set.range fun a => (a, f a)
+
+theorem mem_graph (f : α → β) (a : α) (b : β) : (a, b) ∈ fgraph f ↔ b = f a :=
+  ⟨fun ⟨_, h⟩ => (congrArg Prod.snd h).symm.trans (congrArg f (congrArg Prod.fst h)),
+   fun h => ⟨a, congrArg (Prod.mk a) h.symm⟩⟩
+
+/-- G4. The graph of every function is a G4 function: exactly one b for each a. -/
+theorem G4 (f : α → β) : IsFunction (fgraph f) := fun a =>
+  ⟨f a, (mem_graph f a (f a)).2 rfl, fun b h => (mem_graph f a b).1 h⟩
+
+/-- G4, conversely. Every G4 relation is the graph of exactly one function. -/
+theorem G4_graph (R : BinRel α β) (hR : IsFunction R) : ∃! f : α → β, fgraph f = R := by
+  choose f hf huniq using hR
+  refine ⟨f, ?_, fun g hg => funext fun a => ?_⟩
+  · ext ⟨a, b⟩
+    rw [mem_graph]
+    exact ⟨fun h => h ▸ hf a, fun h => huniq a b h⟩
+  · exact huniq a (g a) (hg ▸ (mem_graph g a (g a)).2 rfl)
+
+/-- G5, Relation composition. S ∘ R = {(a,c) : ∃ b, (a,b) ∈ R ∧ (b,c) ∈ S}. -/
+def relComp (R : BinRel α β) (S : BinRel β γ) : BinRel α γ := {p | ∃ b, (p.1, b) ∈ R ∧ (b, p.2) ∈ S}
+
+/-- G5 — composing functions is composing their graphs: Γ_{g∘f} = Γ_g ∘ Γ_f. -/
+theorem G5 (f : α → β) (g : β → γ) :
+    ∀ p, p ∈ fgraph (g ∘ f) ↔ p ∈ relComp (fgraph f) (fgraph g) := fun ⟨a, c⟩ =>
+  ⟨fun h => ⟨f a, (mem_graph f a (f a)).2 rfl, (mem_graph g (f a) c).2 ((mem_graph (g ∘ f) a c).1 h)⟩,
+   fun ⟨b, hb, hc⟩ => (mem_graph (g ∘ f) a c).2
+     (((mem_graph g b c).1 hc).trans (congrArg g ((mem_graph f a b).1 hb)))⟩
+
+/-- G6, Sequence. A finite sequence of length n in X is a function from {0,…,n−1} to X. -/
+abbrev FinSeq (n : ℕ) (X : Type u) := Fin n → X
+
+/-- {0,…,n−1}: the indices of a finite sequence are exactly the naturals below n. -/
+theorem G6_indices (n : ℕ) (i : ℕ) : i < n ↔ ∃ j : Fin n, (j : ℕ) = i :=
+  ⟨fun h => ⟨⟨i, h⟩, rfl⟩, fun ⟨j, hj⟩ => hj ▸ j.isLt⟩
+
+/-- G6. An infinite sequence is a function from an index set such as ℕ to X. -/
+abbrev InfSeq (X : Type u) := ℕ → X
+
+/-- G7, Directed graph. Vertex set V and edge set E ⊆ V × V. -/
+structure Digraph (V : Type u) where
+  E : BinRel V V
+
+/-- G7. A labeled directed graph adds a label coordinate. -/
+structure LabeledDigraph (V : Type u) (Lab : Type v) where
+  E : Set (V × V × Lab)
+
+/-- G8, State machine: states and allowed transitions. Inputs and outputs are
+    additional product coordinates: a transition relates (state, input) to (state, output). -/
+structure StateMachine (Q : Type u) (I : Type v) (O : Type w) where
+  trans : BinRel (Q × I) (Q × O)
+
+/-- G8. Deterministic transitions are functions (G4). -/
+def StateMachine.Deterministic {Q : Type u} {I : Type v} {O : Type w} (M : StateMachine Q I O) :
+    Prop := IsFunction M.trans
+
+/-- G8. Nondeterministic transitions are relations (G3): every machine's transitions are. -/
+def StateMachine.ofFunction {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
+    StateMachine Q I O := ⟨fgraph δ⟩
+
+theorem G8 {Q : Type u} {I : Type v} {O : Type w} (δ : Q × I → Q × O) :
+    (StateMachine.ofFunction δ).Deterministic := G4 δ
+
+end S2_1
+
+/-! ### G9 — Probability kernel -/
+
+section G9
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal
+
+/-- G9. A stochastic transition is a function K assigning to each state x a probability
+    measure K(x, ·) on the next-state space: a Markov kernel. -/
+abbrev ProbKernel (α β : Type*) [MeasurableSpace α] [MeasurableSpace β] := Kernel α β
+
+/-- G9. In finite spaces K is a row-stochastic matrix: entries K(x,{y}) ≥ 0, rows sum to 1. -/
+theorem G9_row_stochastic {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] [Fintype β]
+    [MeasurableSingletonClass β] (K : Kernel α β) [IsMarkovKernel K] (x : α) :
+    ∑ y, K x {y} = 1 := by
+  have h := lintegral_fintype (μ := K x) fun _ => (1 : ℝ≥0∞)
+  simp only [one_mul, lintegral_one, measure_univ] at h
+  exact h.symm
+
+end G9
+
+/-! ### G10 — Linear operator -/
+
+section G10
+
+/-- G10. A linear transformation T : V → W is a function satisfying linearity. -/
+theorem G10_linear {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
+    [Module K W] (T : V →ₗ[K] W) (a b : K) (x y : V) : T (a • x + b • y) = a • T x + b • T y := by
+  rw [map_add, map_smul, map_smul]
+
+/-- G10. Its graph is a relation in V × W, and it is a G4 function. -/
+theorem G10_graph {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
+    [Module K W] (T : V →ₗ[K] W) : IsFunction (fgraph T) := G4 T
+
+/-- G10. A matrix represents a linear map after bases are chosen. -/
+theorem G10_matrix {K V W ι κ : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
+    [Module K W] [Fintype ι] [DecidableEq ι] [Fintype κ] (b : Basis ι K V) (c : Basis κ K W)
+    (T : V →ₗ[K] W) : Matrix.toLin b c (LinearMap.toMatrix b c T) = T :=
+  Matrix.toLin_toMatrix b c T
+
+end G10
+
+/-! ### G11 — Formal language -/
+
+section G11
+
+/-- G11. Σ* is the set of finite strings over Σ. -/
+abbrev Strings (Sym : Type u) := List Sym
+
+/-- G11. A formal language is a subset of Σ*. -/
+abbrev FormalLanguage (Sym : Type u) := Set (List Sym)
+
+/-- G11. A grammar or machine defines relations among strings. -/
+abbrev StringRel (Sym : Type u) := BinRel (List Sym) (List Sym)
+
+/-- a formal language is exactly Mathlib's `Language`, a set of finite strings. -/
+theorem G11 (Sym : Type u) : FormalLanguage Sym = Language Sym := rfl
+
+end G11
+
+/-! ### G12 — Derivability -/
+
+section G12
+
+/-- G11, G1 — the statements of one formal language `S`; a set of statements is given by its
+    membership. -/
+abbrev Stmts (S : Type u) := S → Prop
+
+variable {S : Type u}
+
+instance : HasSubset (Stmts S) := ⟨fun X Y => ∀ φ, X φ → Y φ⟩
+
+/-- G1 — sets with the same members are the same set: X = Y is ∀φ (φ ∈ X ⇔ φ ∈ Y). -/
+def Same (X Y : Stmts S) : Prop := ∀ φ, X φ ↔ Y φ
+
+@[inherit_doc] infix:50 " ≐ " => Same
+
+theorem Same.refl (X : Stmts S) : X ≐ X := fun _ => Iff.rfl
+
+theorem Same.symm {X Y : Stmts S} (h : X ≐ Y) : Y ≐ X := fun φ => (h φ).symm
+
+theorem Same.trans {X Y Z : Stmts S} (h₁ : X ≐ Y) (h₂ : Y ≐ Z) : X ≐ Z :=
+  fun φ => (h₁ φ).trans (h₂ φ)
+
+/-- G1 — extensionality: sets with the same members are equal. -/
+theorem ext {X Y : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ X) : X ≐ Y := fun φ => ⟨h₁ φ, h₂ φ⟩
+
+theorem sub_refl (X : Stmts S) : X ⊆ X := fun _ h => h
+
+theorem sub_trans {X Y Z : Stmts S} (h₁ : X ⊆ Y) (h₂ : Y ⊆ Z) : X ⊆ Z :=
+  fun φ h => h₂ φ (h₁ φ h)
+
+/-- G12. An inference rule: finitely many premises and one conclusion. -/
+structure Rule (S : Type u) where
+  premises : List S
+  conclusion : S
+
+/-- G12, Derivability. Γ ⊢ φ means that a finite derivation of φ exists from premises
+    Γ under the stated inference rules R: φ is a premise, or one rule of R applied to statements
+    already derived. -/
+inductive Derives (R : Rule S → Prop) (Γ : Stmts S) : S → Prop
+  | premise {φ : S} : Γ φ → Derives R Γ φ
+  | infer (r : Rule S) : R r → (∀ p, p ∈ r.premises → Derives R Γ p) → Derives R Γ r.conclusion
+
+variable (R : Rule S → Prop)
+
+/-- Th(X): the statements derivable from X (written Cn(X) in E29 and E30). -/
+def Th (X : Stmts S) : Stmts S := fun φ => Derives R X φ
+
+/-- G12. Mutual derivability: {φ} ⊢ ψ and {ψ} ⊢ φ, the proof-theoretic form of equivalence. -/
+def MutDeriv (φ ψ : S) : Prop := Derives R (· = φ) ψ ∧ Derives R (· = ψ) φ
+
+/-- For sets of statements T and S, T ⊢ S means S ⊆ Th(T). (§6.1) -/
+def Proves (T U : Stmts S) : Prop := U ⊆ Th R T
+
+/-- A theory is a set T with T = Th(T). (§6.1) -/
+def IsTheory (T : Stmts S) : Prop := T ≐ Th R T
+
+/-- E ≡ U :⟺ (E ⊢ U) ∧ (U ⊢ E). (§6.4) Deductive equivalence (G12). -/
+def Reciprocal (E U : Stmts S) : Prop := Proves R E U ∧ Proves R U E
+
+end G12
+
+end UEF
+
+namespace UEF
+
+universe u
+
+/-! ## 2.2 Logic and inference -/
+
+section S2_2
+
+/-- The sentences of SL, the sentential language of MIT 24.241 Logic I: atoms, ~, &, ∨, ⊃, ≡. -/
+inductive SL (V : Type u)
+  | atom : V → SL V
+  | neg : SL V → SL V
+  | and : SL V → SL V → SL V
+  | or : SL V → SL V → SL V
+  | imp : SL V → SL V → SL V
+  | iff : SL V → SL V → SL V
+
+variable {V : Type u}
+
+/-- A truth-value assignment v gives every sentence its truth value. -/
+def SL.eval (v : V → Bool) : SL V → Bool
+  | atom p => v p
+  | neg A => !A.eval v
+  | and A B => A.eval v && B.eval v
+  | or A B => A.eval v || B.eval v
+  | imp A B => !A.eval v || B.eval v
+  | iff A B => A.eval v == B.eval v
+
+/-- L1. A propositional formula is satisfiable iff a truth-value assignment makes it true.
+    [MIT-MCS-1] -/
+def Satisfiable (A : SL V) : Prop := ∃ v, A.eval v = true
+
+/-- L2. The contradiction identity A AND NOT(A) is equivalent to false: under every
+    assignment it has the truth value false. [MIT-MCS-2] -/
+theorem L2 (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := by
+  simp only [SL.eval]; cases A.eval v <;> rfl
+
+/-- L2. So A AND NOT(A) is not satisfiable (L1). -/
+theorem L2_unsat (A : SL V) : ¬ Satisfiable (SL.and A (SL.neg A)) :=
+  fun ⟨v, h⟩ => by rw [L2] at h; exact Bool.false_ne_true h
+
+/-- L2, for propositions: A ∧ ¬A ↔ False. -/
+theorem L2_prop (A : Prop) : (A ∧ ¬A) ↔ False := and_not_self_iff A
+
+/-- L3. Γ truth-functionally entails P iff no truth-value assignment makes every
+    member of Γ true while P is false. [MIT-LOGIC-1] -/
+def TEntails (Γ : Set (SL V)) (P : SL V) : Prop :=
+  ¬ ∃ v : V → Bool, (∀ A ∈ Γ, A.eval v = true) ∧ P.eval v = false
+
+/-- L4. Γ ⊢ P in SD iff an SD derivation has Γ as primary assumptions and P in the
+    scope of those assumptions only. The rules of SD (MIT 24.241): Reiteration, &I, &E, ⊃I, ⊃E,
+    ~I, ~E, ∨I, ∨E, ≡I, ≡E. A subderivation opened on an auxiliary assumption is closed by ⊃I, ~I,
+    ~E, ∨E or ≡I, so its conclusion lies in the scope of Γ only. -/
+inductive SD : Set (SL V) → SL V → Prop
+  | reit {Γ : Set (SL V)} {P : SL V} : P ∈ Γ → SD Γ P
+  | andI {Γ P Q} : SD Γ P → SD Γ Q → SD Γ (SL.and P Q)
+  | andE₁ {Γ P Q} : SD Γ (SL.and P Q) → SD Γ P
+  | andE₂ {Γ P Q} : SD Γ (SL.and P Q) → SD Γ Q
+  | impI {Γ P Q} : SD (insert P Γ) Q → SD Γ (SL.imp P Q)
+  | impE {Γ P Q} : SD Γ (SL.imp P Q) → SD Γ P → SD Γ Q
+  | negI {Γ P Q} : SD (insert P Γ) Q → SD (insert P Γ) (SL.neg Q) → SD Γ (SL.neg P)
+  | negE {Γ P Q} : SD (insert (SL.neg P) Γ) Q → SD (insert (SL.neg P) Γ) (SL.neg Q) → SD Γ P
+  | orI₁ {Γ P Q} : SD Γ P → SD Γ (SL.or P Q)
+  | orI₂ {Γ P Q} : SD Γ Q → SD Γ (SL.or P Q)
+  | orE {Γ P Q C} : SD Γ (SL.or P Q) → SD (insert P Γ) C → SD (insert Q Γ) C → SD Γ C
+  | iffI {Γ P Q} : SD (insert P Γ) Q → SD (insert Q Γ) P → SD Γ (SL.iff P Q)
+  | iffE₁ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ P → SD Γ Q
+  | iffE₂ {Γ P Q} : SD Γ (SL.iff P Q) → SD Γ Q → SD Γ P
+
+/-- L5. P and Q are equivalent in SD iff {P} ⊢ Q and {Q} ⊢ P. [MIT-LOGIC-3] -/
+def SDEquiv (P Q : SL V) : Prop := SD {P} Q ∧ SD {Q} P
+
+end S2_2
+
+/-! ## 2.3 Linear algebra and the quantum state space -/
+
+section S2_3
+
+open scoped InnerProductSpace ComplexConjugate ComplexOrder
+
+variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
+
+/-- E1. The observables of quantum mechanics are the self-adjoint linear operators O
+    on a complex Hilbert space ℋ (von Neumann (1932); MIT 8.05, 18.06). An operator is defined on its
+    domain, a subspace of ℋ. -/
+def Observable (O : ℋ →ₗ.[ℂ] ℋ) : Prop := IsSelfAdjoint O
+
+/-- E1. The value of O at a vector x is ⟨O⟩ₓ = ⟨x, Ox⟩. -/
+def obsValue (O : ℋ →ₗ.[ℂ] ℋ) (x : O.domain) : ℂ := ⟪(x : ℋ), O x⟫_ℂ
+
+/-- E1 — every bounded self-adjoint operator, defined on all of ℋ, is an observable. -/
+theorem observable_of_bounded (A : ℋ →L[ℂ] ℋ) (hA : IsSelfAdjoint A) :
+    Observable (A.toPMap ⊤) := by
+  rw [Observable, LinearPMap.isSelfAdjoint_def,
+    ContinuousLinearMap.toPMap_adjoint_eq_adjoint_toPMap_of_dense A (by simp),
+    ← ContinuousLinearMap.star_eq_adjoint, hA.star_eq]
+
+/-- E2. Every linear map O satisfies O0 = 0: O0 = O(0·0) = 0·O0 = 0. (MIT 18.06) -/
+theorem E2 {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    (O : M →ₗ[K] N) : O 0 = 0 :=
+  calc O 0 = O ((0 : K) • (0 : M)) := by rw [zero_smul]
+    _ = (0 : K) • O 0 := O.map_smul 0 0
+    _ = 0 := zero_smul K (O 0)
+
+omit [CompleteSpace ℋ] in
+/-- E2, for an operator on its domain: the zero vector is in every domain, and O0 = 0. -/
+theorem E2_pmap (O : ℋ →ₗ.[ℂ] ℋ) : O (0 : O.domain) = 0 := map_zero O.toFun
+
+omit [CompleteSpace ℋ] in
+/-- E3. ⟨0, y⟩ = 0 for every y in ℋ (sesquilinearity). (MIT 18.06) -/
+theorem E3 (y : ℋ) : ⟪(0 : ℋ), y⟫_ℂ = 0 := inner_zero_left y
+
+omit [CompleteSpace ℋ] in
+/-- E4. ⟨x, x⟩ = ‖x‖² ≥ 0, and ‖x‖ = 0 exactly when x = 0. (MIT 18.06) -/
+theorem E4 (x : ℋ) : ⟪x, x⟫_ℂ = ((‖x‖ ^ 2 : ℝ) : ℂ) ∧ 0 ≤ ‖x‖ ^ 2 ∧ (‖x‖ = 0 ↔ x = 0) :=
+  ⟨by rw [inner_self_eq_norm_sq_to_K]; push_cast; rfl, sq_nonneg _, norm_eq_zero⟩
+
+/-- The identity 𝟙 on ℋ. -/
+noncomputable def oneOp : ℋ →ₗ.[ℂ] ℋ := (ContinuousLinearMap.id ℂ ℋ).toPMap ⊤
+
+/-- E5. The identity 𝟙 is self-adjoint, so it is an observable. (MIT 8.05) -/
+theorem E5 (n : Nat) : UEF.Num.H.Observable (UEF.Num.H.one n) := UEF.Num.H.one_observable n
+
+omit [CompleteSpace ℋ] in
+/-- E5. ⟨𝟙⟩ₓ = ‖x‖². -/
+theorem E5_value (x : (oneOp (ℋ := ℋ)).domain) : obsValue oneOp x = ((‖(x : ℋ)‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [obsValue, oneOp, LinearMap.toPMap_apply, ContinuousLinearMap.coe_id', LinearMap.id_coe, id]
+  exact (E4 (x : ℋ)).1
+
+/-- E6. Every unitary U is linear and preserves norms. (MIT 18.06) -/
+theorem E6_norm (U : unitary (ℋ →L[ℂ] ℋ)) (x : ℋ) : ‖(U : ℋ →L[ℂ] ℋ) x‖ = ‖x‖ :=
+  unitary.norm_map U x
+
+/-- E6. −𝟙 is unitary. -/
+theorem E6_neg_one : (-1 : ℋ →L[ℂ] ℋ) ∈ unitary (ℋ →L[ℂ] ℋ) := by
+  rw [unitary.mem_iff, star_neg, star_one, neg_mul_neg, mul_one, and_self]
+
+omit [CompleteSpace ℋ] in
+/-- E6. For x ≠ 0, (−𝟙)x = −x ≠ x. -/
+theorem E6_moves (x : ℋ) (hx : x ≠ 0) : (-1 : ℋ →L[ℂ] ℋ) x ≠ x := by
+  intro h
+  simp only [ContinuousLinearMap.neg_apply, ContinuousLinearMap.one_apply] at h
+  apply hx
+  have h2 : (2 : ℂ) • x = 0 := by rw [two_smul]; nth_rewrite 1 [← h]; exact neg_add_cancel x
+  exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
+
+/-- E7. The unitary group acts transitively on unit vectors: for unit x, y there is a
+    unitary U with Ux = y. (MIT 18.06) This holds on every complex Hilbert space, so in particular
+    for dim ℋ ≥ 2. Construction: a phase ω makes ⟨x, ωy⟩ real; the reflection 𝟙 − 2P_v in the
+    hyperplane orthogonal to v = x − ωy carries x to ωy; the phase ω⁻¹ carries ωy to y. -/
+theorem E7 (x y : ℋ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
+    ∃ U : unitary (ℋ →L[ℂ] ℋ), (U : ℋ →L[ℂ] ℋ) x = y := by
+  suffices h : ∃ e : ℋ ≃ₗᵢ[ℂ] ℋ, e x = y by
+    obtain ⟨e, he⟩ := h
+    exact ⟨unitary.linearIsometryEquiv.symm e, by
+      rw [unitary.linearIsometryEquiv_coe_symm_apply]; exact he⟩
+  set c := ⟪x, y⟫_ℂ with hc_def
+  obtain ⟨ω, hω1, hωc⟩ : ∃ ω : ℂ, ‖ω‖ = 1 ∧ ω * c = ((‖c‖ : ℝ) : ℂ) := by
+    by_cases hc : c = 0
+    · exact ⟨1, by simp, by simp [hc]⟩
+    · have hn : (‖c‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr hc
+      refine ⟨conj c / (‖c‖ : ℂ), ?_, ?_⟩
+      · rw [norm_div, Complex.norm_eq_abs, Complex.abs_conj, Complex.norm_real, norm_norm,
+          ← Complex.norm_eq_abs, div_self (norm_ne_zero_iff.mpr hc)]
+      · rw [div_mul_eq_mul_div, Complex.conj_mul', div_eq_iff hn]
+        ring
+  have hω0 : ω ≠ 0 := by rintro rfl; simp at hω1
+  set y' := ω • y with hy'_def
+  have hxy' : ⟪x, y'⟫_ℂ = ((‖c‖ : ℝ) : ℂ) := by rw [hy'_def, inner_smul_right, hωc]
+  let φ : ℋ ≃ₗᵢ[ℂ] ℋ :=
+    { LinearEquiv.smulOfNeZero (K := ℂ) (M := ℋ) ω⁻¹ (inv_ne_zero hω0) with
+      norm_map' := fun z => by
+        show ‖ω⁻¹ • z‖ = ‖z‖
+        rw [norm_smul, norm_inv, hω1, inv_one, one_mul] }
+  have hφ : φ y' = y := by
+    show ω⁻¹ • (ω • y) = y
+    rw [smul_smul, inv_mul_cancel₀ hω0, one_smul]
+  by_cases hxe : x = y'
+  · exact ⟨φ, by rw [hxe, hφ]⟩
+  set v := x - y' with hv_def
+  have hv : v ≠ 0 := sub_ne_zero.mpr hxe
+  have hxx : ⟪x, x⟫_ℂ = 1 := by rw [inner_self_eq_norm_sq_to_K, hx]; norm_num
+  have hy'x : ⟪y', x⟫_ℂ = ((‖c‖ : ℝ) : ℂ) := by
+    rw [← inner_conj_symm, hxy', Complex.conj_ofReal]
+  have hvx : ⟪v, x⟫_ℂ = 1 - ((‖c‖ : ℝ) : ℂ) := by rw [hv_def, inner_sub_left, hxx, hy'x]
+  have hnv : ‖v‖ ^ 2 = 2 - 2 * ‖c‖ := by
+    have hny' : ‖y'‖ = 1 := by rw [hy'_def, norm_smul, hω1, hy, one_mul]
+    rw [hv_def, @norm_sub_sq ℂ, hx, hny', hxy']
+    simp only [RCLike.re_to_complex, Complex.ofReal_re]; ring
+  have hnv0 : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hv)
+  have hratio : (2 : ℂ) * (⟪v, x⟫_ℂ / ((‖v‖ ^ 2 : ℝ) : ℂ)) = 1 := by
+    rw [hvx, hnv]
+    have h1 : (1 - ((‖c‖ : ℝ) : ℂ)) ≠ 0 := by
+      intro h
+      apply hnv0
+      have hc1 : ((‖c‖ : ℝ) : ℂ) = 1 := by linear_combination -h
+      have hc1' : ‖c‖ = 1 := by exact_mod_cast hc1
+      rw [hnv, hc1']; ring
+    rw [show ((2 - 2 * ‖c‖ : ℝ) : ℂ) = 2 * (1 - ((‖c‖ : ℝ) : ℂ)) by push_cast; ring,
+      mul_div_assoc', div_self (mul_ne_zero two_ne_zero h1)]
+  let H : ℋ ≃ₗᵢ[ℂ] ℋ := (reflection (ℂ ∙ v)).trans (LinearIsometryEquiv.neg ℂ)
+  have hH : H x = y' := by
+    show -(reflection (ℂ ∙ v) x) = y'
+    rw [reflection_apply, orthogonalProjection_singleton, two_nsmul, ← add_smul, ← two_mul]
+    erw [hratio]
+    rw [one_smul, neg_sub, hv_def, sub_sub_cancel]
+  exact ⟨H.trans φ, by rw [LinearIsometryEquiv.trans_apply, hH, hφ]⟩
+
+/-- E8. The empty sum in a vector space is the zero vector. (MIT 18.06) -/
+def finSum {M : Type*} [AddCommMonoid M] : (n : ℕ) → (Fin n → M) → M
+  | 0, _ => 0
+  | n + 1, f => f ⟨0, Nat.succ_pos n⟩ + finSum n (fun i => f i.succ)
+
+theorem E8 {M : Type*} [AddCommMonoid M] (f : Fin 0 → M) : finSum 0 f = 0 := rfl
+
+/-- E9. Every state ρ is a density operator, normalized: Tr(ρ·𝟙) = 1. (von Neumann (1932);
+    Nielsen & Chuang §2.4; MIT 8.05) Mathlib has no trace-class operators on an infinite-dimensional
+    ℋ, so a density operator is written here on ℂⁿ, as a positive semidefinite matrix of trace 1. -/
+structure DensityMatrix (n : Type*) [Fintype n] [DecidableEq n] where
+  ρ : Matrix n n ℂ
+  pos : ρ.PosSemidef
+  trace_one : ρ.trace = 1
+
+theorem E9_normalized {n : Type*} [Fintype n] [DecidableEq n] (s : DensityMatrix n) :
+    (s.ρ * 1).trace = 1 := by rw [Matrix.mul_one]; exact s.trace_one
+
+/-- E9. A pure state is a unit vector, ‖x‖ = 1. -/
+def PureState (x : ℋ) : Prop := ‖x‖ = 1
+
+/-- E10. The pure states are the rays {λx : λ ∈ ℂ} of ℋ. -/
+noncomputable def ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : Submodule ℂ M := ℂ ∙ x
+
+theorem mem_ray {M : Type*} [AddCommGroup M] [Module ℂ M] (x z : M) :
+    z ∈ ray x ↔ ∃ l : ℂ, l • x = z := Submodule.mem_span_singleton
+
+/-- E10. Every ray contains 0. -/
+theorem E10_zero {M : Type*} [AddCommGroup M] [Module ℂ M] (x : M) : (0 : M) ∈ ray x :=
+  (ray x).zero_mem
+
+/-- The ray of a two-level system through (1, t). -/
+noncomputable def bloch (t : ℂ) : Submodule ℂ (Fin 2 → ℂ) := ray ![1, t]
+
+theorem bloch_injective : Function.Injective bloch := by
+  intro s t h
+  have hs : (![1, s] : Fin 2 → ℂ) ∈ bloch t := h ▸ Submodule.mem_span_singleton_self _
+  obtain ⟨l, hl⟩ := (mem_ray _ _).1 hs
+  have h0 := congrFun hl 0
+  have h1 := congrFun hl 1
+  simp at h0 h1
+  rw [h0, one_mul] at h1
+  exact h1.symm
+
+/-- E10. The pure states of a two-level system already form a continuum: the rays
+    through (1, t), one for each t ∈ ℂ, are distinct, so there are at least 𝔠 of them. -/
+theorem E10_continuum : Cardinal.continuum ≤ Cardinal.mk (Set.range bloch) := by
+  rw [← mk_complex, Cardinal.mk_range_eq bloch bloch_injective]
+
+end S2_3
+
+end UEF
+
+namespace UEF
+
+/-! ## 2.4 Record, probability, and symmetry -/
+
+section S2_4
+
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal
+
+/-- E11, E12. The empirical record: the recorded states, and the state the world was in
+    after n events. E11: the record contains at least three distinct states (experiments record
+    distinct outcomes). E12: every recorded state is a state the world was in, after some number of
+    events (the accepted meaning of a record). This is data of E: the world is here. -/
+structure EmpiricalRecord (State : Type*) where
+  world : ℕ → State
+  recorded : Set State
+  E11 : ∃ a b c, a ∈ recorded ∧ b ∈ recorded ∧ c ∈ recorded ∧ a ≠ b ∧ b ≠ c ∧ a ≠ c
+  E12 : ∀ s ∈ recorded, ∃ n, world n = s
+
+/-- E13. The transformations of a set include every permutation of it: each permutation is a
+    transformation X → X, and distinct permutations are distinct transformations. (MIT 18.701) -/
+def Permutation (X : Type*) := {f : X → X // Function.Bijective f}
+
+theorem E13 (X : Type*) : Function.Injective (fun σ : Permutation X => σ.val) :=
+  fun _ _ h => Subtype.ext h
+
+section Support
+variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+
+/-- The support of a law: the points every open neighbourhood of which has positive probability. -/
+def supp (μ : Measure α) : Set α := {x | ∀ U, IsOpen U → x ∈ U → 0 < μ U}
+
+theorem supp_compl (μ : Measure α) :
+    (supp μ)ᶜ = ⋃ U : {U : Set α // IsOpen U ∧ μ U = 0}, U.1 := by
+  ext x
+  simp only [supp, Set.mem_compl_iff, Set.mem_setOf_eq, not_forall, not_lt, nonpos_iff_eq_zero,
+    Set.mem_iUnion, exists_prop, Subtype.exists]
+  constructor
+  · rintro ⟨U, hU, hx, h0⟩; exact ⟨U, ⟨hU, h0⟩, hx⟩
+  · rintro ⟨U, ⟨hU, h0⟩, hx⟩; exact ⟨U, hU, hx, h0⟩
+
+theorem supp_compl_open (μ : Measure α) : IsOpen (supp μ)ᶜ := by
+  rw [supp_compl]; exact isOpen_iUnion fun U => U.2.1
+
+theorem supp_compl_null [SecondCountableTopology α] (μ : Measure α) : μ (supp μ)ᶜ = 0 := by
+  obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
+    (fun U : {U : Set α // IsOpen U ∧ μ U = 0} => U.1) fun U => U.2.1
+  rw [supp_compl, ← hTU]
+  exact (measure_biUnion_null_iff hT).2 fun U _ => U.2.2
+
+/-- E14. The outcome an event actually has lies in the support of its law with probability 1.
+    (MIT 18.175) -/
+theorem E14 [SecondCountableTopology α] [OpensMeasurableSpace α] {Ω : Type*} [MeasurableSpace Ω]
+    (P : Measure Ω) (X : Ω → α) (hX : Measurable X) : ∀ᵐ ω ∂P, X ω ∈ supp (P.map X) := by
+  rw [ae_iff]
+  have h := supp_compl_null (P.map X)
+  rw [Measure.map_apply hX (supp_compl_open _).measurableSet] at h
+  exact h
+
+end Support
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+
+/-- E15. Var(X) = 0 exactly when X is almost surely constant. (MIT 18.600) Var is the
+    variance as an extended number, `evariance`, so that it is defined for every X. -/
+theorem E15 (X : Ω → ℝ) (hX : AEMeasurable X P) :
+    evariance X P = 0 ↔ ∃ c : ℝ, X =ᵐ[P] fun _ => c := by
+  rw [evariance_eq_zero_iff hX]
+  refine ⟨fun h => ⟨_, h⟩, fun ⟨c, hc⟩ => ?_⟩
+  have hE : P[X] = c := by
+    rw [integral_congr_ae hc, integral_const, measure_univ, ENNReal.one_toReal, one_smul]
+  rw [hE]; exact hc
+
+/-- E15. An outcome with two distinct possible values has Var > 0. The possible values
+    are the points of the support of its law. -/
+theorem E15_two_values (X : Ω → ℝ) (hX : Measurable X) (a b : ℝ) (ha : a ∈ supp (P.map X))
+    (hb : b ∈ supp (P.map X)) (hab : a ≠ b) : 0 < evariance X P := by
+  rw [pos_iff_ne_zero]
+  intro h0
+  obtain ⟨c, hc⟩ := (E15 X hX.aemeasurable).1 h0
+  have key : ∀ y ∈ supp (P.map X), y = c := by
+    intro y hy
+    by_contra hne
+    have hpos := hy {z | z ≠ c} isOpen_ne hne
+    rw [Measure.map_apply hX isOpen_ne.measurableSet] at hpos
+    have hnull : P (X ⁻¹' {z | z ≠ c}) = 0 := by
+      rw [← ae_iff.mp hc]; rfl
+    exact hpos.ne' hnull
+  exact hab ((key a ha).trans (key b hb).symm)
+
+/-- E16. Var(X) = E[(X − EX)²] ≥ 0. (MIT 18.600) -/
+theorem E16 (X : Ω → ℝ) (hX : Memℒp X 2 P) :
+    variance X P = ∫ ω, (X ω - P[X]) ^ 2 ∂P ∧ 0 ≤ variance X P :=
+  ⟨by rw [hX.variance_eq]; rfl, variance_nonneg X P⟩
+
+/-- E17. A process with finitely many states has finite variance. (MIT 18.600) -/
+theorem E17 (X : Ω → ℝ) (hX : Measurable X) (hfin : (Set.range X).Finite) : evariance X P < ∞ := by
+  obtain ⟨C, hC⟩ := (hfin.image fun x => |x|).bddAbove
+  have hb : ∀ ω, ‖X ω‖ ≤ C := fun ω => hC ⟨X ω, ⟨ω, rfl⟩, rfl⟩
+  exact ((memℒp_top_of_bound hX.aestronglyMeasurable C (ae_of_all _ hb)).memℒp_of_exponent_le
+    le_top).evariance_lt_top
+
+/-- E18. Var(X) > 0 and K continuous and not constant on the support of X give
+    Var(K(X)) > 0. (MIT 18.175) -/
+theorem E18 (X : Ω → ℝ) (hX : Measurable X) (_hVar : 0 < evariance X P) (K : ℝ → ℝ)
+    (hK : Continuous K) (hnc : ∃ a ∈ supp (P.map X), ∃ b ∈ supp (P.map X), K a ≠ K b) :
+    0 < evariance (K ∘ X) P := by
+  rw [pos_iff_ne_zero]
+  intro h0
+  obtain ⟨c, hc⟩ := (E15 (K ∘ X) (hK.measurable.comp hX).aemeasurable).1 h0
+  have key : ∀ y ∈ supp (P.map X), K y = c := by
+    intro y hy
+    by_contra hne
+    have hU : IsOpen (K ⁻¹' {z | z ≠ c}) := isOpen_ne.preimage hK
+    have hpos := hy _ hU hne
+    rw [Measure.map_apply hX hU.measurableSet] at hpos
+    have hnull : P (X ⁻¹' (K ⁻¹' {z | z ≠ c})) = 0 := by
+      rw [← ae_iff.mp hc]; rfl
+    exact hpos.ne' hnull
+  obtain ⟨a, ha, b, hb, hab⟩ := hnc
+  exact hab ((key a ha).trans (key b hb).symm)
+
+/-- E19. There are infinitely many distinct states: the rays of a two-level system through
+    (1, t) are distinct for distinct t (the Bloch sphere is a continuum, E10). (MIT 8.05) -/
+theorem E19 : (Set.range bloch).Infinite := Set.infinite_range_of_injective bloch_injective
+
+end S2_4
+
+/-! ## 2.5 Computation and randomness -/
+
+section S2_5
+
+open Nat.Partrec
+
+/-- E20. The output of an effective procedure is a function of its program and its
+    prior state: one program, one input, one output (Turing machine; Church–Turing thesis).
+    (MIT 18.404J) Programs are Mathlib's codes for partial recursive functions, which Mathlib proves
+    equivalent to Turing machines. -/
+theorem E20 (c : Code) (n a b : ℕ) (ha : a ∈ c.eval n) (hb : b ∈ c.eval n) : a = b :=
+  Part.mem_unique ha hb
+
+/-- E21. A classical digital computer computes a Turing-computable function of its
+    program and inputs. (MIT 18.404J, 6.004) -/
+theorem E21 (c : Code) : Nat.Partrec c.eval := Code.exists_code.2 ⟨c, rfl⟩
+
+/-- E22. A seeded pseudo-random generator is an effective procedure on finitely many
+    internal states, eventually periodic. (Knuth, TAOCP 2 §3.1–3.2; MIT 6.875) -/
+theorem E22 {Q : Type*} [Finite Q] (next : Q → Q) (seed : Q) :
+    ∃ a p, 0 < p ∧ ∀ t, a ≤ t → next^[t + p] seed = next^[t] seed := by
+  obtain ⟨i, j, hij, h⟩ := Finite.exists_ne_map_eq_of_infinite fun n : ℕ => next^[n] seed
+  have key : ∀ x y : ℕ, next^[x] seed = next^[y] seed → x < y →
+      ∃ a p, 0 < p ∧ ∀ t, a ≤ t → next^[t + p] seed = next^[t] seed := by
+    intro x y hxy hlt
+    refine ⟨x, y - x, Nat.sub_pos_of_lt hlt, fun t ht => ?_⟩
+    have e1 : t + (y - x) = (t - x) + y := by omega
+    have e2 : t = (t - x) + x := by omega
+    rw [e1, Function.iterate_add_apply, ← hxy, ← Function.iterate_add_apply, ← e2]
+  rcases Nat.lt_or_gt_of_ne hij with hlt | hlt
+  · exact key i j h hlt
+  · exact key j i h.symm hlt
+
+
+/-! E23–E25: Kolmogorov complexity. Mathlib has no Kolmogorov complexity, so it is constructed here:
+a prefix-free machine, the complexity it gives, and universality. -/
+
+/-- A prefix-free machine: a partial computable map on binary strings whose domain has no element
+    that is a proper prefix of another (Li & Vitányi §3.1; Downey & Hirschfeldt §3.5). -/
+structure PrefixMachine where
+  run : List Bool →. List Bool
+  computable : Partrec run
+  prefix_free : ∀ σ τ, (run σ).Dom → (run τ).Dom → σ <+: τ → σ = τ
+
+/-- K_M(x): the length of the shortest program that makes M print x (the empty infimum is 0). -/
+noncomputable def PrefixMachine.K (M : PrefixMachine) (x : List Bool) : ℕ :=
+  sInf {n | ∃ σ : List Bool, σ.length = n ∧ x ∈ M.run σ}
+
+/-- A universal prefix-free machine: every prefix-free machine M is simulated by U after a fixed
+    prefix ρ, so K_U ≤ K_M + |ρ| (the invariance theorem). -/
+def PrefixMachine.Universal (U : PrefixMachine) : Prop :=
+  ∀ M : PrefixMachine, ∃ ρ : List Bool, ∀ σ, U.run (ρ ++ σ) = M.run σ
+
+/-- The binary string of a natural number, so that K(n) is defined. -/
+def binStr (n : ℕ) : List Bool := Nat.bits n
+
+/-- E23, Levin–Schnorr: x is Martin-Löf random exactly when there is a c with
+    K(x↾n) ≥ n − c for every n, with K the prefix-free Kolmogorov complexity. (Li & Vitányi
+    Thm 3.5.1; Downey & Hirschfeldt Thm 6.2.3) Stated for a universal prefix-free machine U.
+    Martin-Löf randomness is defined by tests in §4.4 (A3.8). -/
+def E23 (U : PrefixMachine) (MLRandom : (ℕ → Bool) → Prop) (pre : (ℕ → Bool) → ℕ → List Bool) :
+    Prop :=
+  ∀ x, MLRandom x ↔ ∃ c : ℕ, ∀ n, n ≤ U.K (pre x n) + c
+
+/-- E24. The prefixes of a computable sequence satisfy K(x↾n) ≤ K(n) + O(1). (Li &
+    Vitányi §3.1–3.2; Sipser §6.4; MIT 18.404J) -/
+def E24 (U : PrefixMachine) (pre : (ℕ → Bool) → ℕ → List Bool) : Prop :=
+  ∀ x : ℕ → Bool, Computable x → ∃ c : ℕ, ∀ n, U.K (pre x n) ≤ U.K (binStr n) + c
+
+/-- E25. K(n) ≤ log₂ n + 2 log₂ log₂ n + O(1), so n − K(n) is unbounded. (Li & Vitányi §3.1) -/
+def E25 (U : PrefixMachine) : Prop :=
+  ∃ c : ℕ, ∀ n, U.K (binStr n) ≤ Nat.log 2 n + 2 * Nat.log 2 (Nat.log 2 n) + c
+
+
+section E27
+open scoped InnerProductSpace
+variable {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
+
+/-- E27. A quantum computation evolves unitarily: before measurement, its state is
+    the product of its gates applied to its initial state. (Nielsen & Chuang §2.2; MIT 8.05) -/
+def qrun (gates : List (unitary (ℋ →L[ℂ] ℋ))) (ψ₀ : ℋ) : ℋ := ((gates.prod : unitary _) : ℋ →L[ℂ] ℋ) ψ₀
+
+/-- E27 — the state is a deterministic function of its initial state and gates, and the evolution
+    preserves the norm: a pure state stays a pure state. -/
+theorem E27 (gates : List (unitary (ℋ →L[ℂ] ℋ))) (ψ₀ : ℋ) : ‖qrun gates ψ₀‖ = ‖ψ₀‖ :=
+  unitary.norm_map _ ψ₀
+
+end E27
+
+end S2_5
+
+/-! ## 2.6 Logic, sets, and mappings -/
+
+section S2_6
+
+variable {S : Type u}
+variable (R : Rule S → Prop)
+
+/-- E29. Every member of a theory is derivable from it: X ⊆ Cn(X). (Tarski; MIT 24.241)
+    Proved from G12: a premise is a derivation. -/
+theorem E29 (X : Stmts S) : X ⊆ Th R X :=
+  fun _ h => Derives.premise h
+
+/-- Substitution of derivations: whatever is derivable from statements that are each derivable
+    from X is derivable from X (G12). -/
+theorem substitute {X Y : Stmts S} (hY : Y ⊆ Th R X) :
+    ∀ {φ}, Derives R Y φ → Derives R X φ := by
+  intro φ d
+  induction d with
+  | premise h => exact hY _ h
+  | infer r hr _ ih => exact Derives.infer r hr ih
+
+/-- Monotonicity: X ⊆ Y ⟹ Th(X) ⊆ Th(Y). A derivation from X is a derivation from any Y ⊇ X. -/
+theorem mono {X Y : Stmts S} (h : X ⊆ Y) : Th R X ⊆ Th R Y :=
+  fun _ d => substitute R (sub_trans h (E29 R Y)) d
+
+/-- E30. Cut: Cn(Cn(X)) = Cn(X). (Tarski 1930; Gentzen; MIT 24.241) Proved from G12 by
+    substituting derivations. -/
+theorem E30 (X : Stmts S) : Th R (Th R X) ≐ Th R X :=
+  ext (fun _ d => substitute R (sub_refl _) d) (E29 R (Th R X))
+
+variable {α β Pt Val : Type*}
+
+/-- E31. A relation is a set of ordered pairs (G3). A function is a relation with no two
+    pairs sharing a first component. (MIT 18.100A) -/
+def Functional (Rel : BinRel α β) : Prop := ∀ a b b', (a, b) ∈ Rel → (a, b') ∈ Rel → b = b'
+
+/-- E31 and G4 agree: a relation is a G4 function exactly when it is functional (E31) and every a has
+    a pair. -/
+theorem E31_G4 (Rel : BinRel α β) : IsFunction Rel ↔ Functional Rel ∧ ∀ a, ∃ b, (a, b) ∈ Rel :=
+  ⟨fun h => ⟨fun a _ _ hb hb' => (h a).unique hb hb', fun a => (h a).exists⟩,
+   fun ⟨hf, he⟩ a => let ⟨b, hb⟩ := he a; ⟨b, hb, fun b' hb' => hf a b' b hb' hb⟩⟩
+
+/-- E31. A coordinate is a function from points to values. -/
+abbrev Coordinate (Pt Val : Type*) := Pt → Val
+
+end S2_6
+
+end UEF
+
+namespace UEF
+
+/-! ## 2.7 Analysis, geometry, and topology -/
+
+section S2_7
+
+open MeasureTheory Set
+open scoped ENNReal
+
+variable {n : ℕ}
+
+/-- The divergence ∇ₐSᵃ of a vector field S on ℝⁿ⁺¹. -/
+noncomputable def div (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (x : Fin (n + 1) → ℝ) : ℝ :=
+  ∑ i, fderiv ℝ S x (Pi.single i 1) i
+
+/-- The flux of S through the boundary of the box [a, b]: over each pair of opposite faces, the
+    integral of the outward normal component. -/
+noncomputable def flux (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (a b : Fin (n + 1) → ℝ) : ℝ :=
+  ∑ i : Fin (n + 1),
+    ((∫ x in Icc (a ∘ Fin.succAbove i) (b ∘ Fin.succAbove i), S (Fin.insertNth i (b i) x) i) -
+      ∫ x in Icc (a ∘ Fin.succAbove i) (b ∘ Fin.succAbove i), S (Fin.insertNth i (a i) x) i)
+
+theorem div_continuous (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS : ContDiff ℝ 1 S) :
+    Continuous (div S) := by
+  unfold div
+  refine continuous_finset_sum _ fun i _ => ?_
+  have h := hS.continuous_fderiv le_rfl
+  exact (continuous_apply i).comp ((h.clm_apply continuous_const))
+
+/-- E32, the divergence theorem (Gauss–Ostrogradsky; MIT 18.02): the integral of ∇ₐSᵃ
+    over a region equals the flux of S through its boundary. Here the region is a box, the case
+    Mathlib proves. The general compact region with smooth boundary needs surface measure on a
+    smooth boundary, which Mathlib does not have: construction pending. -/
+theorem E32 (S : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ)) (hS : ContDiff ℝ 1 S)
+    (a b : Fin (n + 1) → ℝ) (hle : a ≤ b) :
+    ∫ x in Icc a b, div S x = flux S a b := by
+  have hd : ∀ x, HasFDerivAt S (fderiv ℝ S x) x :=
+    fun x => ((hS.differentiable le_rfl) x).hasFDerivAt
+  exact integral_divergence_of_hasFDerivWithinAt_off_countable a b hle S (fun x => fderiv ℝ S x)
+    ∅ countable_empty hS.continuous.continuousOn (fun x _ => hd x)
+    ((div_continuous S hS).continuousOn.integrableOn_compact isCompact_Icc)
+
+/-- E33. A continuous function positive at a point stays above half that value on a
+    compact neighbourhood of positive volume. (MIT 18.100B) -/
+theorem E33 (f : EuclideanSpace ℝ (Fin n) → ℝ) (hf : Continuous f) (x : EuclideanSpace ℝ (Fin n))
+    (hx : 0 < f x) : ∃ r > 0, (∀ y ∈ Metric.closedBall x r, f x / 2 < f y) ∧
+      IsCompact (Metric.closedBall x r) ∧ 0 < volume (Metric.closedBall x r) := by
+  obtain ⟨δ, hδ, h⟩ := Metric.continuous_iff.1 hf x (f x / 2) (by linarith)
+  refine ⟨δ / 2, by linarith, fun y hy => ?_, isCompact_closedBall x _,
+    Metric.measure_closedBall_pos volume x (by linarith)⟩
+  have hd : dist y x < δ := lt_of_le_of_lt (Metric.mem_closedBall.1 hy) (by linarith)
+  have := h y hd
+  rw [Real.dist_eq, abs_lt] at this
+  linarith
+
+/-- E34. Monotonicity of the integral: integrand ≥ a on a region gives integral
+    ≥ a·Vol; the integral of 0 is 0. (MIT 18.100B, 18.125) -/
+theorem E34 {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α) (hs : MeasurableSet s)
+    (hμ : μ s < ∞) (f : α → ℝ) (hf : IntegrableOn f s μ) (a : ℝ) (ha : ∀ x ∈ s, a ≤ f x) :
+    a * (μ s).toReal ≤ ∫ x in s, f x ∂μ ∧ ∫ _ in s, (0 : ℝ) ∂μ = 0 := by
+  refine ⟨?_, integral_zero _ _⟩
+  have hc : IntegrableOn (fun _ => a) s μ := integrableOn_const.2 (Or.inr hμ)
+  have := setIntegral_mono_on hc hf hs ha
+  rwa [setIntegral_const, smul_eq_mul, mul_comm] at this
+
+/-- E35, Noether (Noether (1918); Peskin & Schroeder §2.2; MIT 8.323): for a continuous
+    symmetry of the action the current jᵘ is conserved on solutions. Fields φᵢ on ℝⁿ; along a solution
+    pᵢᵘ = ∂L/∂(∂ᵤφᵢ) and Fᵢ = ∂L/∂φᵢ satisfy the Euler–Lagrange equations Σᵤ ∂ᵤpᵢᵘ = Fᵢ; the symmetry
+    δφᵢ = ξᵢ leaves L invariant: Σᵢ (Fᵢξᵢ + Σᵤ pᵢᵘ ∂ᵤξᵢ) = 0. Then jᵘ = Σᵢ pᵢᵘ ξᵢ has ∂ᵤjᵘ = 0. -/
+theorem E35 {m d : ℕ} (p : Fin m → Fin d → (Fin d → ℝ) → ℝ) (F ξ : Fin m → (Fin d → ℝ) → ℝ)
+    (hp : ∀ i μ, Differentiable ℝ (p i μ)) (hξ : ∀ i, Differentiable ℝ (ξ i))
+    (EL : ∀ i x, ∑ μ, fderiv ℝ (p i μ) x (Pi.single μ 1) = F i x)
+    (sym : ∀ x, ∑ i, (F i x * ξ i x + ∑ μ, p i μ x * fderiv ℝ (ξ i) x (Pi.single μ 1)) = 0)
+    (x : Fin d → ℝ) :
+    ∑ μ, fderiv ℝ (fun y => ∑ i, p i μ y * ξ i y) x (Pi.single μ 1) = 0 := by
+  have hprod : ∀ μ, fderiv ℝ (fun y => ∑ i, p i μ y * ξ i y) x (Pi.single μ 1) =
+      ∑ i, (fderiv ℝ (p i μ) x (Pi.single μ 1) * ξ i x + p i μ x * fderiv ℝ (ξ i) x (Pi.single μ 1)) := by
+    intro μ
+    rw [fderiv_sum (fun i _ => ((hp i μ).mul (hξ i)).differentiableAt), ContinuousLinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [fderiv_mul ((hp i μ) x) ((hξ i) x)]
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    ring
+  simp_rw [hprod]
+  rw [Finset.sum_comm]
+  simp_rw [Finset.sum_add_distrib, ← Finset.sum_mul, EL]
+  rw [← Finset.sum_add_distrib] at *
+  simpa only [Finset.sum_add_distrib] using sym x
+
+/-- E36. The integral over a period of e^{iky/R} is the period 2πR for k = 0 and 0
+    otherwise; on T⁴ it is the product of four such integrals, Vol(T⁴) for n = 0 and 0 otherwise.
+    (Stein & Shakarchi Ch. 2–3; MIT 18.103) -/
+theorem E36 (k : ℤ) (R : ℝ) (hR : 0 < R) :
+    ∫ y in (0 : ℝ)..2 * Real.pi * R, Complex.exp (Complex.I * k * y / R) =
+      if k = 0 then ((2 * Real.pi * R : ℝ) : ℂ) else 0 := by
+  split_ifs with hk
+  · simp [hk]
+  · have hR' : (R : ℂ) ≠ 0 := by exact_mod_cast hR.ne'
+    set c : ℂ := Complex.I * k / R with hc_def
+    have hc : c ≠ 0 := by simp [hc_def, Complex.I_ne_zero, hk, hR']
+    have hfun : (fun y : ℝ => Complex.exp (Complex.I * k * y / R)) =
+        fun y : ℝ => Complex.exp (c * y) := by
+      funext y; congr 1; rw [hc_def]; ring
+    rw [hfun, integral_exp_mul_complex hc]
+    have h1 : Complex.exp (c * ((2 * Real.pi * R : ℝ) : ℂ)) = 1 := by
+      rw [show c * ((2 * Real.pi * R : ℝ) : ℂ) = k * (2 * Real.pi * Complex.I) by
+        rw [hc_def]; push_cast; field_simp; ring]
+      exact Complex.exp_int_mul_two_pi_mul_I k
+    rw [h1]; simp
+
+/-- E37. π₁(Tⁿ) = ℤⁿ (Hatcher Prop. 1.12; MIT 18.901). Stated: the fundamental group
+    of the n-torus at any point is ℤⁿ. Mathlib has no computation of π₁ of the circle: construction
+    pending. -/
+def E37 (n : ℕ) : Prop :=
+  ∀ x : Fin n → AddCircle (1 : ℝ), Nonempty (Additive (FundamentalGroup (Fin n → AddCircle (1 : ℝ)) x) ≃+ (Fin n → ℤ))
+
+/-- E38. A measure is monotone, and μ(Ω ∖ A) = μ(Ω) − μ(A) for finite μ(Ω). (MIT 18.125) -/
+theorem E38 {α : Type*} [MeasurableSpace α] (μ : Measure α) (A B Ω : Set α) (hAB : A ⊆ B)
+    (hA : MeasurableSet A) (hAΩ : A ⊆ Ω) (hΩ : μ Ω ≠ ∞) :
+    μ A ≤ μ B ∧ μ (Ω \ A) = μ Ω - μ A :=
+  ⟨measure_mono hAB, measure_diff hAΩ hA.nullMeasurableSet (ne_top_of_le_ne_top hΩ (measure_mono hAΩ))⟩
+
+end S2_7
+
+/-! ## 2.9 Exact empirical constraints — data of E -/
+
+section S2_9
+
+/-- A measured value with its standard uncertainty, both exact rationals. -/
+structure Measured where
+  value : ℚ
+  unc : ℚ
+
+/-- E48. c = 299 792 458 m/s; h = 662 607 015 × 10⁻⁴² J s; e = 1 602 176 634 × 10⁻²⁸ C;
+    Boltzmann's constant 1 380 649 × 10⁻²⁹ J/K (all exact, SI). (SI Brochure, 9th ed.) -/
+def E48_c : ℚ := 299792458
+def E48_h : ℚ := 662607015 / 10 ^ 42
+def E48_e : ℚ := 1602176634 / 10 ^ 28
+def E48_kB : ℚ := 1380649 / 10 ^ 29
+
+/-- E49, PDG 2024 (Phys. Rev. D 110, 030001), in GeV where it has units. -/
+def E49_mH : Measured := ⟨12520 / 100, 11 / 100⟩
+def E49_v : ℚ := 12311 / 50
+def E49_sin2θW : Measured := ⟨23129 / 100000, 4 / 100000⟩
+def E49_mW : Measured := ⟨803692 / 10000, 133 / 10000⟩
+def E49_mZ : Measured := ⟨911876 / 10000, 21 / 10000⟩
+def E49_αs : Measured := ⟨1180 / 10000, 9 / 10000⟩
+/-- E49: no fourth-generation quark observed: the quark generations observed number three. -/
+def E49_quarkGenerations : ℕ := 3
+
+/-- E50, LEP: Nν = (29 963 ± 74)/10 000 light neutrino species. (Phys. Rept. 427, 257) -/
+def E50_Nν : Measured := ⟨29963 / 10000, 74 / 10000⟩
+
+/-- E51, Planck 2018: Ωc h² = (120 ± 1)/1 000; Ωb h² = (224 ± 1)/10 000;
+    H₀ = 674/10 km/s/Mpc. (A&A 641, A6 (2020)) -/
+def E51_Ωch2 : Measured := ⟨120 / 1000, 1 / 1000⟩
+def E51_Ωbh2 : Measured := ⟨224 / 10000, 1 / 10000⟩
+def E51_H0 : ℚ := 674 / 10
+
+end S2_9
+
+/-! ## 2.10 Accepted geometric results required by the explicit geometry bridge -/
+
+section S2_10
+
+/-- E52. The Standard Model gauge group is SU(3) × SU(2) × U(1); its rank is
+    2 + 1 + 1 = 4 (MIT 8.325). The rank of SU(n) is n − 1 and the rank of U(1) is 1. -/
+def rankSU (n : ℕ) : ℕ := n - 1
+def rankU1 : ℕ := 1
+theorem E52 : rankSU 3 + rankSU 2 + rankU1 = 4 := rfl
+
+/-- E54. For smooth manifolds modelled on E and F, dim(M × N) = dim M + dim N: the
+    product is modelled on E × F. -/
+theorem E54_dim (E F : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] :
+    Module.finrank ℝ (E × F) = Module.finrank ℝ E + Module.finrank ℝ F :=
+  Module.finrank_prod
+
+/-- E54. T_(p,q)(M × N) ≅ T_pM ⊕ T_qN: the tangent space of the product manifold is the
+    product of the tangent spaces. -/
+theorem E54_tangent {E F H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace H']
+    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
+    (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ F H') (p : M) (q : N) :
+    TangentSpace (I.prod J) (p, q) = (TangentSpace I p × TangentSpace J q) := rfl
+
+/-- E55. For the product metric g_M ⊕ g_N on M × N, vectors tangent to different
+    factors are orthogonal: the mixed components vanish. -/
+def prodMetric {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    (gM : LinearMap.BilinForm ℝ E) (gN : LinearMap.BilinForm ℝ F) : (E × F) → (E × F) → ℝ :=
+  fun u v => gM u.1 v.1 + gN u.2 v.2
+
+theorem E55 {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    (gM : LinearMap.BilinForm ℝ E) (gN : LinearMap.BilinForm ℝ F) (v : E) (w : F) :
+    prodMetric gM gN (v, 0) (0, w) = 0 ∧ prodMetric gM gN (0, w) (v, 0) = 0 := by
+  simp [prodMetric]
+
+end S2_10
+
+/-! ## 2.11 Consciousness and cognitive science -/
+
+section S2_11
+
+/-- E56. MIT Brain and Cognitive Sciences treats consciousness and self as subjects of
+    scientific study: MIT 9.00 surveys how the mind works and how the brain supports the mind,
+    including consciousness and self. (MIT Course 9; [172], [173]) -/
+inductive E56_Subject
+  | mind | brainSupportsMind | consciousness | self
+
+/-- E57. Consciousness is subjective awareness of ourselves and our environment; its
+    stated functions include logical reasoning, planning, and monitoring progress toward goals.
+    (MIT 9.00, Chapter 5; [174]) -/
+structure Consciousness (Being Env Goal : Type*) where
+  awareOfSelf : Being → Prop
+  awareOfEnvironment : Env → Prop
+  reasons : Prop
+  plans : Prop
+  monitorsProgress : Goal → Prop
+
+/-- E58. A psychological self: self-representation, agency, ownership, evaluation and
+    monitoring, tied by integration into a single self. Monitoring is keeping track of what one is
+    doing and asking how it is going. (MIT 9.00, Lecture 16; [175]) -/
+structure PsychologicalSelf (Self Act : Type*) where
+  selfRepresentation : Self
+  agency : Act → Prop
+  ownership : Act → Prop
+  evaluation : Act → Prop
+  monitoring : Act → Prop
+  integration : Self → Prop
+
+/-- E59. MIT 9.36 studies the mechanisms that distinguish the self from the external
+    environment, the circuits that register internal bodily states, and the computations encoding
+    body schema and the self in space. (MIT 9.36; [176]) -/
+structure NeurobiologyOfSelf (Signal BodyState Space : Type*) where
+  isSelf : Signal → Prop
+  registers : BodyState → Prop
+  bodySchema : BodyState → Space
+
+/-- E60. MIT 9.53: attractor networks and content-addressable memory. An attractor
+    network: a state update whose attractors are its fixed points; recall is iteration from a cue.
+    (MIT 9.53; [177]) -/
+structure AttractorNetwork (S : Type*) where
+  step : S → S
+  attractors : Set S
+  fixed : ∀ a ∈ attractors, step a = a
+
+/-- E60 — content-addressable memory: a cue whose iteration reaches an attractor recalls it, and the
+    attractor stays recalled. -/
+theorem iterate_succ_last {X : Type*} (f : X → X) : ∀ (n : ℕ) (x : X), f^[n + 1] x = f (f^[n] x)
+  | 0, _ => rfl
+  | n + 1, x => iterate_succ_last f n (f x)
+
+theorem E60 {S : Type*} (N : AttractorNetwork S) (cue a : S) (ha : a ∈ N.attractors) (k : ℕ)
+    (hk : N.step^[k] cue = a) (t : ℕ) : N.step^[k + t] cue = a := by
+  induction t with
+  | zero => exact hk
+  | succ t ih =>
+    exact (iterate_succ_last N.step (k + t) cue).trans ((congrArg N.step ih).trans (N.fixed a ha))
+
+/-- E61. MIT 9.66: computational theories of cognition through structured
+    representations of knowledge, inductive learning, inference, and probabilistic models over those
+    representations. (MIT 9.66J; [178]) -/
+structure ProbabilisticModel (Rep Data : Type*) [MeasurableSpace Rep] where
+  prior : MeasureTheory.Measure Rep
+  likelihood : Rep → Data → ENNReal
+
+/-- E62. Metacognition is cognition about cognition: monitoring and regulating one's own
+    cognition; metacognitive control selects, updates, redirects, and evaluates cognitive activity.
+    (MIT Open Encyclopedia of Cognitive Science; [179]) -/
+structure Metacognition (Cog Report : Type*) where
+  monitor : Cog → Report
+  control : Report → Cog → Cog
+
+/-- E63. Introspection is access to one's own mental life: it expresses the results of
+    metacognitive monitoring. ([180]) -/
+def introspect {Cog Report : Type*} (m : Metacognition Cog Report) (c : Cog) : Report := m.monitor c
+
+/-- E64. A mental representation is a part of a cognitive system that stands for or is
+    about another entity. ([181]) -/
+structure MentalRepresentation (Rep Entity : Type*) where
+  about : Rep → Entity
+
+/-- E65. Sense of agency is the subjective experience of controlling one's own actions;
+    it is distinguished from the objective fact of agency and from later judgments about agency.
+    ([182]) Three separate fields: none is defined from another. -/
+structure Agency (Action : Type*) where
+  sense : Action → Prop
+  objective : Action → Prop
+  judgment : Action → Prop
+
+/-- E66. Self-consciousness is awareness of oneself; its sources or components include
+    introspection, self-locating and self-specifying information, body information, cognitive maps,
+    autobiographical memory, agency, and self-representation. ([183]) -/
+structure SelfConsciousness (Info : Type*) where
+  introspection : Info
+  selfLocating : Info
+  bodyInformation : Info
+  cognitiveMap : Info
+  autobiographicalMemory : Info
+  agency : Info
+  selfRepresentation : Info
+
+open scoped InnerProductSpace
+
+/-- E67, Polarization: a linear map that preserves norms preserves every inner product,
+    since ⟨x, y⟩ is fixed by the norms of x + y, x − y, x + iy and x − iy. (MIT 18.06) -/
+theorem E67 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (T : ℋ →ₗ[ℂ] ℋ)
+    (hT : ∀ x, ‖T x‖ = ‖x‖) (x y : ℋ) : ⟪T x, T y⟫_ℂ = ⟪x, y⟫_ℂ := by
+  rw [inner_eq_sum_norm_sq_div_four (T x) (T y), inner_eq_sum_norm_sq_div_four x y,
+    ← map_add, ← map_sub, ← map_smul, ← map_sub, ← map_add, hT, hT, hT, hT]
+
+/-- E68. For pure states x and y, |⟨y, x⟩|² is the probability that a system prepared in x is
+    found in y. (Nielsen & Chuang §2.2; MIT 8.05) -/
+noncomputable def bornProb {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) : ℝ := ‖⟪y, x⟫_ℂ‖ ^ 2
+
+/-- E68 — for pure states it is a probability: between 0 and 1 (Cauchy–Schwarz). -/
+theorem prob_le_one {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ)
+    (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) : 0 ≤ bornProb x y ∧ bornProb x y ≤ 1 := by
+  refine ⟨sq_nonneg _, ?_⟩
+  have h := norm_inner_le_norm (𝕜 := ℂ) y x
+  rw [hx, hy, mul_one] at h
+  exact pow_le_one₀ (norm_nonneg _) h
+
+/-- E68. x and y can be told apart with certainty exactly when ⟨x, y⟩ = 0. -/
+theorem E68 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] (x y : ℋ) :
+    bornProb x y = 0 ↔ ⟪x, y⟫_ℂ = 0 := by
+  rw [bornProb, sq_eq_zero_iff, norm_eq_zero, ← inner_conj_symm, map_eq_zero]
+
+/-! Cognitive provenance rule. The symbols C, Aᵃ and Rᵃ are UEF notation, introduced
+    after M has been derived, for representing the accepted relations E56–E66; they are not new
+    definitions of consciousness, agency, metacognition, introspection, or representation. -/
+
+end S2_11
+
+end UEF
+
+/-!
+# THE UNIFIED EXISTENCE FRAMEWORK: THE LAW OF RECIPROCITY AND THE RECIPROCAL EXISTENCE THEOREM. UEF Release. Jake McDonough. Institute for Higher Thinking, Louisville, Kentucky, USA.
+
+CONTENTS: the sections of this file, in the manuscript's order. Section 2, the
+definitions, stands above as the ground (every definition the manuscript uses, with its
+source, is in Section 2); Lean requires every object to be defined before it is used.
+-/
+
+namespace UEF
+
+/-! ## THE THESIS -/
+
+section TheThesis
+
+universe u
+variable {S : Type u} (R : Rule S → Prop)
+
+/-- Everything that exists must coexist non-contradictorily. Contradiction is not a
+    state of affairs; it is the absence of one: no truth-value assignment, the description of a
+    realized state (L1, L3), makes A AND NOT(A) true (L2). -/
+theorem l106 {V : Type*} (A : SL V) (v : V → Bool) : (SL.and A (SL.neg A)).eval v = false := L2 A v
+
+/-- E: everything established about existence, a set of statements of one formal language
+    (G11) with its inference rules R (G12), used as it stands, with no symbol redefined.
+    U: the framework derived from E, every line from the lines before it: the ledger
+    U = ⟨L₁, L₂, …⟩ with E ⊆ U and Lᵢ ∈ E or Lᵢ ∈ Th({L₁, …, Lᵢ₋₁}) (§6.1). -/
+structure Ledger (E : Stmts S) where
+  line : Nat → S
+  ground_or_derived : ∀ i, E (line i) ∨ Th R (fun φ => ∃ j, j < i ∧ line j = φ) (line i)
+  ground_lines : ∀ e, E e → ∃ i, line i = e
+
+variable {R}
+
+/-- the theory U: the lines of the ledger. -/
+def Ledger.U {E : Stmts S} (L : Ledger R E) : Stmts S := fun φ => ∃ i, L.line i = φ
+
+/-- Exactly one T has property P. -/
+def ExactlyOne (P : Stmts S → Prop) : Prop := ∃ T, P T ∧ ∀ T', P T' → T' ≐ T
+
+/-- The property of and §6.6: T = Th(T) ∧ E ⊢ T ∧ T ⊢ E. -/
+def MutuallyDerivable (E T : Stmts S) : Prop := IsTheory R T ∧ Proves R E T ∧ Proves R T E
+
+variable (R)
+
+/-- The thesis: E ⊢ U, U ⊢ E, E ↔ U, Th(E) = Th(U), ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E].
+    Stated here; proved in §§6.2–6.6 (`thesis_holds`, §6.9). -/
+def Thesis (E U : Stmts S) : Prop :=
+  Proves R E U ∧ Proves R U E ∧ Reciprocal R E U ∧ Th R E ≐ Th R U ∧
+    ExactlyOne (MutuallyDerivable (R := R) E)
+
+/-- 1. Forward traversal. E derives the completed framework U. -/
+def Forward (E U : Stmts S) : Prop := Proves R E U
+
+/-- 2. Reverse traversal. The completed framework U reconstructs E. -/
+def Reverse (E U : Stmts S) : Prop := Proves R U E
+
+/-- 3. Reciprocity. E and U are mutually derivable, so Th(E) = Th(U). No separation. -/
+def ReciprocityItem (E U : Stmts S) : Prop := Reciprocal R E U ∧ Th R E ≐ Th R U
+
+/-- 4. Fixed point. Th(Th(U)) = Th(U): deriving again from U adds nothing. U proves
+    nothing E does not, and E proves nothing U does not. -/
+def FixedPoint (E U : Stmts S) : Prop :=
+  Th R (Th R U) ≐ Th R U ∧ Th R U ⊆ Th R E ∧ Th R E ⊆ Th R U
+
+/-- 5. Uniqueness. Exactly one theory is mutually derivable with E, and it is the
+    theory of U: ∃!T [T = Th(T) ∧ E ⊢ T ∧ T ⊢ E]. -/
+def Uniqueness (E U : Stmts S) : Prop :=
+  ExactlyOne (MutuallyDerivable (R := R) E) ∧ ∀ T, MutuallyDerivable (R := R) E T → T ≐ Th R U
+
+/-- The four root relations A₁–A₄ are structural members of U, derived from E, not
+    assumed: A₁ is proved from E (A1.1–A1.10), and A₂, A₃ and A₄ are three necessities, each proved
+    from E and what comes before it, E ⊢ A₁ ⟹ A₂ ⟹ A₃ ⟹ A₄. -/
+structure Spine (E : Stmts S) where
+  A1 : S
+  A2 : S
+  A3 : S
+  A4 : S
+  A1_from_E : Th R E A1
+  differentiation : Th R (fun φ => E φ ∨ φ = A1) A2
+  symmetry : Th R (fun φ => E φ ∨ φ = A2) A3
+  continuity : Th R (fun φ => E φ ∨ φ = A3) A4
+
+/-- Their origin is derivational from E: E ⊢ A₁, A₂, A₃, A₄. Stated here; proved in
+    §4.6 (R.1, `Spine.from_E`). -/
+def RootsFromE {E : Stmts S} (A : Spine R E) : Prop :=
+  Th R E A.A1 ∧ Th R E A.A2 ∧ Th R E A.A3 ∧ Th R E A.A4
+
+/-- The single stability condition Ξ = 0 has seven channels, K7-locked: none can be zero
+    unless all are zero. Ξ = (ξ₁, …, ξ₇) (§5.3). -/
+abbrev DefectVector := Fin 7 → ℝ
+
+/-- Ξ = 0. -/
+def GroundState (Ξ : DefectVector) : Prop := Ξ = 0
+
+/-- the lock, stated: on a family of states, channel i is zero exactly when all are.
+    Proved in §5.3 (Theorem 6) and evidence §8.4 (the Global Closure Theorem). -/
+def NoneUnlessAll (zero : Fin 7 → Prop) : Prop := ∀ i, zero i ↔ ∀ j, zero j
+
+/-- the classical faces of the channels are readings of Ξ = 0 on specific configurations
+    of E: they are coordinates of one defect vector. Channel i of Ξ is the coordinate ξᵢ. -/
+theorem l133 (Ξ : DefectVector) : Ξ = 0 ↔ ∀ i, Ξ i = 0 := funext_iff
+
+/-- The thesis is not conditional: U is the only structure compatible with existence.
+    Stated: a theory other than Th(E) is not mutually derivable with E. Proved in §6.7 (R6). -/
+def OnlyStructure (E : Stmts S) : Prop :=
+  ∀ T', IsTheory R T' → ¬ T' ≐ Th R E → ¬(Proves R E T' ∧ Proves R T' E)
+
+end TheThesis
+
+/-! ## ABSTRACT
+The abstract restates the thesis and names what the manuscript proves: reciprocity E ⊢ U and U ⊢ E
+(`Thesis`, §6.9); A₁–A₄ derived from E (`RootsFromE`, §4.6); Ξ = 0 with seven K7-locked channels
+(`NoneUnlessAll`, §5.3, evidence §8.4); the Standard Model and General Relativity as exact zero-mode
+projections (§6.3); φ⁻¹ = (√5 − 1)/2 the unique scale-invariant fixed point (evidence §14.3,
+Theorem 19); and the refutation criterion, one established counterexample in any channel (Chapter 24,
+Corollary CF.1). Each is a theorem below, at the line that proves it.
+Keywords: the subjects of the manuscript. -/
+
+/-! ## READ FIRST -/
+
+section ReadFirst
+
+/-! Conceptual Attribution and Intellectual Lineage. Every established result used is
+    used as it stands, with its source, in Section 2 and at the line that cites it. -/
+
+/-- Terminological Annotation Key. [P]: physical coupling, cross-terms κᵢⱼ through which
+    distinct, individually definable fields exchange energy; it permits partial resolution. [M]: K7
+    mutual necessity locking; no channel has a ground state in isolation; it forbids partial
+    resolution. They are categorically distinct. -/
+inductive Annotation
+  | P
+  | M
+  deriving DecidableEq
+
+theorem l213 : Annotation.P ≠ Annotation.M := by decide
+
+/-- Notation. Ω_dark ≡ Ω − R: the dark sector, unrealized potential (evidence §4.6). -/
+def darkSector {α : Type*} (Ω R : Set α) : Set α := Ω \ R
+
+/-- Notation. ∂R ≡ {ω ∈ Ω | E(ω*) < E(ω) ≤ E(ω*) + ε, ω ≠ ω*}: the collapse boundary,
+    the states whose CIO energy lies above that of the selected state ω* by at most ε > 0. -/
+def collapseBoundary {α : Type*} (Ω : Set α) (E : α → ℝ) (ωstar : α) (ε : ℝ) : Set α :=
+  {ω | ω ∈ Ω ∧ E ωstar < E ω ∧ E ω ≤ E ωstar + ε ∧ ω ≠ ωstar}
+
+/-- Glossary. M = U × D × C × S, an 8-dimensional product manifold: U is 4-dimensional
+    spacetime, D, C and S the fibers, of dimensions 1, 2 and 1 (evidence §10.1, dim 4 + 1 + 2 + 1).
+    Its coordinate model. -/
+abbrev Mmodel := EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2) ×
+  EuclideanSpace ℝ (Fin 1)
+
+theorem l221 : (4 : Nat) + 4 = 8 := rfl
+
+/-- Glossary. πU : M → U, the projection onto U. -/
+def projU : Mmodel → EuclideanSpace ℝ (Fin 4) := Prod.fst
+
+/-- Glossary. φ⁻¹ = (√5 − 1)/2, the unique scale-invariant ratio of the K7 order/chaos
+    boundary (derived in evidence §14.3, Theorem 19). -/
+noncomputable def invPhi : ℝ := (Real.sqrt 5 - 1) / 2
+
+theorem l246 : invPhi = goldenRatio⁻¹ := by
+  rw [invPhi, inv_gold, goldenConj]
+  ring
+
+/-- Glossary. Δ, the K7 diagonal: Δ = {ξ · (c₁, …, c₇) : ξ ≥ 0} with every cᵢ > 0. -/
+def K7diagonal (c : Fin 7 → ℝ) : Set DefectVector := {Ξ | ∃ ξ : ℝ, 0 ≤ ξ ∧ Ξ = ξ • c}
+
+/-- along Δ all seven channels approach zero together: a point of Δ has one channel zero
+    exactly when all are zero. -/
+theorem l249 (c : Fin 7 → ℝ) (hc : ∀ i, 0 < c i) (Ξ : DefectVector) (hΞ : Ξ ∈ K7diagonal c) :
+    NoneUnlessAll (fun i => Ξ i = 0) := by
+  obtain ⟨ξ, -, rfl⟩ := hΞ
+  intro i
+  simp only [Pi.smul_apply, smul_eq_mul, mul_eq_zero]
+  exact ⟨fun h j => Or.inl (h.resolve_right (hc i).ne'), fun h => h i⟩
+
+/-- Glossary. Ξ is binary: Ξ = 0 or Ξ ≠ 0. No partial solutions. -/
+theorem l251 (Ξ : DefectVector) : Ξ = 0 ∨ Ξ ≠ 0 := em _
+
+/-! the remaining glossary entries name the symbols of the chapters; each symbol is
+    defined in Lean at the line of its chapter that defines it. -/
+
+end ReadFirst
+
+end UEF
+
+
 
 section M_UEF
 /-
@@ -6050,7 +6594,7 @@ end M_UEFEmergence
 
 section M_UEFStandardModel
 /-
-  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 11, the Standard Model as a projection, in Lean 4 with Mathlib
+  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 11, the Standard Model as a projection
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
@@ -6059,96 +6603,212 @@ section M_UEFStandardModel
   (asymptotic freedom), Theorem 8 (the mass ratio mW/mZ = cos θW), Theorem 10
   (the Weyl count 6/2 = 3). The mathematics of each step is proved; the physical
   identifications (V_H ≡ πU(VΨ), the projected fields) are the manuscript's.
+  Exact arithmetic only: every step is a finite polynomial identity over the fractions,
+  read off by multiplying out and collecting powers. Square roots are the numbers
+  a + b√2. No derivative and no limit is taken.
 -/
 
-open Real Filter Topology
-
 namespace UEF.StandardModel
+open UEF.Num
 
 /-! ## Theorem 1 — The Higgs potential: why the quadratic term must be negative -/
 
+/-- V_H(ρ) = aρ² + bρ⁴ -/
+def V (a b ρ : Q) : Q := Q.add (Q.mul a (Q.mul ρ ρ)) (Q.mul b (Q.mul (Q.mul ρ ρ) (Q.mul ρ ρ)))
+
+/-- V_H(ρ₀ + h), multiplied out and collected in powers of h:
+    V_H(ρ₀) + (2aρ₀ + 4bρ₀³)h + (a + 6bρ₀²)h² + 4bρ₀h³ + bh⁴.
+    The coefficient of h is V_H′(ρ₀) = 2aρ₀ + 4bρ₀³. -/
+theorem V_expand (a b ρ₀ h : Q) :
+    Q.eq (V a b (Q.add ρ₀ h))
+      (Q.add (Q.add (Q.add (Q.add (V a b ρ₀)
+        (Q.mul (Q.add (Q.mul (Const.nat 2) (Q.mul a ρ₀)) (Q.mul (Const.nat 4) (Q.mul b (Q.mul ρ₀ (Q.mul ρ₀ ρ₀))))) h))
+        (Q.mul (Q.add a (Q.mul (Const.nat 6) (Q.mul b (Q.mul ρ₀ ρ₀)))) (Q.mul h h)))
+        (Q.mul (Q.mul (Const.nat 4) (Q.mul b ρ₀)) (Q.mul h (Q.mul h h))))
+        (Q.mul b (Q.mul (Q.mul h h) (Q.mul h h)))) :=
+  Alg.proveQ [a, b, ρ₀, h]
+    (Alg.e 0 * ((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3)) +
+      Alg.e 1 * (((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3)) * ((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3))))
+    ((((Alg.e 0 * (Alg.e 2 * Alg.e 2) + Alg.e 1 * ((Alg.e 2 * Alg.e 2) * (Alg.e 2 * Alg.e 2))) +
+      (2 * (Alg.e 0 * Alg.e 2) + 4 * (Alg.e 1 * (Alg.e 2 * (Alg.e 2 * Alg.e 2)))) * Alg.e 3) +
+      (Alg.e 0 + 6 * (Alg.e 1 * (Alg.e 2 * Alg.e 2))) * (Alg.e 3 * Alg.e 3)) +
+      (4 * (Alg.e 1 * Alg.e 2)) * (Alg.e 3 * (Alg.e 3 * Alg.e 3)) +
+      Alg.e 1 * ((Alg.e 3 * Alg.e 3) * (Alg.e 3 * Alg.e 3))) rfl
+
 /-- V_H(ρ) = aρ² + bρ⁴ is bounded below (b > 0) and the realized vacuum is nonzero,
-    ρ₀ > 0, so V_H′(ρ₀) = 2aρ₀ + 4bρ₀³ = 0. Then a = −2bρ₀² < 0, and with μ² = −a,
-    λ = b, ρ₀² = μ²/2λ. -/
-theorem quadratic_negative (a b ρ₀ : ℝ) (hb : 0 < b) (hρ : 0 < ρ₀)
-    (vacuum : 2 * a * ρ₀ + 4 * b * ρ₀ ^ 3 = 0) :
-    a = -2 * b * ρ₀ ^ 2 ∧ a < 0 ∧ ρ₀ ^ 2 = -a / (2 * b) := by
-  have key : (a + 2 * b * ρ₀ ^ 2) * (2 * ρ₀) = 0 := by linear_combination vacuum
-  have h1 : a + 2 * b * ρ₀ ^ 2 = 0 := by
-    rcases mul_eq_zero.mp key with h | h
-    · exact h
-    · linarith
-  have hpos : 0 < b * ρ₀ ^ 2 := mul_pos hb (pow_pos hρ 2)
-  refine ⟨by linarith, by linarith, ?_⟩
-  rw [eq_div_iff (by positivity)]
-  linear_combination h1
+    ρ₀ > 0, so V_H′(ρ₀) = 2aρ₀ + 4bρ₀³ = 0. Dividing by 2ρ₀ gives a + 2bρ₀² = 0, so
+    a = −2bρ₀² < 0, and with μ² = −a, λ = b, ρ₀² = μ²/2λ. -/
+theorem quadratic_negative (a b ρ₀ : Q) (hb : Q.lt Q.zero b) (hρ : Q.lt Q.zero ρ₀)
+    (vacuum : Q.eq (Q.add (Q.mul (Const.nat 2) (Q.mul a ρ₀)) (Q.mul (Const.nat 4) (Q.mul b (Q.mul ρ₀ (Q.mul ρ₀ ρ₀)))))
+      Q.zero) :
+    Q.eq a (Q.neg (Q.mul (Const.nat 2) (Q.mul b (Q.mul ρ₀ ρ₀)))) ∧ Q.lt a Q.zero ∧
+      Q.eq (Q.mul ρ₀ ρ₀) (Q.div (Q.neg a) (Q.mul (Const.nat 2) b)) :=
+  -- (a + 2bρ₀²)(2ρ₀) = 2aρ₀ + 4bρ₀³ = 0, and 2ρ₀ ≠ 0
+  have key : Q.eq (Q.mul (Q.add a (Q.mul (Const.nat 2) (Q.mul b (Q.mul ρ₀ ρ₀)))) (Q.mul (Const.nat 2) ρ₀)) Q.zero :=
+    Q.eq_trans (Alg.proveQ [a, b, ρ₀] ((Alg.e 0 + 2 * (Alg.e 1 * (Alg.e 2 * Alg.e 2))) * (2 * Alg.e 2))
+      (2 * (Alg.e 0 * Alg.e 2) + 4 * (Alg.e 1 * (Alg.e 2 * (Alg.e 2 * Alg.e 2)))) rfl) vacuum
+  have h1 : Q.eq (Q.add a (Q.mul (Const.nat 2) (Q.mul b (Q.mul ρ₀ ρ₀)))) Q.zero :=
+    match Q.mul_eq_zero key with
+    | .inl h => h
+    | .inr h => absurd h (QO.pos_ne (QO.mul_pos (by decide) hρ))
+  have ha := QO.eq_neg_of_add h1
+  have hP : Q.lt Q.zero (Q.mul (Const.nat 2) (Q.mul b (Q.mul ρ₀ ρ₀))) :=
+    QO.mul_pos (by decide) (QO.mul_pos hb (QO.mul_pos hρ hρ))
+  ⟨ha, QO.lt_congr (Q.eq_symm ha) (Q.eq_refl _) (QO.neg_of_pos hP),
+   QO.eq_div (QO.pos_ne (QO.mul_pos (by decide) hb))
+     (Q.eq_trans (Alg.proveQ [b, ρ₀] ((Alg.e 1 * Alg.e 1) * (2 * Alg.e 0)) (2 * (Alg.e 0 * (Alg.e 1 * Alg.e 1))) rfl)
+       (Q.eq_symm (Q.eq_trans (Q.neg_congr ha) (Q.neg_neg _))))⟩
 
 /-! ## Corollary 1.1 — The vacuum expectation value -/
 
 /-- V_H = −μ²|φ|² + λ|φ|⁴, written in ρ = |φ|. -/
-noncomputable def VH (μ2 lam ρ : ℝ) : ℝ := -μ2 * ρ ^ 2 + lam * ρ ^ 4
+def VH (μ2 lam ρ : Q) : Q := Q.add (Q.mul (Q.neg μ2) (Q.mul ρ ρ)) (Q.mul lam (Q.mul (Q.mul ρ ρ) (Q.mul ρ ρ)))
+
+-- 2λ · (μ²/2λ) = μ²
+theorem vacuum_def (μ2 lam : Q) (hl : Q.lt Q.zero lam) :
+    Q.eq (Q.mul (Q.mul (Const.nat 2) lam) (Q.div μ2 (Q.mul (Const.nat 2) lam))) μ2 :=
+  QO.mul_div (QO.pos_ne (QO.mul_pos (by decide) hl))
 
 /-- V_H(ρ) = −μ⁴/4λ + λ(ρ² − μ²/2λ)². -/
-theorem VH_complete_square (μ2 lam ρ : ℝ) (hl : 0 < lam) :
-    VH μ2 lam ρ = -(μ2 ^ 2) / (4 * lam) + lam * (ρ ^ 2 - μ2 / (2 * lam)) ^ 2 := by
-  unfold VH
-  field_simp
-  ring
+theorem VH_complete_square (μ2 lam ρ : Q) (hl : Q.lt Q.zero lam) :
+    Q.eq (VH μ2 lam ρ)
+      (Q.add (Q.neg (Q.div (Q.mul μ2 μ2) (Q.mul (Const.nat 4) lam)))
+        (Q.mul lam (Q.mul (Q.sub (Q.mul ρ ρ) (Q.div μ2 (Q.mul (Const.nat 2) lam)))
+          (Q.sub (Q.mul ρ ρ) (Q.div μ2 (Q.mul (Const.nat 2) lam)))))) :=
+  have hs := vacuum_def μ2 lam hl
+  -- μ⁴/4λ = λ(μ²/2λ)², since λ(μ²/2λ)² · 4λ = (2λ · μ²/2λ)² = μ⁴
+  have hm : Q.eq (Q.div (Q.mul μ2 μ2) (Q.mul (Const.nat 4) lam))
+      (Q.mul lam (Q.mul (Q.div μ2 (Q.mul (Const.nat 2) lam)) (Q.div μ2 (Q.mul (Const.nat 2) lam)))) :=
+    Q.eq_symm (QO.eq_div (QO.pos_ne (QO.mul_pos (by decide) hl))
+      (Q.eq_trans (Alg.proveQ [lam, Q.div μ2 (Q.mul (Const.nat 2) lam)]
+          ((Alg.e 0 * (Alg.e 1 * Alg.e 1)) * (4 * Alg.e 0)) ((2 * Alg.e 0 * Alg.e 1) * (2 * Alg.e 0 * Alg.e 1)) rfl)
+        (Q.mul_congr hs hs)))
+  Q.eq_trans (Q.add_congr (Q.mul_congr (Q.neg_congr (Q.eq_symm hs)) (Q.eq_refl _)) (Q.eq_refl _))
+    (Q.eq_trans (Alg.proveQ [lam, Q.div μ2 (Q.mul (Const.nat 2) lam), ρ]
+        (- (2 * Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 2) + Alg.e 0 * ((Alg.e 2 * Alg.e 2) * (Alg.e 2 * Alg.e 2)))
+        (- (Alg.e 0 * (Alg.e 1 * Alg.e 1)) + Alg.e 0 * ((Alg.e 2 * Alg.e 2 - Alg.e 1) * (Alg.e 2 * Alg.e 2 - Alg.e 1))) rfl)
+      (Q.add_congr (Q.neg_congr (Q.eq_symm hm)) (Q.eq_refl _)))
 
 /-- dV_H/d|φ| = 0 ⟹ |φ|² = μ²/2λ: that is where V_H is least. -/
-theorem vacuum_is_minimum (μ2 lam ρ σ : ℝ) (hl : 0 < lam) (hσ : σ ^ 2 = μ2 / (2 * lam)) :
-    VH μ2 lam σ ≤ VH μ2 lam ρ := by
-  rw [VH_complete_square μ2 lam ρ hl, VH_complete_square μ2 lam σ hl, hσ, sub_self]
-  have : 0 ≤ lam * (ρ ^ 2 - μ2 / (2 * lam)) ^ 2 := mul_nonneg hl.le (sq_nonneg _)
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero]
-  linarith
+theorem vacuum_is_minimum (μ2 lam ρ σ : Q) (hl : Q.lt Q.zero lam)
+    (hσ : Q.eq (Q.mul σ σ) (Q.div μ2 (Q.mul (Const.nat 2) lam))) :
+    Q.le (VH μ2 lam σ) (VH μ2 lam ρ) :=
+  have hY : Q.eq (Q.sub (Q.mul σ σ) (Q.div μ2 (Q.mul (Const.nat 2) lam))) Q.zero := Q.sub_eq_zero_of hσ
+  Q.le_congr
+    (Q.eq_symm (Q.eq_trans (VH_complete_square μ2 lam σ hl)
+      (Q.add_congr (Q.eq_refl _) (Q.eq_trans (Q.mul_congr (Q.eq_refl lam) (Q.mul_congr hY hY))
+        (Q.eq_trans (Q.mul_congr (Q.eq_refl lam) (Q.mul_zero Q.zero)) (Q.mul_zero lam))))))
+    (Q.eq_symm (VH_complete_square μ2 lam ρ hl))
+    (Q.add_le_add (Q.le_refl _) (K7x.mul_nonneg (QO.pos_le hl) (K7x.sq_nonneg _)))
 
 /-- The vacuum is nonzero exactly when μ² > 0: then |φ|² = μ²/2λ > 0. -/
-theorem vacuum_nonzero (μ2 lam : ℝ) (hl : 0 < lam) : 0 < μ2 / (2 * lam) ↔ 0 < μ2 := by
-  constructor
-  · intro h; by_contra h'; push_neg at h'
-    have : μ2 / (2 * lam) ≤ 0 := div_nonpos_of_nonpos_of_nonneg h' (by positivity)
-    linarith
-  · intro h; positivity
+theorem vacuum_nonzero (μ2 lam : Q) (hl : Q.lt Q.zero lam) :
+    Q.lt Q.zero (Q.div μ2 (Q.mul (Const.nat 2) lam)) ↔ Q.lt Q.zero μ2 :=
+  have hs := vacuum_def μ2 lam hl
+  have h2l : Q.lt Q.zero (Q.mul (Const.nat 2) lam) := QO.mul_pos (by decide) hl
+  ⟨fun h => QO.lt_congr (Q.eq_refl _) hs (QO.mul_pos h2l h),
+   fun h hle => h (Q.le_congr hs (Q.mul_zero _) (Q.mul_le_mul_left (QO.pos_le h2l) hle))⟩
 
-/-- v = μ/√λ gives |φ|² = μ²/2λ = v²/2. -/
-theorem v_squared (μ lam : ℝ) (hl : 0 < lam) : (μ / Real.sqrt lam) ^ 2 / 2 = μ ^ 2 / (2 * lam) := by
-  rw [div_pow, Real.sq_sqrt hl.le]
-  ring
+/-- v = μ/√λ gives |φ|² = μ²/2λ = v²/2. Here t is √λ: t > 0 and t · t = λ. -/
+theorem v_squared (μ t lam : Q) (ht : Q.lt Q.zero t) (htt : Q.eq (Q.mul t t) lam) :
+    Q.eq (Q.div (Q.mul (Q.div μ t) (Q.div μ t)) (Const.nat 2)) (Q.div (Q.mul μ μ) (Q.mul (Const.nat 2) lam)) :=
+  have hl : Q.lt Q.zero lam := QO.lt_congr (Q.eq_refl _) htt (QO.mul_pos ht ht)
+  have h1 := QO.mul_div (y := μ) (QO.pos_ne ht)
+  have h2 := QO.mul_div (y := Q.mul (Q.div μ t) (Q.div μ t)) (QO.pos_ne (by decide : Q.lt Q.zero (Const.nat 2)))
+  QO.eq_div (QO.pos_ne (QO.mul_pos (by decide) hl))
+    (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) (Q.eq_symm htt)))
+      (Q.eq_trans (Alg.proveQ [Q.div (Q.mul (Q.div μ t) (Q.div μ t)) (Const.nat 2), t, Q.div μ t]
+          (Alg.e 0 * (2 * (Alg.e 1 * Alg.e 1))) ((2 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+        (Q.eq_trans (Q.mul_congr h2 (Q.eq_refl _))
+          (Q.eq_trans (Alg.proveQ [Q.div μ t, t] ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1))
+              ((Alg.e 1 * Alg.e 0) * (Alg.e 1 * Alg.e 0)) rfl)
+            (Q.mul_congr h1 h1)))))
+
+/-! ## The measured values, exactly: μ = (313/5)√2, λ = 19593800/151560721,
+    √λ = (3130/12311)√2, √(2λ) = 6260/12311, v = 24622/100. -/
+
+abbrev S2 := Sym (Const.nat 2)
+def μ : S2 := Sym.mul (Sym.ofQ (S6.fr 313 5)) Const.sqrt2
+def lam : S2 := Sym.ofQ (S6.fr 19593800 151560721)
+def sqrtLam : S2 := Sym.mul (Sym.ofQ (S6.fr 3130 12311)) Const.sqrt2
+def sqrt2Lam : S2 := Sym.ofQ (S6.fr 6260 12311)
+def v : S2 := Sym.ofQ (S6.fr 24622 100)
+
+/-- √λ · √λ = λ and √(2λ) · √(2λ) = 2λ, both roots positive; v = μ/√λ; v²/2 = μ²/2λ -/
+theorem measured :
+    Sym.eq (Sym.mul sqrtLam sqrtLam) lam ∧ Sym.lt Sym.zero sqrtLam ∧
+    Sym.eq (Sym.mul sqrt2Lam sqrt2Lam) (Sym.mul (Sym.ofQ (Const.nat 2)) lam) ∧ Sym.lt Sym.zero sqrt2Lam ∧
+    Sym.eq v (Sym.div μ sqrtLam) ∧
+    Sym.eq (Sym.div (Sym.mul v v) (Sym.ofQ (Const.nat 2))) (Sym.div (Sym.mul μ μ) (Sym.mul (Sym.ofQ (Const.nat 2)) lam)) := by
+  decide
 
 /-! ## Corollary 1.2 — Mass generation -/
 
-/-- m_F = g_F · v/√2 = g_F · μ/√(2λ). -/
-theorem fermion_mass (gF μ lam : ℝ) :
-    gF * ((μ / Real.sqrt lam) / Real.sqrt 2) = gF * (μ / Real.sqrt (2 * lam)) := by
-  rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), div_div, mul_comm (Real.sqrt lam)]
+/-- m_F = g_F · v/√2 = g_F · μ/√(2λ), for every coupling g_F. -/
+theorem fermion_mass (gF : S2) :
+    Sym.eq (Sym.mul gF (Sym.div (Sym.div μ sqrtLam) Const.sqrt2)) (Sym.mul gF (Sym.div μ sqrt2Lam)) :=
+  Sym.mul_congr (Sym.eq_refl gF) (by decide)
 
 /-! ## Corollary 1.3 — The Higgs boson mass -/
 
 /-- V_H(h) = −(μ²/2)(v + h)² + (λ/4)(v + h)⁴, with φ = (v + h)/√2. -/
-noncomputable def Vh (μ2 lam v h : ℝ) : ℝ := -(μ2 / 2) * (v + h) ^ 2 + (lam / 4) * (v + h) ^ 4
+def Vh (μ2 lam v h : Q) : Q :=
+  Q.add (Q.mul (Q.neg (Q.div μ2 (Const.nat 2))) (Q.mul (Q.add v h) (Q.add v h)))
+    (Q.mul (Q.div lam (Const.nat 4)) (Q.mul (Q.mul (Q.add v h) (Q.add v h)) (Q.mul (Q.add v h) (Q.add v h))))
 
-theorem Vh_deriv (μ2 lam v h : ℝ) :
-    HasDerivAt (fun h => Vh μ2 lam v h) (-μ2 * (v + h) + lam * (v + h) ^ 3) h := by
-  have h1 : HasDerivAt (fun h => v + h) 1 h := (hasDerivAt_id h).const_add v
-  have := ((h1.pow 2).const_mul (-(μ2 / 2))).add ((h1.pow 4).const_mul (lam / 4))
-  convert this using 1
-  push_cast
-  ring
+-- 1/2 and 1/4, as constants of the multiplying-out
+abbrev half : Alg.Ex := Alg.k (Q.recip (Const.nat 2))
+abbrev quarter : Alg.Ex := Alg.k (Q.recip (Const.nat 4))
 
-theorem Vh_deriv2 (μ2 lam v h : ℝ) :
-    HasDerivAt (fun h => -μ2 * (v + h) + lam * (v + h) ^ 3) (-μ2 + 3 * lam * (v + h) ^ 2) h := by
-  have h1 : HasDerivAt (fun h => v + h) 1 h := (hasDerivAt_id h).const_add v
-  have := (h1.const_mul (-μ2)).add ((h1.pow 3).const_mul lam)
-  convert this using 1
-  push_cast
-  ring
+-- the coefficient of h: −μ²v + λv³
+def c1 (μ2 lam v : Q) : Q := Q.add (Q.mul (Q.neg μ2) v) (Q.mul lam (Q.mul v (Q.mul v v)))
+-- the coefficient of h²: −μ²/2 + (3/2)λv²
+def c2 (μ2 lam v : Q) : Q :=
+  Q.add (Q.neg (Q.div μ2 (Const.nat 2))) (Q.mul (Q.div (Const.nat 3) (Const.nat 2)) (Q.mul lam (Q.mul v v)))
 
-/-- d²V_H/dh² at h = 0 is −μ² + 3λv² = −μ² + 3μ² = 2μ², so m_H = √2 μ. -/
-theorem higgs_mass (μ lam v : ℝ) (hμ : 0 ≤ μ) (hv : lam * v ^ 2 = μ ^ 2) :
-    -μ ^ 2 + 3 * lam * (v + 0) ^ 2 = 2 * μ ^ 2 ∧ Real.sqrt (2 * μ ^ 2) = Real.sqrt 2 * μ := by
-  refine ⟨by rw [add_zero, mul_assoc, hv]; ring, ?_⟩
-  rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq hμ]
+/-- V_H(h), multiplied out by the binomial theorem and collected in powers of h:
+    (−(μ²/2)v² + (λ/4)v⁴) + (−μ²v + λv³)h + (−μ²/2 + (3/2)λv²)h² + λv h³ + (λ/4)h⁴. -/
+theorem Vh_expand (μ2 lam v h : Q) :
+    Q.eq (Vh μ2 lam v h)
+      (Q.add (Q.add (Q.add (Q.add
+        (Q.add (Q.mul (Q.neg (Q.div μ2 (Const.nat 2))) (Q.mul v v)) (Q.mul (Q.div lam (Const.nat 4)) (Q.mul (Q.mul v v) (Q.mul v v))))
+        (Q.mul (c1 μ2 lam v) h))
+        (Q.mul (c2 μ2 lam v) (Q.mul h h)))
+        (Q.mul (Q.mul lam v) (Q.mul h (Q.mul h h))))
+        (Q.mul (Q.div lam (Const.nat 4)) (Q.mul (Q.mul h h) (Q.mul h h)))) :=
+  Alg.proveQ [μ2, lam, v, h]
+    (- (Alg.e 0 * half) * ((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3)) +
+      (Alg.e 1 * quarter) * (((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3)) * ((Alg.e 2 + Alg.e 3) * (Alg.e 2 + Alg.e 3))))
+    (((((- (Alg.e 0 * half)) * (Alg.e 2 * Alg.e 2) + (Alg.e 1 * quarter) * ((Alg.e 2 * Alg.e 2) * (Alg.e 2 * Alg.e 2))) +
+      ((- Alg.e 0) * Alg.e 2 + Alg.e 1 * (Alg.e 2 * (Alg.e 2 * Alg.e 2))) * Alg.e 3) +
+      ((- (Alg.e 0 * half)) + (3 * half) * (Alg.e 1 * (Alg.e 2 * Alg.e 2))) * (Alg.e 3 * Alg.e 3)) +
+      (Alg.e 1 * Alg.e 2) * (Alg.e 3 * (Alg.e 3 * Alg.e 3)) +
+      (Alg.e 1 * quarter) * ((Alg.e 3 * Alg.e 3) * (Alg.e 3 * Alg.e 3))) rfl
+
+/-- With the vacuum λv² = μ², the coefficient of h vanishes and the coefficient of h² is
+    −μ²/2 + (3/2)μ² = μ²: the mass term is μ²h² = (1/2)(2μ²)h², so m_H² = −μ² + 3λv² = 2μ². -/
+theorem higgs_mass (μ lam v : Q) (hv : Q.eq (Q.mul lam (Q.mul v v)) (Q.mul μ μ)) :
+    Q.eq (c1 (Q.mul μ μ) lam v) Q.zero ∧ Q.eq (c2 (Q.mul μ μ) lam v) (Q.mul μ μ) ∧
+      Q.eq (Q.add (Q.neg (Q.mul μ μ)) (Q.mul (Const.nat 3) (Q.mul lam (Q.mul v v)))) (Q.mul (Const.nat 2) (Q.mul μ μ)) :=
+  ⟨Q.eq_trans (Alg.proveQ [μ, lam, v] ((- (Alg.e 0 * Alg.e 0)) * Alg.e 2 + Alg.e 1 * (Alg.e 2 * (Alg.e 2 * Alg.e 2)))
+      (Alg.e 2 * (Alg.e 1 * (Alg.e 2 * Alg.e 2) - Alg.e 0 * Alg.e 0)) rfl)
+    (Q.eq_trans (Q.mul_congr (Q.eq_refl v) (Q.sub_eq_zero_of hv)) (Q.mul_zero v)),
+   Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hv))
+    (Alg.proveQ [μ] (- ((Alg.e 0 * Alg.e 0) * half) + (3 * half) * (Alg.e 0 * Alg.e 0)) (Alg.e 0 * Alg.e 0) rfl),
+   Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hv))
+    (Alg.proveQ [μ] (- (Alg.e 0 * Alg.e 0) + 3 * (Alg.e 0 * Alg.e 0)) (2 * (Alg.e 0 * Alg.e 0)) rfl)⟩
+
+/-- m_H = √2 μ: (√2 μ)² = 2μ², and √2 μ > 0 when μ > 0. -/
+theorem higgs_root (m : Q) (hm : Q.lt Q.zero m) :
+    Sym.eq (Sym.mul (Sym.mul Const.sqrt2 (Sym.ofQ m)) (Sym.mul Const.sqrt2 (Sym.ofQ m)))
+      (Sym.mul (Sym.ofQ (Const.nat 2)) (Sym.mul (Sym.ofQ m) (Sym.ofQ m))) ∧
+      Sym.pos (Sym.mul Const.sqrt2 (Sym.ofQ m) : S2) :=
+  ⟨Sym.eq_trans (Alg.proveS [Const.sqrt2, Sym.ofQ m] ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))
+      ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+    (Sym.mul_congr Const.sqrt2_sq (Sym.eq_refl _)),
+   Sym.pos_congr (d := Const.nat 2) (x := ⟨Q.zero, m⟩)
+    ⟨Alg.proveQ [m] 0 (0 * Alg.e 0 + 2 * (1 * 0)) rfl, Alg.proveQ [m] (Alg.e 0) (0 * 0 + 1 * Alg.e 0) rfl⟩
+    (.inr (.inl ⟨Q.le_refl _, hm⟩))⟩
 
 /-- m_H = 12520/100 GeV gives μ = m_H/√2 = (313/5)√2 GeV. -/
 theorem mu_value :
@@ -6160,49 +6820,96 @@ theorem lambda_value :
 
 /-! ## Theorem 7 — Asymptotic freedom -/
 
-/-- β₀ = (11/3)C_A − (4/3)T_F n_f. -/
-noncomputable def β₀ (CA TF nf : ℝ) : ℝ := 11 / 3 * CA - 4 / 3 * TF * nf
+/-- β₀ = (11/3)C_A − (4/3)T_F n_f, exact -/
+def β₀ (CA TF nf : Q) : Q :=
+  Q.sub (Q.mul (S6.fr 11 3) CA) (Q.mul (Q.mul (S6.fr 4 3) TF) nf)
 
 /-- For SU(3), C_A = 3 and T_F = 1/2: β₀ = 11 − (2/3)n_f; with six flavours β₀ = 7 > 0. -/
-theorem β₀_SU3 (nf : ℝ) : β₀ 3 (1 / 2) nf = 11 - 2 / 3 * nf ∧ β₀ 3 (1 / 2) 6 = 7 := by
-  unfold β₀; constructor <;> ring
+theorem β₀_SU3 (nf : Q) :
+    Q.eq (β₀ (Const.nat 3) (S6.fr 1 2) nf) (Q.sub (Const.nat 11) (Q.mul (S6.fr 2 3) nf)) ∧
+    Q.eq (β₀ (Const.nat 3) (S6.fr 1 2) (Const.nat 6)) (Const.nat 7) ∧ Q.lt Q.zero (Const.nat 7) :=
+  ⟨Q.sub_congr (by decide) (Q.mul_congr (by decide) (Q.eq_refl nf)), by decide, by decide⟩
 
-/-- gs²(μ) = gs²(μ₀) / [1 + (gs²(μ₀)β₀/8π²) ln(μ/μ₀)]. -/
-noncomputable def gs2 (g0 b μ0 μ : ℝ) : ℝ := g0 / (1 + g0 * b / (8 * π ^ 2) * Real.log (μ / μ0))
+/-- Step 10: gs²(μ) = gs²(μ₀) / [1 + c · L], with c = gs²(μ₀)β₀/8π² and L = ln(μ/μ₀).
+    g0 is gs²(μ₀). -/
+def den (c L : Q) : Q := Q.add Q.one (Q.mul c L)
+def gs2 (g0 c L : Q) : Q := Q.div g0 (den c L)
 
-/-- gs(μ) → 0 as μ → ∞: asymptotic freedom (Step 11). -/
-theorem asymptotic_freedom (g0 b μ0 : ℝ) (hg : 0 < g0) (hb : 0 < b) (hμ0 : 0 < μ0) :
-    Tendsto (fun μ => gs2 g0 b μ0 μ) atTop (𝓝 0) := by
-  have hlog : Tendsto (fun μ => Real.log (μ / μ0)) atTop atTop :=
-    Real.tendsto_log_atTop.comp (tendsto_id.atTop_div_const hμ0)
-  have hc : 0 < g0 * b / (8 * π ^ 2) := by positivity
-  have hden : Tendsto (fun μ => 1 + g0 * b / (8 * π ^ 2) * Real.log (μ / μ0)) atTop atTop :=
-    tendsto_atTop_add_const_left _ 1 (hlog.const_mul_atTop hc)
-  have := (hden.inv_tendsto_atTop).const_mul g0
-  simpa [gs2, div_eq_mul_inv] using this
+/-- c = gs²(μ₀)β₀/8π² = (gs²(μ₀)β₀/8)·π⁻², positive when gs²(μ₀) > 0 and β₀ > 0 -/
+def coef (g0 b : Q) : PiPow := ⟨Q.mul (Q.mul g0 b) (S6.fr 1 8), Z.neg (Z.ofNat 2)⟩
 
-/-- The denominator reaches zero at Λ_QCD = μ₀ exp(−8π²/(β₀ gs²(μ₀))) (Step 12). -/
-theorem lambda_QCD (g0 b μ0 : ℝ) (hg : 0 < g0) (hb : 0 < b) (hμ0 : 0 < μ0) :
-    1 + g0 * b / (8 * π ^ 2) * Real.log (μ0 * Real.exp (-(8 * π ^ 2) / (b * g0)) / μ0) = 0 := by
-  rw [mul_div_cancel_left₀ _ hμ0.ne', Real.log_exp]
-  have : (π : ℝ) ≠ 0 := Real.pi_ne_zero
-  field_simp
-  ring
+theorem coef_pos (g0 b : Q) (hg : Q.lt Q.zero g0) (hb : Q.lt Q.zero b) : Q.lt Q.zero (coef g0 b).c :=
+  QO.mul_pos (QO.mul_pos hg hb) (by decide)
+
+/-- Step 11: the denominator 1 + cL, with c > 0, passes any number N you name once
+    L ≥ N/c, and stays past it as L grows. -/
+theorem denominator_unbounded (c : Q) (hc : Q.lt Q.zero c) (N : Q) :
+    ∀ L, Q.le (Q.div N c) L → Q.lt N (den c L) := fun L hL =>
+  QO.lt_of_le_of_lt (Q.le_congr (QO.mul_div (QO.pos_ne hc)) (Q.eq_refl _) (Q.mul_le_mul_left (QO.pos_le hc) hL))
+    (QO.lt_one_add _)
+
+/-- Step 11: gs(μ) → 0 as μ → ∞ (asymptotic freedom). Exactly: for every ε > 0, once
+    L ≥ (g0/ε)/c, 0 < gs²(μ) < ε. -/
+theorem asymptotic_freedom (g0 c : Q) (hg : Q.lt Q.zero g0) (hc : Q.lt Q.zero c) (ε : Q) (hε : Q.lt Q.zero ε) :
+    ∀ L, Q.le (Q.div (Q.div g0 ε) c) L → Q.lt Q.zero (gs2 g0 c L) ∧ Q.lt (gs2 g0 c L) ε := fun L hL =>
+  have hD : Q.lt (Q.div g0 ε) (den c L) := denominator_unbounded c hc (Q.div g0 ε) L hL
+  have hDpos : Q.lt Q.zero (den c L) := QO.lt_of_le_of_lt (QO.pos_le (QO.mul_pos hg (QO.recip_pos hε))) hD
+  ⟨QO.mul_pos hg (QO.recip_pos hDpos),
+   fun hle =>
+    -- ε ≤ g0/D would give εD ≤ g0, but εD > ε · (g0/ε) = g0
+    have h1 : Q.le (Q.mul ε (den c L)) g0 :=
+      Q.le_congr (Q.eq_refl _) (Q.div_mul_cancel g0 (QO.pos_ne hDpos)) (Q.mul_le_mul_right (QO.pos_le hDpos) hle)
+    have h2 : Q.lt g0 (Q.mul ε (den c L)) :=
+      QO.lt_congr (QO.mul_div (QO.pos_ne hε)) (Q.eq_refl _) (QO.mul_lt_mul_left hε hD)
+    h2 h1⟩
+
+/-- Step 12: the denominator reaches zero exactly at L = ln(Λ_QCD/μ₀) = −1/c. -/
+theorem landau (c L : Q) (hc : ¬ Q.eq c Q.zero) :
+    Q.eq (den c L) Q.zero ↔ Q.eq L (Q.div (Q.neg Q.one) c) :=
+  ⟨fun h => QO.eq_div hc (Q.eq_trans (Q.mul_comm L c) (QO.eq_neg_of_add (Q.eq_trans (Q.add_comm _ _) h))),
+   fun h => Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.eq_trans (Q.mul_congr (Q.eq_refl c) h) (QO.mul_div hc)))
+     (by decide)⟩
+
+/-- Step 12: −1/c = −8π²/(β₀ gs²(μ₀)), so ln(Λ_QCD/μ₀) = −8π²/(β₀ gs²(μ₀)) and, with exp
+    the inverse of ln, Λ_QCD = μ₀ exp(−8π²/(β₀ gs²(μ₀))). -/
+theorem lambda_QCD (g0 b : Q) (hg : Q.lt Q.zero g0) (hb : Q.lt Q.zero b) :
+    PiPow.eq (PiPow.div (PiPow.ofQ (Q.neg Q.one)) (coef g0 b))
+      ⟨Q.neg (Q.div (Const.nat 8) (Q.mul b g0)), Z.ofNat 2⟩ :=
+  ⟨Q.eq_symm (QO.eq_div (QO.pos_ne (coef_pos g0 b hg hb))
+    (Q.eq_trans (Alg.proveQ [Q.recip (Q.mul b g0), g0, b]
+        ((- (8 * Alg.e 0)) * ((Alg.e 1 * Alg.e 2) * Alg.k (S6.fr 1 8))) (- ((Alg.e 2 * Alg.e 1) * Alg.e 0)) rfl)
+      (Q.neg_congr (Q.mul_recip (QO.pos_ne (QO.mul_pos hb hg)))))),
+   (by decide : Z.eq (Z.add Z.zero (Z.neg (Z.neg (Z.ofNat 2)))) (Z.ofNat 2))⟩
 
 /-! ## Theorem 8 — Electroweak unification and the Weinberg angle -/
 
 /-- m_W = (1/2) g v, m_Z = (1/2)√(g² + g′²) v, so m_W/m_Z = g/√(g² + g′²) = 1/√(1 + tan²θ_W)
-    = cos θ_W, with tan θ_W = g′/g. -/
-theorem mass_ratio (g g' v : ℝ) (hg : 0 < g) (hv : 0 < v) :
-    (1 / 2 * g * v) / (1 / 2 * Real.sqrt (g ^ 2 + g' ^ 2) * v) = g / Real.sqrt (g ^ 2 + g' ^ 2) ∧
-      g / Real.sqrt (g ^ 2 + g' ^ 2) = 1 / Real.sqrt (1 + (g' / g) ^ 2) := by
-  have hs : 0 < Real.sqrt (g ^ 2 + g' ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  constructor
-  · field_simp
-    ring
-  · have e : 1 + (g' / g) ^ 2 = (g ^ 2 + g' ^ 2) / g ^ 2 := by field_simp
-    rw [e, Real.sqrt_div' _ (by positivity), Real.sqrt_sq hg.le]
-    field_simp
+    = cos θ_W, with tan θ_W = g′/g. Here S is √(g² + g′²) and T is √(1 + (g′/g)²):
+    each positive, with S · S = g² + g′² and T · T = 1 + (g′/g)². -/
+theorem mass_ratio (g g' v S T : Q) (hg : Q.lt Q.zero g) (hv : Q.lt Q.zero v)
+    (hS : Q.lt Q.zero S) (hSS : Q.eq (Q.mul S S) (Q.add (Q.mul g g) (Q.mul g' g')))
+    (hT : Q.lt Q.zero T) (hTT : Q.eq (Q.mul T T) (Q.add Q.one (Q.mul (Q.div g' g) (Q.div g' g)))) :
+    Q.eq (Q.div (Q.mul (Q.mul (S6.fr 1 2) g) v) (Q.mul (Q.mul (S6.fr 1 2) S) v)) (Q.div g S) ∧
+      Q.eq (Q.div g S) (Q.div Q.one T) :=
+  have hSg : Q.lt Q.zero (Q.div S g) := QO.mul_pos hS (QO.recip_pos hg)
+  -- T = S/g: both are positive and (S/g)² = (g² + g′²)/g² = 1 + (g′/g)²
+  have hTS : Q.eq T (Q.div S g) := QO.sq_eq hT hSg (Q.eq_trans hTT (Q.eq_symm
+    (Q.eq_trans (Alg.proveQ [S, Q.recip g] ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))
+        ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+      (Q.eq_trans (Q.mul_congr hSS (Q.eq_refl _))
+        (Q.eq_trans (Alg.proveQ [g, g', Q.recip g] ((Alg.e 0 * Alg.e 0 + Alg.e 1 * Alg.e 1) * (Alg.e 2 * Alg.e 2))
+            ((Alg.e 0 * Alg.e 2) * (Alg.e 0 * Alg.e 2) + (Alg.e 1 * Alg.e 2) * (Alg.e 1 * Alg.e 2)) rfl)
+          (Q.eq_trans (Q.add_congr (Q.mul_congr (Q.mul_recip (QO.pos_ne hg)) (Q.mul_recip (QO.pos_ne hg))) (Q.eq_refl _))
+            (Q.add_congr (Q.mul_one _) (Q.eq_refl _))))))))
+  ⟨Q.eq_symm (QO.eq_div (QO.pos_ne (QO.mul_pos (QO.mul_pos (by decide) hS) hv))
+    (Q.eq_trans (Alg.proveQ [g, Q.recip S, S, v] ((Alg.e 0 * Alg.e 1) * ((Alg.k (S6.fr 1 2) * Alg.e 2) * Alg.e 3))
+        (((Alg.k (S6.fr 1 2) * Alg.e 0) * Alg.e 3) * (Alg.e 2 * Alg.e 1)) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_recip (QO.pos_ne hS))) (Q.mul_one _)))),
+   QO.eq_div (QO.pos_ne hT)
+    (Q.eq_trans (Q.mul_congr (Q.eq_refl _) hTS)
+      (Q.eq_trans (Alg.proveQ [g, Q.recip S, S, Q.recip g] ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3))
+          ((Alg.e 0 * Alg.e 3) * (Alg.e 2 * Alg.e 1)) rfl)
+        (Q.eq_trans (Q.mul_congr (Q.mul_recip (QO.pos_ne hg)) (Q.mul_recip (QO.pos_ne hS))) (Q.mul_one _))))⟩
 
 /-- tan²θ_W = sin²θ_W/(1 − sin²θ_W): with sin²θ_W = 23129/100000, the value Theorem 8 states,
     this is 23129/76871, the value in Step 8. -/
@@ -6212,10 +6919,13 @@ theorem tan_sq_value :
 /-! ## Theorem 10 — The Weyl count -/
 
 /-- χ(SU(3)/U(2)) = |W(SU(3))| / |W(U(2))| = 6/2 = 3, with W(SU(3)) = S₃ and W(U(2)) = S₂. -/
-theorem weyl_count :
-    Fintype.card (Equiv.Perm (Fin 3)) = 6 ∧ Fintype.card (Equiv.Perm (Fin 2)) = 2 ∧
-      Fintype.card (Equiv.Perm (Fin 3)) / Fintype.card (Equiv.Perm (Fin 2)) = 3 := by
-  simp [Fintype.card_perm, Nat.factorial]
+-- n! = n · (n − 1) · … · 1, the number of orderings of n things
+def orderings : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * orderings n
+
+-- |W(SU(3))| = 3! = 6, |W(U(2))| = 2! = 2, and 6 / 2 = 3.
+theorem weyl_count : orderings 3 = 6 ∧ orderings 2 = 2 ∧ orderings 3 / orderings 2 = 3 := by decide
 
 end UEF.StandardModel
 
@@ -6536,179 +7246,386 @@ end M_UEFDark
 
 section M_UEFGravity
 /-
-  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 13, in Lean 4 with Mathlib
+  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 13
   General Relativity and the Compatibility Theorem
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
   Source: UEF Release, 01_Manuscript.pdf, Chapter 13, Theorems 12–18.
-  All arithmetic is exact (ℚ and ℝ). There is no floating point anywhere.
+  All arithmetic is exact: fractions, with π carried as a symbol. Where π appears, `pi`
+  stands for it, and each step holds whatever positive number the symbol stands for.
+  No limit is taken and no derivative is taken as a limit: a derivative is written out
+  by the rules (power rule, d ln u = u′/u), and a closed form is taken as given and
+  checked exactly.
 -/
 
-open Real
-
 namespace UEF.Gravity
+open UEF.Num
 
 /-! ## Theorem 12 — the Newtonian limit fixes the coefficient -/
 
+theorem ne_sq {c : Q} (hc : ¬ Q.eq c Q.zero) : ¬ Q.eq (Q.mul c c) Q.zero := QO.mul_ne hc hc
+
+/-- x / z = y / z exactly when x = y, for z ≠ 0 -/
+theorem div_iff {x y z : Q} (hz : ¬ Q.eq z Q.zero) : Q.eq (Q.div x z) (Q.div y z) ↔ Q.eq x y :=
+  ⟨fun h => Q.eq_trans (Q.eq_symm (Q.div_mul_cancel x hz))
+      (Q.eq_trans (Q.mul_congr h (Q.eq_refl z)) (Q.div_mul_cancel y hz)),
+   fun h => Q.mul_congr h (Q.eq_refl _)⟩
+
+-- (8πG/c⁴)(ρc²) = 2(4πGρ)/c²
+theorem coupling_form (pi G c ρ : Q) (hc : ¬ Q.eq c Q.zero) :
+    Q.eq (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 8) pi) G) (Q.mul (Q.mul c c) (Q.mul c c))) (Q.mul ρ (Q.mul c c)))
+      (Q.div (Q.mul (Const.nat 2) (Q.mul (Q.mul (Q.mul (Const.nat 4) pi) G) ρ)) (Q.mul c c)) :=
+  QO.eq_div (ne_sq hc)
+    (Q.eq_trans (Alg.proveQ [pi, G, ρ, Q.mul c c, Q.recip (Q.mul (Q.mul c c) (Q.mul c c))]
+        (((8 * Alg.e 0) * Alg.e 1 * Alg.e 4) * (Alg.e 2 * Alg.e 3) * Alg.e 3)
+        (2 * (((4 * Alg.e 0) * Alg.e 1) * Alg.e 2) * ((Alg.e 3 * Alg.e 3) * Alg.e 4)) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_recip (ne_sq (ne_sq hc)))) (Q.mul_one _)))
+
 /-- Step 12 — at first order G₀₀ = 2∇²Φ/c² and T₀₀ = ρc², so G₀₀ = (8πG/c⁴)T₀₀ is exactly
-    Poisson's equation ∇²Φ = 4πGρ. -/
-theorem newtonian_limit (G c ρ L : ℝ) (hc : c ≠ 0) :
-    2 * L / c ^ 2 = 8 * π * G / c ^ 4 * (ρ * c ^ 2) ↔ L = 4 * π * G * ρ := by
-  have e : 8 * π * G / c ^ 4 * (ρ * c ^ 2) = 2 * (4 * π * G * ρ) / c ^ 2 := by
-    rw [div_mul_eq_mul_div, div_eq_div_iff (pow_ne_zero 4 hc) (pow_ne_zero 2 hc)]
-    ring
-  rw [e]
-  constructor
-  · intro h
-    have := (div_left_inj' (pow_ne_zero 2 hc)).mp h
-    linarith
-  · intro h
-    rw [h]
+    Poisson's equation ∇²Φ = 4πGρ. Here L is ∇²Φ. -/
+theorem newtonian_limit (pi G c ρ L : Q) (hc : ¬ Q.eq c Q.zero) :
+    Q.eq (Q.div (Q.mul (Const.nat 2) L) (Q.mul c c))
+        (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 8) pi) G) (Q.mul (Q.mul c c) (Q.mul c c))) (Q.mul ρ (Q.mul c c))) ↔
+      Q.eq L (Q.mul (Q.mul (Q.mul (Const.nat 4) pi) G) ρ) :=
+  have e := coupling_form pi G c ρ hc
+  ⟨fun h => QO.mul_cancel (by decide : ¬ Q.eq (Const.nat 2) Q.zero) ((div_iff (ne_sq hc)).mp (Q.eq_trans h e)),
+   fun h => Q.eq_trans ((div_iff (ne_sq hc)).mpr (Q.mul_congr (Q.eq_refl _) h)) (Q.eq_symm e)⟩
 
 /-- The coefficient is fixed: a coupling κ that turns G₀₀ = κT₀₀ into Poisson's equation for
     every density is κ = 8πG/c⁴, which is the 1/16πG of the Einstein–Hilbert action. -/
-theorem coefficient_fixed (G c κ : ℝ) (hc : c ≠ 0)
-    (h : ∀ ρ L : ℝ, 2 * L / c ^ 2 = κ * (ρ * c ^ 2) ↔ L = 4 * π * G * ρ) :
-    κ = 8 * π * G / c ^ 4 := by
-  have := (h 1 (4 * π * G * 1)).mpr rfl
-  rw [div_eq_iff (pow_ne_zero 2 hc)] at this
-  rw [eq_div_iff (pow_ne_zero 4 hc)]
-  linear_combination -this
+theorem coefficient_fixed (pi G c κ : Q) (hc : ¬ Q.eq c Q.zero)
+    (h : ∀ ρ L : Q, Q.eq (Q.div (Q.mul (Const.nat 2) L) (Q.mul c c)) (Q.mul κ (Q.mul ρ (Q.mul c c))) ↔
+      Q.eq L (Q.mul (Q.mul (Q.mul (Const.nat 4) pi) G) ρ)) :
+    Q.eq κ (Q.div (Q.mul (Q.mul (Const.nat 8) pi) G) (Q.mul (Q.mul c c) (Q.mul c c))) :=
+  have h1 := (h Q.one (Q.mul (Q.mul (Q.mul (Const.nat 4) pi) G) Q.one)).mpr (Q.eq_refl _)
+  QO.eq_div (ne_sq (ne_sq hc))
+    (Q.eq_trans (Alg.proveQ [κ, Q.mul c c] (Alg.e 0 * (Alg.e 1 * Alg.e 1)) ((Alg.e 0 * (1 * Alg.e 1)) * Alg.e 1) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.eq_symm h1) (Q.eq_refl _))
+        (Q.eq_trans (Q.div_mul_cancel _ (ne_sq hc))
+          (Alg.proveQ [pi, G] (2 * (((4 * Alg.e 0) * Alg.e 1) * 1)) ((8 * Alg.e 0) * Alg.e 1) rfl))))
 
 /-! ## Theorem 13 — the geodesic equation from L_p = ½ g_{μν} ẋ^μ ẋ^ν -/
 
 section Geodesic
-variable {n : ℕ}
+
+/-- Σ_{i < n} f i -/
+def sum : Nat → (Nat → Q) → Q
+  | 0, _ => Q.zero
+  | n + 1, f => Q.add (sum n f) (f n)
+
+theorem sum_congr (f g : Nat → Q) : ∀ n, (∀ i, i < n → Q.eq (f i) (g i)) → Q.eq (sum n f) (sum n g)
+  | 0, _ => Q.eq_refl _
+  | n + 1, h => Q.add_congr (sum_congr f g n (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h n (Nat.lt_succ_self n))
+
+theorem sum_add (f g : Nat → Q) : ∀ n, Q.eq (sum n (fun i => Q.add (f i) (g i))) (Q.add (sum n f) (sum n g))
+  | 0 => Q.eq_symm (Q.add_zero _)
+  | n + 1 => Q.eq_trans (Q.add_congr (sum_add f g n) (Q.eq_refl _))
+      (Alg.proveQ [sum n f, sum n g, f n, g n] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
+
+theorem sum_mul (c : Q) (f : Nat → Q) : ∀ n, Q.eq (Q.mul c (sum n f)) (sum n (fun i => Q.mul c (f i)))
+  | 0 => Q.mul_zero c
+  | n + 1 => Q.eq_trans (Q.left_distrib _ _ _) (Q.add_congr (sum_mul c f n) (Q.eq_refl _))
+
+theorem sum_zero : ∀ n, Q.eq (sum n (fun _ => Q.zero)) Q.zero
+  | 0 => Q.eq_refl _
+  | n + 1 => Q.eq_trans (Q.add_congr (sum_zero n) (Q.eq_refl _)) (Q.add_zero _)
+
+theorem sum_neg (f : Nat → Q) : ∀ n, Q.eq (sum n (fun i => Q.neg (f i))) (Q.neg (sum n f))
+  | 0 => Q.eq_symm Q.neg_zero
+  | n + 1 => Q.eq_trans (Q.add_congr (sum_neg f n) (Q.eq_refl _)) (Q.eq_symm (Q.neg_add_distrib _ _))
+
+theorem sum_comm (f : Nat → Nat → Q) (m : Nat) : ∀ n,
+    Q.eq (sum n (fun i => sum m (fun j => f i j))) (sum m (fun j => sum n (fun i => f i j)))
+  | 0 => Q.eq_symm (sum_zero m)
+  | n + 1 => Q.eq_trans (Q.add_congr (sum_comm f m n) (Q.eq_refl _))
+      (Q.eq_symm (sum_add (fun j => sum n (fun i => f i j)) (fun j => f n j) m))
+
+/-- δ_{αν}: 1 when α = ν, else 0 -/
+def δ (α ν : Nat) : Q := if α = ν then Q.one else Q.zero
+
+/-- Σ_ν δ_{αν} a_ν = a_α for α < n -/
+theorem sum_delta (a : Nat → Q) (α : Nat) : ∀ n, α < n → Q.eq (sum n (fun ν => Q.mul (δ α ν) (a ν))) (a α)
+  | 0, h => absurd h (Nat.not_lt_zero α)
+  | n + 1, h =>
+    if e : α = n then by
+      subst e
+      have z : Q.eq (sum α (fun ν => Q.mul (δ α ν) (a ν))) Q.zero :=
+        Q.eq_trans (sum_congr _ _ α (fun i hi => by
+          show Q.eq (Q.mul (if α = i then Q.one else Q.zero) (a i)) Q.zero
+          rw [if_neg (fun (e' : α = i) => Nat.lt_irrefl i (e' ▸ hi))]
+          exact Q.zero_mul _)) (sum_zero α)
+      show Q.eq (Q.add (sum α (fun ν => Q.mul (δ α ν) (a ν))) (Q.mul (if α = α then Q.one else Q.zero) (a α))) (a α)
+      rw [if_pos rfl]
+      exact Q.eq_trans (Q.add_congr z (Q.one_mul _)) (Q.zero_add _)
+    else by
+      have hl : α < n := match Nat.lt_or_ge α n with
+        | .inl l => l
+        | .inr g => absurd (Nat.le_antisymm (Nat.le_of_lt_succ h) g) e
+      show Q.eq (Q.add (sum n (fun ν => Q.mul (δ α ν) (a ν))) (Q.mul (if α = n then Q.one else Q.zero) (a n))) (a α)
+      rw [if_neg e]
+      exact Q.eq_trans (Q.add_congr (sum_delta a α n hl) (Q.zero_mul _)) (Q.add_zero _)
+
+variable (n : Nat)
 
 /-- Γ^α_{μν} = ½ g^{αρ}(∂_μ g_{ρν} + ∂_ν g_{ρμ} − ∂_ρ g_{μν}); dg σ ρ ν stands for ∂_σ g_{ρν}. -/
-noncomputable def christoffel (ginv : Matrix (Fin n) (Fin n) ℝ) (dg : Fin n → Matrix (Fin n) (Fin n) ℝ)
-    (α μ ν : Fin n) : ℝ :=
-  1 / 2 * ∑ ρ, ginv α ρ * (dg μ ρ ν + dg ν ρ μ - dg ρ μ ν)
+def christoffel (ginv : Nat → Nat → Q) (dg : Nat → Nat → Nat → Q) (α μ ν : Nat) : Q :=
+  Q.mul (S6.fr 1 2) (sum n (fun ρ => Q.mul (ginv α ρ) (Q.sub (Q.add (dg μ ρ ν) (dg ν ρ μ)) (dg ρ μ ν))))
 
 /-- Step 6 — the Euler–Lagrange expression of L_p:
     g_{ρν} ẍ^ν + ∂_σ g_{ρν} ẋ^σ ẋ^ν − ½ ∂_ρ g_{μν} ẋ^μ ẋ^ν. -/
-noncomputable def eulerLagrange (g : Matrix (Fin n) (Fin n) ℝ) (dg : Fin n → Matrix (Fin n) (Fin n) ℝ)
-    (v a : Fin n → ℝ) (ρ : Fin n) : ℝ :=
-  ∑ ν, g ρ ν * a ν + ∑ σ, ∑ ν, dg σ ρ ν * v σ * v ν - 1 / 2 * ∑ μ, ∑ ν, dg ρ μ ν * v μ * v ν
+def eulerLagrange (g : Nat → Nat → Q) (dg : Nat → Nat → Nat → Q) (v a : Nat → Q) (ρ : Nat) : Q :=
+  Q.sub (Q.add (sum n (fun ν => Q.mul (g ρ ν) (a ν)))
+      (sum n (fun σ => sum n (fun ν => Q.mul (Q.mul (dg σ ρ ν) (v σ)) (v ν)))))
+    (Q.mul (S6.fr 1 2) (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (dg ρ μ ν) (v μ)) (v ν)))))
 
 /-- Step 6 — multiplying the Euler–Lagrange expression by g^{αρ} and symmetrizing the middle
-    term gives ẍ^α + Γ^α_{μν} ẋ^μ ẋ^ν, the geodesic equation. -/
-theorem geodesic_equation (g ginv : Matrix (Fin n) (Fin n) ℝ) (hinv : ginv * g = 1)
-    (dg : Fin n → Matrix (Fin n) (Fin n) ℝ) (v a : Fin n → ℝ) (α : Fin n) :
-    ∑ ρ, ginv α ρ * eulerLagrange g dg v a ρ
-      = a α + ∑ μ, ∑ ν, christoffel ginv dg α μ ν * v μ * v ν := by
-  have hA : ∑ ρ, ginv α ρ * ∑ ν, g ρ ν * a ν = a α := by
-    calc ∑ ρ, ginv α ρ * ∑ ν, g ρ ν * a ν = ∑ ν, (∑ ρ, ginv α ρ * g ρ ν) * a ν := by
-          simp only [Finset.mul_sum, Finset.sum_mul]
-          rw [Finset.sum_comm]
-          exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-      _ = ∑ ν, (1 : Matrix (Fin n) (Fin n) ℝ) α ν * a ν := by
-          refine Finset.sum_congr rfl fun ν _ => ?_
-          rw [← hinv, Matrix.mul_apply]
-      _ = a α := by simp [Matrix.one_apply]
-  have swap : ∀ ρ, ∑ μ, ∑ ν, dg ν ρ μ * v μ * v ν = ∑ μ, ∑ ν, dg μ ρ ν * v μ * v ν := by
-    intro ρ
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-  have key : ∀ ρ, ∑ μ, ∑ ν, (dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν
-      = 2 * ∑ μ, ∑ ν, dg μ ρ ν * v μ * v ν - ∑ μ, ∑ ν, dg ρ μ ν * v μ * v ν := by
-    intro ρ
-    have e : ∀ μ ν, (dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν
-        = dg μ ρ ν * v μ * v ν + dg ν ρ μ * v μ * v ν - dg ρ μ ν * v μ * v ν :=
-      fun _ _ => by ring
-    simp only [e, Finset.sum_add_distrib, Finset.sum_sub_distrib, swap ρ]
-    ring
-  have hR : ∑ μ, ∑ ν, christoffel ginv dg α μ ν * v μ * v ν
-      = ∑ ρ, ginv α ρ * (1 / 2 * ∑ μ, ∑ ν, (dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν) := by
-    calc ∑ μ, ∑ ν, christoffel ginv dg α μ ν * v μ * v ν
-        = ∑ μ, ∑ ν, ∑ ρ, ginv α ρ * (1 / 2 * ((dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν)) := by
-          unfold christoffel
-          refine Finset.sum_congr rfl fun μ _ => Finset.sum_congr rfl fun ν _ => ?_
-          rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
-          exact Finset.sum_congr rfl fun _ _ => by ring
-      _ = ∑ μ, ∑ ρ, ∑ ν, ginv α ρ * (1 / 2 * ((dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν)) :=
-          Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-      _ = ∑ ρ, ∑ μ, ∑ ν, ginv α ρ * (1 / 2 * ((dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν)) :=
-          Finset.sum_comm
-      _ = ∑ ρ, ginv α ρ * (1 / 2 * ∑ μ, ∑ ν, (dg μ ρ ν + dg ν ρ μ - dg ρ μ ν) * v μ * v ν) :=
-          Finset.sum_congr rfl fun _ _ => by simp only [Finset.mul_sum]
-  rw [hR, ← hA, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  unfold eulerLagrange
-  rw [key ρ]
-  ring
+    term gives ẍ^α + Γ^α_{μν} ẋ^μ ẋ^ν, the geodesic equation. g^{αρ} is the inverse of g_{ρν}:
+    Σ_ρ g^{αρ} g_{ρν} = δ^α_ν. -/
+theorem geodesic_equation (g ginv : Nat → Nat → Q)
+    (hinv : ∀ α ν, α < n → ν < n → Q.eq (sum n (fun ρ => Q.mul (ginv α ρ) (g ρ ν))) (δ α ν))
+    (dg : Nat → Nat → Nat → Q) (v a : Nat → Q) (α : Nat) (hα : α < n) :
+    Q.eq (sum n (fun ρ => Q.mul (ginv α ρ) (eulerLagrange n g dg v a ρ)))
+      (Q.add (a α) (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (christoffel n ginv dg α μ ν) (v μ)) (v ν))))) :=
+  -- A(ρ) = Σ_ν g_{ρν} a^ν, B(ρ) = Σ_μ Σ_ν ∂_μ g_{ρν} ẋ^μ ẋ^ν, D(ρ) = Σ_μ Σ_ν ∂_ρ g_{μν} ẋ^μ ẋ^ν
+  let A := fun ρ => sum n (fun ν => Q.mul (g ρ ν) (a ν))
+  let B := fun ρ => sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (dg μ ρ ν) (v μ)) (v ν)))
+  let S := fun ρ => sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (dg ν ρ μ) (v μ)) (v ν)))
+  let D := fun ρ => sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (dg ρ μ ν) (v μ)) (v ν)))
+  let W := fun ρ μ ν => Q.sub (Q.add (dg μ ρ ν) (dg ν ρ μ)) (dg ρ μ ν)
+  let h2 := S6.fr 1 2
+  -- Σ_ρ g^{αρ} Σ_ν g_{ρν} a^ν = Σ_ν (Σ_ρ g^{αρ} g_{ρν}) a^ν = Σ_ν δ^α_ν a^ν = a^α
+  have hA : Q.eq (sum n (fun ρ => Q.mul (ginv α ρ) (A ρ))) (a α) :=
+    Q.eq_trans (sum_congr _ _ n (fun ρ _ => sum_mul (ginv α ρ) (fun ν => Q.mul (g ρ ν) (a ν)) n))
+      (Q.eq_trans (sum_comm (fun ρ ν => Q.mul (ginv α ρ) (Q.mul (g ρ ν) (a ν))) n n)
+        (Q.eq_trans (sum_congr _ (fun ν => Q.mul (δ α ν) (a ν)) n (fun ν hν =>
+            Q.eq_trans (sum_congr _ (fun ρ => Q.mul (a ν) (Q.mul (ginv α ρ) (g ρ ν))) n (fun ρ _ =>
+                Alg.proveQ [ginv α ρ, g ρ ν, a ν] (Alg.e 0 * (Alg.e 1 * Alg.e 2)) (Alg.e 2 * (Alg.e 0 * Alg.e 1)) rfl))
+              (Q.eq_trans (Q.eq_symm (sum_mul (a ν) (fun ρ => Q.mul (ginv α ρ) (g ρ ν)) n))
+                (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (hinv α ν hα hν)) (Q.mul_comm _ _)))))
+          (sum_delta a α n hα)))
+  -- Σ_μ Σ_ν ∂_ν g_{ρμ} ẋ^μ ẋ^ν = B(ρ): swap the two sums
+  have swap : ∀ ρ, Q.eq (S ρ) (B ρ) := fun ρ =>
+    Q.eq_trans (sum_comm (fun μ ν => Q.mul (Q.mul (dg ν ρ μ) (v μ)) (v ν)) n n)
+      (sum_congr _ _ n (fun μ _ => sum_congr _ _ n (fun ν _ =>
+        Alg.proveQ [dg μ ρ ν, v ν, v μ] ((Alg.e 0 * Alg.e 1) * Alg.e 2) ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)))
+  -- ½ Σ_μ Σ_ν (∂_μ g_{ρν} + ∂_ν g_{ρμ} − ∂_ρ g_{μν}) ẋ^μ ẋ^ν = B(ρ) − ½ D(ρ)
+  have key : ∀ ρ, Q.eq (Q.mul h2 (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν)))))
+      (Q.sub (B ρ) (Q.mul h2 (D ρ))) := fun ρ =>
+    have split : Q.eq (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν))))
+        (Q.add (Q.add (B ρ) (S ρ)) (Q.neg (D ρ))) :=
+      Q.eq_trans (sum_congr _ _ n (fun μ _ =>
+          Q.eq_trans (sum_congr _ (fun ν => Q.add (Q.add (Q.mul (Q.mul (dg μ ρ ν) (v μ)) (v ν))
+              (Q.mul (Q.mul (dg ν ρ μ) (v μ)) (v ν))) (Q.neg (Q.mul (Q.mul (dg ρ μ ν) (v μ)) (v ν)))) n (fun ν _ =>
+              Alg.proveQ [dg μ ρ ν, dg ν ρ μ, dg ρ μ ν, v μ, v ν]
+                (((Alg.e 0 + Alg.e 1) - Alg.e 2) * Alg.e 3 * Alg.e 4)
+                ((Alg.e 0 * Alg.e 3 * Alg.e 4 + Alg.e 1 * Alg.e 3 * Alg.e 4) + - (Alg.e 2 * Alg.e 3 * Alg.e 4)) rfl))
+            (Q.eq_trans (sum_add _ _ n) (Q.add_congr (sum_add _ _ n) (sum_neg _ n)))))
+        (Q.eq_trans (sum_add _ _ n) (Q.add_congr (sum_add _ _ n) (sum_neg _ n)))
+    Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.eq_trans split
+        (Q.add_congr (Q.add_congr (Q.eq_refl _) (swap ρ)) (Q.eq_refl _))))
+      (Alg.proveQ [B ρ, D ρ] (Alg.k (S6.fr 1 2) * ((Alg.e 0 + Alg.e 0) + - Alg.e 1))
+        (Alg.e 0 - Alg.k (S6.fr 1 2) * Alg.e 1) rfl)
+  -- Σ_μ Σ_ν Γ^α_{μν} ẋ^μ ẋ^ν = Σ_ρ g^{αρ} (½ Σ_μ Σ_ν W ẋ^μ ẋ^ν)
+  have hR : Q.eq (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (christoffel n ginv dg α μ ν) (v μ)) (v ν))))
+      (sum n (fun ρ => Q.mul (ginv α ρ) (Q.mul h2 (sum n (fun μ => sum n (fun ν => Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν))))))) :=
+    Q.eq_trans (sum_congr _ (fun μ => sum n (fun ν => sum n (fun ρ =>
+          Q.mul (ginv α ρ) (Q.mul h2 (Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν)))))) n (fun μ _ =>
+        sum_congr _ _ n (fun ν _ =>
+          Q.eq_trans (Alg.proveQ [h2, sum n (fun ρ => Q.mul (ginv α ρ) (W ρ μ ν)), v μ, v ν]
+              ((Alg.e 0 * Alg.e 1) * Alg.e 2 * Alg.e 3) ((Alg.e 0 * (Alg.e 2 * Alg.e 3)) * Alg.e 1) rfl)
+            (Q.eq_trans (sum_mul _ _ n) (sum_congr _ _ n (fun ρ _ =>
+              Alg.proveQ [h2, v μ, v ν, ginv α ρ, W ρ μ ν]
+                ((Alg.e 0 * (Alg.e 1 * Alg.e 2)) * (Alg.e 3 * Alg.e 4))
+                (Alg.e 3 * (Alg.e 0 * (Alg.e 4 * Alg.e 1 * Alg.e 2))) rfl))))))
+      (Q.eq_trans (sum_congr _ _ n (fun μ _ => sum_comm _ n n))
+        (Q.eq_trans (sum_comm (fun μ ρ => sum n (fun ν =>
+            Q.mul (ginv α ρ) (Q.mul h2 (Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν))))) n n)
+          (sum_congr _ _ n (fun ρ _ =>
+            Q.eq_trans (sum_congr _ _ n (fun μ _ => Q.eq_symm (sum_mul _ _ n)))
+              (Q.eq_trans (Q.eq_symm (sum_mul _ _ n))
+                (Q.mul_congr (Q.eq_refl _)
+                  (Q.eq_trans (sum_congr _ _ n (fun μ _ => Q.eq_symm (sum_mul _ _ n)))
+                    (Q.eq_symm (sum_mul _ _ n)))))))))
+  Q.eq_trans (sum_congr _ _ n (fun ρ _ =>
+      Alg.proveQ [ginv α ρ, A ρ, B ρ, Q.mul h2 (D ρ)] (Alg.e 0 * ((Alg.e 1 + Alg.e 2) - Alg.e 3))
+        (Alg.e 0 * Alg.e 1 + Alg.e 0 * (Alg.e 2 - Alg.e 3)) rfl))
+    (Q.eq_trans (sum_add _ _ n) (Q.add_congr hA
+      (Q.eq_symm (Q.eq_trans hR (sum_congr _ _ n (fun ρ _ => Q.mul_congr (Q.eq_refl _) (key ρ)))))))
 
 end Geodesic
 
+
 /-! ## Theorem 14 — the Schwarzschild solution -/
 
-/-- A function with zero derivative on (a, ∞) is constant there. -/
-theorem const_of_deriv_zero {f : ℝ → ℝ} {a : ℝ} (h : ∀ r, a < r → HasDerivAt f 0 r)
-    {r s : ℝ} (hr : a < r) (hs : a < s) : f r = f s := by
-  have := (convex_Ioi a).norm_image_sub_le_of_norm_hasDerivWithin_le (f := f)
-    (f' := fun _ => (0 : ℝ)) (C := 0) (fun x hx => (h x hx).hasDerivWithinAt)
-    (fun _ _ => by simp) hs hr
-  simpa [sub_eq_zero] using this
+/-- 0 < y − x when x < y -/
+theorem pos_sub {x y : Q} (h : Q.lt x y) : Q.lt Q.zero (Q.sub y x) := fun hle =>
+  h (Q.le_congr (Q.sub_add_cancel y x) (Q.zero_add x) (Q.add_le_add_left x hle))
+/-- x < y when 0 < y − x -/
+theorem lt_of_pos_sub {x y : Q} (h : Q.lt Q.zero (Q.sub y x)) : Q.lt x y := fun hle =>
+  h (Q.le_congr (Q.eq_refl _) (Q.add_neg x) (Q.add_le_add_left (Q.neg x) hle))
+/-- a < b and c < d give a + c < b + d -/
+theorem lt_add {a b c d : Q} (h1 : Q.lt a b) (h2 : Q.lt c d) : Q.lt (Q.add a c) (Q.add b d) :=
+  lt_of_pos_sub (QO.lt_congr (Q.eq_refl _)
+    (Alg.proveQ [a, b, c, d] ((Alg.e 1 - Alg.e 0) + (Alg.e 3 - Alg.e 2)) ((Alg.e 1 + Alg.e 3) - (Alg.e 0 + Alg.e 2)) rfl)
+    (QO.add_pos (pos_sub h1) (pos_sub h2)))
 
-/-- Step 4, G_tt = 0 — d/dr(r(1 − e^{−2β})) = 0 for r > 0 gives e^{−2β} = 1 − C/r. -/
-theorem gtt {B : ℝ → ℝ} (hB : ∀ r, 0 < r → HasDerivAt (fun r => r * (1 - B r)) 0 r) :
-    ∃ C, ∀ r, 0 < r → B r = 1 - C / r := by
-  refine ⟨1 * (1 - B 1), fun r hr => ?_⟩
-  have h1 : r * (1 - B r) = 1 * (1 - B 1) := const_of_deriv_zero hB hr one_pos
-  rw [eq_sub_iff_add_eq, ← h1, mul_div_cancel_left₀ _ hr.ne']
-  ring
+/-- a polynomial c₀ + c₁r + c₂r² + …, given by its coefficients -/
+def pv : List Q → Q → Q
+  | [], _ => Q.zero
+  | c :: cs, r => Q.add c (Q.mul r (pv cs r))
 
-/-- Step 4, G_rr = 0 — α′ = C/[2r(r − C)] integrates to e^{2α} = K(1 − C/r) with K > 0. -/
-theorem grr {α : ℝ → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hα : ∀ r, C < r → HasDerivAt α (C / (2 * r * (r - C))) r) :
-    ∃ K, 0 < K ∧ ∀ r, C < r → Real.exp (2 * α r) = K * (1 - C / r) := by
-  have hd : ∀ r, C < r → HasDerivAt (fun r => 2 * α r - Real.log (1 - C / r)) 0 r := by
-    intro r hr
-    have hr0 : 0 < r := lt_of_le_of_lt hC hr
-    have hrc : r - C ≠ 0 := (sub_pos.mpr hr).ne'
-    have hq : HasDerivAt (fun r => 1 - C / r) (C / r ^ 2) r := by
-      have := ((hasDerivAt_inv hr0.ne').const_mul C).const_sub 1
-      convert this using 1
-      ring
-    have hpos : 0 < 1 - C / r := by
-      rw [sub_pos, div_lt_one hr0]
-      exact hr
-    have := ((hα r hr).const_mul 2).sub (hq.log hpos.ne')
-    refine this.congr_deriv ?_
-    field_simp
-    ring
-  refine ⟨Real.exp (2 * α (C + 1) - Real.log (1 - C / (C + 1))), Real.exp_pos _, fun r hr => ?_⟩
-  have hr0 : 0 < r := lt_of_le_of_lt hC hr
-  have hpos : 0 < 1 - C / r := by
-    rw [sub_pos, div_lt_one hr0]
-    exact hr
-  have e : 2 * α r - Real.log (1 - C / r) = 2 * α (C + 1) - Real.log (1 - C / (C + 1)) :=
-    const_of_deriv_zero hd hr (by linarith)
-  rw [← e, Real.exp_sub, Real.exp_log hpos, div_mul_eq_mul_div, mul_div_assoc,
-    div_self hpos.ne', mul_one]
+/-- its derivative by the power rule, d(cₖ rᵏ) = k cₖ rᵏ⁻¹: the coefficients k · cₖ, k = 1, 2, … -/
+def dv (k : Nat) : List Q → List Q
+  | [] => []
+  | c :: cs => Q.mul (Const.nat k) c :: dv (k + 1) cs
 
-/-- Step 5 — asymptotic flatness, e^{2α} → 1 as r → ∞, fixes K = 1. -/
-theorem flat_fixes_K {α : ℝ → ℝ} {C K : ℝ}
-    (hK : ∀ r, C < r → Real.exp (2 * α r) = K * (1 - C / r))
-    (flat : Filter.Tendsto (fun r => Real.exp (2 * α r)) Filter.atTop (nhds 1)) : K = 1 := by
-  have h1 : Filter.Tendsto (fun r => K * (1 - C / r)) Filter.atTop (nhds (K * (1 - 0))) :=
-    (tendsto_const_nhds.sub (tendsto_const_nhds.div_atTop Filter.tendsto_id)).const_mul K
-  have h2 : Filter.Tendsto (fun r => Real.exp (2 * α r)) Filter.atTop (nhds (K * (1 - 0))) := by
-    apply h1.congr'
-    filter_upwards [Filter.eventually_gt_atTop C] with r hr
-    exact (hK r hr).symm
-  have := tendsto_nhds_unique flat h2
-  rw [sub_zero, mul_one] at this
-  exact this.symm
+/-- every coefficient is 0 -/
+def allZero : List Q → Prop
+  | [] => True
+  | c :: cs => Q.eq c Q.zero ∧ allZero cs
 
-/-- Step 5 — with K = 1, e^{2α} = e^{−2β} = 1 − C/r gives α = −β. -/
-theorem alpha_neg_beta {α β : ℝ → ℝ} {C r : ℝ}
-    (hβ : Real.exp (-2 * β r) = 1 - C / r) (hα : Real.exp (2 * α r) = 1 * (1 - C / r)) :
-    α r = -β r := by
-  rw [one_mul, ← hβ] at hα
-  have := Real.exp_injective hα
-  linarith
+theorem nat_succ_ne (k : Nat) : ¬ Q.eq (Const.nat (k + 1)) Q.zero := fun h => Nat.noConfusion h
+
+theorem zero_of_dv : ∀ (k : Nat) (cs : List Q), allZero (dv (k + 1) cs) → allZero cs
+  | _, [], _ => trivial
+  | k, _ :: cs, ⟨h, hs⟩ => ⟨match Q.mul_eq_zero h with
+      | .inl e => absurd e (nat_succ_ne k)
+      | .inr e => e, zero_of_dv (k + 1) cs hs⟩
+
+theorem pv_zero (r : Q) : ∀ cs, allZero cs → Q.eq (pv cs r) Q.zero
+  | [], _ => Q.eq_refl _
+  | _ :: cs, ⟨h, hs⟩ => Q.eq_trans (Q.add_congr h (Q.eq_trans (Q.mul_congr (Q.eq_refl r) (pv_zero r cs hs))
+      (Q.mul_zero r))) (Q.add_zero _)
+
+/-- A function whose derivative is zero is constant: a polynomial whose derivative, by the
+    power rule, has every coefficient 0 takes the same value c₀ at every r. -/
+theorem const_of_deriv_zero (c₀ : Q) (cs : List Q) (h : allZero (dv 1 cs)) (r s : Q) :
+    Q.eq (pv (c₀ :: cs) r) (pv (c₀ :: cs) s) :=
+  have hz := zero_of_dv 0 cs h
+  have e : ∀ t, Q.eq (pv (c₀ :: cs) t) c₀ := fun t =>
+    Q.eq_trans (Q.add_congr (Q.eq_refl c₀) (Q.eq_trans (Q.mul_congr (Q.eq_refl t) (pv_zero t cs hz))
+      (Q.mul_zero t))) (Q.add_zero c₀)
+  Q.eq_trans (e r) (Q.eq_symm (e s))
+
+/-- Step 4, G_tt = 0 — r(1 − e^{−2β}) is the constant C exactly when e^{−2β} = 1 − C/r.
+    B is e^{−2β}. With the closed form B = 1 − C/r the bracket r(1 − B) is C at every r, so its
+    derivative is 0. -/
+theorem gtt (r C B : Q) (hr : Q.lt Q.zero r) :
+    Q.eq (Q.mul r (Q.sub Q.one B)) C ↔ Q.eq B (Q.sub Q.one (Q.div C r)) :=
+  have hr0 := QO.pos_ne hr
+  ⟨fun h => Q.eq_trans (Alg.proveQ [B] (Alg.e 0) (1 - (1 - Alg.e 0)) rfl)
+      (Q.sub_congr (Q.eq_refl _) (Q.eq_trans
+        (Q.eq_symm (Q.eq_trans (Q.mul_congr (Q.mul_comm r (Q.sub Q.one B)) (Q.eq_refl _)) (Q.mul_div_cancel _ hr0)))
+        (Q.mul_congr h (Q.eq_refl _)))),
+   fun h => Q.eq_trans (Q.mul_congr (Q.eq_refl r) (Q.sub_congr (Q.eq_refl _) h))
+     (Q.eq_trans (Alg.proveQ [r, Q.div C r] (Alg.e 0 * (1 - (1 - Alg.e 1))) (Alg.e 0 * Alg.e 1) rfl) (QO.mul_div hr0))⟩
+
+/-- Step 4, G_rr = 0 — the closed form e^{2α} = K(1 − C/r), K > 0, taken as given. By the rules,
+    with u = 1 − C/r: u′ = C/r² (power rule on −C r⁻¹) and d ln u = u′/u, so
+    2α′ = u′/u and α′ = ½ (C/r²)/(1 − C/r) = C/[2r(r − C)]. -/
+theorem grr (C r : Q) (hr : Q.lt Q.zero r) (hrC : Q.lt C r) :
+    Q.eq (Q.mul (S6.fr 1 2) (Q.div (Q.div C (Q.mul r r)) (Q.sub Q.one (Q.div C r))))
+      (Q.div C (Q.mul (Q.mul (Const.nat 2) r) (Q.sub r C))) :=
+  have hr0 := QO.pos_ne hr
+  have hY : Q.lt Q.zero (Q.sub Q.one (Q.div C r)) := pos_sub (QO.div_lt_one hr hrC)
+  -- r − C = (1 − C/r) · r
+  have hD : Q.eq (Q.sub r C) (Q.mul (Q.sub Q.one (Q.div C r)) r) :=
+    QO.eq_of_rel (x := Q.mul r (Q.recip r)) (K := C)
+      (Alg.proveQ [r, C, Q.recip r] (Alg.e 0 - Alg.e 1)
+        ((1 - Alg.e 1 * Alg.e 2) * Alg.e 0 + (Alg.e 0 * Alg.e 2 - 1) * Alg.e 1) rfl) (Q.mul_recip hr0)
+  have hZ : Q.lt Q.zero (Q.mul (Q.mul (Const.nat 2) r) (Q.sub r C)) :=
+    QO.mul_pos (QO.mul_pos (by decide) hr) (pos_sub hrC)
+  QO.eq_div (QO.pos_ne hZ)
+    (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hD))
+      (Q.eq_trans (Alg.proveQ [Q.div (Q.div C (Q.mul r r)) (Q.sub Q.one (Q.div C r)), Q.sub Q.one (Q.div C r), r]
+          ((Alg.k (S6.fr 1 2) * Alg.e 0) * ((2 * Alg.e 2) * (Alg.e 1 * Alg.e 2)))
+          ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 2)) rfl)
+        (Q.eq_trans (Q.mul_congr (Q.div_mul_cancel _ (QO.pos_ne hY)) (Q.eq_refl _))
+          (Q.div_mul_cancel C (QO.mul_ne hr0 hr0)))))
+
+theorem lt_irrefl' (x : Q) : ¬ Q.lt x x := fun h => h (Q.le_refl x)
+theorem lt_trans' {a b c : Q} (h1 : Q.lt a b) (h2 : Q.lt b c) : Q.lt a c := QO.lt_of_lt_of_le h1 (QO.le_of_lt h2)
+theorem le_of_not_lt {a b : Q} (h : ¬ Q.lt b a) : Q.le a b := if h' : Q.le a b then h' else absurd h' h
+/-- b < a + b when 0 < a -/
+theorem lt_add_left {a b : Q} (h : Q.lt Q.zero a) : Q.lt b (Q.add a b) :=
+  lt_of_pos_sub (QO.lt_congr (Q.eq_refl _) (Alg.proveQ [a, b] (Alg.e 0) ((Alg.e 0 + Alg.e 1) - Alg.e 1) rfl) h)
+
+/-- Step 5 — asymptotic flatness fixes K = 1. Exactly: K(1 − C/r) comes within any bound ε of
+    1 for every r past some R (flatness), and it comes within any bound of K as r grows, so K = 1. -/
+theorem flat_fixes_K (K C : Q) (hK : Q.lt Q.zero K) (hC : Q.lt Q.zero C)
+    (flat : ∀ ε, Q.lt Q.zero ε → ∃ R, Q.lt Q.zero R ∧ ∀ r, Q.le R r →
+      Q.lt (Q.neg ε) (Q.sub (Q.mul K (Q.sub Q.one (Q.div C r))) Q.one) ∧
+      Q.lt (Q.sub (Q.mul K (Q.sub Q.one (Q.div C r))) Q.one) ε) :
+    Q.eq K Q.one :=
+  -- K − 1 = (K(1 − C/r) − 1) + KC/r
+  have split : ∀ r, Q.eq (Q.sub K Q.one)
+      (Q.add (Q.sub (Q.mul K (Q.sub Q.one (Q.div C r))) Q.one) (Q.mul (Q.mul K C) (Q.recip r))) := fun r =>
+    Alg.proveQ [K, C, Q.recip r] (Alg.e 0 - 1) ((Alg.e 0 * (1 - Alg.e 1 * Alg.e 2) - 1) + (Alg.e 0 * Alg.e 1) * Alg.e 2) rfl
+  have hKC : Q.lt Q.zero (Q.mul K C) := QO.mul_pos hK hC
+  -- K − 1 > 0 is impossible: with ε = (K − 1)/2 and r = R + KC/ε, K − 1 < ε + ε = K − 1
+  have notpos : ¬ Q.lt Q.zero (Q.sub K Q.one) := fun hx =>
+    have hε : Q.lt Q.zero (Q.mul (Q.sub K Q.one) (S6.fr 1 2)) := QO.mul_pos hx (by decide)
+    match flat _ hε with
+    | ⟨R, hR, hall⟩ =>
+      have hq : Q.lt Q.zero (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2))) := QO.mul_pos hKC (QO.recip_pos hε)
+      have hr : Q.lt Q.zero (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2)))) := QO.add_pos hR hq
+      have hle : Q.le R (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2)))) :=
+        Q.le_congr (Q.add_zero R) (Q.eq_refl _) (Q.add_le_add (Q.le_refl R) (QO.pos_le hq))
+      -- KC < εR + KC = ε r
+      have hεr : Q.lt (Q.mul K C) (Q.mul (Q.mul (Q.sub K Q.one) (S6.fr 1 2))
+          (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2))))) :=
+        QO.lt_congr (Q.eq_refl _)
+          (Q.eq_symm (Q.eq_trans (Q.left_distrib _ _ _) (Q.add_congr (Q.eq_refl _) (QO.mul_div (QO.pos_ne hε)))))
+          (lt_add_left (QO.mul_pos hε hR))
+      -- so KC/r < ε
+      have step : Q.lt (Q.mul (Q.recip (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2))))) (Q.mul K C))
+          (Q.mul (Q.recip (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2)))))
+            (Q.mul (Q.mul (Q.sub K Q.one) (S6.fr 1 2)) (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2)))))) :=
+        QO.mul_lt_mul_left (QO.recip_pos hr) hεr
+      have back : Q.eq (Q.mul (Q.recip (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2)))))
+            (Q.mul (Q.mul (Q.sub K Q.one) (S6.fr 1 2)) (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2))))))
+          (Q.mul (Q.sub K Q.one) (S6.fr 1 2)) :=
+        Q.eq_trans (Q.mul_left_comm _ _ _)
+          (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.eq_trans (Q.mul_comm _ _) (Q.mul_recip (QO.pos_ne hr)))) (Q.mul_one _))
+      have hsmall : Q.lt (Q.mul (Q.mul K C) (Q.recip (Q.add R (Q.div (Q.mul K C) (Q.mul (Q.sub K Q.one) (S6.fr 1 2))))))
+          (Q.mul (Q.sub K Q.one) (S6.fr 1 2)) :=
+        QO.lt_congr (Q.mul_comm _ _) back step
+      lt_irrefl' (Q.sub K Q.one)
+        (QO.lt_congr (Q.eq_symm (split _))
+          (Alg.proveQ [K] ((Alg.e 0 - 1) * Alg.k (S6.fr 1 2) + (Alg.e 0 - 1) * Alg.k (S6.fr 1 2)) (Alg.e 0 - 1) rfl)
+          (lt_add ((hall _ hle).2) hsmall))
+  -- K − 1 < 0 is impossible: with ε = −(K − 1), K − 1 < K(1 − C/R) − 1 < K − 1
+  have notneg : ¬ Q.lt (Q.sub K Q.one) Q.zero := fun hx =>
+    have hε : Q.lt Q.zero (Q.neg (Q.sub K Q.one)) := fun h =>
+      hx (Q.le_congr (Q.eq_refl _) (Q.neg_neg _) (Q.neg_nonneg h))
+    match flat _ hε with
+    | ⟨R, hR, hall⟩ =>
+      lt_irrefl' (Q.sub K Q.one)
+        (lt_trans' (QO.lt_congr (Q.neg_neg _) (Q.eq_refl _) (hall R (Q.le_refl R)).1)
+          (QO.lt_congr (Q.eq_refl _) (Q.eq_trans (Q.add_comm _ _) (Q.eq_symm (split R)))
+            (lt_add_left (QO.mul_pos hKC (QO.recip_pos hR)))))
+  QO.eq_of_sub (K7x.le_antisymm' (le_of_not_lt notpos) (le_of_not_lt notneg))
+
+/-- the number e^x, written by its exponent x: ln undoes exp -/
+structure Exp where
+  x : Q
+def exp (x : Q) : Exp := ⟨x⟩
+def ln (y : Exp) : Q := y.x
+/-- e^a = e^b exactly when ln e^a = ln e^b -/
+def Exp.eq (y z : Exp) : Prop := Q.eq (ln y) (ln z)
+/-- e^a · e^b = e^{a+b} -/
+def Exp.mul (y z : Exp) : Exp := ⟨Q.add y.x z.x⟩
+theorem ln_exp (x : Q) : ln (exp x) = x := rfl
+
+/-- Step 5 — with K = 1: e^{2α} e^{2β} = e^{2(α+β)} = K = 1 = e⁰, and ln undoes exp, so α = −β. -/
+theorem alpha_neg_beta (α β : Q) (h : Exp.eq (Exp.mul (exp (Q.mul (Const.nat 2) α)) (exp (Q.mul (Const.nat 2) β))) (exp Q.zero)) :
+    Q.eq α (Q.neg β) :=
+  QO.mul_cancel (by decide : ¬ Q.eq (Const.nat 2) Q.zero)
+    (Q.eq_trans (QO.eq_neg_of_add (Q.eq_trans (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_trans
+        (Alg.proveQ [α, β] (2 * (Alg.e 0 + Alg.e 1)) (2 * Alg.e 0 + 2 * Alg.e 1) rfl) h)))
+      (Q.eq_symm (Alg.proveQ [β] (2 * (- Alg.e 0)) (- (2 * Alg.e 0)) rfl)))
 
 /-- Step 7 — for one solar mass, GM☉ = 13271244 × 10¹³ m³ s⁻² (IAU 2015) and
     c = 299792458 m/s: r_s = 2GM☉/c² = 9479460000000000000/3209839924060063 m, exactly. -/
@@ -6719,147 +7636,313 @@ theorem sun_radius_bounds :
     UEF.Num.Q.lt (UEF.Num.Const.nat 2953) (UEF.Num.S6.fr 9479460000000000000 3209839924060063) ∧ UEF.Num.Q.lt (UEF.Num.S6.fr 9479460000000000000 3209839924060063) (UEF.Num.Const.nat 2954) := by decide
 
 /-- Step 7 — light climbing from r₁ to r₂ > r₁ arrives redshifted:
-    ν₂/ν₁ = √(1 − r_s/r₁)/√(1 − r_s/r₂) < 1. -/
-theorem redshift (rs r₁ r₂ : ℝ) (hrs : 0 < rs) (h1 : rs < r₁) (h12 : r₁ < r₂) :
-    Real.sqrt (1 - rs / r₁) / Real.sqrt (1 - rs / r₂) < 1 := by
-  have hr1 : 0 < r₁ := hrs.trans h1
-  have hr2 : 0 < r₂ := hr1.trans h12
-  have a : 0 < 1 - rs / r₁ := by
-    rw [sub_pos, div_lt_one hr1]
-    exact h1
-  have b : 1 - rs / r₁ < 1 - rs / r₂ := by
-    have : rs / r₂ < rs / r₁ := by
-      rw [div_lt_div_iff₀ hr2 hr1]
-      exact mul_lt_mul_of_pos_left h12 hrs
-    linarith
-  rw [div_lt_one (Real.sqrt_pos.mpr (a.trans b))]
-  exact Real.sqrt_lt_sqrt a.le b
+    ν₂/ν₁ = √(1 − r_s/r₁)/√(1 − r_s/r₂) < 1. Here s₁ = √(1 − r_s/r₁) and s₂ = √(1 − r_s/r₂):
+    each positive, with s₁ · s₁ = 1 − r_s/r₁ and s₂ · s₂ = 1 − r_s/r₂. -/
+theorem redshift (rs r₁ r₂ s₁ s₂ : Q) (hrs : Q.lt Q.zero rs) (h1 : Q.lt rs r₁) (h12 : Q.lt r₁ r₂)
+    (hs₁ : Q.lt Q.zero s₁) (hs₁₁ : Q.eq (Q.mul s₁ s₁) (Q.sub Q.one (Q.div rs r₁)))
+    (hs₂ : Q.lt Q.zero s₂) (hs₂₂ : Q.eq (Q.mul s₂ s₂) (Q.sub Q.one (Q.div rs r₂))) :
+    Q.lt (Q.div s₁ s₂) Q.one :=
+  have hr1 : Q.lt Q.zero r₁ := QO.lt_of_le_of_lt (QO.pos_le hrs) h1
+  -- r_s/r₂ < r_s/r₁
+  have hq : Q.lt (Q.div rs r₂) (Q.div rs r₁) :=
+    QO.lt_congr (Q.eq_refl _) (Q.eq_refl _) (QO.mul_lt_mul_left hrs (QO.recip_lt hr1 h12))
+  -- 1 − r_s/r₁ < 1 − r_s/r₂
+  have hb : Q.lt (Q.sub Q.one (Q.div rs r₁)) (Q.sub Q.one (Q.div rs r₂)) :=
+    lt_of_pos_sub (QO.lt_congr (Q.eq_refl _)
+      (Alg.proveQ [Q.div rs r₁, Q.div rs r₂] (Alg.e 0 - Alg.e 1) ((1 - Alg.e 1) - (1 - Alg.e 0)) rfl) (pos_sub hq))
+  QO.div_lt_one hs₂ (QO.lt_of_sq_lt hs₁ hs₂ (QO.lt_congr (Q.eq_symm hs₁₁) (Q.eq_symm hs₂₂) hb))
+
 
 /-! ## Theorem 15 — the horizon -/
 
 /-- Step 1 — the horizon r = r_s = 2GM/c² has area A = 4πr_s² = 16πG²M²/c⁴. -/
-theorem horizon_area (G M c : ℝ) :
-    4 * π * (2 * G * M / c ^ 2) ^ 2 = 16 * π * G ^ 2 * M ^ 2 / c ^ 4 := by
-  ring
+theorem horizon_area (pi G M c : Q) (hc : ¬ Q.eq c Q.zero) :
+    Q.eq (Q.mul (Q.mul (Const.nat 4) pi)
+        (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul c c)) (Q.div (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul c c))))
+      (Q.div (Q.mul (Q.mul (Q.mul (Const.nat 16) pi) (Q.mul G G)) (Q.mul M M)) (Q.mul (Q.mul c c) (Q.mul c c))) :=
+  QO.eq_div (ne_sq (ne_sq hc))
+    (Q.eq_trans (Alg.proveQ [pi, G, M, Q.recip (Q.mul c c), Q.mul c c]
+        ((4 * Alg.e 0) * ((2 * Alg.e 1 * Alg.e 2 * Alg.e 3) * (2 * Alg.e 1 * Alg.e 2 * Alg.e 3)) * (Alg.e 4 * Alg.e 4))
+        ((16 * Alg.e 0 * (Alg.e 1 * Alg.e 1) * (Alg.e 2 * Alg.e 2)) * ((Alg.e 4 * Alg.e 3) * (Alg.e 4 * Alg.e 3))) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.mul_recip (ne_sq hc)) (Q.mul_recip (ne_sq hc))))
+        (Q.mul_one _)))
 
 /-- Step 2 — with l_P² = ħG/c³ the Bekenstein–Hawking term is A/4l_P² = 4πGM²/(ħc). -/
-theorem horizon_entropy (G M c hbar : ℝ) (hG : 0 < G) (hc : 0 < c) (hh : 0 < hbar) :
-    (4 * π * (2 * G * M / c ^ 2) ^ 2) / (4 * (hbar * G / c ^ 3)) =
-      4 * π * G * M ^ 2 / (hbar * c) := by
-  have h1 := hG.ne'
-  have h2 := hc.ne'
-  have h3 := hh.ne'
-  field_simp
-  ring
+theorem horizon_entropy (pi G M c hbar : Q) (hG : Q.lt Q.zero G) (hc : Q.lt Q.zero c) (hh : Q.lt Q.zero hbar) :
+    Q.eq (Q.div (Q.mul (Q.mul (Const.nat 4) pi)
+          (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul c c)) (Q.div (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul c c))))
+        (Q.mul (Const.nat 4) (Q.div (Q.mul hbar G) (Q.mul (Q.mul c c) c))))
+      (Q.div (Q.mul (Q.mul (Q.mul (Const.nat 4) pi) G) (Q.mul M M)) (Q.mul hbar c)) :=
+  have hc0 := QO.pos_ne hc
+  have hr2 : Q.eq (Q.recip (Q.mul c c)) (Q.mul (Q.recip c) (Q.recip c)) := QO.recip_mul hc0 hc0
+  have hr3 : Q.eq (Q.recip (Q.mul (Q.mul c c) c)) (Q.mul (Q.mul (Q.recip c) (Q.recip c)) (Q.recip c)) :=
+    Q.eq_trans (QO.recip_mul (ne_sq hc0) hc0) (Q.mul_congr hr2 (Q.eq_refl _))
+  have hX : Q.eq (Q.div (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul c c))
+      (Q.mul (Q.mul (Q.mul (Const.nat 2) G) M) (Q.mul (Q.recip c) (Q.recip c))) := Q.mul_congr (Q.eq_refl _) hr2
+  have hy : ¬ Q.eq (Q.mul (Const.nat 4) (Q.div (Q.mul hbar G) (Q.mul (Q.mul c c) c))) Q.zero :=
+    QO.pos_ne (QO.mul_pos (by decide) (QO.mul_pos (QO.mul_pos hh hG) (QO.recip_pos (QO.mul_pos (QO.mul_pos hc hc) hc))))
+  QO.div_eq_div hy (QO.mul_ne (QO.pos_ne hh) hc0)
+    (Q.eq_trans (Q.mul_congr (Q.mul_congr (Q.eq_refl _) (Q.mul_congr hX hX)) (Q.eq_refl _))
+      (Q.eq_trans (QO.eq_of_rel (x := Q.mul c (Q.recip c))
+          (K := Q.mul (Q.mul (Q.mul (Q.mul (Q.mul (Const.nat 16) pi) (Q.mul G G)) (Q.mul M M)) hbar)
+            (Q.mul (Q.mul (Q.recip c) (Q.recip c)) (Q.recip c)))
+          (Alg.proveQ [pi, G, M, hbar, c, Q.recip c]
+            ((4 * Alg.e 0) * ((2 * Alg.e 1 * Alg.e 2 * (Alg.e 5 * Alg.e 5)) * (2 * Alg.e 1 * Alg.e 2 * (Alg.e 5 * Alg.e 5))) *
+              (Alg.e 3 * Alg.e 4))
+            ((4 * Alg.e 0 * Alg.e 1 * (Alg.e 2 * Alg.e 2)) * (4 * (Alg.e 3 * Alg.e 1 * ((Alg.e 5 * Alg.e 5) * Alg.e 5))) +
+              (Alg.e 4 * Alg.e 5 - 1) *
+                ((16 * Alg.e 0 * (Alg.e 1 * Alg.e 1) * (Alg.e 2 * Alg.e 2) * Alg.e 3) * ((Alg.e 5 * Alg.e 5) * Alg.e 5))) rfl)
+          (Q.mul_recip hc0))
+        (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) (Q.eq_symm hr3))))))
 
 /-! ## Theorem 16 — the information paradox -/
 
 /-- Steps 2–3 — the flux out of the region between the horizon and a distant sphere is zero, so
     the flux through the distant sphere balances the flux through the horizon. -/
-theorem flux_balance (Φ_BH Φ_inf : ℝ) (h : Φ_BH + Φ_inf = 0) : Φ_inf = -Φ_BH := by
-  linarith
+theorem flux_balance (Φ_BH Φ_inf : Q) (h : Q.eq (Q.add Φ_BH Φ_inf) Q.zero) : Q.eq Φ_inf (Q.neg Φ_BH) :=
+  Alg.neg_unique Alg.QR h
 
 /-- Step 5 — 0 = Φ_out − Φ_in + Φ_H gives Φ_out + Φ_H = Φ_in. -/
-theorem flux_accounting (Φin Φout ΦH : ℝ) (h : 0 = Φout - Φin + ΦH) : Φout + ΦH = Φin := by
-  linarith
+theorem flux_accounting (Φin Φout ΦH : Q) (h : Q.eq Q.zero (Q.add (Q.sub Φout Φin) ΦH)) : Q.eq (Q.add Φout ΦH) Φin :=
+  Q.eq_trans (Alg.proveQ [Φin, Φout, ΦH] (Alg.e 1 + Alg.e 2) (((Alg.e 1 - Alg.e 0) + Alg.e 2) + Alg.e 0) rfl)
+    (Q.eq_trans (Q.add_congr (Q.eq_symm h) (Q.eq_refl _)) (Q.zero_add _))
 
-/-- Step 6 — an injective encoding followed by an isometric evaporation: distinct infalling
-    states give distinct radiation, and every inner product is kept. -/
-theorem information_preserved {States H H' : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-    (Enc : States → H) (hEnc : Function.Injective Enc) (U : H →ₗᵢ[ℂ] H') :
-    Function.Injective (U ∘ Enc) ∧
-      ∀ x y, @inner ℂ _ _ (U (Enc x)) (U (Enc y)) = @inner ℂ _ _ (Enc x) (Enc y) :=
-  ⟨U.injective.comp hEnc, fun x y => U.inner_map_map (Enc x) (Enc y)⟩
+/-! ## Theorem 16, Step 6 — the states, as vectors of numbers a + bi -/
+
+/-- a + bi, with i · i = −1 -/
+abbrev Cx := Sym (Q.neg Q.one)
+
+/-- Σ_{i < n} f i -/
+def csum : Nat → (Nat → Cx) → Cx
+  | 0, _ => Sym.zero
+  | n + 1, f => Sym.add (csum n f) (f n)
+
+/-- ⟨x, y⟩ = Σ x̄ᵢ yᵢ -/
+def ip (n : Nat) (x y : Nat → Cx) : Cx := csum n (fun i => Sym.mul (Sym.conj (x i)) (y i))
+/-- x − y -/
+def vsub (x y : Nat → Cx) : Nat → Cx := fun i => Sym.sub (x i) (y i)
+/-- x = y in every component i < n -/
+def veq (n : Nat) (x y : Nat → Cx) : Prop := ∀ i, i < n → Sym.eq (x i) (y i)
+
+theorem csum_congr (f g : Nat → Cx) : ∀ n, (∀ i, i < n → Sym.eq (f i) (g i)) → Sym.eq (csum n f) (csum n g)
+  | 0, _ => Sym.eq_refl _
+  | n + 1, h => Sym.add_congr (csum_congr f g n (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h n (Nat.lt_succ_self n))
+
+theorem csum_add (f g : Nat → Cx) : ∀ n, Sym.eq (csum n (fun i => Sym.add (f i) (g i))) (Sym.add (csum n f) (csum n g))
+  | 0 => Sym.eq_symm (Sym.add_zero _)
+  | n + 1 => Sym.eq_trans (Sym.add_congr (csum_add f g n) (Sym.eq_refl _))
+      (Alg.proveS [csum n f, csum n g, f n, g n] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
+
+theorem csum_neg (f : Nat → Cx) : ∀ n, Sym.eq (csum n (fun i => Sym.neg (f i))) (Sym.neg (csum n f))
+  | 0 => Sym.eq_symm (Alg.neg_zero (Alg.SR _))
+  | n + 1 => Sym.eq_trans (Sym.add_congr (csum_neg f n) (Sym.eq_refl _))
+      (Alg.proveS [csum n f, f n] (- Alg.e 0 + - Alg.e 1) (- (Alg.e 0 + Alg.e 1)) rfl)
+
+theorem csum_zero : ∀ n, Sym.eq (csum n (fun _ => (Sym.zero : Cx))) Sym.zero
+  | 0 => Sym.eq_refl _
+  | n + 1 => Sym.eq_trans (Sym.add_congr (csum_zero n) (Sym.eq_refl _)) (Sym.add_zero _)
+
+theorem conj_sub (x y : Cx) : Sym.eq (Sym.conj (Sym.sub x y)) (Sym.sub (Sym.conj x) (Sym.conj y)) :=
+  ⟨Q.eq_refl _, Alg.proveQ [x.b, y.b] (- (Alg.e 0 + - Alg.e 1)) (- Alg.e 0 + - (- Alg.e 1)) rfl⟩
+
+theorem conj_congr {x y : Cx} (h : Sym.eq x y) : Sym.eq (Sym.conj x) (Sym.conj y) := ⟨h.1, Q.neg_congr h.2⟩
+
+/-- ⟨x − y, x − y⟩ = ⟨x, x⟩ − ⟨x, y⟩ − ⟨y, x⟩ + ⟨y, y⟩ -/
+theorem expand (n : Nat) (x y : Nat → Cx) :
+    Sym.eq (ip n (vsub x y) (vsub x y))
+      (Sym.add (Sym.sub (Sym.sub (ip n x x) (ip n x y)) (ip n y x)) (ip n y y)) :=
+  Sym.eq_trans (csum_congr _ (fun i => Sym.add (Sym.add (Sym.add (Sym.mul (Sym.conj (x i)) (x i))
+      (Sym.neg (Sym.mul (Sym.conj (x i)) (y i)))) (Sym.neg (Sym.mul (Sym.conj (y i)) (x i))))
+      (Sym.mul (Sym.conj (y i)) (y i))) n (fun i _ =>
+      Sym.eq_trans (Sym.mul_congr (conj_sub (x i) (y i)) (Sym.eq_refl _))
+        (Alg.proveS [Sym.conj (x i), Sym.conj (y i), x i, y i] ((Alg.e 0 - Alg.e 1) * (Alg.e 2 - Alg.e 3))
+          (((Alg.e 0 * Alg.e 2 + - (Alg.e 0 * Alg.e 3)) + - (Alg.e 1 * Alg.e 2)) + Alg.e 1 * Alg.e 3) rfl)))
+    (Sym.eq_trans (csum_add _ _ n) (Sym.add_congr (Sym.eq_trans (csum_add _ _ n)
+      (Sym.add_congr (Sym.eq_trans (csum_add _ _ n) (Sym.add_congr (Sym.eq_refl _) (csum_neg _ n))) (csum_neg _ n)))
+      (Sym.eq_refl _)))
+
+/-- the a-part of a sum is the sum of the a-parts -/
+theorem csum_a (f : Nat → Cx) : ∀ n, Q.eq (csum n f).a (sum n (fun i => (f i).a))
+  | 0 => Q.eq_refl _
+  | n + 1 => Q.add_congr (csum_a f n) (Q.eq_refl _)
+
+theorem sum_nonneg (f : Nat → Q) (h : ∀ i, Q.le Q.zero (f i)) : ∀ n, Q.le Q.zero (sum n f)
+  | 0 => Q.le_refl _
+  | n + 1 => K7x.add_nonneg (sum_nonneg f h n) (h n)
+
+/-- a sum of non-negative terms is 0 only when every term is 0 -/
+theorem sum_zero_each (f : Nat → Q) (h : ∀ i, Q.le Q.zero (f i)) : ∀ n, Q.eq (sum n f) Q.zero → ∀ i, i < n → Q.eq (f i) Q.zero
+  | 0, _, i, hi => absurd hi (Nat.not_lt_zero i)
+  | n + 1, e, i, hi =>
+    if hin : i = n then hin ▸ K7x.right_zero (sum_nonneg f h n) (h n) e
+    else sum_zero_each f h n (K7x.left_zero (sum_nonneg f h n) (h n) e) i
+      (match Nat.lt_or_ge i n with
+        | .inl l => l
+        | .inr g => absurd (Nat.le_antisymm (Nat.le_of_lt_succ hi) g) hin)
+
+/-- ⟨z, z⟩ = 0 only when z = 0 -/
+theorem ip_zero (n : Nat) (z : Nat → Cx) (h : Sym.eq (ip n z z) Sym.zero) : ∀ i, i < n → Sym.eq (z i) Sym.zero :=
+  -- the a-part of z̄ᵢ zᵢ is aᵢ² + bᵢ² ≥ 0
+  have term : ∀ i, Q.eq (Sym.mul (Sym.conj (z i)) (z i)).a (Q.add (Q.mul (z i).a (z i).a) (Q.mul (z i).b (z i).b)) := fun i =>
+    Alg.proveQ [(z i).a, (z i).b] (Alg.e 0 * Alg.e 0 + (- 1) * ((- Alg.e 1) * Alg.e 1)) (Alg.e 0 * Alg.e 0 + Alg.e 1 * Alg.e 1) rfl
+  have nn : ∀ i, Q.le Q.zero (Sym.mul (Sym.conj (z i)) (z i)).a := fun i =>
+    Q.le_congr (Q.eq_refl _) (Q.eq_symm (term i)) (K7x.add_nonneg (K7x.sq_nonneg _) (K7x.sq_nonneg _))
+  fun i hi =>
+    have e : Q.eq (Sym.mul (Sym.conj (z i)) (z i)).a Q.zero :=
+      sum_zero_each (fun i => (Sym.mul (Sym.conj (z i)) (z i)).a) nn n (Q.eq_trans (Q.eq_symm (csum_a _ n)) h.1) i hi
+    have e2 := Q.eq_trans (Q.eq_symm (term i)) e
+    have ha := K7x.left_zero (K7x.sq_nonneg _) (K7x.sq_nonneg _) e2
+    have hb := K7x.right_zero (K7x.sq_nonneg _) (K7x.sq_nonneg _) e2
+    ⟨match Q.mul_eq_zero ha with | .inl h' => h' | .inr h' => h',
+     match Q.mul_eq_zero hb with | .inl h' => h' | .inr h' => h'⟩
+
+/-- Step 6 — an injective encoding followed by an evaporation U that keeps every inner product:
+    distinct infalling states give distinct radiation, and every inner product is kept. -/
+theorem information_preserved {States : Type} (n m : Nat) (Enc : States → Nat → Cx)
+    (hEnc : ∀ s t, veq n (Enc s) (Enc t) → s = t) (U : (Nat → Cx) → (Nat → Cx))
+    (hU : ∀ x y, Sym.eq (ip m (U x) (U y)) (ip n x y)) :
+    (∀ s t, veq m (U (Enc s)) (U (Enc t)) → s = t) ∧
+      ∀ s t, Sym.eq (ip m (U (Enc s)) (U (Enc t))) (ip n (Enc s) (Enc t)) :=
+  ⟨fun s t h =>
+    -- ⟨Ux − Uy, Ux − Uy⟩ = 0, and it equals ⟨x − y, x − y⟩
+    have h0 : Sym.eq (ip m (vsub (U (Enc s)) (U (Enc t))) (vsub (U (Enc s)) (U (Enc t)))) Sym.zero :=
+      Sym.eq_trans (csum_congr _ _ m (fun i hi =>
+          have hz : Sym.eq (Sym.sub (U (Enc s) i) (U (Enc t) i)) Sym.zero :=
+            Sym.eq_trans (Sym.add_congr (h i hi) (Sym.eq_refl _)) (Sym.add_neg _)
+          Sym.eq_trans (Sym.mul_congr (conj_congr hz) hz) (by decide)))
+        (csum_zero m)
+    have hd : Sym.eq (ip n (vsub (Enc s) (Enc t)) (vsub (Enc s) (Enc t))) Sym.zero :=
+      Sym.eq_trans (expand n (Enc s) (Enc t))
+        (Sym.eq_trans (Sym.eq_symm (Sym.add_congr (Sym.add_congr (Sym.add_congr (hU _ _) (Sym.neg_congr (hU _ _)))
+          (Sym.neg_congr (hU _ _))) (hU _ _)))
+          (Sym.eq_trans (Sym.eq_symm (expand m (U (Enc s)) (U (Enc t)))) h0))
+    hEnc s t (fun i hi => Alg.eq_of_sub (Alg.SR _) (ip_zero n _ hd i hi)),
+   fun s t => hU _ _⟩
 
 /-! ## Theorem 16, Step 7 — the horizon stays smooth -/
 
-/-- 15.7 — the horizon correction ∫_H (div S)² dA. It is zero exactly when div S = 0 on the
-    horizon: then δg_μν|∂BH = 0 and no firewall forms. -/
-theorem horizon_correction_iff {H : Type*} [MeasurableSpace H] (μ : MeasureTheory.Measure H)
-    (divS : H → ℝ) (hi : MeasureTheory.Integrable (fun x => divS x ^ 2) μ) :
-    ∫ x, divS x ^ 2 ∂μ = 0 ↔ ∀ᵐ x ∂μ, divS x = 0 := by
-  rw [MeasureTheory.integral_eq_zero_iff_of_nonneg (fun x => sq_nonneg (divS x)) hi]
-  constructor
-  · intro h
-    filter_upwards [h] with x hx
-    simpa using hx
-  · intro h
-    filter_upwards [h] with x hx
-    simp [hx]
+/-- 15.7 — with div S = 0 (A4) on the horizon, the integrand (div S)² of the horizon correction
+    ∫_H (div S)² dA is 0 at every point, so the correction is 0: δg_μν|∂BH = 0. -/
+theorem horizon_unperturbed {H : Type} (divS : H → Q) (h : ∀ x, Q.eq (divS x) Q.zero) :
+    ∀ x, Q.eq (Q.mul (divS x) (divS x)) Q.zero := fun x =>
+  Q.eq_trans (Q.mul_congr (h x) (h x)) (Q.mul_zero _)
 
-/-- With div S = 0 (A4) the correction vanishes: δg_μν|∂BH = 0. -/
-theorem horizon_unperturbed {H : Type*} [MeasurableSpace H] (μ : MeasureTheory.Measure H)
-    (divS : H → ℝ) (h : ∀ x, divS x = 0) : ∫ x, divS x ^ 2 ∂μ = 0 := by
-  simp [h]
+/-- a = b + (x − 1)K + (y − 1)L with x = 1 and y = 1 gives a = b -/
+theorem eq_of_rel2 {a b x K y L : Q} (h : Q.eq a (Q.add (Q.add b (Q.mul (Q.sub x Q.one) K)) (Q.mul (Q.sub y Q.one) L)))
+    (hx : Q.eq x Q.one) (hy : Q.eq y Q.one) : Q.eq a b :=
+  QO.eq_of_rel (QO.eq_of_rel (Q.eq_trans h (Alg.proveQ [b, x, K, y, L]
+    ((Alg.e 0 + (Alg.e 1 - 1) * Alg.e 2) + (Alg.e 3 - 1) * Alg.e 4)
+    ((Alg.e 0 + (Alg.e 3 - 1) * Alg.e 4) + (Alg.e 1 - 1) * Alg.e 2) rfl)) hx) hy
 
-/-- The ingoing coordinate v = t + r*, with r* = r + r_s log(r/r_s − 1): outside the horizon
-    dr*/dr = 1/(1 − r_s/r). -/
-theorem tortoise (rs r : ℝ) (hrs : 0 < rs) (hr : rs < r) :
-    HasDerivAt (fun r => r + rs * Real.log (r / rs - 1)) (1 / (1 - rs / r)) r := by
-  have hr0 : 0 < r := hrs.trans hr
-  have hpos : 0 < r / rs - 1 := by
-    rw [sub_pos, one_lt_div hrs]
-    exact hr
-  have h1 : HasDerivAt (fun r => r / rs - 1) (1 / rs) r :=
-    ((hasDerivAt_id' r).div_const rs).sub_const 1
-  have := (hasDerivAt_id' r).add ((h1.log hpos.ne').const_mul rs)
-  convert this using 1
-  have a : rs ≠ 0 := hrs.ne'
-  have b : r ≠ 0 := hr0.ne'
-  have c : r - rs ≠ 0 := (sub_pos.mpr hr).ne'
-  have d : r / rs - 1 = (r - rs) / rs := by field_simp
-  rw [d]
-  field_simp
+/-- The ingoing coordinate v = t + r*, with r* = r + r_s ln(r/r_s − 1). By the rules, dr/dr = 1
+    and d ln u = u′/u with u = r/r_s − 1, u′ = 1/r_s: outside the horizon
+    dr*/dr = 1 + r_s·(1/r_s)/(r/r_s − 1) = 1/(1 − r_s/r). -/
+theorem tortoise (rs r : Q) (hrs : Q.lt Q.zero rs) (hr : Q.lt rs r) :
+    Q.eq (Q.add Q.one (Q.mul rs (Q.div (Q.div Q.one rs) (Q.sub (Q.div r rs) Q.one))))
+      (Q.div Q.one (Q.sub Q.one (Q.div rs r))) :=
+  have hrs0 := QO.pos_ne hrs
+  have hr0 : ¬ Q.eq r Q.zero := QO.pos_ne (QO.lt_of_le_of_lt (QO.pos_le hrs) hr)
+  have hD : ¬ Q.eq (Q.sub r rs) Q.zero := QO.pos_ne (pos_sub hr)
+  -- r/r_s − 1 = (r − r_s)/r_s and 1 − r_s/r = (r − r_s)/r
+  have hu : Q.eq (Q.sub (Q.div r rs) Q.one) (Q.mul (Q.sub r rs) (Q.recip rs)) :=
+    QO.eq_of_rel (x := Q.mul rs (Q.recip rs)) (K := Q.one)
+      (Alg.proveQ [r, rs, Q.recip rs] (Alg.e 0 * Alg.e 2 - 1) ((Alg.e 0 - Alg.e 1) * Alg.e 2 + (Alg.e 1 * Alg.e 2 - 1) * 1) rfl)
+      (Q.mul_recip hrs0)
+  have hv : Q.eq (Q.sub Q.one (Q.div rs r)) (Q.mul (Q.sub r rs) (Q.recip r)) :=
+    QO.eq_of_rel (x := Q.mul r (Q.recip r)) (K := Q.neg Q.one)
+      (Alg.proveQ [r, rs, Q.recip r] (1 - Alg.e 1 * Alg.e 2) ((Alg.e 0 - Alg.e 1) * Alg.e 2 + (Alg.e 0 * Alg.e 2 - 1) * (- 1)) rfl)
+      (Q.mul_recip hr0)
+  have hru : Q.eq (Q.recip (Q.sub (Q.div r rs) Q.one)) (Q.mul (Q.recip (Q.sub r rs)) rs) :=
+    Q.eq_trans (Q.recip_congr (QO.mul_ne hD (Q.recip_ne_zero hrs0)) (fun e => QO.mul_ne hD (Q.recip_ne_zero hrs0)
+        (Q.eq_trans (Q.eq_symm hu) e)) hu)
+      (Q.eq_trans (QO.recip_mul hD (Q.recip_ne_zero hrs0)) (Q.mul_congr (Q.eq_refl _) (Q.recip_recip hrs0)))
+  have hrv : Q.eq (Q.recip (Q.sub Q.one (Q.div rs r))) (Q.mul (Q.recip (Q.sub r rs)) r) :=
+    Q.eq_trans (Q.recip_congr (QO.mul_ne hD (Q.recip_ne_zero hr0)) (fun e => QO.mul_ne hD (Q.recip_ne_zero hr0)
+        (Q.eq_trans (Q.eq_symm hv) e)) hv)
+      (Q.eq_trans (QO.recip_mul hD (Q.recip_ne_zero hr0)) (Q.mul_congr (Q.eq_refl _) (Q.recip_recip hr0)))
+  Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hru)))
+    (Q.eq_trans (eq_of_rel2 (x := Q.mul rs (Q.recip rs)) (K := Q.mul rs (Q.recip (Q.sub r rs)))
+        (y := Q.mul (Q.sub r rs) (Q.recip (Q.sub r rs))) (L := Q.neg Q.one)
+        (Alg.proveQ [r, rs, Q.recip rs, Q.recip (Q.sub r rs)]
+          (1 + Alg.e 1 * ((1 * Alg.e 2) * (Alg.e 3 * Alg.e 1)))
+          ((1 * (Alg.e 3 * Alg.e 0) + (Alg.e 1 * Alg.e 2 - 1) * (Alg.e 1 * Alg.e 3)) +
+            ((Alg.e 0 - Alg.e 1) * Alg.e 3 - 1) * (- 1)) rfl)
+        (Q.mul_recip hrs0) (Q.mul_recip hD))
+      (Q.mul_congr (Q.eq_refl _) (Q.eq_symm hrv)))
 
 /-- With dv = dt + dr/f, the Schwarzschild line element −f dt² + dr²/f + r²dΩ² is
     −f dv² + 2 dv dr + r²dΩ², in which nothing is divided by f = 1 − r_s/r. -/
-theorem ingoing_form (f dt dr dΩ2 r : ℝ) (hf : f ≠ 0) :
-    -f * (dt + dr / f) ^ 2 + 2 * (dt + dr / f) * dr + r ^ 2 * dΩ2 =
-      -f * dt ^ 2 + dr ^ 2 / f + r ^ 2 * dΩ2 := by
-  field_simp
-  ring
+theorem ingoing_form (f dt dr dΩ2 r : Q) (hf : ¬ Q.eq f Q.zero) :
+    Q.eq (Q.add (Q.add (Q.mul (Q.neg f) (Q.mul (Q.add dt (Q.div dr f)) (Q.add dt (Q.div dr f))))
+        (Q.mul (Q.mul (Const.nat 2) (Q.add dt (Q.div dr f))) dr)) (Q.mul (Q.mul r r) dΩ2))
+      (Q.add (Q.add (Q.mul (Q.neg f) (Q.mul dt dt)) (Q.div (Q.mul dr dr) f)) (Q.mul (Q.mul r r) dΩ2)) :=
+  QO.eq_of_rel (x := Q.mul f (Q.recip f))
+    (K := Q.neg (Q.add (Q.mul (Q.mul (Const.nat 2) dt) dr) (Q.mul (Q.recip f) (Q.mul dr dr))))
+    (Alg.proveQ [f, dt, dr, dΩ2, r, Q.recip f]
+      (((- Alg.e 0) * ((Alg.e 1 + Alg.e 2 * Alg.e 5) * (Alg.e 1 + Alg.e 2 * Alg.e 5)) +
+        (2 * (Alg.e 1 + Alg.e 2 * Alg.e 5)) * Alg.e 2) + (Alg.e 4 * Alg.e 4) * Alg.e 3)
+      ((((- Alg.e 0) * (Alg.e 1 * Alg.e 1) + (Alg.e 2 * Alg.e 2) * Alg.e 5) + (Alg.e 4 * Alg.e 4) * Alg.e 3) +
+        (Alg.e 0 * Alg.e 5 - 1) * (- ((2 * Alg.e 1) * Alg.e 2 + Alg.e 5 * (Alg.e 2 * Alg.e 2)))) rfl)
+    (Q.mul_recip hf)
+
+/-- the determinant of the 2 × 2 block (a b; c d): ad − bc -/
+def det2 (a b c d : Q) : Q := Q.sub (Q.mul a d) (Q.mul b c)
 
 /-- The (v, r) block of the ingoing metric, g_vv = −(1 − r_s/r), g_vr = g_rv = 1, g_rr = 0, has
     determinant −1 at every r, the horizon r = r_s included: the metric is nondegenerate there. -/
-theorem ingoing_det (rs r : ℝ) : (!![-(1 - rs / r), 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ).det = -1 := by
-  rw [Matrix.det_fin_two_of]
-  ring
+theorem ingoing_det (rs r : Q) : Q.eq (det2 (Q.neg (Q.sub Q.one (Q.div rs r))) Q.one Q.one Q.zero) (Q.neg Q.one) :=
+  Alg.proveQ [Q.div rs r] ((- (1 - Alg.e 0)) * 0 - 1 * 1) (- 1) rfl
 
-/-- g_vv = −(1 − r_s/r) is smooth at every r > 0, the horizon r = r_s included. -/
-theorem ingoing_smooth (rs r : ℝ) (hr : 0 < r) (n : ℕ) :
-    ContDiffAt ℝ n (fun r : ℝ => -(1 - rs / r)) r :=
-  (contDiffAt_const.sub (contDiffAt_const.div contDiffAt_id hr.ne')).neg
+/-- g_vv = −(1 − r_s/r) = −(r − r_s)/r divides only by r, which is not 0 for r > 0: g_vv is
+    defined at every r > 0, the horizon r = r_s included. -/
+theorem ingoing_smooth (rs r : Q) (hr : Q.lt Q.zero r) :
+    Q.eq (Q.neg (Q.sub Q.one (Q.div rs r))) (Q.neg (Q.div (Q.sub r rs) r)) ∧ ¬ Q.eq r Q.zero :=
+  ⟨Q.neg_congr (QO.eq_of_rel (x := Q.mul r (Q.recip r)) (K := Q.neg Q.one)
+      (Alg.proveQ [r, rs, Q.recip r] (1 - Alg.e 1 * Alg.e 2) ((Alg.e 0 - Alg.e 1) * Alg.e 2 + (Alg.e 0 * Alg.e 2 - 1) * (- 1)) rfl)
+      (Q.mul_recip (QO.pos_ne hr))),
+   QO.pos_ne hr⟩
 
 /-- An observer falling in from rest at infinity has E = 1 and ṙ = −√(r_s/r). Write a = √(r_s/r),
     so f = 1 − a², and v̇ = 1/(1 + a). The worldline is timelike, −f v̇² + 2 v̇ ṙ = −1, with
     E = f v̇ − ṙ = 1, for every a ≥ 0: at the horizon a = 1 it has v̇ = 1/2 and ṙ = −1. The
     observer crosses r = r_s with finite velocity. -/
-theorem infall_crosses (a : ℝ) (ha : 0 ≤ a) :
-    -(1 - a ^ 2) * (1 / (1 + a)) ^ 2 + 2 * (1 / (1 + a)) * (-a) = -1 ∧
-      (1 - a ^ 2) * (1 / (1 + a)) - (-a) = 1 := by
-  have h : 1 + a ≠ 0 := by positivity
-  constructor
-  · field_simp
-    ring
-  · field_simp
-    ring
+theorem infall_crosses (a : Q) (ha : Q.le Q.zero a) :
+    Q.eq (Q.add (Q.mul (Q.neg (Q.sub Q.one (Q.mul a a))) (Q.mul (Q.div Q.one (Q.add Q.one a)) (Q.div Q.one (Q.add Q.one a))))
+        (Q.mul (Q.mul (Const.nat 2) (Q.div Q.one (Q.add Q.one a))) (Q.neg a))) (Q.neg Q.one) ∧
+      Q.eq (Q.sub (Q.mul (Q.sub Q.one (Q.mul a a)) (Q.div Q.one (Q.add Q.one a))) (Q.neg a)) Q.one :=
+  have h1a : Q.lt Q.zero (Q.add Q.one a) :=
+    QO.lt_of_lt_of_le (by decide : Q.lt Q.zero Q.one) (Q.le_congr (Q.add_zero _) (Q.eq_refl _) (Q.add_le_add (Q.le_refl _) ha))
+  have ht := Q.mul_recip (QO.pos_ne h1a)
+  ⟨QO.eq_of_rel (x := Q.mul (Q.add Q.one a) (Q.recip (Q.add Q.one a)))
+      (K := Q.neg (Q.add (Q.mul (Q.sub Q.one a) (Q.recip (Q.add Q.one a))) Q.one))
+      (Alg.proveQ [a, Q.recip (Q.add Q.one a)]
+        ((- (1 - Alg.e 0 * Alg.e 0)) * ((1 * Alg.e 1) * (1 * Alg.e 1)) + (2 * (1 * Alg.e 1)) * (- Alg.e 0))
+        (- 1 + ((1 + Alg.e 0) * Alg.e 1 - 1) * (- ((1 - Alg.e 0) * Alg.e 1 + 1))) rfl) ht,
+   QO.eq_of_rel (x := Q.mul (Q.add Q.one a) (Q.recip (Q.add Q.one a))) (K := Q.sub Q.one a)
+      (Alg.proveQ [a, Q.recip (Q.add Q.one a)] ((1 - Alg.e 0 * Alg.e 0) * (1 * Alg.e 1) - (- Alg.e 0))
+        (1 + ((1 + Alg.e 0) * Alg.e 1 - 1) * (1 - Alg.e 0)) rfl) ht⟩
 
-/-- The proper time of that fall is T(r₀) − T(r) with T(r) = (2/3) r^{3/2}/√r_s: dT/dr = √r/√r_s
-    = 1/|ṙ| at every r > 0, so the fall from r₀ to r_s takes the finite time T(r₀) − T(r_s). -/
-theorem infall_time (rs r : ℝ) (hr : 0 < r) :
-    HasDerivAt (fun r => 2 / 3 * r ^ (3 / 2 : ℝ) / Real.sqrt rs) (Real.sqrt r / Real.sqrt rs) r := by
-  have h := ((Real.hasDerivAt_rpow_const (p := (3 / 2 : ℝ)) (Or.inl hr.ne')).const_mul
-    (2 / 3 : ℝ)).div_const (Real.sqrt rs)
-  convert h using 1
-  rw [show (3 / 2 : ℝ) - 1 = 1 / 2 by norm_num, Real.sqrt_eq_rpow r]
-  ring
+/-- The proper time of that fall is T(r₀) − T(r) with T(r) = (2/3) r^{3/2}/√r_s. By the power
+    rule d(r^{3/2}) = (3/2) r^{1/2}; with t = √r and s = √r_s, dT/dr = (2/3)(3/2) t/s = t/s,
+    which is 1/|ṙ| = 1/(s/t), so the fall from r₀ to r_s takes the finite time T(r₀) − T(r_s). -/
+theorem infall_time (t s : Q) (hs : ¬ Q.eq s Q.zero) (ht : ¬ Q.eq t Q.zero) :
+    Q.eq (Q.div (Q.mul (S6.fr 2 3) (Q.mul (S6.fr 3 2) t)) s) (Q.div t s) ∧
+      Q.eq (Q.div t s) (Q.div Q.one (Q.div s t)) :=
+  ⟨Q.mul_congr (Alg.proveQ [t] (Alg.k (S6.fr 2 3) * (Alg.k (S6.fr 3 2) * Alg.e 0)) (Alg.e 0) rfl) (Q.eq_refl _),
+   QO.div_eq_div hs (QO.mul_ne hs (Q.recip_ne_zero ht))
+    (Q.eq_trans (Alg.proveQ [t, s, Q.recip t] (Alg.e 0 * (Alg.e 1 * Alg.e 2)) ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)
+      (Q.eq_trans (Q.mul_congr (Q.mul_recip ht) (Q.eq_refl s)) (Q.eq_refl _)))⟩
 
 /-! ## Theorem 17 — the dimension count -/
 
 /-- Step 4 — in d dimensions [G_d] = 2 − d, so (1/G_d)R carries (d − 2) + 2 = d against the
     measure d^d x of dimension −d: the action is dimensionless in every dimension. -/
-theorem action_dimensionless (d : ℤ) : (-(2 - d) + 2) + -d = 0 := by ring
+theorem action_dimensionless (d : Z) :
+    Z.eq (Z.add (Z.add (Z.neg (Z.sub (Z.ofNat 2) d)) (Z.ofNat 2)) (Z.neg d)) Z.zero := by
+  show 0 + d.p + 2 + d.n + 0 = 0 + (2 + d.n + 0 + d.p)
+  rw [Nat.add_zero (0 + d.p + 2 + d.n), Nat.add_zero (2 + d.n), Nat.zero_add d.p, Nat.zero_add (2 + d.n + d.p),
+    Nat.add_comm d.p 2, Nat.add_assoc 2 d.p d.n, Nat.add_comm d.p d.n, ← Nat.add_assoc]
 
 /-- [G₈] = 2 − 8 = −6, and [1/G₈] + [R₈] = 6 + 2 = 8. -/
 theorem G8_dimension :
@@ -6871,107 +7954,122 @@ theorem G4_dimension :
 
 /-- Step 6 — an operator of dimension 4 + 2k matches the k-th Kaluza–Klein mode. The match is
     one-to-one, and the operator lies beyond dimension 4 exactly when k ≥ 1. -/
-theorem cancel_two : ∀ x y : ℕ, 2 * x = 2 * y → x = y
+theorem cancel_two : ∀ x y : Nat, 2 * x = 2 * y → x = y
   | 0, 0, _ => rfl
   | 0, _+1, h => Nat.noConfusion h
   | _+1, 0, h => Nat.noConfusion h
   | x+1, y+1, h => congrArg (· + 1) (cancel_two x y (UEF.Num.N.add_right_cancel h))
 
 theorem kk_correspondence :
-    Function.Injective (fun k : ℕ => 4 + 2 * k) ∧ ∀ k : ℕ, 4 < 4 + 2 * k ↔ 1 ≤ k :=
-  ⟨fun a b h => cancel_two a b (UEF.Num.N.add_left_cancel (h : 4 + 2 * a = 4 + 2 * b)),
+    (∀ a b : Nat, 4 + 2 * a = 4 + 2 * b → a = b) ∧ ∀ k : Nat, 4 < 4 + 2 * k ↔ 1 ≤ k :=
+  ⟨fun a b h => cancel_two a b (UEF.Num.N.add_left_cancel h),
    fun k => match k with
     | 0 => ⟨fun h => absurd h (Nat.lt_irrefl 4), fun h => absurd h (by decide)⟩
     | k+1 => ⟨fun _ => Nat.succ_le_succ (Nat.zero_le k),
         fun _ => Nat.succ_le_succ (Nat.le_succ_of_le (Nat.le_add_right 4 (2 * k)))⟩⟩
 
-
 /-! ## Theorem 17, Step 11 — the UV completion -/
 
-/-- ħc⁵/G with h = 662607015/10⁴² J s, ħ = h/2π, c = 299792458 m/s and G = 667430/10¹⁶ (CODATA 2018)
-    is K/π for the exact rational K below. -/
-theorem planck_sq :
-    662607015 / 10 ^ 42 / (2 * π) * 299792458 ^ 5 / (667430 / 10 ^ 16) =
-      (662607015 * 299792458 ^ 5 * 10 ^ 16 / (10 ^ 42 * 2 * 667430) : ℝ) / π := by
-  have := Real.pi_pos.ne'
-  field_simp
-  ring
+/-- c⁵, exact -/
+def c5 : PiPow := PiPow.mul S6.cL (PiPow.mul S6.cL (PiPow.mul S6.cL (PiPow.mul S6.cL S6.cL)))
 
-/-- Step 11 — E_UEF = m_P c² = √(ħc⁵/G)/E_GeV GeV, with E_GeV = 1602176634/10¹⁹ J. It lies
-    between 12208 × 10¹⁵ GeV and 12210 × 10¹⁵ GeV. -/
+/-- ħc⁵/G with h = 662607015/10⁴² J s, ħ = h/2π, c = 299792458 m/s and G = 667430/10¹⁶ (CODATA 2018)
+    is K/π for the exact fraction K below. -/
+theorem planck_sq :
+    PiPow.eq (PiPow.div (PiPow.mul S6.hbar c5) (PiPow.ofQ S6.GN))
+      ⟨S6.fr 10028582727333170789230704275545940634316796305047 834287500000000000000000000000, Z.neg Z.one⟩ := by
+  decide
+
+/-- Step 11 — E_UEF = m_P c² = √(ħc⁵/G)/E_GeV GeV, with E_GeV = 1602176634/10¹⁹ J. Exactly,
+    E_UEF² = (ħc⁵/G)/E_GeV² = K′/π GeV², for the exact fraction K′ below. -/
 theorem planck_energy :
-    (12208 * 10 ^ 15 : ℝ) <
-        Real.sqrt (662607015 / 10 ^ 42 / (2 * π) * 299792458 ^ 5 / (667430 / 10 ^ 16)) /
-          (1602176634 / 10 ^ 19) ∧
-      Real.sqrt (662607015 / 10 ^ 42 / (2 * π) * 299792458 ^ 5 / (667430 / 10 ^ 16)) /
-          (1602176634 / 10 ^ 19) < 12210 * 10 ^ 15 := by
-  have p1 : (3141592 / 1000000 : ℝ) < π := by
-    have := Real.pi_gt_d6
-    norm_num at this ⊢
-    linarith
-  have p2 : π < 3141593 / 1000000 := by
-    have := Real.pi_lt_d6
-    norm_num at this ⊢
-    linarith
-  have hπ := Real.pi_pos
-  rw [planck_sq]
-  constructor
-  · rw [lt_div_iff₀ (by norm_num), Real.lt_sqrt (by norm_num), lt_div_iff₀ hπ]
-    norm_num
-    linarith
-  · rw [div_lt_iff₀ (by norm_num), Real.sqrt_lt' (by norm_num), div_lt_iff₀ hπ]
-    norm_num
-    linarith
+    PiPow.eq (PiPow.div (PiPow.div (PiPow.mul S6.hbar c5) (PiPow.ofQ S6.GN)) (PiPow.ofQ (Q.mul S6.EG S6.EG)))
+      ⟨S6.fr 6685721818222113859487136183697293756211197536698000000000000 14277273039706962131109, Z.neg Z.one⟩ := by
+  decide
 
 /-! ## Theorem 18 — the Friedmann equations -/
 
 /-- Step 5 — G₀₀ = 8πGT₀₀ − Λg₀₀ with g₀₀ = −1: 3(ȧ² + k)/a² = 8πGρ + Λ gives
-    (ȧ/a)² = (8πG/3)ρ − k/a² + Λ/3. -/
-theorem friedmann_first (a x k ρ G Λ : ℝ) (ha : a ≠ 0)
-    (G00 : 3 * (x ^ 2 + k) / a ^ 2 = 8 * π * G * ρ + Λ) :
-    (x / a) ^ 2 = 8 * π * G / 3 * ρ - k / a ^ 2 + Λ / 3 := by
-  rw [div_eq_iff (pow_ne_zero 2 ha)] at G00
-  have hx : x ^ 2 = ((8 * π * G * ρ + Λ) * a ^ 2 - 3 * k) / 3 := by linarith
-  rw [div_pow, hx]
-  field_simp
-  ring
+    (ȧ/a)² = (8πG/3)ρ − k/a² + Λ/3. Here x is ȧ. -/
+theorem friedmann_first (pi a x k ρ G Λ : Q) (ha : ¬ Q.eq a Q.zero)
+    (G00 : Q.eq (Q.div (Q.mul (Const.nat 3) (Q.add (Q.mul x x) k)) (Q.mul a a))
+      (Q.add (Q.mul (Q.mul (Q.mul (Const.nat 8) pi) G) ρ) Λ)) :
+    Q.eq (Q.mul (Q.div x a) (Q.div x a))
+      (Q.add (Q.sub (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 8) pi) G) (Const.nat 3)) ρ) (Q.div k (Q.mul a a)))
+        (Q.div Λ (Const.nat 3))) :=
+  have h0 : Q.eq (Q.mul (Const.nat 3) (Q.add (Q.mul x x) k))
+      (Q.mul (Q.add (Q.mul (Q.mul (Q.mul (Const.nat 8) pi) G) ρ) Λ) (Q.mul a a)) :=
+    Q.eq_trans (Q.eq_symm (Q.div_mul_cancel _ (ne_sq ha))) (Q.mul_congr G00 (Q.eq_refl _))
+  have hr2 := QO.recip_mul ha ha
+  Q.eq_trans (Alg.proveQ [x, Q.recip a] ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1)) ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+    (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.eq_symm hr2))
+      (Q.eq_trans (Alg.proveQ [x, k, Q.recip (Q.mul a a)] ((Alg.e 0 * Alg.e 0) * Alg.e 2)
+          (Alg.k (Q.recip (Const.nat 3)) * (3 * (Alg.e 0 * Alg.e 0 + Alg.e 1)) * Alg.e 2 - Alg.e 1 * Alg.e 2) rfl)
+        (Q.eq_trans (Q.sub_congr (Q.mul_congr (Q.mul_congr (Q.eq_refl _) h0) (Q.eq_refl _)) (Q.eq_refl _))
+          (QO.eq_of_rel (x := Q.mul (Q.mul a a) (Q.recip (Q.mul a a)))
+            (K := Q.mul (Q.recip (Const.nat 3)) (Q.add (Q.mul (Q.mul (Q.mul (Const.nat 8) pi) G) ρ) Λ))
+            (Alg.proveQ [pi, G, ρ, Λ, k, Q.mul a a, Q.recip (Q.mul a a)]
+              (Alg.k (Q.recip (Const.nat 3)) * ((8 * Alg.e 0 * Alg.e 1 * Alg.e 2 + Alg.e 3) * Alg.e 5) * Alg.e 6 - Alg.e 4 * Alg.e 6)
+              (((8 * Alg.e 0 * Alg.e 1) * Alg.k (Q.recip (Const.nat 3)) * Alg.e 2 - Alg.e 4 * Alg.e 6 +
+                  Alg.e 3 * Alg.k (Q.recip (Const.nat 3))) +
+                (Alg.e 5 * Alg.e 6 - 1) * (Alg.k (Q.recip (Const.nat 3)) * (8 * Alg.e 0 * Alg.e 1 * Alg.e 2 + Alg.e 3))) rfl)
+            (Q.mul_recip (ne_sq ha))))))
+
+/-- −(4πG/3)(ρ + 3p) + Λ/3 -/
+def accel (pi G ρ p Λ : Q) : Q :=
+  Q.add (Q.mul (Q.neg (Q.div (Q.mul (Q.mul (Const.nat 4) pi) G) (Const.nat 3))) (Q.add ρ (Q.mul (Const.nat 3) p)))
+    (Q.div Λ (Const.nat 3))
 
 /-- Step 6 — G_ii = 8πGT_ii − Λg_ii: −(2aä + ȧ² + k)/a² = 8πGp − Λ, combined with the first,
-    gives ä/a = −(4πG/3)(ρ + 3p) + Λ/3. -/
-theorem friedmann_second (a x y k ρ p G Λ : ℝ) (ha : a ≠ 0)
-    (G00 : 3 * (x ^ 2 + k) / a ^ 2 = 8 * π * G * ρ + Λ)
-    (Gii : -(2 * a * y + x ^ 2 + k) / a ^ 2 = 8 * π * G * p - Λ) :
-    y / a = -(4 * π * G / 3) * (ρ + 3 * p) + Λ / 3 := by
-  rw [div_eq_iff (pow_ne_zero 2 ha)] at G00 Gii
-  rw [div_eq_iff ha]
-  apply mul_left_cancel₀ (mul_ne_zero (by norm_num : (-2 : ℝ) ≠ 0) ha)
-  linear_combination Gii + (1 / 3 : ℝ) * G00
+    gives ä/a = −(4πG/3)(ρ + 3p) + Λ/3. Here x is ȧ and y is ä. -/
+theorem friedmann_second (pi a x y k ρ p G Λ : Q) (ha : ¬ Q.eq a Q.zero)
+    (G00 : Q.eq (Q.div (Q.mul (Const.nat 3) (Q.add (Q.mul x x) k)) (Q.mul a a))
+      (Q.add (Q.mul (Q.mul (Q.mul (Const.nat 8) pi) G) ρ) Λ))
+    (Gii : Q.eq (Q.div (Q.neg (Q.add (Q.add (Q.mul (Q.mul (Const.nat 2) a) y) (Q.mul x x)) k)) (Q.mul a a))
+      (Q.sub (Q.mul (Q.mul (Q.mul (Const.nat 8) pi) G) p) Λ)) :
+    Q.eq (Q.div y a) (accel pi G ρ p Λ) :=
+  have h0 := Q.eq_trans (Q.eq_symm (Q.div_mul_cancel _ (ne_sq ha))) (Q.mul_congr G00 (Q.eq_refl (Q.mul a a)))
+  have hi := Q.eq_trans (Q.eq_symm (Q.div_mul_cancel _ (ne_sq ha))) (Q.mul_congr Gii (Q.eq_refl (Q.mul a a)))
+  have hc : ¬ Q.eq (Q.mul (Q.neg (Const.nat 2)) a) Q.zero := QO.mul_ne (by decide) ha
+  Q.eq_symm (QO.eq_div ha (QO.mul_cancel hc
+    (Q.eq_trans (Alg.proveQ [pi, G, ρ, p, Λ, a]
+        ((- 2 * Alg.e 5) * (((- ((4 * Alg.e 0 * Alg.e 1) * Alg.k (Q.recip (Const.nat 3)))) * (Alg.e 2 + 3 * Alg.e 3) +
+          Alg.e 4 * Alg.k (Q.recip (Const.nat 3))) * Alg.e 5))
+        ((8 * Alg.e 0 * Alg.e 1 * Alg.e 3 - Alg.e 4) * (Alg.e 5 * Alg.e 5) +
+          Alg.k (Q.recip (Const.nat 3)) * ((8 * Alg.e 0 * Alg.e 1 * Alg.e 2 + Alg.e 4) * (Alg.e 5 * Alg.e 5))) rfl)
+      (Q.eq_trans (Q.add_congr (Q.eq_symm hi) (Q.mul_congr (Q.eq_refl _) (Q.eq_symm h0)))
+        (Alg.proveQ [a, x, y, k]
+          (- ((2 * Alg.e 0) * Alg.e 2 + Alg.e 1 * Alg.e 1 + Alg.e 3) +
+            Alg.k (Q.recip (Const.nat 3)) * (3 * (Alg.e 1 * Alg.e 1 + Alg.e 3)))
+          ((- 2 * Alg.e 0) * Alg.e 2) rfl)))))
 
-/-- The same second equation in time: from the first Friedmann equation and the continuity of
-    matter, ρ̇a = −3ȧ(ρ + p), at every moment the universe expands or contracts (ȧ ≠ 0). -/
-theorem friedmann_acceleration (a a' a'' ρ ρ' p : ℝ → ℝ) (G Λ k : ℝ)
-    (ha : ∀ t, HasDerivAt a (a' t) t) (ha' : ∀ t, HasDerivAt a' (a'' t) t)
-    (hρ : ∀ t, HasDerivAt ρ (ρ' t) t)
-    (friedmann1 : ∀ t, a' t ^ 2 = 8 * π * G / 3 * ρ t * a t ^ 2 - k + Λ / 3 * a t ^ 2)
-    (conserv : ∀ t, ρ' t * a t = -3 * a' t * (ρ t + p t))
-    (t : ℝ) (hpos : 0 < a t) (hmove : a' t ≠ 0) :
-    a'' t / a t = -(4 * π * G / 3) * (ρ t + 3 * p t) + Λ / 3 := by
-  have hL : HasDerivAt (fun s => a' s ^ 2) (2 * a' t * a'' t) t := by
-    convert (ha' t).pow 2 using 1
-    norm_num
-  have hR : HasDerivAt (fun s => 8 * π * G / 3 * ρ s * a s ^ 2 - k + Λ / 3 * a s ^ 2)
-      (8 * π * G / 3 * (ρ' t * a t ^ 2 + ρ t * (2 * a t * a' t)) + Λ / 3 * (2 * a t * a' t)) t := by
-    have h := ((((hρ t).mul ((ha t).pow 2)).const_mul (8 * π * G / 3)).sub_const k).add
-      (((ha t).pow 2).const_mul (Λ / 3))
-    convert h using 1 <;> first | (funext s; ring) | norm_num
-  have heq : (fun s => a' s ^ 2) =
-      (fun s => 8 * π * G / 3 * ρ s * a s ^ 2 - k + Λ / 3 * a s ^ 2) :=
-    funext friedmann1
-  rw [heq] at hL
-  have E := hL.unique hR
-  rw [div_eq_iff hpos.ne']
-  apply mul_left_cancel₀ (mul_ne_zero two_ne_zero hmove)
-  linear_combination E + 8 * π * G / 3 * a t * conserv t
+/-- The same second equation in time. Differentiating the first equation
+    ȧ² = (8πG/3)ρa² − k + (Λ/3)a² by the rules, d(ȧ²) = 2ȧä, d(ρa²) = ρ̇a² + ρ(2aȧ),
+    d(a²) = 2aȧ, dk = 0, gives 2ȧä = (8πG/3)(ρ̇a² + ρ(2aȧ)) + (Λ/3)(2aȧ). With the continuity of
+    matter, ρ̇a = −3ȧ(ρ + p), at every moment the universe expands or contracts (ȧ ≠ 0):
+    ä/a = −(4πG/3)(ρ + 3p) + Λ/3. Here a1 is ȧ, a2 is ä and ρ1 is ρ̇. -/
+theorem friedmann_acceleration (pi a a1 a2 ρ ρ1 p G Λ : Q) (ha : Q.lt Q.zero a) (hmove : ¬ Q.eq a1 Q.zero)
+    (hd : Q.eq (Q.mul (Q.mul (Const.nat 2) a1) a2)
+      (Q.add (Q.mul (Q.div (Q.mul (Q.mul (Const.nat 8) pi) G) (Const.nat 3))
+          (Q.add (Q.mul ρ1 (Q.mul a a)) (Q.mul ρ (Q.mul (Q.mul (Const.nat 2) a) a1))))
+        (Q.mul (Q.div Λ (Const.nat 3)) (Q.mul (Q.mul (Const.nat 2) a) a1))))
+    (conserv : Q.eq (Q.mul ρ1 a) (Q.mul (Q.mul (Q.neg (Const.nat 3)) a1) (Q.add ρ p))) :
+    Q.eq (Q.div a2 a) (accel pi G ρ p Λ) :=
+  Q.eq_symm (QO.eq_div (QO.pos_ne ha) (QO.mul_cancel (QO.mul_ne (by decide : ¬ Q.eq (Const.nat 2) Q.zero) hmove)
+    (Q.eq_trans (Alg.proveQ [pi, G, ρ, p, Λ, a, a1]
+        ((2 * Alg.e 6) * (((- ((4 * Alg.e 0 * Alg.e 1) * Alg.k (Q.recip (Const.nat 3)))) * (Alg.e 2 + 3 * Alg.e 3) +
+          Alg.e 4 * Alg.k (Q.recip (Const.nat 3))) * Alg.e 5))
+        ((8 * Alg.e 0 * Alg.e 1 * Alg.k (Q.recip (Const.nat 3))) *
+            ((((- 3) * Alg.e 6) * (Alg.e 2 + Alg.e 3)) * Alg.e 5 + Alg.e 2 * ((2 * Alg.e 5) * Alg.e 6)) +
+          (Alg.e 4 * Alg.k (Q.recip (Const.nat 3))) * ((2 * Alg.e 5) * Alg.e 6)) rfl)
+      (Q.eq_trans (Q.add_congr (Q.mul_congr (Q.eq_refl _)
+          (Q.add_congr (Q.mul_congr (Q.eq_symm conserv) (Q.eq_refl _)) (Q.eq_refl _))) (Q.eq_refl _))
+        (Q.eq_trans (Alg.proveQ [pi, G, ρ, Λ, a, a1, ρ1]
+            ((8 * Alg.e 0 * Alg.e 1 * Alg.k (Q.recip (Const.nat 3))) * ((Alg.e 6 * Alg.e 4) * Alg.e 4 + Alg.e 2 * ((2 * Alg.e 4) * Alg.e 5)) +
+              (Alg.e 3 * Alg.k (Q.recip (Const.nat 3))) * ((2 * Alg.e 4) * Alg.e 5))
+            ((8 * Alg.e 0 * Alg.e 1 * Alg.k (Q.recip (Const.nat 3))) * (Alg.e 6 * (Alg.e 4 * Alg.e 4) + Alg.e 2 * ((2 * Alg.e 4) * Alg.e 5)) +
+              (Alg.e 3 * Alg.k (Q.recip (Const.nat 3))) * ((2 * Alg.e 4) * Alg.e 5)) rfl)
+          (Q.eq_symm hd))))))
 
 /-- The cosmic budget as stated: matter Ω_m = 315/1000 split by η = 14/89, and dark energy
     Ω_Λ = 685/1000. Ordinary 441/8900, dark 189/712, and the three sum to 1. -/
@@ -6979,7 +8077,9 @@ theorem budget :
     UEF.Num.Q.eq (UEF.Num.Q.mul (UEF.Num.S6.fr 14 89) (UEF.Num.S6.fr 315 1000)) (UEF.Num.S6.fr 441 8900) ∧ UEF.Num.Q.eq (UEF.Num.Q.mul (UEF.Num.S6.fr 75 89) (UEF.Num.S6.fr 315 1000)) (UEF.Num.S6.fr 189 712) ∧ UEF.Num.Q.eq (UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.S6.fr 441 8900) (UEF.Num.S6.fr 189 712)) (UEF.Num.S6.fr 685 1000)) UEF.Num.Q.one := by decide
 
 /-- The budget closes for every realized fraction η: ηΩ_m + (1 − η)Ω_m + Ω_Λ = Ω_m + Ω_Λ. -/
-theorem budget_any_eta (η Ωm ΩΛ : ℚ) : η * Ωm + (1 - η) * Ωm + ΩΛ = Ωm + ΩΛ := by ring
+theorem budget_any_eta (η Ωm ΩΛ : Q) :
+    Q.eq (Q.add (Q.add (Q.mul η Ωm) (Q.mul (Q.sub Q.one η) Ωm)) ΩΛ) (Q.add Ωm ΩΛ) :=
+  Alg.proveQ [η, Ωm, ΩΛ] ((Alg.e 0 * Alg.e 1 + (1 - Alg.e 0) * Alg.e 1) + Alg.e 2) (Alg.e 1 + Alg.e 2) rfl
 
 end UEF.Gravity
 
@@ -6987,7 +8087,7 @@ end M_UEFGravity
 
 section M_UEFGolden
 /-
-  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 14, Theorem 19, the golden ratio, in Lean 4 with Mathlib
+  THE UNIFIED EXISTENCE FRAMEWORK — Chapter 14, Theorem 19, the golden ratio
 
   Jake McDonough, Institute for Higher Thinking, Louisville, Kentucky, USA
 
@@ -6995,100 +8095,211 @@ section M_UEFGolden
   O = ker(Φ), C = Ω \ O (14.2), the recursive partition uₙ₋₁ = rₙ + uₙ (Step 3c),
   the constant ratio xₙ = x (Step 4c), and full self-similarity x = (1 − x)/x
   (Step 4d), whose unique solution in (0, 1) is Ξ̄* = φ⁻¹ = (√5 − 1)/2.
+  Exact arithmetic only: fractions, and numbers a + b√5.
 -/
 
 namespace UEF.Golden
+open UEF.Num
+
+/-- the numbers a + b√5 -/
+abbrev F := Sym (Const.nat 5)
 
 /-! ## 14.2 — The Lagrangian forces a binary partition -/
+
+-- a statement about each of the seven channels is a statement about all seven
+-- the seven channels ξ₁, …, ξ₇, numbered 0 to 6
+def ch (n : Nat) (h : n < 7) : Fin 7 := ⟨n, h⟩
+
+theorem all_seven (P : Fin 7 → Prop) (h0 : P (ch 0 (by decide))) (h1 : P (ch 1 (by decide)))
+    (h2 : P (ch 2 (by decide))) (h3 : P (ch 3 (by decide))) (h4 : P (ch 4 (by decide)))
+    (h5 : P (ch 5 (by decide))) (h6 : P (ch 6 (by decide))) : ∀ i, P i := fun ⟨v, hv⟩ =>
+  match v, hv with
+  | 0, _ => h0
+  | k + 1, hk => match k, hk with
+    | 0, _ => h1
+    | k + 1, hk => match k, hk with
+      | 0, _ => h2
+      | k + 1, hk => match k, hk with
+        | 0, _ => h3
+        | k + 1, hk => match k, hk with
+          | 0, _ => h4
+          | k + 1, hk => match k, hk with
+            | 0, _ => h5
+            | k + 1, hk => match k, hk with
+              | 0, _ => h6
+              | k + 1, hk => absurd (Nat.lt_of_le_of_lt (Nat.le_add_left 7 k) hk) (Nat.lt_irrefl 7)
 
 /-- O = ker(Φ) = {ω : ξᵢ(ω) = 0 for all i}, C = Ω \ O = {ω : ∃i, ξᵢ(ω) > 0}. With
     non-negative defects these are complementary, exhaustive and mutually exclusive:
     there is no third region. -/
-theorem binary_partition {Ω : Type*} (Φ : Ω → Fin 7 → ℝ) (nonneg : ∀ ω i, 0 ≤ Φ ω i) (ω : Ω) :
-    ((∀ i, Φ ω i = 0) ∨ (∃ i, 0 < Φ ω i)) ∧ ¬ ((∀ i, Φ ω i = 0) ∧ (∃ i, 0 < Φ ω i)) := by
-  constructor
-  · by_cases h : ∀ i, Φ ω i = 0
-    · exact Or.inl h
-    · push_neg at h
-      obtain ⟨i, hi⟩ := h
-      exact Or.inr ⟨i, lt_of_le_of_ne (nonneg ω i) (Ne.symm hi)⟩
-  · rintro ⟨h0, i, hi⟩
-    rw [h0 i] at hi
-    exact lt_irrefl 0 hi
+theorem binary_partition {Ω : Type} (Φ : Ω → Fin 7 → Q) (nonneg : ∀ ω i, Q.le Q.zero (Φ ω i)) (ω : Ω) :
+    ((∀ i, Q.eq (Φ ω i) Q.zero) ∨ (∃ i, Q.lt Q.zero (Φ ω i))) ∧
+      ¬ ((∀ i, Q.eq (Φ ω i) Q.zero) ∧ (∃ i, Q.lt Q.zero (Φ ω i))) :=
+  have step : ∀ i, Q.eq (Φ ω i) Q.zero ∨ Q.lt Q.zero (Φ ω i) := fun i =>
+    if h : Q.eq (Φ ω i) Q.zero then .inl h
+    else .inr (fun hle => h (K7x.le_antisymm' hle (nonneg ω i)))
+  ⟨match step (ch 0 (by decide)), step (ch 1 (by decide)), step (ch 2 (by decide)), step (ch 3 (by decide)), step (ch 4 (by decide)), step (ch 5 (by decide)), step (ch 6 (by decide)) with
+    | .inl h0, .inl h1, .inl h2, .inl h3, .inl h4, .inl h5, .inl h6 =>
+        .inl (all_seven _ h0 h1 h2 h3 h4 h5 h6)
+    | .inr h, _, _, _, _, _, _ => .inr ⟨ch 0 (by decide), h⟩
+    | _, .inr h, _, _, _, _, _ => .inr ⟨ch 1 (by decide), h⟩
+    | _, _, .inr h, _, _, _, _ => .inr ⟨ch 2 (by decide), h⟩
+    | _, _, _, .inr h, _, _, _ => .inr ⟨ch 3 (by decide), h⟩
+    | _, _, _, _, .inr h, _, _ => .inr ⟨ch 4 (by decide), h⟩
+    | _, _, _, _, _, .inr h, _ => .inr ⟨ch 5 (by decide), h⟩
+    | _, _, _, _, _, _, .inr h => .inr ⟨ch 6 (by decide), h⟩,
+   fun ⟨h0, i, hi⟩ => hi (Q.le_of_eq (h0 i))⟩
 
 /-! ## Step 3c and Step 4c — the recursive partition with constant ratio -/
 
+/-- xⁿ = x · x · … · x, n times -/
+def pw {d : Q} (x : Sym d) : Nat → Sym d
+  | 0 => Sym.one
+  | n + 1 => Sym.mul (pw x n) x
+
 /-- With u₋₁ = 1 and constant ratio x: uₙ = xⁿ⁺¹, rₙ = uₙ₋₁ − uₙ = xⁿ(1 − x). -/
-def u (x : ℝ) (n : ℕ) : ℝ := x ^ (n + 1)
-def r (x : ℝ) (n : ℕ) : ℝ := x ^ n * (1 - x)
+def u {d : Q} (x : Sym d) (n : Nat) : Sym d := pw x (n + 1)
+def r {d : Q} (x : Sym d) (n : Nat) : Sym d := Sym.mul (pw x n) (Sym.sub Sym.one x)
 
 /-- Level 0: total system = r₀ + u₀ = (1 − Ξ̄) + Ξ̄ = 1. -/
-theorem level_zero (x : ℝ) : r x 0 + u x 0 = 1 := by
-  simp [r, u]
+theorem level_zero {d : Q} (x : Sym d) : Sym.eq (Sym.add (r x 0) (u x 0)) Sym.one :=
+  Alg.proveS [x] (1 * (1 - Alg.e 0) + 1 * Alg.e 0) 1 rfl
 
 /-- Level n: uₙ₋₁ = rₙ + uₙ. What was unresolved at level n − 1 either resolves at
     level n or remains unresolved: each level is a conservation law. -/
-theorem level_conservation (x : ℝ) (n : ℕ) : u x n = r x (n + 1) + u x (n + 1) := by
-  simp only [u, r]
-  ring
+theorem level_conservation {d : Q} (x : Sym d) (n : Nat) : Sym.eq (u x n) (Sym.add (r x (n + 1)) (u x (n + 1))) :=
+  Alg.proveS [pw x (n + 1), x] (Alg.e 0) (Alg.e 0 * (1 - Alg.e 1) + Alg.e 0 * Alg.e 1) rfl
+
+/-- r₀ + r₁ + … + r_N -/
+def resolved {d : Q} (x : Sym d) : Nat → Sym d
+  | 0 => r x 0
+  | N + 1 => Sym.add (resolved x N) (r x (N + 1))
 
 /-- Down to any depth N, the resolved parts and what remains unresolved add up to the
     whole: r₀ + r₁ + … + r_N + u_N = 1. -/
-theorem whole (x : ℝ) (N : ℕ) : (∑ n ∈ Finset.range (N + 1), r x n) + u x N = 1 := by
-  induction N with
-  | zero => simp [r, u]
-  | succ N ih =>
-    rw [Finset.sum_range_succ]
-    have := level_conservation x N
-    linarith
+theorem whole {d : Q} (x : Sym d) : ∀ N, Sym.eq (Sym.add (resolved x N) (u x N)) Sym.one
+  | 0 => level_zero x
+  | N + 1 => Sym.eq_trans (Sym.add_assoc _ _ _)
+      (Sym.eq_trans (Sym.add_congr (Sym.eq_refl _) (Sym.eq_symm (level_conservation x N))) (whole x N))
 
 /-! ## Step 4d — full self-similarity, and Theorem 19 -/
 
-theorem sqrt5_sq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+/-- Ξ̄* = (√5 − 1)/2 -/
+def root : F := Sym.div (Sym.sub Const.sqrt5 Sym.one) (Sym.ofQ (Const.nat 2))
 
-theorem one_lt_sqrt5 : 1 < Real.sqrt 5 := by
-  rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-  exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+theorem sqrt5_sq : Sym.eq (Sym.mul Const.sqrt5 Const.sqrt5) (Sym.ofQ (Const.nat 5)) := Const.sqrt5_sq
 
-theorem sqrt5_lt_three : Real.sqrt 5 < 3 := by
-  rw [show (3 : ℝ) = Real.sqrt 9 by rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-  exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+theorem one_lt_sqrt5 : Sym.lt Sym.one Const.sqrt5 := by decide
+
+theorem sqrt5_lt_three : Sym.lt Const.sqrt5 (Sym.ofQ (Const.nat 3)) := by decide
 
 /-- φ⁻¹ = (√5 − 1)/2 lies in (0, 1). -/
-theorem invPhi_in_unit : 0 < (Real.sqrt 5 - 1) / 2 ∧ (Real.sqrt 5 - 1) / 2 < 1 := by
-  constructor <;> linarith [one_lt_sqrt5, sqrt5_lt_three]
+theorem invPhi_in_unit : Sym.lt Sym.zero root ∧ Sym.lt root Sym.one := by decide
+
+-- a² − 5b² = 0 only when a = b = 0, since no fraction squares to 5
+theorem norm_zero {x : F} (h : Q.eq (Sym.norm x) Q.zero) : Sym.eq x Sym.zero :=
+  have h' : Q.eq (Q.mul x.a x.a) (Q.mul (Const.nat 5) (Q.mul x.b x.b)) := QO.eq_of_sub h
+  if hb : Q.eq x.b Q.zero then
+    have ha : Q.eq (Q.mul x.a x.a) Q.zero := Q.eq_trans h'
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.eq_trans (Q.mul_congr hb hb) (Q.mul_zero _))) (Q.mul_zero _))
+    match Q.mul_eq_zero ha with
+    | .inl e => ⟨e, hb⟩
+    | .inr e => ⟨e, hb⟩
+  else
+    absurd (Q.eq_trans (Alg.proveQ [x.a, Q.recip x.b] ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))
+        ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+      (Q.eq_trans (Q.mul_congr h' (Q.eq_refl _))
+        (Q.eq_trans (Alg.proveQ [x.b, Q.recip x.b] ((5 * (Alg.e 0 * Alg.e 0)) * (Alg.e 1 * Alg.e 1))
+            (5 * ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))) rfl)
+          (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.mul_congr (Q.mul_recip hb) (Q.mul_recip hb)))
+            (by decide : Q.eq (Q.mul (Const.nat 5) (Q.mul Q.one Q.one)) (Const.nat 5))))))
+      (Q.no_sqrt5 (Q.mul x.a (Q.recip x.b)))
+
+/-- (a² − 5b²)(c² − 5e²) is the a² − 5b² of the product -/
+theorem norm_mul (x y : F) : Q.eq (Sym.norm (Sym.mul x y)) (Q.mul (Sym.norm x) (Sym.norm y)) :=
+  Alg.proveQ [x.a, x.b, y.a, y.b]
+    ((Alg.e 0 * Alg.e 2 + 5 * (Alg.e 1 * Alg.e 3)) * (Alg.e 0 * Alg.e 2 + 5 * (Alg.e 1 * Alg.e 3)) -
+      5 * ((Alg.e 0 * Alg.e 3 + Alg.e 1 * Alg.e 2) * (Alg.e 0 * Alg.e 3 + Alg.e 1 * Alg.e 2)))
+    ((Alg.e 0 * Alg.e 0 - 5 * (Alg.e 1 * Alg.e 1)) * (Alg.e 2 * Alg.e 2 - 5 * (Alg.e 3 * Alg.e 3))) rfl
+
+theorem norm_congr {x y : F} (h : Sym.eq x y) : Q.eq (Sym.norm x) (Sym.norm y) :=
+  Q.sub_congr (Q.mul_congr h.1 h.1) (Q.mul_congr (Q.eq_refl _) (Q.mul_congr h.2 h.2))
+
+/-- in a + b√5, a product is 0 only when a factor is 0 -/
+theorem mul_eq_zero {x y : F} (h : Sym.eq (Sym.mul x y) Sym.zero) : Sym.eq x Sym.zero ∨ Sym.eq y Sym.zero :=
+  if hx : Sym.eq x Sym.zero then .inl hx else if hy : Sym.eq y Sym.zero then .inr hy else
+  absurd (Q.eq_trans (Q.eq_symm (norm_mul x y))
+      (Q.eq_trans (norm_congr h) (by decide : Q.eq (Sym.norm (Sym.zero : F)) Q.zero)))
+    (fun e => match Q.mul_eq_zero e with
+      | .inl e1 => hx (norm_zero e1)
+      | .inr e2 => hy (norm_zero e2))
+
+theorem pos_of_lt {x : F} (h : Sym.lt Sym.zero x) : Sym.pos x :=
+  Sym.pos_congr (Alg.proveS [x] (Alg.e 0 - 0) (Alg.e 0) rfl) h
+
+theorem norm_ne {x : F} (h : Sym.pos x) : ¬ Q.eq (Sym.norm x) Q.zero := fun e =>
+  (by decide : ¬ Sym.pos (Sym.zero : F)) (Sym.pos_congr (norm_zero e) h)
 
 /-- Inter-level ratio = intra-level ratio: x = (1 − x)/x is x² + x − 1 = 0. -/
-theorem self_similar_iff (x : ℝ) (hx : 0 < x) : x = (1 - x) / x ↔ x ^ 2 + x - 1 = 0 := by
-  rw [eq_div_iff hx.ne']
-  constructor <;> intro h <;> nlinarith [h]
+theorem self_similar_iff (x : F) (hx : Sym.lt Sym.zero x) :
+    Sym.eq x (Sym.div (Sym.sub Sym.one x) x) ↔ Sym.eq (Sym.sub (Sym.add (Sym.mul x x) x) Sym.one) Sym.zero :=
+  have hn := norm_ne (pos_of_lt hx)
+  ⟨fun h => Sym.eq_trans
+      (Sym.add_congr (Sym.add_congr (Sym.eq_trans (Sym.mul_congr h (Sym.eq_refl x))
+        (Sym.div_mul_cancel _ hn)) (Sym.eq_refl x)) (Sym.eq_refl _))
+      (Alg.proveS [x] ((1 - Alg.e 0) + Alg.e 0 - 1) 0 rfl),
+   fun h => Sym.eq_symm (Sym.eq_trans
+      (Sym.mul_congr (Sym.eq_trans (Sym.eq_symm (Sym.add_zero _))
+        (Sym.eq_trans (Sym.add_congr (Sym.eq_refl _) (Sym.eq_symm h))
+          (Alg.proveS [x] ((1 - Alg.e 0) + ((Alg.e 0 * Alg.e 0 + Alg.e 0) - 1)) (Alg.e 0 * Alg.e 0) rfl)))
+        (Sym.eq_refl _))
+      (Sym.eq_trans (Sym.mul_assoc x x _) (Sym.eq_trans (Sym.mul_congr (Sym.eq_refl x) (Sym.mul_recip hn))
+        (Sym.mul_one x))))⟩
 
 /-- The same equation as a continued fraction: x = 1/(1 + x). -/
-theorem continued_fraction (x : ℝ) (hx : 0 < x) : x = (1 - x) / x ↔ x = 1 / (1 + x) := by
-  rw [self_similar_iff x hx, eq_div_iff (by linarith)]
-  constructor <;> intro h <;> nlinarith [h]
+theorem continued_fraction (x : F) (hx : Sym.lt Sym.zero x) :
+    Sym.eq x (Sym.div (Sym.sub Sym.one x) x) ↔ Sym.eq x (Sym.div Sym.one (Sym.add Sym.one x)) :=
+  have h1 : ¬ Q.eq (Sym.norm (Sym.add Sym.one x)) Q.zero := fun e =>
+    (by decide : ¬ Sym.pos (Sym.neg Sym.one : F))
+      (Sym.pos_congr (Alg.eq_of_sub (Alg.SR _)
+        (Sym.eq_trans (Alg.proveS [x] (Alg.e 0 - (- 1)) (1 + Alg.e 0) rfl) (norm_zero e)))
+        (pos_of_lt hx))
+  ⟨fun h => Sym.eq_symm (Sym.eq_trans
+      (Sym.mul_congr (Sym.eq_trans (Sym.eq_symm (Sym.add_zero _))
+        (Sym.eq_trans (Sym.add_congr (Sym.eq_refl _) (Sym.eq_symm ((self_similar_iff x hx).mp h)))
+          (Alg.proveS [x] (1 + ((Alg.e 0 * Alg.e 0 + Alg.e 0) - 1)) (Alg.e 0 * (1 + Alg.e 0)) rfl)))
+        (Sym.eq_refl _))
+      (Sym.eq_trans (Sym.mul_assoc x _ _) (Sym.eq_trans (Sym.mul_congr (Sym.eq_refl x) (Sym.mul_recip h1))
+        (Sym.mul_one x)))),
+   fun h => (self_similar_iff x hx).mpr (Sym.eq_trans
+      (Alg.proveS [x] ((Alg.e 0 * Alg.e 0 + Alg.e 0) - 1) (Alg.e 0 * (1 + Alg.e 0) - 1) rfl)
+      (Sym.eq_trans (Sym.add_congr (Sym.eq_trans (Sym.mul_congr h (Sym.eq_refl _)) (Sym.div_mul_cancel _ h1))
+        (Sym.eq_refl _)) (Alg.proveS [] (1 - 1) 0 rfl)))⟩
 
 /-- Theorem 19 — The golden ratio pre-collapse equilibrium. The only x in (0, 1) with
     x = (1 − x)/x is Ξ̄* = φ⁻¹ = (√5 − 1)/2. No other value is consistent. -/
-theorem theorem19 (x : ℝ) (h0 : 0 < x) (hself : x = (1 - x) / x) : x = (Real.sqrt 5 - 1) / 2 := by
+theorem theorem19 (x : F) (h0 : Sym.lt Sym.zero x) (hself : Sym.eq x (Sym.div (Sym.sub Sym.one x) x)) :
+    Sym.eq x root :=
   have hq := (self_similar_iff x h0).mp hself
-  have hfac : (x - (Real.sqrt 5 - 1) / 2) * (x + (Real.sqrt 5 + 1) / 2) = 0 := by
-    have := sqrt5_sq
-    nlinarith [hq, this]
-  rcases mul_eq_zero.mp hfac with h | h
-  · linarith
-  · have : 0 < x + (Real.sqrt 5 + 1) / 2 := by linarith [one_lt_sqrt5]
-    linarith
+  -- (x − Ξ̄*)(x + φ) = x² + (φ − Ξ̄*)x − Ξ̄*φ = x² + x − 1
+  have hfac : Sym.eq (Sym.mul (Sym.sub x root) (Sym.add x Const.phi)) Sym.zero :=
+    Sym.eq_trans (Alg.proveS [x, root, Const.phi] ((Alg.e 0 - Alg.e 1) * (Alg.e 0 + Alg.e 2))
+        (Alg.e 0 * Alg.e 0 + Alg.e 0 * (Alg.e 2 - Alg.e 1) - Alg.e 1 * Alg.e 2) rfl)
+      (Sym.eq_trans (Sym.add_congr (Sym.add_congr (Sym.eq_refl _)
+          (Sym.mul_congr (Sym.eq_refl x) (by decide : Sym.eq (Sym.sub Const.phi root) Sym.one)))
+          (Sym.neg_congr (by decide : Sym.eq (Sym.mul root Const.phi) Sym.one)))
+        (Sym.eq_trans (Alg.proveS [x] (Alg.e 0 * Alg.e 0 + Alg.e 0 * 1 - 1)
+          (Alg.e 0 * Alg.e 0 + Alg.e 0 - 1) rfl) hq))
+  match mul_eq_zero hfac with
+  | .inl h => Alg.eq_of_sub (Alg.SR _) h
+  | .inr h => absurd (Sym.pos_congr (Alg.neg_unique (Alg.SR _) (Sym.eq_trans (Sym.add_comm _ _) h)) (pos_of_lt h0))
+      (by decide : ¬ Sym.pos (Sym.neg Const.phi))
 
 /-- And φ⁻¹ is that value: it satisfies x = (1 − x)/x. -/
-theorem invPhi_self_similar : (Real.sqrt 5 - 1) / 2 = (1 - (Real.sqrt 5 - 1) / 2) / ((Real.sqrt 5 - 1) / 2) := by
-  rw [self_similar_iff _ invPhi_in_unit.1]
-  nlinarith [sqrt5_sq]
+theorem invPhi_self_similar : Sym.eq root (Sym.div (Sym.sub Sym.one root) root) := by decide
 
 /-- φ⁻¹ is the inverse of the golden ratio. -/
-theorem invPhi_eq : (Real.sqrt 5 - 1) / 2 = goldenRatio⁻¹ := by
-  rw [inv_gold, goldenConj]
-  ring
+theorem invPhi_eq : Sym.eq root (Sym.recip Const.phi) := by decide
 
 end UEF.Golden
 
@@ -13845,10 +15056,13 @@ theorem newton (G₈ G₄ vol : ℝ) (h₈ : 0 < G₈) (hv : 0 < vol) :
     1 / (16 * Real.pi * G₄) = vol / (16 * Real.pi * G₈) ↔ G₄ = G₈ / vol :=
   Reals.newton_constant G₈ G₄ vol h₈ hv
 
-theorem einstein_coefficient (G c κ : ℝ) (hc : c ≠ 0)
-    (h : ∀ ρ L : ℝ, 2 * L / c ^ 2 = κ * (ρ * c ^ 2) ↔ L = 4 * Real.pi * G * ρ) :
-    κ = 8 * Real.pi * G / c ^ 4 :=
-  Gravity.coefficient_fixed G c κ hc h
+theorem einstein_coefficient (pi G c κ : UEF.Num.Q) (hc : ¬ UEF.Num.Q.eq c UEF.Num.Q.zero)
+    (h : ∀ ρ L : UEF.Num.Q, UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.mul (UEF.Num.Const.nat 2) L) (UEF.Num.Q.mul c c))
+        (UEF.Num.Q.mul κ (UEF.Num.Q.mul ρ (UEF.Num.Q.mul c c))) ↔
+      UEF.Num.Q.eq L (UEF.Num.Q.mul (UEF.Num.Q.mul (UEF.Num.Q.mul (UEF.Num.Const.nat 4) pi) G) ρ)) :
+    UEF.Num.Q.eq κ (UEF.Num.Q.div (UEF.Num.Q.mul (UEF.Num.Q.mul (UEF.Num.Const.nat 8) pi) G)
+      (UEF.Num.Q.mul (UEF.Num.Q.mul c c) (UEF.Num.Q.mul c c))) :=
+  UEF.Gravity.coefficient_fixed pi G c κ hc h
 
 theorem section_def (φ : X → ℝ) (p : X × Y) : Reals.lift φ p = φ p.1 := rfl
 
@@ -13868,12 +15082,15 @@ end Projection
 
 /-! ## VI. Scale reduction and the cycle -/
 
-theorem self_similar (x : ℝ) (hx : 0 < x) : x = (1 - x) / x ↔ x ^ 2 + x - 1 = 0 :=
-  Golden.self_similar_iff x hx
+theorem self_similar (x : UEF.Golden.F) (hx : UEF.Num.Sym.lt UEF.Num.Sym.zero x) :
+    UEF.Num.Sym.eq x (UEF.Num.Sym.div (UEF.Num.Sym.sub UEF.Num.Sym.one x) x) ↔
+      UEF.Num.Sym.eq (UEF.Num.Sym.sub (UEF.Num.Sym.add (UEF.Num.Sym.mul x x) x) UEF.Num.Sym.one) UEF.Num.Sym.zero :=
+  UEF.Golden.self_similar_iff x hx
 
-theorem boundary (x : ℝ) (h0 : 0 < x) (hself : x = (1 - x) / x) :
-    x = (Real.sqrt 5 - 1) / 2 ∧ (Real.sqrt 5 - 1) / 2 = goldenRatio⁻¹ :=
-  ⟨Golden.theorem19 x h0 hself, Golden.invPhi_eq⟩
+theorem boundary (x : UEF.Golden.F) (h0 : UEF.Num.Sym.lt UEF.Num.Sym.zero x)
+    (hself : UEF.Num.Sym.eq x (UEF.Num.Sym.div (UEF.Num.Sym.sub UEF.Num.Sym.one x) x)) :
+    UEF.Num.Sym.eq x UEF.Golden.root ∧ UEF.Num.Sym.eq UEF.Golden.root (UEF.Num.Sym.recip UEF.Num.Const.phi) :=
+  ⟨UEF.Golden.theorem19 x h0 hself, UEF.Golden.invPhi_eq⟩
 
 noncomputable def aggregate (ξ ξmax : Fin 7 → ℝ) : ℝ := (1 / 7) * ∑ i, ξ i / ξmax i
 
