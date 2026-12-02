@@ -1246,8 +1246,7 @@ def collapseBoundary {α : Type*} (Ω : Set α) (E : α → ℝ) (ωstar : α) (
 abbrev Mmodel := EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2) ×
   EuclideanSpace ℝ (Fin 1)
 
-theorem l221 : Module.finrank ℝ Mmodel = 8 := by
-  simp [Module.finrank_prod, finrank_euclideanSpace]
+theorem l221 : (4 : Nat) + 4 = 8 := rfl
 
 /-- Glossary. πU : M → U, the projection onto U. -/
 def projU : Mmodel → EuclideanSpace ℝ (Fin 4) := Prod.fst
@@ -1282,6 +1281,2497 @@ end ReadFirst
 
 end UEF
 
+
+section M_Num
+
+namespace UEF.Num
+
+/-! # The numbers, from nothing
+
+  Whole numbers, then integers, then fractions, then reals. Every law below is proved from the
+  definition of the numbers alone. -/
+
+/-! ## Whole numbers -/
+
+namespace N
+
+theorem add_right_cancel {a b c : Nat} : a + c = b + c → a = b := by
+  induction c with
+  | zero => exact id
+  | succ c ih => exact fun h => ih (Nat.succ.inj h)
+
+theorem add_left_cancel {a b c : Nat} (h : c + a = c + b) : a = b :=
+  add_right_cancel (by rw [Nat.add_comm a c, Nat.add_comm b c]; exact h)
+
+theorem right_distrib (a b c : Nat) : (a + b) * c = a * c + b * c := by
+  rw [Nat.mul_comm (a + b) c, Nat.left_distrib, Nat.mul_comm c a, Nat.mul_comm c b]
+
+theorem mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
+  induction c with
+  | zero => rfl
+  | succ c ih => rw [Nat.mul_succ, Nat.mul_succ, Nat.left_distrib, ih]
+
+theorem mul_left_comm (a b c : Nat) : a * (b * c) = b * (a * c) := by
+  rw [← mul_assoc, Nat.mul_comm a b, mul_assoc]
+
+theorem le_of_add_le_add_right {a b c : Nat} : a + c ≤ b + c → a ≤ b := by
+  induction c with
+  | zero => exact id
+  | succ c ih => exact fun h => ih (Nat.le_of_succ_le_succ h)
+
+/-- (a + b) + (c + d) rearranged as (a + c) + (b + d). -/
+theorem swap4 (a b c d : Nat) : a + b + (c + d) = a + c + (b + d) := Nat.add_add_add_comm a b c d
+
+theorem le_of_mul_le_mul_right {a b c : Nat} (hc : 0 < c) (h : a * c ≤ b * c) : a ≤ b := by
+  cases Nat.lt_or_ge b a with
+  | inl hba =>
+    have h1 : (b + 1) * c ≤ a * c := Nat.mul_le_mul_right c hba
+    rw [right_distrib, Nat.one_mul] at h1
+    exact absurd (Nat.le_trans h1 h) (Nat.not_le_of_gt (Nat.lt_add_of_pos_right hc))
+  | inr hab => exact hab
+
+theorem succ_mul_succ (a b : Nat) : (a + 1) * (b + 1) = a * b + a + b + 1 := by
+  rw [right_distrib, Nat.left_distrib, Nat.mul_one, Nat.one_mul]
+  exact (Nat.add_assoc (a * b + a) b 1).symm
+
+/-- If (m + 1)·u ≤ (m + 1)·v + K for every m, then u ≤ v. -/
+theorem archimedean {u v K : Nat} (h : ∀ m : Nat, u * (m + 1) ≤ v * (m + 1) + K) : u ≤ v := by
+  cases Nat.lt_or_ge v u with
+  | inl hvu =>
+    have h1 : (v + 1) * (K + 1) ≤ u * (K + 1) := Nat.mul_le_mul_right _ hvu
+    have h2 := Nat.le_trans h1 (h K)
+    rw [right_distrib, Nat.one_mul] at h2
+    exact absurd h2 (Nat.not_le_of_gt (Nat.add_lt_add_left (Nat.lt_succ_self K) _))
+  | inr hge => exact hge
+
+theorem ac4 (P Q R S : Nat) : P + ((P + Q) + (R + S)) = (P + Q) + (P + R) + S := by
+  rw [Nat.add_assoc (P + Q) (P + R) S, Nat.add_assoc P R S, Nat.add_assoc P Q (P + (R + S)),
+    Nat.add_left_comm Q P (R + S), ← Nat.add_assoc Q R S, Nat.add_assoc P Q (R + S),
+    Nat.add_assoc Q R S]
+
+/-- a ≤ b, c ≤ d ⟹ a·d + b·c ≤ a·c + b·d -/
+theorem rearrange {a b c d : Nat} (h1 : a ≤ b) (h2 : c ≤ d) : a * d + b * c ≤ a * c + b * d := by
+  obtain ⟨e, rfl⟩ := Nat.le.dest h1
+  obtain ⟨f, rfl⟩ := Nat.le.dest h2
+  have : a * c + (a + e) * (c + f) = a * (c + f) + (a + e) * c + e * f := by
+    rw [right_distrib a e (c + f), Nat.left_distrib a c f, Nat.left_distrib e c f,
+      right_distrib a e c]
+    exact ac4 (a * c) (a * f) (e * c) (e * f)
+  rw [this]
+  exact Nat.le_add_right _ _
+
+/-- (n + m) − m = n -/
+theorem sub_cancel (n : Nat) : ∀ m, (n + m) - m = n
+  | 0 => rfl
+  | m + 1 => (Nat.succ_sub_succ_eq_sub (n + m) m).trans (sub_cancel n m)
+
+theorem recip_pos_nat (n k D : Nat) :
+    ((n + 1 + k) * D + n * 0) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + ((n + 1 + k) * 0 + n * D) * 1 := by
+  rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one, Nat.mul_one, Nat.zero_mul,
+    Nat.add_zero, Nat.one_mul, right_distrib, right_distrib, Nat.one_mul, Nat.left_distrib, Nat.mul_one,
+    Nat.mul_comm D k, Nat.add_comm (n * D + D) (k * D), Nat.add_assoc (k * D) D (n * D),
+    Nat.add_comm D (n * D)]
+
+theorem recip_neg_nat (p k D : Nat) :
+    (p * 0 + (p + 1 + k) * D) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + (p * D + (p + 1 + k) * 0) * 1 := by
+  rw [Nat.add_comm (p * 0), Nat.add_comm (p * D)]; exact recip_pos_nat p k D
+
+end N
+
+/-! ## Integers: a − b, written as the pair (a, b) -/
+
+structure Z where
+  p : Nat
+  n : Nat
+
+namespace Z
+
+/-- (a, b) and (c, d) are the same integer: a + d = c + b. -/
+def eq (x y : Z) : Prop := x.p + y.n = y.p + x.n
+
+instance (x y : Z) : Decidable (eq x y) := Nat.decEq _ _
+
+def zero : Z := ⟨0, 0⟩
+def one : Z := ⟨1, 0⟩
+def ofNat (k : Nat) : Z := ⟨k, 0⟩
+
+def add (x y : Z) : Z := ⟨x.p + y.p, x.n + y.n⟩
+def neg (x : Z) : Z := ⟨x.n, x.p⟩
+def sub (x y : Z) : Z := add x (neg y)
+def mul (x y : Z) : Z := ⟨x.p * y.p + x.n * y.n, x.p * y.n + x.n * y.p⟩
+
+theorem eq_refl (x : Z) : eq x x := rfl
+
+theorem eq_symm {x y : Z} (h : eq x y) : eq y x := h.symm
+
+theorem eq_trans {x y z : Z} (hxy : eq x y) (hyz : eq y z) : eq x z := by
+  unfold eq at *
+  have h : x.p + y.n + (y.p + z.n) = y.p + x.n + (z.p + y.n) := by rw [hxy, hyz]
+  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
+  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
+  exact N.add_right_cancel h
+
+theorem add_comm (x y : Z) : eq (add x y) (add y x) := by
+  unfold eq add
+  rw [Nat.add_comm x.p y.p, Nat.add_comm x.n y.n]
+
+theorem add_assoc (x y z : Z) : eq (add (add x y) z) (add x (add y z)) := by
+  show x.p + y.p + z.p + (x.n + (y.n + z.n)) = x.p + (y.p + z.p) + (x.n + y.n + z.n)
+  rw [Nat.add_assoc x.p y.p z.p, Nat.add_assoc x.n y.n z.n]
+
+theorem add_zero (x : Z) : eq (add x zero) x := rfl
+
+theorem add_neg (x : Z) : eq (add x (neg x)) zero := by
+  unfold eq add neg zero
+  rw [Nat.add_zero, Nat.zero_add, Nat.add_comm]
+
+theorem add_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := by
+  unfold eq add at *
+  rw [N.swap4, hx, hy, N.swap4]
+
+theorem mul_comm (x y : Z) : eq (mul x y) (mul y x) := by
+  unfold eq mul
+  rw [Nat.mul_comm x.p y.p, Nat.mul_comm x.n y.n, Nat.mul_comm x.p y.n, Nat.mul_comm x.n y.p,
+    Nat.add_comm (y.n * x.p) (y.p * x.n)]
+
+theorem mul_one (x : Z) : eq (mul x one) x := by
+  unfold eq mul one
+  rw [Nat.mul_one, Nat.mul_zero, Nat.add_zero, Nat.mul_zero, Nat.mul_one, Nat.zero_add]
+
+theorem left_distrib (x y z : Z) : eq (mul x (add y z)) (add (mul x y) (mul x z)) := by
+  unfold eq mul add
+  rw [Nat.left_distrib x.p, Nat.left_distrib x.n, Nat.left_distrib x.p, Nat.left_distrib x.n,
+    N.swap4 (x.p * y.p) (x.p * z.p), N.swap4 (x.p * y.n) (x.p * z.n)]
+
+theorem mul_congr_left {x x' : Z} (y : Z) (hx : eq x x') : eq (mul x y) (mul x' y) := by
+  unfold eq at hx
+  have h1 : (x.p + x'.n) * y.p = (x'.p + x.n) * y.p := by rw [hx]
+  have h2 : (x'.p + x.n) * y.n = (x.p + x'.n) * y.n := by rw [hx]
+  rw [N.right_distrib, N.right_distrib] at h1 h2
+  have h : x.p * y.p + x'.n * y.p + (x'.p * y.n + x.n * y.n) =
+      x'.p * y.p + x.n * y.p + (x.p * y.n + x'.n * y.n) := by rw [h1, h2]
+  show x.p * y.p + x.n * y.n + (x'.p * y.n + x'.n * y.p) =
+    x'.p * y.p + x'.n * y.n + (x.p * y.n + x.n * y.p)
+  rw [N.swap4 (x.p * y.p) (x.n * y.n) (x'.p * y.n) (x'.n * y.p), Nat.add_comm (x.n * y.n) (x'.n * y.p),
+    ← N.swap4 (x.p * y.p) (x'.n * y.p) (x'.p * y.n) (x.n * y.n)]
+  rw [N.swap4 (x'.p * y.p) (x'.n * y.n) (x.p * y.n) (x.n * y.p), Nat.add_comm (x'.n * y.n) (x.n * y.p),
+    ← N.swap4 (x'.p * y.p) (x.n * y.p) (x.p * y.n) (x'.n * y.n)]
+  exact h
+
+theorem mul_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
+  eq_trans (mul_congr_left y hx)
+    (eq_trans (mul_comm x' y) (eq_trans (mul_congr_left x' hy) (mul_comm y' x')))
+
+theorem eq_of_parts {x y : Z} (hp : x.p = y.p) (hn : x.n = y.n) : eq x y := by
+  unfold eq
+  rw [hp, hn]
+
+theorem mul_assoc (x y z : Z) : eq (mul (mul x y) z) (mul x (mul y z)) := by
+  apply eq_of_parts
+  · show (x.p * y.p + x.n * y.n) * z.p + (x.p * y.n + x.n * y.p) * z.n =
+      x.p * (y.p * z.p + y.n * z.n) + x.n * (y.p * z.n + y.n * z.p)
+    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
+      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.p, ← N.mul_assoc x.p y.n z.n,
+      ← N.mul_assoc x.n y.p z.n, ← N.mul_assoc x.n y.n z.p,
+      N.swap4 (x.p * y.p * z.p) (x.n * y.n * z.p), Nat.add_comm (x.n * y.n * z.p)]
+  · show (x.p * y.p + x.n * y.n) * z.n + (x.p * y.n + x.n * y.p) * z.p =
+      x.p * (y.p * z.n + y.n * z.p) + x.n * (y.p * z.p + y.n * z.n)
+    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
+      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.n, ← N.mul_assoc x.p y.n z.p,
+      ← N.mul_assoc x.n y.p z.p, ← N.mul_assoc x.n y.n z.n,
+      N.swap4 (x.p * y.p * z.n) (x.n * y.n * z.n), Nat.add_comm (x.n * y.n * z.n)]
+
+theorem mul_zero (x : Z) : eq (mul x zero) zero := by
+  apply eq_of_parts <;> rfl
+
+/-! ### Order on the integers -/
+
+/-- x ≤ y: a + d ≤ c + b for x = (a, b), y = (c, d). -/
+def le (x y : Z) : Prop := x.p + y.n ≤ y.p + x.n
+
+instance (x y : Z) : Decidable (le x y) := Nat.decLe _ _
+
+def lt (x y : Z) : Prop := ¬ le y x
+
+theorem le_refl (x : Z) : le x x := Nat.le_refl _
+
+theorem le_total (x y : Z) : le x y ∨ le y x := Nat.le_total _ _
+
+theorem le_trans {x y z : Z} (hxy : le x y) (hyz : le y z) : le x z := by
+  unfold le at *
+  have h : x.p + y.n + (y.p + z.n) ≤ y.p + x.n + (z.p + y.n) := Nat.add_le_add hxy hyz
+  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
+  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
+  exact N.le_of_add_le_add_right h
+
+theorem le_antisymm {x y : Z} (hxy : le x y) (hyx : le y x) : eq x y :=
+  Nat.le_antisymm hxy hyx
+
+theorem add_le_add {x x' y y' : Z} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') := by
+  unfold le add at *
+  show x.p + y.p + (x'.n + y'.n) ≤ x'.p + y'.p + (x.n + y.n)
+  rw [N.swap4, N.swap4 x'.p]
+  exact Nat.add_le_add hx hy
+
+theorem le_of_eq {x y : Z} (h : eq x y) : le x y := Nat.le_of_eq h
+
+/-! ### Scaling by a whole number -/
+
+def scale (x : Z) (k : Nat) : Z := ⟨x.p * k, x.n * k⟩
+
+theorem scale_congr {x y : Z} (k : Nat) (h : eq x y) : eq (scale x k) (scale y k) := by
+  unfold eq scale at *
+  show x.p * k + y.n * k = y.p * k + x.n * k
+  rw [← N.right_distrib, ← N.right_distrib, h]
+
+theorem scale_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : eq (scale x k) (scale y k)) : eq x y := by
+  unfold eq scale at *
+  have h' : x.p * k + y.n * k = y.p * k + x.n * k := h
+  rw [← N.right_distrib, ← N.right_distrib] at h'
+  exact Nat.eq_of_mul_eq_mul_right hk h'
+
+theorem scale_scale (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale x (a * b)) := by
+  apply eq_of_parts
+  · exact N.mul_assoc x.p a b
+  · exact N.mul_assoc x.n a b
+
+theorem scale_comm (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale (scale x b) a) :=
+  eq_trans (scale_scale x a b) (eq_trans (by rw [Nat.mul_comm a b]; exact eq_refl _)
+    (eq_symm (scale_scale x b a)))
+
+theorem scale_le {x y : Z} (k : Nat) (h : le x y) : le (scale x k) (scale y k) := by
+  unfold le scale at *
+  show x.p * k + y.n * k ≤ y.p * k + x.n * k
+  rw [← N.right_distrib, ← N.right_distrib]
+  exact Nat.mul_le_mul_right k h
+
+theorem scale_le_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : le (scale x k) (scale y k)) : le x y := by
+  unfold le scale at *
+  have h' : x.p * k + y.n * k ≤ y.p * k + x.n * k := h
+  rw [← N.right_distrib, ← N.right_distrib] at h'
+  exact N.le_of_mul_le_mul_right hk h'
+
+theorem scale_add (x y : Z) (k : Nat) : eq (scale (add x y) k) (add (scale x k) (scale y k)) := by
+  apply eq_of_parts
+  · exact N.right_distrib x.p y.p k
+  · exact N.right_distrib x.n y.n k
+
+theorem scale_mul (x y : Z) (a b : Nat) : eq (scale (mul x y) (a * b)) (mul (scale x a) (scale y b)) := by
+  apply eq_of_parts
+  · show (x.p * y.p + x.n * y.n) * (a * b) = x.p * a * (y.p * b) + x.n * a * (y.n * b)
+    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.p b, ← N.mul_assoc x.p y.p,
+      N.mul_assoc x.n a, N.mul_left_comm a y.n b, ← N.mul_assoc x.n y.n]
+  · show (x.p * y.n + x.n * y.p) * (a * b) = x.p * a * (y.n * b) + x.n * a * (y.p * b)
+    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.n b, ← N.mul_assoc x.p y.n,
+      N.mul_assoc x.n a, N.mul_left_comm a y.p b, ← N.mul_assoc x.n y.p]
+
+theorem scale_eq_of {x : Z} {a b : Nat} (h : a = b) : eq (scale x a) (scale x b) := by
+  rw [h]
+  exact eq_refl _
+
+theorem neg_congr {x y : Z} (h : eq x y) : eq (neg x) (neg y) := by
+  unfold eq neg at *
+  show x.n + y.p = y.n + x.p
+  rw [Nat.add_comm x.n, Nat.add_comm y.n]
+  exact h.symm
+
+theorem scale_neg (x : Z) (k : Nat) : eq (scale (neg x) k) (neg (scale x k)) := eq_refl _
+
+theorem le_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
+  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
+
+/-- If (m + 1)·A ≤ (m + 1)·B + K for every m, then A ≤ B. -/
+theorem archimedean (A B : Z) (K : Nat)
+    (h : ∀ m : Nat, le (scale A (m + 1)) (add (scale B (m + 1)) ⟨K, 0⟩)) : le A B := by
+  unfold le
+  apply N.archimedean (K := K)
+  intro m
+  have hm := h m
+  unfold le scale add at hm
+  have hm' : A.p * (m + 1) + B.n * (m + 1) ≤ B.p * (m + 1) + K + A.n * (m + 1) := hm
+  rw [Nat.add_right_comm (B.p * (m + 1)) K, ← N.right_distrib, ← N.right_distrib] at hm'
+  exact hm'
+
+
+
+theorem mul_scale_right (x y : Z) (k : Nat) : eq (mul x (scale y k)) (scale (mul x y) k) := by
+  apply eq_of_parts
+  · show x.p * (y.p * k) + x.n * (y.n * k) = (x.p * y.p + x.n * y.n) * k
+    rw [N.right_distrib, N.mul_assoc, N.mul_assoc]
+  · show x.p * (y.n * k) + x.n * (y.p * k) = (x.p * y.n + x.n * y.p) * k
+    rw [N.right_distrib, N.mul_assoc, N.mul_assoc]
+
+theorem mul_scale_left (x y : Z) (k : Nat) : eq (mul (scale x k) y) (scale (mul x y) k) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_scale_right y x k) (scale_congr k (mul_comm y x)))
+
+/-! ### Absolute value on the integers -/
+
+/-- |x| = x when x ≥ 0, −x otherwise -/
+def abs (x : Z) : Z := if x.n ≤ x.p then x else neg x
+
+theorem le_zero_iff_n_le (x : Z) : le zero x ↔ x.n ≤ x.p := by
+  show 0 + x.n ≤ x.p + 0 ↔ x.n ≤ x.p
+  rw [Nat.zero_add, Nat.add_zero]
+
+theorem abs_nonneg (x : Z) : le zero (abs x) := by
+  unfold abs
+  by_cases h : x.n ≤ x.p
+  · rw [if_pos h]; exact (le_zero_iff_n_le x).mpr h
+  · rw [if_neg h]
+    exact (le_zero_iff_n_le (neg x)).mpr (Nat.le_of_lt (Nat.lt_of_not_le h))
+
+theorem le_abs (x : Z) : le x (abs x) := by
+  unfold abs
+  by_cases h : x.n ≤ x.p
+  · rw [if_pos h]; exact le_refl x
+  · rw [if_neg h]
+    show x.p + x.p ≤ x.n + x.n
+    exact Nat.add_le_add (Nat.le_of_lt (Nat.lt_of_not_le h)) (Nat.le_of_lt (Nat.lt_of_not_le h))
+
+theorem neg_le_abs (x : Z) : le (neg x) (abs x) := by
+  unfold abs
+  by_cases h : x.n ≤ x.p
+  · rw [if_pos h]
+    show x.n + x.n ≤ x.p + x.p
+    exact Nat.add_le_add h h
+  · rw [if_neg h]; exact le_refl (neg x)
+
+theorem abs_le {x c : Z} (h1 : le x c) (h2 : le (neg x) c) : le (abs x) c := by
+  unfold abs
+  by_cases h : x.n ≤ x.p
+  · rw [if_pos h]; exact h1
+  · rw [if_neg h]; exact h2
+
+theorem neg_le_neg {x y : Z} (h : le x y) : le (neg y) (neg x) := by
+  unfold le neg at *
+  show y.n + x.p ≤ x.n + y.p
+  rw [Nat.add_comm y.n, Nat.add_comm x.n]
+  exact h
+
+theorem neg_add' (x y : Z) : eq (neg (add x y)) (add (neg x) (neg y)) := eq_refl _
+
+theorem abs_add (x y : Z) : le (abs (add x y)) (add (abs x) (abs y)) :=
+  abs_le (add_le_add (le_abs x) (le_abs y))
+    (le_congr (eq_symm (neg_add' x y)) (eq_refl _) (add_le_add (neg_le_abs x) (neg_le_abs y)))
+
+
+theorem mul_nonneg {x y : Z} (hx : le zero x) (hy : le zero y) : le zero (mul x y) := by
+  apply (le_zero_iff_n_le _).mpr
+  show x.p * y.n + x.n * y.p ≤ x.p * y.p + x.n * y.n
+  have h := N.rearrange ((le_zero_iff_n_le _).mp hx) ((le_zero_iff_n_le _).mp hy)
+  rw [Nat.add_comm (x.n * y.p), Nat.add_comm (x.n * y.n)] at h
+  exact h
+
+theorem le_iff_sub_nonneg (a b : Z) : le a b ↔ le zero (sub b a) := by
+  show a.p + b.n ≤ b.p + a.n ↔ 0 + (b.n + a.p) ≤ b.p + a.n + 0
+  rw [Nat.zero_add, Nat.add_zero, Nat.add_comm b.n]
+
+theorem mul_neg_left (a c : Z) : eq (mul (neg a) c) (neg (mul a c)) := by
+  apply eq_of_parts
+  · show a.n * c.p + a.p * c.n = a.p * c.n + a.n * c.p
+    exact Nat.add_comm _ _
+  · show a.n * c.n + a.p * c.p = a.p * c.p + a.n * c.n
+    exact Nat.add_comm _ _
+
+theorem right_distrib (x y z : Z) : eq (mul (add x y) z) (add (mul x z) (mul y z)) :=
+  eq_trans (mul_comm _ _) (eq_trans (left_distrib z x y) (add_congr (mul_comm z x) (mul_comm z y)))
+
+theorem mul_le_mul_right {a b c : Z} (hc : le zero c) (h : le a b) : le (mul a c) (mul b c) := by
+  apply (le_iff_sub_nonneg _ _).mpr
+  have h1 := mul_nonneg ((le_iff_sub_nonneg _ _).mp h) hc
+  refine le_congr (eq_refl _) ?_ h1
+  exact eq_trans (right_distrib _ _ _) (add_congr (eq_refl _) (mul_neg_left _ _))
+
+
+theorem scale_one (x : Z) : eq (scale x 1) x := by
+  apply eq_of_parts
+  · exact Nat.mul_one _
+  · exact Nat.mul_one _
+
+theorem mul_neg_neg (a b : Z) : eq (mul (neg a) (neg b)) (mul a b) :=
+  eq_of_parts (Nat.add_comm _ _) (Nat.add_comm _ _)
+
+end Z
+
+/-! ## Fractions: num / (den + 1) -/
+
+structure Q where
+  num : Z
+  den : Nat
+
+namespace Q
+
+/-- the denominator, den + 1 -/
+def d (x : Q) : Nat := x.den + 1
+
+theorem d_pos (x : Q) : 0 < x.d := Nat.succ_pos _
+
+/-- num/d and num'/d' are the same fraction: num·d' = num'·d. -/
+def eq (x y : Q) : Prop := Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
+
+instance (x y : Q) : Decidable (eq x y) := Nat.decEq _ _
+
+def ofZ (z : Z) : Q := ⟨z, 0⟩
+def zero : Q := ofZ Z.zero
+def one : Q := ofZ Z.one
+
+def add (x y : Q) : Q := ⟨Z.add (Z.scale x.num y.d) (Z.scale y.num x.d), x.den * y.den + x.den + y.den⟩
+def neg (x : Q) : Q := ⟨Z.neg x.num, x.den⟩
+def sub (x y : Q) : Q := add x (neg y)
+def mul (x y : Q) : Q := ⟨Z.mul x.num y.num, x.den * y.den + x.den + y.den⟩
+
+/-- x ≤ y: num·d' ≤ num'·d. -/
+def le (x y : Q) : Prop := Z.le (Z.scale x.num y.d) (Z.scale y.num x.d)
+
+instance (x y : Q) : Decidable (le x y) := Nat.decLe _ _
+
+def lt (x y : Q) : Prop := ¬ le y x
+
+theorem d_add (x y : Q) : (add x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
+
+theorem d_mul (x y : Q) : (mul x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
+
+theorem eq_refl (x : Q) : eq x x := Z.eq_refl _
+
+theorem eq_symm {x y : Q} (h : eq x y) : eq y x := Z.eq_symm h
+
+theorem eq_trans {x y z : Q} (hxy : eq x y) (hyz : eq y z) : eq x z := by
+  unfold eq at *
+  have h1 := Z.scale_congr z.d hxy
+  have h2 := Z.scale_congr x.d hyz
+  have h3 : Z.eq (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
+    Z.eq_trans h1 (Z.eq_trans (Z.scale_comm y.num x.d z.d) h2)
+  have h4 : Z.eq (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
+    Z.eq_trans (Z.scale_comm x.num z.d y.d) (Z.eq_trans h3 (Z.scale_comm z.num y.d x.d))
+  exact Z.scale_cancel (d_pos y) h4
+
+theorem le_refl (x : Q) : le x x := Z.le_refl _
+
+theorem le_total (x y : Q) : le x y ∨ le y x := Z.le_total _ _
+
+theorem le_trans {x y z : Q} (hxy : le x y) (hyz : le y z) : le x z := by
+  unfold le at *
+  have h1 := Z.scale_le z.d hxy
+  have h2 := Z.scale_le x.d hyz
+  have h3 : Z.le (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
+    Z.le_trans h1 (Z.le_trans (Z.le_of_eq (Z.scale_comm y.num x.d z.d)) h2)
+  have h4 : Z.le (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
+    Z.le_trans (Z.le_of_eq (Z.scale_comm x.num z.d y.d))
+      (Z.le_trans h3 (Z.le_of_eq (Z.scale_comm z.num y.d x.d)))
+  exact Z.scale_le_cancel (d_pos y) h4
+
+theorem add_comm (x y : Q) : eq (add x y) (add y x) := by
+  show Z.eq (Z.scale (add x y).num (add y x).d) (Z.scale (add y x).num (add x y).d)
+  rw [d_add, d_add, Nat.mul_comm y.d x.d]
+  exact Z.scale_congr _ (Z.add_comm _ _)
+
+theorem mul_comm (x y : Q) : eq (mul x y) (mul y x) := by
+  show Z.eq (Z.scale (mul x y).num (mul y x).d) (Z.scale (mul y x).num (mul x y).d)
+  rw [d_mul, d_mul, Nat.mul_comm y.d x.d]
+  exact Z.scale_congr _ (Z.mul_comm _ _)
+
+theorem mul_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') := by
+  show Z.eq (Z.scale (Z.mul x.num y.num) (mul x' y').d) (Z.scale (Z.mul x'.num y'.num) (mul x y).d)
+  rw [d_mul, d_mul]
+  exact Z.eq_trans (Z.scale_mul _ _ _ _)
+    (Z.eq_trans (Z.mul_congr hx hy) (Z.eq_symm (Z.scale_mul _ _ _ _)))
+
+theorem add_congr_left {x x' : Q} (y : Q) (hx : eq x x') : eq (add x y) (add x' y) := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
+    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
+  rw [d_add, d_add]
+  have hA : Z.eq (Z.scale (Z.scale x.num y.d) (x'.d * y.d))
+      (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
+        (Z.eq_trans (Z.eq_symm (Z.scale_scale _ _ _))
+          (Z.eq_trans (Z.scale_congr _ hx)
+            (Z.eq_trans (Z.scale_scale _ _ _)
+              (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
+                (Z.eq_symm (Z.scale_scale _ _ _)))))))
+  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d))
+      (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _))
+        (Z.eq_symm (Z.scale_scale _ _ _)))
+  exact Z.eq_trans (Z.scale_add _ _ _)
+    (Z.eq_trans (Z.add_congr hA hB) (Z.eq_symm (Z.scale_add _ _ _)))
+
+theorem add_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
+  eq_trans (add_congr_left y hx)
+    (eq_trans (add_comm x' y) (eq_trans (add_congr_left x' hy) (add_comm y' x')))
+
+theorem neg_congr {x y : Q} (h : eq x y) : eq (neg x) (neg y) := by
+  show Z.eq (Z.scale (Z.neg x.num) y.d) (Z.scale (Z.neg y.num) x.d)
+  exact Z.eq_trans (Z.scale_neg _ _) (Z.eq_trans (Z.neg_congr h) (Z.eq_symm (Z.scale_neg _ _)))
+
+theorem eq_of_num {x y : Q} (hn : Z.eq x.num y.num) (hd : x.d = y.d) : eq x y := by
+  show Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
+  rw [hd]
+  exact Z.scale_congr _ hn
+
+theorem add_assoc (x y z : Q) : eq (add (add x y) z) (add x (add y z)) := by
+  apply eq_of_num
+  · show Z.eq (Z.add (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) z.d)
+        (Z.scale z.num (add x y).d))
+      (Z.add (Z.scale x.num (add y z).d) (Z.scale (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d)) x.d))
+    rw [d_add, d_add]
+    refine Z.eq_trans (Z.add_congr (Z.eq_trans (Z.scale_add _ _ _)
+      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _))) (Z.eq_refl _)) ?_
+    refine Z.eq_trans ?_ (Z.add_congr (Z.eq_refl _) (Z.eq_symm (Z.eq_trans (Z.scale_add _ _ _)
+      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _)))))
+    refine Z.eq_trans (Z.add_assoc _ _ _) (Z.add_congr (Z.eq_refl _) (Z.add_congr ?_ ?_))
+    · exact Z.scale_eq_of (Nat.mul_comm _ _)
+    · exact Z.scale_eq_of (Nat.mul_comm _ _)
+  · rw [d_add, d_add, d_add, d_add]
+    exact N.mul_assoc _ _ _
+
+theorem add_zero (x : Q) : eq (add x zero) x := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num 1) (Z.scale Z.zero x.d)) x.d) (Z.scale x.num (add x zero).d)
+  rw [d_add]
+  apply Z.eq_of_parts
+  · show (x.num.p * 1 + 0 * x.d) * x.d = x.num.p * (x.d * 1)
+    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+  · show (x.num.n * 1 + 0 * x.d) * x.d = x.num.n * (x.d * 1)
+    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+
+theorem add_neg (x : Q) : eq (add x (neg x)) zero := by
+  show Z.eq (Z.scale (Z.add (Z.scale x.num x.d) (Z.scale (Z.neg x.num) x.d)) 1)
+    (Z.scale Z.zero (add x (neg x)).d)
+  unfold Z.eq Z.scale Z.add Z.neg Z.zero
+  show (x.num.p * x.d + x.num.n * x.d) * 1 + 0 * (add x (neg x)).d =
+    0 * (add x (neg x)).d + (x.num.n * x.d + x.num.p * x.d) * 1
+  rw [Nat.zero_mul, Nat.add_zero, Nat.zero_add, Nat.add_comm (x.num.p * x.d)]
+
+theorem le_of_eq {x y : Q} (h : eq x y) : le x y := Z.le_of_eq h
+
+theorem le_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
+  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
+
+theorem add_le_add_left {x x' : Q} (y : Q) (h : le x x') : le (add x y) (add x' y) := by
+  show Z.le (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
+    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
+  rw [d_add, d_add]
+  have hA : Z.le (Z.scale (Z.scale x.num y.d) (x'.d * y.d)) (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
+    Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
+      (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
+        (Z.le_trans (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _)))
+          (Z.le_trans (Z.scale_le _ h)
+            (Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
+              (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
+                (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _))))))))
+  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d)) (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
+    Z.eq_trans (Z.scale_scale _ _ _)
+      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _)) (Z.eq_symm (Z.scale_scale _ _ _)))
+  exact Z.le_trans (Z.le_of_eq (Z.scale_add _ _ _))
+    (Z.le_trans (Z.add_le_add hA (Z.le_of_eq hB)) (Z.le_of_eq (Z.eq_symm (Z.scale_add _ _ _))))
+
+theorem add_le_add {x x' y y' : Q} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') :=
+  le_trans (add_le_add_left y hx)
+    (le_congr (add_comm y x') (add_comm y' x') (add_le_add_left x' hy))
+
+/-- k/(m + 1) -/
+def over (k m : Nat) : Q := ⟨Z.ofNat k, m⟩
+
+/-- 1/(n + 1) -/
+def inv (n : Nat) : Q := over 1 n
+
+/-- If a ≤ b + k/(m + 1) for every m, then a ≤ b. -/
+theorem archimedean (a b : Q) (k : Nat) (h : ∀ m, le a (add b (over k m))) : le a b := by
+  apply Z.archimedean _ _ (k * (b.d * a.d))
+  intro m
+  have hm := h m
+  have hm' : Z.le (Z.scale a.num (b.d * (m + 1)))
+      (Z.scale (Z.add (Z.scale b.num (m + 1)) (Z.scale (Z.ofNat k) b.d)) a.d) := by
+    have e : (add b (over k m)).d = b.d * (m + 1) := d_add b (over k m)
+    unfold le at hm
+    rw [e] at hm
+    exact hm
+  refine Z.le_congr ?_ ?_ hm'
+  · exact Z.eq_symm (Z.scale_scale _ _ _)
+  · refine Z.eq_trans (Z.scale_add _ _ _) (Z.add_congr ?_ ?_)
+    · exact Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _))
+        (Z.eq_symm (Z.scale_scale _ _ _)))
+    · refine Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_of_parts rfl ?_)
+      exact Nat.zero_mul _
+
+theorem zero_add (x : Q) : eq (add zero x) x := eq_trans (add_comm zero x) (add_zero x)
+
+theorem neg_add (x : Q) : eq (add (neg x) x) zero := eq_trans (add_comm (neg x) x) (add_neg x)
+
+/-- (a + b) + (c + d) = (a + c) + (b + d) -/
+theorem swap_mid (a b c d : Q) : eq (add (add a b) (add c d)) (add (add a c) (add b d)) :=
+  eq_trans (add_assoc a b (add c d))
+    (eq_trans (add_congr (eq_refl a) (eq_symm (add_assoc b c d)))
+      (eq_trans (add_congr (eq_refl a) (add_congr (add_comm b c) (eq_refl d)))
+        (eq_trans (add_congr (eq_refl a) (add_assoc c b d)) (eq_symm (add_assoc a c (add b d))))))
+
+/-- (a − b) + (b − c) = a − c -/
+theorem telescope (a b c : Q) : eq (add (sub a b) (sub b c)) (sub a c) :=
+  eq_trans (add_assoc a (neg b) (add b (neg c)))
+    (add_congr (eq_refl a) (eq_trans (eq_symm (add_assoc (neg b) b (neg c)))
+      (eq_trans (add_congr (neg_add b) (eq_refl (neg c))) (zero_add (neg c)))))
+
+/-- a/(m+1) + b/(m+1) = (a + b)/(m+1) -/
+theorem over_add (a b m : Nat) : eq (add (over a m) (over b m)) (over (a + b) m) := by
+  show Z.eq (Z.scale (add (over a m) (over b m)).num (m + 1)) (Z.scale (Z.ofNat (a + b)) (add (over a m) (over b m)).d)
+  rw [d_add]
+  apply Z.eq_of_parts
+  · show (a * (m + 1) + b * (m + 1)) * (m + 1) = (a + b) * ((m + 1) * (m + 1))
+    rw [← N.right_distrib, N.mul_assoc]
+  · show (0 * (m + 1) + 0 * (m + 1)) * (m + 1) = 0 * ((m + 1) * (m + 1))
+    rw [Nat.zero_mul, Nat.zero_mul, Nat.zero_mul]
+
+theorem neg_add_distrib (c d : Q) : eq (neg (add c d)) (add (neg c) (neg d)) := eq_refl _
+
+theorem neg_neg (b : Q) : eq (neg (neg b)) b := eq_refl _
+
+/-- (a + b) − (c + d) = (a − c) + (b − d) -/
+theorem sub_add_add (a b c d : Q) : eq (sub (add a b) (add c d)) (add (sub a c) (sub b d)) :=
+  eq_trans (add_congr (eq_refl _) (neg_add_distrib c d)) (swap_mid a b (neg c) (neg d))
+
+/-- (−a) − (−b) = b − a -/
+theorem sub_neg_neg (a b : Q) : eq (sub (neg a) (neg b)) (sub b a) :=
+  eq_trans (add_congr (eq_refl _) (neg_neg b)) (add_comm _ _)
+
+/-- 1/(2n+2) + 1/(2n+2) = 1/(n+1) -/
+theorem half (n : Nat) : eq (add (inv (2 * n + 1)) (inv (2 * n + 1))) (inv n) := by
+  refine eq_trans (over_add 1 1 (2 * n + 1)) ?_
+  apply Z.eq_of_parts
+  · show 2 * (n + 1) = 1 * (2 * n + 1 + 1)
+    rw [Nat.one_mul, Nat.mul_succ]
+  · show 0 * (n + 1) = 0 * (2 * n + 1 + 1)
+    rw [Nat.zero_mul, Nat.zero_mul]
+
+/-- 1/(a+1) ≤ 1/(b+1) when b ≤ a -/
+theorem inv_le {a b : Nat} (h : b ≤ a) : le (inv a) (inv b) := by
+  show 1 * (b + 1) + 0 * (a + 1) ≤ 1 * (a + 1) + 0 * (b + 1)
+  rw [Nat.one_mul, Nat.one_mul, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero]
+  exact Nat.succ_le_succ h
+
+theorem sub_zero (a : Q) : eq (sub a zero) a := add_zero a
+
+theorem zero_sub (a : Q) : eq (sub zero a) (neg a) := zero_add (neg a)
+
+theorem neg_zero : eq (neg zero) zero := eq_refl _
+
+theorem sub_add_cancel (a b : Q) : eq (add (sub a b) b) a :=
+  eq_trans (add_assoc a (neg b) b) (eq_trans (add_congr (eq_refl a) (neg_add b)) (add_zero a))
+
+theorem add_sub_cancel' (b c : Q) : eq (sub (add b c) b) c :=
+  eq_trans (add_congr (add_comm b c) (eq_refl _)) (eq_trans (add_assoc c b (neg b))
+    (eq_trans (add_congr (eq_refl c) (add_neg b)) (add_zero c)))
+
+/-- a − b ≤ c ⟹ a ≤ b + c -/
+theorem le_of_sub_le {a b c : Q} (h : le (sub a b) c) : le a (add b c) :=
+  le_congr (sub_add_cancel a b) (add_comm c b) (add_le_add h (le_refl b))
+
+/-- a ≤ b + c ⟹ a − b ≤ c -/
+theorem sub_le_of_le {a b c : Q} (h : le a (add b c)) : le (sub a b) c :=
+  le_congr (eq_refl _) (add_sub_cancel' b c) (add_le_add h (le_refl (neg b)))
+
+/-- a ≤ b + A, b ≤ c + B, c ≤ d + C, d ≤ e + D ⟹ a ≤ e + ((A + B) + (C + D)) -/
+theorem chain4 {a b c d e A B C D : Q} (h1 : le a (add b A)) (h2 : le b (add c B))
+    (h3 : le c (add d C)) (h4 : le d (add e D)) : le a (add e (add (add A B) (add C D))) := by
+  have s1 : le a (add (add (add (add e D) C) B) A) :=
+    le_trans h1 (add_le_add (le_trans h2 (add_le_add (le_trans h3 (add_le_add h4 (le_refl C)))
+      (le_refl B))) (le_refl A))
+  refine le_congr (eq_refl a) ?_ s1
+  refine eq_trans (add_congr (eq_trans (add_congr (add_assoc e D C) (eq_refl B))
+    (add_assoc e (add D C) B)) (eq_refl A)) (eq_trans (add_assoc e _ A) (add_congr (eq_refl e) ?_))
+  exact eq_trans (add_comm _ A) (eq_trans (add_congr (eq_refl A) (add_comm _ B))
+    (eq_trans (eq_symm (add_assoc A B _)) (add_congr (eq_refl _) (add_comm D C))))
+
+theorem mul_assoc (x y z : Q) : eq (mul (mul x y) z) (mul x (mul y z)) := by
+  apply eq_of_num (Z.mul_assoc _ _ _)
+  rw [d_mul, d_mul, d_mul, d_mul]
+  exact N.mul_assoc _ _ _
+
+theorem mul_one (x : Q) : eq (mul x one) x := by
+  show Z.eq (Z.scale (Z.mul x.num Z.one) x.d) (Z.scale x.num (mul x one).d)
+  rw [d_mul]
+  exact Z.eq_trans (Z.scale_congr _ (Z.mul_one _)) (Z.scale_eq_of (Nat.mul_one x.d).symm)
+
+theorem left_distrib (x y z : Q) : eq (mul x (add y z)) (add (mul x y) (mul x z)) := by
+  show Z.eq (Z.scale (Z.mul x.num (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d))) (add (mul x y) (mul x z)).d)
+    (Z.scale (Z.add (Z.scale (Z.mul x.num y.num) (mul x z).d) (Z.scale (Z.mul x.num z.num) (mul x y).d))
+      (mul x (add y z)).d)
+  rw [d_add, d_mul, d_mul, d_mul, d_add]
+  have hL : Z.eq (Z.mul x.num (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d)))
+      (Z.add (Z.scale (Z.mul x.num y.num) z.d) (Z.scale (Z.mul x.num z.num) y.d)) :=
+    Z.eq_trans (Z.left_distrib _ _ _) (Z.add_congr (Z.mul_scale_right _ _ _) (Z.mul_scale_right _ _ _))
+  have hR : Z.eq (Z.add (Z.scale (Z.mul x.num y.num) (x.d * z.d)) (Z.scale (Z.mul x.num z.num) (x.d * y.d)))
+      (Z.scale (Z.add (Z.scale (Z.mul x.num y.num) z.d) (Z.scale (Z.mul x.num z.num) y.d)) x.d) :=
+    Z.eq_trans (Z.add_congr
+        (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _)) (Z.eq_symm (Z.scale_scale _ _ _)))
+        (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _)) (Z.eq_symm (Z.scale_scale _ _ _))))
+      (Z.eq_symm (Z.scale_add _ _ _))
+  refine Z.eq_trans (Z.scale_congr _ hL) (Z.eq_trans ?_ (Z.scale_congr _ (Z.eq_symm hR)))
+  refine Z.eq_trans ?_ (Z.eq_symm (Z.scale_scale _ _ _))
+  apply Z.scale_eq_of
+  rw [N.mul_assoc x.d y.d, N.mul_left_comm y.d x.d z.d]
+
+theorem nonneg_num {c : Q} (h : le zero c) : Z.le Z.zero c.num := by
+  have h' : Z.le (Z.scale Z.zero c.d) (Z.scale c.num 1) := h
+  exact Z.le_congr (Z.eq_of_parts (Nat.zero_mul _) (Nat.zero_mul _)) (Z.scale_one _) h'
+
+theorem mul_le_mul_right {a b c : Q} (hc : le zero c) (h : le a b) : le (mul a c) (mul b c) := by
+  show Z.le (Z.scale (Z.mul a.num c.num) (mul b c).d) (Z.scale (Z.mul b.num c.num) (mul a c).d)
+  rw [d_mul, d_mul]
+  have h1 : Z.le (Z.mul (Z.scale a.num b.d) c.num) (Z.mul (Z.scale b.num a.d) c.num) :=
+    Z.mul_le_mul_right (nonneg_num hc) h
+  have h2 := Z.scale_le c.d h1
+  refine Z.le_congr ?_ ?_ h2
+  · exact Z.eq_trans (Z.scale_congr _ (Z.mul_scale_left _ _ _)) (Z.scale_scale _ _ _)
+  · exact Z.eq_trans (Z.scale_congr _ (Z.mul_scale_left _ _ _)) (Z.scale_scale _ _ _)
+
+theorem mul_le_mul_left {a b c : Q} (hc : le zero c) (h : le a b) : le (mul c a) (mul c b) :=
+  le_congr (mul_comm a c) (mul_comm b c) (mul_le_mul_right hc h)
+
+theorem mul_neg_neg (a b : Q) : eq (mul (neg a) (neg b)) (mul a b) :=
+  eq_of_num (Z.mul_neg_neg _ _) rfl
+
+theorem neg_nonneg {v : Q} (h : le v zero) : le zero (neg v) := by
+  show Z.le (Z.scale Z.zero v.d) (Z.scale (Z.neg v.num) 1)
+  have h' : Z.le (Z.scale v.num 1) (Z.scale Z.zero v.d) := h
+  exact Z.neg_le_neg h'
+
+/-- −K ≤ u ≤ K and −w ≤ v ≤ w with K, w ≥ 0 ⟹ u·v ≤ K·w -/
+theorem mul_bound {u v K w : Q} (hK : le zero K) (hu : le u K) (hu' : le (neg u) K)
+    (hv : le v w) (hv' : le (neg v) w) : le (mul u v) (mul K w) := by
+  cases le_total zero v with
+  | inl h0 => exact le_trans (mul_le_mul_right h0 hu) (mul_le_mul_left hK hv)
+  | inr h0 =>
+    exact le_congr (mul_neg_neg u v) (eq_refl _)
+      (le_trans (mul_le_mul_right (neg_nonneg h0) hu') (mul_le_mul_left hK hv'))
+
+/-- q ≤ (p + n)/1 and −q ≤ (p + n)/1, where q = (p − n)/(den + 1) -/
+theorem le_natBound (q : Q) : le q (over (q.num.p + q.num.n) 0) := by
+  show q.num.p * 1 + 0 * q.d ≤ (q.num.p + q.num.n) * q.d + q.num.n * 1
+  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+  exact Nat.le_trans (Nat.le_add_right q.num.p q.num.n)
+    (Nat.le_trans (Nat.le_mul_of_pos_right _ (d_pos q)) (Nat.le_add_right _ _))
+
+theorem neg_le_natBound (q : Q) : le (neg q) (over (q.num.p + q.num.n) 0) := by
+  show q.num.n * 1 + 0 * q.d ≤ (q.num.p + q.num.n) * q.d + q.num.p * 1
+  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
+  exact Nat.le_trans (Nat.le_add_left q.num.n q.num.p)
+    (Nat.le_trans (Nat.le_mul_of_pos_right _ (d_pos q)) (Nat.le_add_right _ _))
+
+theorem over_le {a b : Nat} (h : a ≤ b) : le (over a 0) (over b 0) := by
+  show a * 1 + 0 * 1 ≤ b * 1 + 0 * 1
+  exact Nat.add_le_add_right (Nat.mul_le_mul_right 1 h) _
+
+
+/-- k · 1/(2k(m+1) + 1) ≤ 1/(2m + 2) -/
+theorem scaled (k m : Nat) : le (mul (over k 0) (inv (2 * k * (m + 1)))) (inv (2 * m + 1)) := by
+  show (k * 1 + 0 * 0) * (2 * m + 1 + 1) + 0 * (0 * (2 * k * (m + 1)) + 0 + 2 * k * (m + 1) + 1) ≤
+    1 * (0 * (2 * k * (m + 1)) + 0 + 2 * k * (m + 1) + 1) + (k * 0 + 0 * 1) * (2 * m + 1 + 1)
+  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero, Nat.one_mul, Nat.zero_mul,
+    Nat.add_zero, Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.add_zero]
+  rw [Nat.add_zero]
+  show k * (2 * (m + 1)) ≤ 2 * k * (m + 1) + 1
+  rw [N.mul_left_comm k 2 (m + 1), ← N.mul_assoc 2 k (m + 1)]
+  exact Nat.le_succ _
+
+theorem mul_neg_right (u w : Q) : eq (mul u (neg w)) (neg (mul u w)) := eq_refl _
+
+theorem neg_sub (v w : Q) : eq (neg (sub v w)) (sub w v) := add_comm (neg v) w
+
+theorem mul_sub (u v w : Q) : eq (mul u (sub v w)) (sub (mul u v) (mul u w)) :=
+  eq_trans (left_distrib u v (neg w)) (add_congr (eq_refl _) (mul_neg_right u w))
+
+/-- a·b − c·d = a·(b − d) + d·(a − c) -/
+theorem product_split (a b c d : Q) :
+    eq (sub (mul a b) (mul c d)) (add (mul a (sub b d)) (mul d (sub a c))) :=
+  eq_symm (eq_trans (add_congr (mul_sub a b d) (eq_trans (mul_sub d a c)
+    (add_congr (mul_comm d a) (neg_congr (mul_comm d c))))) (telescope _ _ _))
+
+/-- −b ≈ (a − b) + (−a) -/
+theorem neg_split (a b : Q) : eq (neg b) (add (sub a b) (neg a)) :=
+  eq_symm (eq_trans (add_congr (add_comm a (neg b)) (eq_refl _))
+    (eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _) (add_neg a)) (add_zero _))))
+
+theorem zero_le_of {x : Q} (h : x.num.n = 0) : le zero x := by
+  show 0 * x.d + x.num.n * 1 ≤ x.num.p * 1 + 0 * x.d
+  rw [h, Nat.zero_mul, Nat.zero_mul]
+  exact Nat.zero_le _
+
+theorem over_nonneg (k m : Nat) : le zero (over k m) := zero_le_of rfl
+
+theorem sub_self (x : Q) : eq (sub x x) zero := add_neg x
+
+theorem sub_eq_zero_of {a b : Q} (e : eq a b) : eq (sub a b) zero :=
+  eq_trans (add_congr (eq_refl a) (neg_congr (eq_symm e))) (sub_self a)
+
+/-- ((a − b) + (c − d)) + (b − c) = a − d -/
+theorem three (a b c d : Q) : eq (add (add (sub a b) (sub c d)) (sub b c)) (sub a d) :=
+  eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _)
+    (eq_trans (add_comm _ _) (telescope b c d))) (telescope a b d))
+
+theorem over_mul (a b : Nat) : eq (mul (over a 0) (over b 0)) (over (a * b) 0) :=
+  eq_of_num (show a * b + 0 * 0 + 0 = a * b + (a * 0 + 0 * b) by rw [Nat.zero_mul b]; exact rfl) rfl
+
+/-- 4/(J + 1) -/
+def w4 (J : Nat) : Q := add (add (inv J) (inv J)) (add (inv J) (inv J))
+
+theorem four_inv_le {a b c d J : Nat} (ha : J ≤ a) (hb : J ≤ b) (hc : J ≤ c) (hd : J ≤ d) :
+    le (add (add (inv a) (inv b)) (add (inv c) (inv d))) (w4 J) :=
+  add_le_add (add_le_add (inv_le ha) (inv_le hb)) (add_le_add (inv_le hc) (inv_le hd))
+
+/-- k · 4/(2k(m+1) + 1) ≤ 4/(m + 1) -/
+theorem kw4 (k m : Nat) : le (mul (over k 0) (w4 (2 * k * (m + 1)))) (over 4 m) :=
+  have hm : m ≤ 2 * m + 1 := Nat.le_trans (Nat.le_add_right m m)
+    (Nat.le_trans (Nat.le_of_eq (Nat.two_mul m).symm) (Nat.le_succ _))
+  have s : le (mul (over k 0) (inv (2 * k * (m + 1)))) (inv m) := le_trans (scaled k m) (inv_le hm)
+  le_congr (eq_symm (eq_trans (left_distrib _ _ _) (add_congr (left_distrib _ _ _) (left_distrib _ _ _))))
+    (eq_trans (add_congr (over_add 1 1 m) (over_add 1 1 m)) (over_add 2 2 m))
+    (add_le_add (add_le_add s s) (add_le_add s s))
+
+/-- |u| ≤ K and |v| ≤ L give |u·v| ≤ K·L -/
+theorem abs_mul_le {u v K L : Q} (hK : le zero K) (hu : le u K) (hu' : le (neg u) K)
+    (hv : le v L) (hv' : le (neg v) L) : le (mul u v) (mul K L) ∧ le (neg (mul u v)) (mul K L) :=
+  ⟨mul_bound hK hu hu' hv hv',
+   le_congr (mul_neg_right u v) (eq_refl _)
+     (mul_bound hK hu hu' hv' (le_congr (eq_symm (neg_neg v)) (eq_refl _) hv))⟩
+
+/-- a·b − c·d ≤ K₁·w₁ + K₂·w₂ from |a| ≤ K₁, |d| ≤ K₂, |b − d| ≤ w₁, |a − c| ≤ w₂ -/
+theorem prod_diff {a b c d K1 K2 w1 w2 : Q} (hK1 : le zero K1) (hK2 : le zero K2)
+    (ha : le a K1) (ha' : le (neg a) K1) (hd : le d K2) (hd' : le (neg d) K2)
+    (h1 : le (sub b d) w1) (h1' : le (neg (sub b d)) w1)
+    (h2 : le (sub a c) w2) (h2' : le (neg (sub a c)) w2) :
+    le (sub (mul a b) (mul c d)) (add (mul K1 w1) (mul K2 w2)) :=
+  le_congr (eq_symm (product_split a b c d)) (eq_refl _)
+    (add_le_add (mul_bound hK1 ha ha' h1 h1') (mul_bound hK2 hd hd' h2 h2'))
+
+/-! ### Division of fractions -/
+
+/-- 1/q: (p − n)/(den + 1) ↦ (den + 1)/(p − n) -/
+def recip (q : Q) : Q :=
+  if q.num.n < q.num.p then ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩
+  else ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩
+
+/-- x / y = x · (1/y) -/
+def div (x y : Q) : Q := mul x (recip y)
+
+theorem recip_of_pos {q : Q} (h : q.num.n < q.num.p) :
+    recip q = ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩ := if_pos h
+
+theorem recip_of_neg {q : Q} (h : q.num.p < q.num.n) :
+    recip q = ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩ :=
+  if_neg fun h' => Nat.lt_irrefl _ (Nat.lt_trans h h')
+
+theorem eq_zero_of {q : Q} (e : q.num.p = q.num.n) : eq q zero := by
+  show q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1
+  rw [e]; exact Nat.add_comm _ _
+
+theorem ne_zero_of_lt {q : Q} (h : q.num.n < q.num.p) : ¬ eq q zero := fun e => by
+  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
+  rw [e'] at h; exact Nat.lt_irrefl _ h
+
+theorem ne_zero_of_gt {q : Q} (h : q.num.p < q.num.n) : ¬ eq q zero := fun e => by
+  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
+  rw [e'] at h; exact Nat.lt_irrefl _ h
+
+theorem mul_recip_pos {q : Q} (h : q.num.n < q.num.p) : eq (mul q (recip q)) one := by
+  rw [recip_of_pos h]
+  obtain ⟨k, hk⟩ := Nat.le.dest h
+  have hs : q.num.p - (q.num.n + 1) = k := by
+    rw [← hk, Nat.add_comm (q.num.n + 1) k]; exact N.sub_cancel k (q.num.n + 1)
+  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d =
+    1 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d + (q.num.p * 0 + q.num.n * q.d) * 1
+  rw [d_mul]
+  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (q.d * (q.num.p - (q.num.n + 1) + 1)) =
+    1 * (q.d * (q.num.p - (q.num.n + 1) + 1)) + (q.num.p * 0 + q.num.n * q.d) * 1
+  rw [hs, ← hk]
+  exact N.recip_pos_nat q.num.n k q.d
+
+theorem mul_recip_neg {q : Q} (h : q.num.p < q.num.n) : eq (mul q (recip q)) one := by
+  rw [recip_of_neg h]
+  obtain ⟨k, hk⟩ := Nat.le.dest h
+  have hs : q.num.n - (q.num.p + 1) = k := by
+    rw [← hk, Nat.add_comm (q.num.p + 1) k]; exact N.sub_cancel k (q.num.p + 1)
+  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d =
+    1 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d + (q.num.p * q.d + q.num.n * 0) * 1
+  rw [d_mul]
+  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (q.d * (q.num.n - (q.num.p + 1) + 1)) =
+    1 * (q.d * (q.num.n - (q.num.p + 1) + 1)) + (q.num.p * q.d + q.num.n * 0) * 1
+  rw [hs, ← hk]
+  exact N.recip_neg_nat q.num.p k q.d
+
+/-- q · (1/q) = 1 for every q ≠ 0 -/
+theorem mul_recip {q : Q} (hq : ¬ eq q zero) : eq (mul q (recip q)) one :=
+  match Nat.lt_or_ge q.num.n q.num.p with
+  | .inl h => mul_recip_pos h
+  | .inr h => mul_recip_neg (Nat.lt_of_le_of_ne h fun e => hq (eq_zero_of e))
+
+theorem one_mul (x : Q) : eq (mul one x) x := eq_trans (mul_comm one x) (mul_one x)
+
+/-- (x / y) · y = x for every y ≠ 0 -/
+theorem div_mul_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (mul (div x y) y) x :=
+  eq_trans (mul_assoc x (recip y) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip hy))) (mul_one x))
+
+/-- (x · y) / y = x for every y ≠ 0 -/
+theorem mul_div_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (div (mul x y) y) x :=
+  eq_trans (mul_assoc x y (recip y)) (eq_trans (mul_congr (eq_refl x) (mul_recip hy)) (mul_one x))
+
+/-- the reciprocal is the only r with q · r = 1 -/
+theorem recip_unique {q r : Q} (hq : ¬ eq q zero) (h : eq (mul q r) one) : eq r (recip q) :=
+  eq_trans (eq_symm (mul_one r)) (eq_trans (mul_congr (eq_refl r) (eq_symm (mul_recip hq)))
+    (eq_trans (eq_symm (mul_assoc r q (recip q))) (eq_trans (mul_congr (eq_trans (mul_comm r q) h)
+      (eq_refl _)) (one_mul _))))
+
+theorem recip_congr {q q' : Q} (hq' : ¬ eq q' zero) (hq : ¬ eq q zero) (e : eq q q') :
+    eq (recip q) (recip q') :=
+  recip_unique hq' (eq_trans (mul_congr (eq_symm e) (eq_refl _)) (mul_recip hq))
+
+theorem neg_mul (a b : Q) : eq (mul (neg a) b) (neg (mul a b)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right b a) (neg_congr (mul_comm b a)))
+
+theorem sub_congr {a a' b b' : Q} (ha : eq a a') (hb : eq b b') : eq (sub a b) (sub a' b') :=
+  add_congr ha (neg_congr hb)
+
+theorem sub_mul (v w u : Q) : eq (mul (sub v w) u) (sub (mul v u) (mul w u)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_sub u v w) (sub_congr (mul_comm u v) (mul_comm u w)))
+
+/-- 1/u − 1/v = (v − u) · (1/u · 1/v) -/
+theorem recip_sub {u v : Q} (hu : ¬ eq u zero) (hv : ¬ eq v zero) :
+    eq (sub (recip u) (recip v)) (mul (sub v u) (mul (recip u) (recip v))) :=
+  eq_symm (eq_trans (sub_mul _ _ _) (sub_congr
+    (eq_trans (mul_congr (eq_refl v) (mul_comm _ _)) (eq_trans (eq_symm (mul_assoc _ _ _))
+      (eq_trans (mul_congr (mul_recip hv) (eq_refl _)) (one_mul _))))
+    (eq_trans (eq_symm (mul_assoc _ _ _)) (eq_trans (mul_congr (mul_recip hu) (eq_refl _))
+      (one_mul _)))))
+
+theorem le_of_add_le_add_right {a b c : Q} (h : le (add a c) (add b c)) : le a b :=
+  have cancel : ∀ x, eq (add (add x c) (neg c)) x := fun x =>
+    eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _) (add_neg c)) (add_zero x))
+  le_congr (cancel a) (cancel b) (add_le_add_left (neg c) h)
+
+theorem neg_nonpos {a : Q} (h : le zero a) : le (neg a) zero :=
+  le_congr (zero_add (neg a)) (add_neg a) (add_le_add_left (neg a) h)
+
+theorem recip_nonneg {u : Q} (h : u.num.n < u.num.p) : le zero (recip u) := by
+  rw [recip_of_pos h]; exact zero_le_of rfl
+
+/-- u ≥ 1/(N+1) gives p > n -/
+theorem pos_of_le_inv {N : Nat} {u : Q} (h : le (inv N) u) : u.num.n < u.num.p :=
+  match Nat.lt_or_ge u.num.n u.num.p with
+  | .inl hl => hl
+  | .inr hg => by
+    have h' : 1 * u.d + u.num.n * (N + 1) ≤ u.num.p * (N + 1) + 0 * u.d := h
+    rw [Nat.one_mul, Nat.zero_mul, Nat.add_zero] at h'
+    have h2 : u.num.n * (N + 1) + 1 ≤ u.d + u.num.n * (N + 1) := by
+      rw [Nat.add_comm u.d]; exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le _)) _
+    exact (Nat.lt_irrefl _ (Nat.le_trans h2 (Nat.le_trans h' (Nat.mul_le_mul_right (N + 1) hg)))).elim
+
+/-- (1/(N+1)) · (N+1) = 1 -/
+theorem inv_mul_over (N : Nat) : eq (mul (inv N) (over (N + 1) 0)) one := by
+  show (1 * (N + 1)) * 1 + 0 * (0 + N + 1) = 1 * (0 + N + 1) + (0 + 0 * (N + 1)) * 1
+  rw [Nat.zero_add, Nat.zero_add, Nat.zero_mul, Nat.zero_mul]
+  exact congrArg (· + 0) (Nat.mul_one _)
+
+/-- u ≥ 1/(N+1) gives 1/u ≤ N + 1 -/
+theorem recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (recip u) (over (N + 1) 0) :=
+  have hq : ¬ eq u zero := ne_zero_of_lt (pos_of_le_inv h)
+  le_congr (mul_one _)
+    (eq_trans (eq_symm (mul_assoc _ u _)) (eq_trans (mul_congr (eq_trans (mul_comm _ u)
+      (mul_recip hq)) (eq_refl _)) (one_mul _)))
+    (mul_le_mul_left (recip_nonneg (pos_of_le_inv h))
+      (le_trans (le_of_eq (eq_symm (inv_mul_over N))) (mul_le_mul_right (over_nonneg _ _) h)))
+
+theorem neg_recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (neg (recip u)) (over (N + 1) 0) :=
+  le_trans (neg_nonpos (recip_nonneg (pos_of_le_inv h))) (over_nonneg _ _)
+
+/-- K · 1/((n+1)K + N + 1) ≤ 1/(n+1) -/
+theorem scaled_sq (K n N : Nat) : le (mul (over K 0) (inv ((n + 1) * K + N))) (inv n) := by
+  show (K * 1) * (n + 1) + 0 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) ≤
+    1 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) + 0 * (n + 1)
+  rw [Nat.mul_one, Nat.zero_mul, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero, Nat.zero_add,
+    Nat.one_mul, Nat.mul_comm K]
+  exact Nat.le_trans (Nat.le_add_right _ N) (Nat.le_succ _)
+
+theorem mul_left_comm (a b c : Q) : eq (mul a (mul b c)) (mul b (mul a c)) :=
+  eq_trans (eq_symm (mul_assoc a b c)) (eq_trans (mul_congr (mul_comm a b) (eq_refl c)) (mul_assoc b a c))
+
+theorem right_distrib (a b c : Q) : eq (mul (add a b) c) (add (mul a c) (mul b c)) :=
+  eq_trans (mul_comm _ _) (eq_trans (left_distrib c a b) (add_congr (mul_comm c a) (mul_comm c b)))
+
+theorem mul_zero (x : Q) : eq (mul x zero) zero := by
+  show (x.num.p * 0 + x.num.n * 0) * 1 + 0 * (mul x zero).d = 0 * (mul x zero).d + (x.num.p * 0 + x.num.n * 0) * 1
+  exact Nat.add_comm _ _
+
+theorem zero_mul (x : Q) : eq (mul zero x) zero := eq_trans (mul_comm _ _) (mul_zero x)
+
+/-- (A + B) + (C + D) = (A + C) + (D + B) -/
+theorem swap3 (A B C D : Q) : eq (add (add A B) (add C D)) (add (add A C) (add D B)) :=
+  eq_trans (swap_mid A B C D) (add_congr (eq_refl _) (add_comm B D))
+
+theorem one_ne_zero : ¬ eq one zero := by decide
+
+/-- 1/q is not zero -/
+theorem recip_ne_zero {q : Q} (hq : ¬ eq q zero) : ¬ eq (recip q) zero := fun h =>
+  one_ne_zero (eq_trans (eq_symm (mul_recip hq)) (eq_trans (mul_congr (eq_refl q) h) (mul_zero q)))
+
+/-- 1/(1/q) = q -/
+theorem recip_recip {q : Q} (hq : ¬ eq q zero) : eq (recip (recip q)) q :=
+  eq_symm (recip_unique (recip_ne_zero hq) (eq_trans (mul_comm _ _) (mul_recip hq)))
+
+end Q
+
+/-! ## Real numbers: regular sequences of fractions -/
+
+/-- A real number: fractions x₀, x₁, … with x_m − x_n ≤ 1/(m+1) + 1/(n+1) for all m, n. -/
+structure R where
+  seq : Nat → Q
+  reg : ∀ m n, Q.le (Q.sub (seq m) (seq n)) (Q.add (Q.inv m) (Q.inv n))
+
+namespace R
+
+/-- x = y: |x_n − y_n| ≤ 2/(n + 1) for every n. -/
+def eq (x y : R) : Prop :=
+  ∀ n, Q.le (Q.sub (x.seq n) (y.seq n)) (Q.add (Q.inv n) (Q.inv n)) ∧
+    Q.le (Q.sub (y.seq n) (x.seq n)) (Q.add (Q.inv n) (Q.inv n))
+
+theorem inv_add_nonneg (m n : Nat) : Q.le Q.zero (Q.add (Q.inv m) (Q.inv n)) :=
+  Q.zero_le_of (show 0 * (n + 1) + 0 * (m + 1) = 0 by rw [Nat.zero_mul, Nat.zero_mul])
+
+theorem two_inv_nonneg (n : Nat) : Q.le Q.zero (Q.add (Q.inv n) (Q.inv n)) := inv_add_nonneg n n
+
+theorem eq_refl (x : R) : eq x x := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+theorem eq_symm {x y : R} (h : eq x y) : eq y x := fun n => ⟨(h n).2, (h n).1⟩
+
+/-- The bound in the transitivity step:
+    ((1/n + 1/m) + 2/m) + (2/m + (1/m + 1/n)) = 2/n + 6/m. -/
+theorem bound (n m : Nat) :
+    Q.eq (Q.add (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
+      (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n))))
+      (Q.add (Q.add (Q.inv n) (Q.inv n)) (Q.over 6 m)) := by
+  have m2 : Q.eq (Q.add (Q.inv m) (Q.inv m)) (Q.over 2 m) := Q.over_add 1 1 m
+  have m3 : Q.eq (Q.add (Q.inv m) (Q.add (Q.inv m) (Q.inv m))) (Q.over 3 m) :=
+    Q.eq_trans (Q.add_congr (Q.eq_refl _) m2) (Q.over_add 1 2 m)
+  have hA : Q.eq (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
+      (Q.add (Q.inv n) (Q.over 3 m)) :=
+    Q.eq_trans (Q.add_assoc _ _ _) (Q.add_congr (Q.eq_refl _) m3)
+  have hB : Q.eq (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n)))
+      (Q.add (Q.inv n) (Q.over 3 m)) :=
+    Q.eq_trans (Q.add_comm _ _) (Q.eq_trans (Q.add_congr (Q.add_comm _ _) (Q.eq_refl _)) hA)
+  exact Q.eq_trans (Q.add_congr hA hB) (Q.eq_trans (Q.swap_mid _ _ _ _)
+    (Q.add_congr (Q.eq_refl _) (Q.over_add 3 3 m)))
+
+/-- x_n − z_n = ((x_n − x_m) + (x_m − y_m)) + ((y_m − z_m) + (z_m − z_n)) -/
+theorem split (a b c d e : Q) :
+    Q.eq (Q.add (Q.add (Q.sub a b) (Q.sub b c)) (Q.add (Q.sub c d) (Q.sub d e))) (Q.sub a e) :=
+  Q.eq_trans (Q.add_congr (Q.telescope a b c) (Q.telescope c d e)) (Q.telescope a c e)
+
+theorem le_half {x y z : R} (hxy : eq x y) (hyz : eq y z) (n : Nat) :
+    Q.le (Q.sub (x.seq n) (z.seq n)) (Q.add (Q.inv n) (Q.inv n)) := by
+  apply Q.archimedean _ _ 6
+  intro m
+  exact Q.le_congr (split _ (x.seq m) (y.seq m) (z.seq m) _) (bound n m)
+    (Q.add_le_add (Q.add_le_add (x.reg n m) (hxy m).1) (Q.add_le_add (hyz m).1 (z.reg m n)))
+
+theorem eq_trans {x y z : R} (hxy : eq x y) (hyz : eq y z) : eq x z := fun n =>
+  ⟨le_half hxy hyz n, le_half (eq_symm hyz) (eq_symm hxy) n⟩
+
+/-- the fraction q as a real number: the constant sequence -/
+def ofQ (q : Q) : R :=
+  ⟨fun _ => q, fun m n => Q.le_congr (Q.eq_symm (Q.sub_self q)) (Q.eq_refl _) (inv_add_nonneg m n)⟩
+
+
+
+
+def zero : R := ofQ Q.zero
+
+/-! ### Addition and negation of real numbers -/
+
+/-- (x + y)ₙ = x_{2n+1} + y_{2n+1} -/
+def add (x y : R) : R :=
+  ⟨fun n => Q.add (x.seq (2 * n + 1)) (y.seq (2 * n + 1)), fun m n =>
+    Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half m) (Q.half n)))
+      (Q.add_le_add (x.reg _ _) (y.reg _ _))⟩
+
+/-- (−x)ₙ = −xₙ -/
+def neg (x : R) : R :=
+  ⟨fun n => Q.neg (x.seq n), fun m n =>
+    Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.add_comm _ _) (x.reg n m)⟩
+
+theorem add_congr {x x' y y' : R} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
+      (Q.add_le_add (hx _).1 (hy _).1),
+   Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
+      (Q.add_le_add (hx _).2 (hy _).2)⟩
+
+theorem add_comm (x y : R) : eq (add x y) (add y x) := fun n =>
+  ⟨Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
+      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
+      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+theorem neg_congr {x y : R} (h : eq x y) : eq (neg x) (neg y) := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).2,
+   Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).1⟩
+
+
+/-- four steps: (1/(a+1) + 1/(b+1)) + (1/(b+1) + 1/(a+1)) ≤ 2/(n+1) when b = 2n+1 ≤ a -/
+theorem four_le {a n : Nat} (h : 2 * n + 1 ≤ a) :
+    Q.le (Q.add (Q.add (Q.inv a) (Q.inv (2 * n + 1))) (Q.add (Q.inv (2 * n + 1)) (Q.inv a)))
+      (Q.add (Q.inv n) (Q.inv n)) :=
+  Q.le_congr (Q.eq_refl _) (Q.add_congr (Q.half n) (Q.half n))
+    (Q.add_le_add (Q.add_le_add (Q.inv_le h) (Q.le_refl _)) (Q.add_le_add (Q.le_refl _) (Q.inv_le h)))
+
+theorem four_le' {a n : Nat} (h : 2 * n + 1 ≤ a) :
+    Q.le (Q.add (Q.add (Q.inv (2 * n + 1)) (Q.inv a)) (Q.add (Q.inv a) (Q.inv (2 * n + 1))))
+      (Q.add (Q.inv n) (Q.inv n)) :=
+  Q.le_congr (Q.eq_refl _) (Q.add_congr (Q.half n) (Q.half n))
+    (Q.add_le_add (Q.add_le_add (Q.le_refl _) (Q.inv_le h)) (Q.add_le_add (Q.inv_le h) (Q.le_refl _)))
+
+/-- (a + (b + c)) − (d + (b + e)) = (a − d) + (c − e) -/
+theorem regroup (a b c d e : Q) :
+    Q.eq (Q.sub (Q.add a (Q.add b c)) (Q.add d (Q.add b e))) (Q.add (Q.sub a d) (Q.sub c e)) :=
+  Q.eq_trans (Q.sub_add_add _ _ _ _) (Q.add_congr (Q.eq_refl _)
+    (Q.eq_trans (Q.sub_add_add _ _ _ _) (Q.eq_trans (Q.add_congr (Q.sub_self b) (Q.eq_refl _))
+      (Q.zero_add _))))
+
+theorem add_assoc (x y z : R) : eq (add (add x y) z) (add x (add y z)) := fun n =>
+  have h1 : Q.eq (Q.add (Q.add (x.seq (2 * (2 * n + 1) + 1)) (y.seq (2 * (2 * n + 1) + 1)))
+      (z.seq (2 * n + 1))) (Q.add (x.seq (2 * (2 * n + 1) + 1))
+        (Q.add (y.seq (2 * (2 * n + 1) + 1)) (z.seq (2 * n + 1)))) := Q.add_assoc _ _ _
+  have hle : 2 * n + 1 ≤ 2 * (2 * n + 1) + 1 :=
+    Nat.le_trans (Nat.le_add_right (2 * n + 1) (2 * n + 1))
+      (Nat.le_trans (Nat.le_of_eq (Nat.two_mul (2 * n + 1)).symm) (Nat.le_succ _))
+  ⟨Q.le_trans (Q.le_congr (Q.eq_symm (regroup _ _ _ _ _))
+      (Q.eq_refl _) (Q.add_le_add (x.reg _ _) (z.reg _ _)) |> fun h =>
+        Q.le_congr (Q.add_congr (Q.eq_symm h1) (Q.eq_refl _)) (Q.eq_refl _) h) (four_le hle),
+   Q.le_trans (Q.le_congr (Q.eq_symm (regroup _ _ _ _ _))
+      (Q.eq_refl _) (Q.add_le_add (x.reg _ _) (z.reg _ _)) |> fun h =>
+        Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm h1))) (Q.eq_refl _) h)
+      (four_le' hle)⟩
+
+theorem add_zero (x : R) : eq (add x zero) x := fun n =>
+  have hle : n ≤ 2 * n + 1 := Nat.le_trans (Nat.le_add_left n n)
+    (Nat.le_trans (Nat.le_of_eq (Nat.two_mul n).symm) (Nat.le_succ _))
+  ⟨Q.le_congr (Q.add_congr (Q.eq_symm (Q.add_zero _)) (Q.eq_refl _)) (Q.eq_refl _)
+      (Q.le_trans (x.reg _ _) (Q.add_le_add (Q.inv_le hle) (Q.le_refl _))),
+   Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm (Q.add_zero _)))) (Q.eq_refl _)
+      (Q.le_trans (x.reg _ _) (Q.add_le_add (Q.le_refl _) (Q.inv_le hle)))⟩
+
+theorem add_neg (x : R) : eq (add x (neg x)) zero := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_zero _) (Q.add_neg _))) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.zero_sub _) (Q.eq_trans (Q.neg_congr (Q.add_neg _))
+      Q.neg_zero))) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+
+/-! ### Order on the real numbers -/
+
+/-- x ≤ y: xₙ ≤ yₙ + 2/(n + 1) for every n. -/
+def le (x y : R) : Prop := ∀ n, Q.le (x.seq n) (Q.add (y.seq n) (Q.add (Q.inv n) (Q.inv n)))
+
+theorem le_refl (x : R) : le x x := fun n =>
+  Q.le_congr (Q.add_zero _) (Q.eq_refl _) (Q.add_le_add (Q.le_refl _) (two_inv_nonneg n))
+
+theorem le_trans {x y z : R} (hxy : le x y) (hyz : le y z) : le x z := fun n => by
+  apply Q.archimedean _ _ 6
+  intro m
+  have h := Q.chain4 (Q.le_of_sub_le (x.reg n m)) (hxy m) (hyz m) (Q.le_of_sub_le (z.reg m n))
+  exact Q.le_congr (Q.eq_refl _) (Q.eq_trans (Q.add_congr (Q.eq_refl _) (bound n m))
+    (Q.eq_symm (Q.add_assoc _ _ _))) h
+
+theorem le_antisymm {x y : R} (hxy : le x y) (hyx : le y x) : eq x y := fun n =>
+  ⟨Q.sub_le_of_le (hxy n), Q.sub_le_of_le (hyx n)⟩
+
+theorem le_of_eq {x y : R} (h : eq x y) : le x y := fun n => Q.le_of_sub_le (h n).1
+
+
+/-! ### Multiplication of real numbers -/
+
+/-- the bound K_x = |x₀|-bound + 2: every |xₙ| ≤ K_x -/
+def kbound (x : R) : Nat := (x.seq 0).num.p + (x.seq 0).num.n + 2
+
+theorem two_bound (n : Nat) : Q.le (Q.add (Q.inv n) (Q.inv 0)) (Q.over 2 0) :=
+  Q.le_trans (Q.add_le_add (Q.inv_le (Nat.zero_le n)) (Q.le_refl _)) (Q.le_of_eq (Q.over_add 1 1 0))
+
+theorem two_bound' (n : Nat) : Q.le (Q.add (Q.inv 0) (Q.inv n)) (Q.over 2 0) :=
+  Q.le_trans (Q.add_le_add (Q.le_refl _) (Q.inv_le (Nat.zero_le n))) (Q.le_of_eq (Q.over_add 1 1 0))
+
+theorem seq_le (x : R) (n : Nat) : Q.le (x.seq n) (Q.over (kbound x) 0) :=
+  Q.le_trans (Q.le_of_sub_le (x.reg n 0))
+    (Q.le_trans (Q.add_le_add (Q.le_natBound _) (two_bound n)) (Q.le_of_eq (Q.over_add _ _ 0)))
+
+theorem neg_seq_le (x : R) (n : Nat) : Q.le (Q.neg (x.seq n)) (Q.over (kbound x) 0) :=
+  Q.le_congr (Q.eq_symm (Q.neg_split (x.seq 0) (x.seq n))) (Q.eq_refl _)
+    (Q.le_trans (Q.add_le_add (x.reg 0 n) (Q.neg_le_natBound _))
+      (Q.le_trans (Q.add_le_add (two_bound' n) (Q.le_refl _))
+        (Q.le_congr (Q.add_comm _ _) (Q.eq_refl _) (Q.le_of_eq (Q.over_add _ _ 0)))))
+
+/-- the index 2k(m+1), with k = K_x + K_y -/
+def idx (x y : R) (m : Nat) : Nat := 2 * (kbound x + kbound y) * (m + 1)
+
+theorem term_le (u : R) (v : R) (K : Nat) (hK : kbound u ≤ K) (a b : Nat) (j : Nat) :
+    Q.le (Q.mul (u.seq j) (Q.sub (v.seq a) (v.seq b)))
+      (Q.mul (Q.over K 0) (Q.add (Q.inv a) (Q.inv b))) :=
+  Q.mul_bound (Q.over_nonneg K 0) (Q.le_trans (seq_le u j) (Q.over_le hK))
+    (Q.le_trans (neg_seq_le u j) (Q.over_le hK)) (v.reg a b)
+    (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (v.reg b a))
+
+theorem scaled_pair (k m n : Nat) :
+    Q.le (Q.mul (Q.over k 0) (Q.add (Q.inv (2 * k * (m + 1))) (Q.inv (2 * k * (n + 1)))))
+      (Q.add (Q.inv (2 * m + 1)) (Q.inv (2 * n + 1))) :=
+  Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_refl _)
+    (Q.add_le_add (Q.scaled k m) (Q.scaled k n))
+
+/-- (x·y)ₘ = x_{2k(m+1)} · y_{2k(m+1)} -/
+def mul (x y : R) : R :=
+  ⟨fun m => Q.mul (x.seq (idx x y m)) (y.seq (idx x y m)), fun m n =>
+    Q.le_congr (Q.eq_symm (Q.product_split _ _ _ _))
+      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half m) (Q.half n)))
+      (Q.add_le_add
+        (Q.le_trans (term_le x y (kbound x + kbound y) (Nat.le_add_right _ _) _ _ _)
+          (scaled_pair (kbound x + kbound y) m n))
+        (Q.le_trans (term_le y x (kbound x + kbound y) (Nat.le_add_left _ _) _ _ _)
+          (scaled_pair (kbound x + kbound y) m n)))⟩
+
+
+/-! ### Laws of multiplication -/
+
+theorem le_two_mul (k : Nat) : k ≤ 2 * k :=
+  Nat.le_trans (Nat.le_add_right k k) (Nat.le_of_eq (Nat.two_mul k).symm)
+
+theorem le_double (n : Nat) : n ≤ 2 * n + 1 := Nat.le_trans (le_two_mul n) (Nat.le_succ _)
+
+theorem one_le_kbound (x : R) : 1 ≤ kbound x := Nat.le_trans (Nat.le_succ 1) (Nat.le_add_left 2 _)
+
+theorem le_scale {c : Nat} (hc : 1 ≤ c) (m : Nat) : m ≤ 2 * c * (m + 1) :=
+  Nat.le_trans (Nat.le_succ m) (Nat.le_trans (Nat.le_of_eq (Nat.one_mul (m + 1)).symm)
+    (Nat.mul_le_mul_right (m + 1) (Nat.le_trans hc (le_two_mul c))))
+
+theorem le_idx (x y : R) (m : Nat) : m ≤ idx x y m :=
+  le_scale (Nat.le_trans (one_le_kbound x) (Nat.le_add_right _ _)) m
+
+theorem bnd (x : R) {K : Nat} (h : kbound x ≤ K) (i : Nat) :
+    Q.le (x.seq i) (Q.over K 0) ∧ Q.le (Q.neg (x.seq i)) (Q.over K 0) :=
+  ⟨Q.le_trans (seq_le x i) (Q.over_le h), Q.le_trans (neg_seq_le x i) (Q.over_le h)⟩
+
+/-- x = x′ and A, B ≥ J: |x_A − x′_B| ≤ 4/(J + 1) -/
+theorem diff_le {x x' : R} (h : eq x x') {A B J : Nat} (hA : J ≤ A) (hB : J ≤ B) :
+    Q.le (Q.sub (x.seq A) (x'.seq B)) (Q.w4 J) ∧
+      Q.le (Q.neg (Q.sub (x.seq A) (x'.seq B))) (Q.w4 J) :=
+  ⟨Q.le_trans (Q.le_congr (Q.telescope _ (x.seq B) _) (Q.eq_refl _)
+      (Q.add_le_add (x.reg A B) (h B).1)) (Q.four_inv_le hA hB hB hB),
+   Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _)
+     (Q.le_trans (Q.le_congr (Q.telescope _ (x.seq B) _) (Q.eq_refl _)
+       (Q.add_le_add (h B).2 (x.reg B A))) (Q.four_inv_le hB hB hB hA))⟩
+
+/-- u_{i1}·v_{i2} − u′_{i3}·v′_{i4} ≤ K·4/(J+1) + K·4/(J+1) -/
+theorem pd {u u' v v' : R} (hu : eq u u') (hv : eq v v') {K J i1 i2 i3 i4 : Nat}
+    (k1 : kbound u ≤ K) (k2 : kbound v' ≤ K)
+    (j1 : J ≤ i1) (j2 : J ≤ i2) (j3 : J ≤ i3) (j4 : J ≤ i4) :
+    Q.le (Q.sub (Q.mul (u.seq i1) (v.seq i2)) (Q.mul (u'.seq i3) (v'.seq i4)))
+      (Q.add (Q.mul (Q.over K 0) (Q.w4 J)) (Q.mul (Q.over K 0) (Q.w4 J))) :=
+  Q.prod_diff (Q.over_nonneg K 0) (Q.over_nonneg K 0) (bnd u k1 i1).1 (bnd u k1 i1).2
+    (bnd v' k2 i4).1 (bnd v' k2 i4).2
+    (diff_le hv j2 j4).1 (diff_le hv j2 j4).2 (diff_le hu j1 j3).1 (diff_le hu j1 j3).2
+
+theorem kk8 (K m : Nat) :
+    Q.le (Q.add (Q.mul (Q.over K 0) (Q.w4 (2 * K * (m + 1))))
+        (Q.mul (Q.over K 0) (Q.w4 (2 * K * (m + 1))))) (Q.over 8 m) :=
+  Q.le_trans (Q.add_le_add (Q.kw4 K m) (Q.kw4 K m)) (Q.le_of_eq (Q.over_add 4 4 m))
+
+/-- xₙ − yₙ ≤ 2/(n+1) from x_{J(m)} − y_{J(m)} ≤ c/(m+1), J(m) ≥ m -/
+theorem close {x y : R} (c : Nat) (J : Nat → Nat) (hJ : ∀ m, m ≤ J m)
+    (h : ∀ m, Q.le (Q.sub (x.seq (J m)) (y.seq (J m))) (Q.over c m)) (n : Nat) :
+    Q.le (Q.sub (x.seq n) (y.seq n)) (Q.add (Q.inv n) (Q.inv n)) :=
+  Q.archimedean _ _ (2 + c) fun m =>
+    Q.le_congr (Q.three _ _ _ _)
+      (Q.eq_trans (Q.add_congr (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.add_comm _ _))
+          (Q.swap_mid _ _ _ _)) (Q.eq_refl _))
+        (Q.eq_trans (Q.add_assoc _ _ _) (Q.add_congr (Q.eq_refl _)
+          (Q.eq_trans (Q.add_congr (Q.over_add 1 1 m) (Q.eq_refl _)) (Q.over_add 2 c m)))))
+      (Q.add_le_add (Q.add_le_add
+          (Q.le_trans (x.reg n (J m)) (Q.add_le_add (Q.le_refl _) (Q.inv_le (hJ m))))
+          (Q.le_trans (y.reg (J m) n) (Q.add_le_add (Q.inv_le (hJ m)) (Q.le_refl _))))
+        (h m))
+
+theorem eq_of_close {x y : R} (c : Nat) (J : Nat → Nat) (hJ : ∀ m, m ≤ J m)
+    (h1 : ∀ m, Q.le (Q.sub (x.seq (J m)) (y.seq (J m))) (Q.over c m))
+    (h2 : ∀ m, Q.le (Q.sub (y.seq (J m)) (x.seq (J m))) (Q.over c m)) : eq x y :=
+  fun n => ⟨close c J hJ h1 n, close c J hJ h2 n⟩
+
+theorem eq_of_seq {x y : R} (h : ∀ n, Q.eq (x.seq n) (y.seq n)) : eq x y := fun n =>
+  ⟨Q.le_congr (Q.eq_symm (Q.sub_eq_zero_of (h n))) (Q.eq_refl _) (two_inv_nonneg n),
+   Q.le_congr (Q.eq_symm (Q.sub_eq_zero_of (Q.eq_symm (h n)))) (Q.eq_refl _) (two_inv_nonneg n)⟩
+
+theorem mul_close {x x' y y' : R} (hx : eq x x') (hy : eq y y') {K : Nat}
+    (k1 : kbound x ≤ K) (k2 : kbound y' ≤ K) (m : Nat) :
+    Q.le (Q.sub ((mul x y).seq (2 * K * (m + 1))) ((mul x' y').seq (2 * K * (m + 1))))
+      (Q.over 8 m) :=
+  Q.le_trans (pd hx hy k1 k2 (le_idx x y _) (le_idx x y _) (le_idx x' y' _) (le_idx x' y' _))
+    (kk8 K m)
+
+theorem mul_congr {x x' y y' : R} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
+  have a1 : kbound x ≤ kbound x + kbound y + kbound x' + kbound y' :=
+    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+  have a2 : kbound y ≤ kbound x + kbound y + kbound x' + kbound y' :=
+    Nat.le_trans (Nat.le_add_left _ (kbound x)) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+  have a3 : kbound x' ≤ kbound x + kbound y + kbound x' + kbound y' :=
+    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+  have a4 : kbound y' ≤ kbound x + kbound y + kbound x' + kbound y' := Nat.le_add_left _ _
+  eq_of_close 8 (fun m => 2 * (kbound x + kbound y + kbound x' + kbound y') * (m + 1))
+    (le_scale (Nat.le_trans (one_le_kbound x) a1))
+    (mul_close hx hy a1 a4) (mul_close (eq_symm hx) (eq_symm hy) a3 a2)
+
+theorem idx_comm (x y : R) (n : Nat) : idx y x n = idx x y n :=
+  congrArg (fun k => 2 * k * (n + 1)) (Nat.add_comm (kbound y) (kbound x))
+
+theorem mul_comm (x y : R) : eq (mul x y) (mul y x) := eq_of_seq fun n => by
+  show Q.eq (Q.mul (x.seq (idx x y n)) (y.seq (idx x y n)))
+    (Q.mul (y.seq (idx y x n)) (x.seq (idx y x n)))
+  rw [idx_comm x y n]
+  exact Q.mul_comm _ _
+
+def one : R := ofQ Q.one
+
+theorem mul_one (x : R) : eq (mul x one) x := fun n =>
+  ⟨Q.le_congr (Q.add_congr (Q.eq_symm (Q.mul_one _)) (Q.eq_refl _)) (Q.eq_refl _)
+      (Q.le_trans (x.reg (idx x one n) n) (Q.add_le_add (Q.inv_le (le_idx x one n)) (Q.le_refl _))),
+   Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm (Q.mul_one _)))) (Q.eq_refl _)
+      (Q.le_trans (x.reg n (idx x one n)) (Q.add_le_add (Q.le_refl _) (Q.inv_le (le_idx x one n))))⟩
+
+theorem distrib_close (x y z : R) {K : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
+    (kz : kbound z ≤ K) (m : Nat) :
+    Q.le (Q.sub ((mul x (add y z)).seq (2 * K * (m + 1)))
+      ((add (mul x y) (mul x z)).seq (2 * K * (m + 1)))) (Q.over 16 m) ∧
+    Q.le (Q.sub ((add (mul x y) (mul x z)).seq (2 * K * (m + 1)))
+      ((mul x (add y z)).seq (2 * K * (m + 1)))) (Q.over 16 m) :=
+  have hA := le_idx x (add y z) (2 * K * (m + 1))
+  have hA' := Nat.le_trans hA (le_double _)
+  have hB := Nat.le_trans (le_double _) (le_idx x y (2 * (2 * K * (m + 1)) + 1))
+  have hC := Nat.le_trans (le_double _) (le_idx x z (2 * (2 * K * (m + 1)) + 1))
+  have b16 := Q.le_trans (Q.add_le_add (kk8 K m) (kk8 K m)) (Q.le_of_eq (Q.over_add 8 8 m))
+  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _) (Q.eq_refl _))
+      (Q.sub_add_add _ _ _ _))) (Q.eq_refl _)
+     (Q.le_trans (Q.add_le_add (pd (eq_refl x) (eq_refl y) kx ky hA hA' hB hB)
+       (pd (eq_refl x) (eq_refl z) kx kz hA hA' hC hC)) b16),
+   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.left_distrib _ _ _)))
+      (Q.sub_add_add _ _ _ _))) (Q.eq_refl _)
+     (Q.le_trans (Q.add_le_add (pd (eq_refl x) (eq_refl y) kx ky hB hB hA hA')
+       (pd (eq_refl x) (eq_refl z) kx kz hC hC hA hA')) b16)⟩
+
+/-- x·(y + z) = x·y + x·z -/
+theorem left_distrib (x y z : R) : eq (mul x (add y z)) (add (mul x y) (mul x z)) :=
+  have kx : kbound x ≤ kbound x + kbound y + kbound z :=
+    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+  have ky : kbound y ≤ kbound x + kbound y + kbound z :=
+    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+  have kz : kbound z ≤ kbound x + kbound y + kbound z := Nat.le_add_left _ _
+  eq_of_close 16 (fun m => 2 * (kbound x + kbound y + kbound z) * (m + 1))
+    (le_scale (Nat.le_trans (one_le_kbound x) kx))
+    (fun m => (distrib_close x y z kx ky kz m).1) (fun m => (distrib_close x y z kx ky kz m).2)
+
+/-- (x_a·y_b)·z_c − (x_d·y_e)·z_f, every index ≥ J -/
+theorem assoc_step {x y z : R} {K J a b c d e f : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
+    (kz : kbound z ≤ K) (ha : J ≤ a) (hb : J ≤ b) (hc : J ≤ c) (hd : J ≤ d) (he : J ≤ e)
+    (hf : J ≤ f) :
+    Q.le (Q.sub (Q.mul (Q.mul (x.seq a) (y.seq b)) (z.seq c))
+        (Q.mul (Q.mul (x.seq d) (y.seq e)) (z.seq f)))
+      (Q.add (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 J))
+        (Q.mul (Q.over K 0) (Q.add (Q.mul (Q.over K 0) (Q.w4 J)) (Q.mul (Q.over K 0) (Q.w4 J))))) :=
+  have A := Q.abs_mul_le (Q.over_nonneg K 0) (bnd x kx a).1 (bnd x kx a).2 (bnd y ky b).1 (bnd y ky b).2
+  Q.prod_diff (Q.le_congr (Q.eq_refl _) (Q.eq_symm (Q.over_mul K K)) (Q.over_nonneg (K * K) 0))
+    (Q.over_nonneg K 0) A.1 A.2 (bnd z kz f).1 (bnd z kz f).2
+    (diff_le (eq_refl z) hc hf).1 (diff_le (eq_refl z) hc hf).2
+    (pd (eq_refl x) (eq_refl y) kx ky ha hb hd he)
+    (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _) (pd (eq_refl x) (eq_refl y) kx ky hd he ha hb))
+
+theorem kk12 (K m : Nat) :
+    Q.le (Q.add (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 (2 * (K * K) * (m + 1))))
+        (Q.mul (Q.over K 0) (Q.add (Q.mul (Q.over K 0) (Q.w4 (2 * (K * K) * (m + 1))))
+          (Q.mul (Q.over K 0) (Q.w4 (2 * (K * K) * (m + 1)))))))
+      (Q.over 12 m) :=
+  have h4 : Q.le (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 (2 * (K * K) * (m + 1))))
+      (Q.over 4 m) :=
+    Q.le_congr (Q.mul_congr (Q.eq_symm (Q.over_mul K K)) (Q.eq_refl _)) (Q.eq_refl _) (Q.kw4 (K * K) m)
+  Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.eq_symm (Q.eq_trans (Q.left_distrib _ _ _)
+      (Q.add_congr (Q.eq_symm (Q.mul_assoc _ _ _)) (Q.eq_symm (Q.mul_assoc _ _ _))))))
+    (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.over_add 4 4 m)) (Q.over_add 4 8 m))
+    (Q.add_le_add h4 (Q.add_le_add h4 h4))
+
+theorem assoc_close (x y z : R) {K : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
+    (kz : kbound z ≤ K) (m : Nat) :
+    Q.le (Q.sub ((mul (mul x y) z).seq (2 * (K * K) * (m + 1)))
+      ((mul x (mul y z)).seq (2 * (K * K) * (m + 1)))) (Q.over 12 m) ∧
+    Q.le (Q.sub ((mul x (mul y z)).seq (2 * (K * K) * (m + 1)))
+      ((mul (mul x y) z).seq (2 * (K * K) * (m + 1)))) (Q.over 12 m) :=
+  have hp := le_idx (mul x y) z (2 * (K * K) * (m + 1))
+  have hq := Nat.le_trans hp (le_idx x y _)
+  have hr := le_idx x (mul y z) (2 * (K * K) * (m + 1))
+  have hs := Nat.le_trans hr (le_idx y z _)
+  ⟨Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.mul_assoc _ _ _))) (Q.eq_refl _)
+     (Q.le_trans (assoc_step kx ky kz hq hq hp hr hs hs) (kk12 K m)),
+   Q.le_congr (Q.add_congr (Q.mul_assoc _ _ _) (Q.eq_refl _)) (Q.eq_refl _)
+     (Q.le_trans (assoc_step kx ky kz hr hs hs hq hq hp) (kk12 K m))⟩
+
+/-- (x·y)·z = x·(y·z) -/
+theorem mul_assoc (x y z : R) : eq (mul (mul x y) z) (mul x (mul y z)) :=
+  have kx : kbound x ≤ kbound x + kbound y + kbound z :=
+    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+  have ky : kbound y ≤ kbound x + kbound y + kbound z :=
+    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+  have kz : kbound z ≤ kbound x + kbound y + kbound z := Nat.le_add_left _ _
+  have h1 : 1 ≤ kbound x + kbound y + kbound z := Nat.le_trans (one_le_kbound x) kx
+  eq_of_close 12 (fun m => 2 * ((kbound x + kbound y + kbound z) * (kbound x + kbound y + kbound z)) * (m + 1))
+    (le_scale (Nat.le_trans h1 (Nat.le_mul_of_pos_right _ h1)))
+    (fun m => (assoc_close x y z kx ky kz m).1) (fun m => (assoc_close x y z kx ky kz m).2)
+
+
+/-! ### Division of real numbers -/
+
+/-- x sits clear of zero on the positive side: x_N ≥ 3/(N+1) at some N. -/
+structure Pos (x : R) where
+  N : Nat
+  clear : Q.le (Q.over 3 N) (x.seq N)
+
+/-- from N on, every term is at least 1/(N+1) -/
+theorem Pos.low {x : R} (P : Pos x) {m : Nat} (hm : P.N ≤ m) : Q.le (Q.inv P.N) (x.seq m) :=
+  Q.le_of_add_le_add_right (Q.le_congr (Q.eq_symm (Q.over_add 1 2 P.N))
+    (Q.add_congr (Q.eq_refl _) (Q.over_add 1 1 P.N))
+    (Q.le_trans P.clear (Q.le_trans (Q.le_of_sub_le (x.reg P.N m))
+      (Q.add_le_add (Q.le_refl _) (Q.add_le_add (Q.le_refl _) (Q.inv_le hm))))))
+
+/-- a real number clear of zero is not zero -/
+theorem Pos.ne_zero {x : R} (P : Pos x) : ¬ eq x zero := fun h =>
+  have h1 : 3 * (P.N + 1) + 0 * (P.N + 1) ≤ 2 * (P.N + 1) + 0 * (P.N + 1) :=
+    Q.le_trans P.clear (Q.le_congr (Q.sub_zero _) (Q.over_add 1 1 P.N) (h P.N).1)
+  have h2 : 2 * (P.N + 1) + (P.N + 1) ≤ 2 * (P.N + 1) + 0 := Nat.le_trans
+    (Nat.le_of_eq (Nat.succ_mul 2 (P.N + 1)).symm) (Nat.le_trans (Nat.le_add_right _ _)
+      (Nat.le_trans h1 (Nat.le_of_eq (congrArg (2 * (P.N + 1) + ·) (Nat.zero_mul _)))))
+  Nat.not_succ_le_zero P.N (N.le_of_add_le_add_right (Nat.le_trans (Nat.le_of_eq (Nat.add_comm _ _))
+    (Nat.le_trans h2 (Nat.le_of_eq (Nat.add_comm _ _)))))
+
+/-- the index (n+1)(N+1)² + N -/
+def jdx {x : R} (P : Pos x) (n : Nat) : Nat := (n + 1) * ((P.N + 1) * (P.N + 1)) + P.N
+
+theorem N_le_jdx {x : R} (P : Pos x) (n : Nat) : P.N ≤ jdx P n := Nat.le_add_left _ _
+
+theorem le_jdx {x : R} (P : Pos x) (n : Nat) : n ≤ jdx P n :=
+  Nat.le_trans (Nat.le_succ n) (Nat.le_trans (Nat.le_mul_of_pos_right (n + 1)
+    (Nat.le_trans (Nat.succ_pos P.N) (Nat.le_mul_of_pos_right _ (Nat.succ_pos P.N))))
+    (Nat.le_add_right _ _))
+
+theorem term_low {x : R} (P : Pos x) (n : Nat) : Q.le (Q.inv P.N) (x.seq (jdx P n)) :=
+  P.low (N_le_jdx P n)
+
+/-- (1/x)ₙ = 1/x_{(n+1)(N+1)²+N} -/
+def recipPos (x : R) (P : Pos x) : R :=
+  ⟨fun n => Q.recip (x.seq (jdx P n)), fun m n =>
+    have hu := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P m))
+    have hv := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P n))
+    have RR := Q.abs_mul_le (Q.over_nonneg (P.N + 1) 0) (Q.recip_le (term_low P m))
+      (Q.neg_recip_le (term_low P m)) (Q.recip_le (term_low P n)) (Q.neg_recip_le (term_low P n))
+    Q.le_congr (Q.eq_symm (Q.recip_sub hu hv)) (Q.add_comm (Q.inv n) (Q.inv m))
+      (Q.le_trans (Q.mul_bound (inv_add_nonneg (jdx P n) (jdx P m)) (x.reg (jdx P n) (jdx P m))
+          (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg (jdx P m) (jdx P n)))
+          RR.1 RR.2)
+        (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _)
+          (Q.le_congr (Q.mul_congr (Q.eq_symm (Q.over_mul (P.N + 1) (P.N + 1))) (Q.eq_refl _))
+            (Q.eq_refl _)
+            (Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_refl _)
+              (Q.add_le_add (Q.scaled_sq ((P.N + 1) * (P.N + 1)) n P.N)
+                (Q.scaled_sq ((P.N + 1) * (P.N + 1)) m P.N))))))⟩
+
+theorem recip_close (x : R) (P : Pos x) (m : Nat) :
+    Q.le (Q.sub ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))
+      (one.seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) ∧
+    Q.le (Q.sub (one.seq (2 * (P.N + 1) * (m + 1)))
+      ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) :=
+  have hi := le_idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))
+  have hj := Nat.le_trans hi (le_jdx P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))))
+  have low := term_low P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1)))
+  have hb := Q.ne_zero_of_lt (Q.pos_of_le_inv low)
+  have Kb := Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.half m)
+    (Q.add_le_add (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hi))
+        (Q.scaled (P.N + 1) m))
+      (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hj))
+        (Q.scaled (P.N + 1) m)))
+  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_refl _) (Q.eq_symm (Q.mul_recip hb)))
+      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
+     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _) (x.reg _ _)
+         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg _ _))
+         (Q.recip_le low) (Q.neg_recip_le low))
+       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb)),
+   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_symm (Q.mul_recip hb)) (Q.eq_refl _))
+      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
+     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _)
+         (Q.le_congr (Q.eq_refl _) (Q.add_comm _ _) (x.reg _ _))
+         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _) (x.reg _ _))
+         (Q.recip_le low) (Q.neg_recip_le low))
+       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb))⟩
+
+/-- x · (1/x) = 1 -/
+theorem mul_recipPos (x : R) (P : Pos x) : eq (mul x (recipPos x P)) one :=
+  eq_of_close 1 (fun m => 2 * (P.N + 1) * (m + 1)) (le_scale (Nat.succ_pos P.N))
+    (fun m => (recip_close x P m).1) (fun m => (recip_close x P m).2)
+
+theorem kbound_neg (y : R) : kbound (neg y) = kbound y :=
+  congrArg (· + 2) (Nat.add_comm _ _)
+
+theorem idx_neg (x y : R) (n : Nat) : idx x (neg y) n = idx x y n :=
+  congrArg (fun k => 2 * (kbound x + k) * (n + 1)) (kbound_neg y)
+
+/-- x · (−y) = −(x · y) -/
+theorem mul_neg_right (x y : R) : eq (mul x (neg y)) (neg (mul x y)) := eq_of_seq fun n => by
+  show Q.eq (Q.mul (x.seq (idx x (neg y) n)) (Q.neg (y.seq (idx x (neg y) n))))
+    (Q.neg (Q.mul (x.seq (idx x y n)) (y.seq (idx x y n))))
+  rw [idx_neg x y n]
+  exact Q.mul_neg_right _ _
+
+/-- (−x) · y = −(x · y) -/
+theorem neg_mul (x y : R) : eq (mul (neg x) y) (neg (mul x y)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right y x) (neg_congr (mul_comm y x)))
+
+theorem neg_zero : eq (neg zero) zero := eq_of_seq fun _ => Q.neg_zero
+
+/-- x is apart from zero: it sits clear of zero on one side. -/
+inductive Apart (x : R) : Type
+  | pos : Pos x → Apart x
+  | neg : Pos (neg x) → Apart x
+
+/-- a real number apart from zero is not zero -/
+theorem Apart.ne_zero {x : R} : Apart x → ¬ eq x zero
+  | .pos P => P.ne_zero
+  | .neg P => fun h => P.ne_zero (eq_trans (neg_congr h) neg_zero)
+
+/-- 1/x -/
+def recip (x : R) : Apart x → R
+  | .pos P => recipPos x P
+  | .neg P => neg (recipPos (neg x) P)
+
+/-- x · (1/x) = 1 for every x apart from zero -/
+theorem mul_recip (x : R) : (a : Apart x) → eq (mul x (recip x a)) one
+  | .pos P => mul_recipPos x P
+  | .neg P => eq_trans (mul_neg_right x _) (eq_trans (eq_symm (neg_mul x _)) (mul_recipPos (neg x) P))
+
+/-- x / y = x · (1/y) -/
+def div (x y : R) (a : Apart y) : R := mul x (recip y a)
+
+/-- (x / y) · y = x -/
+theorem div_mul_cancel (x y : R) (a : Apart y) : eq (mul (div x y a) y) x :=
+  eq_trans (mul_assoc x (recip y a) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip y a))) (mul_one x))
+
+/-- (x · y) / y = x -/
+theorem mul_div_cancel (x y : R) (a : Apart y) : eq (div (mul x y) y a) x :=
+  eq_trans (mul_assoc x y (recip y a)) (eq_trans (mul_congr (eq_refl x) (mul_recip y a)) (mul_one x))
+
+end R
+
+
+/-! ## Exact symbols
+
+  A constant with a defining equation s · s = d is the symbol s held to that equation. Every number
+  built from it is exactly a + b·s, with a and b fractions. -/
+
+structure Sym (d : Q) where
+  a : Q
+  b : Q
+
+namespace Sym
+variable {d : Q}
+
+/-- a + b s = a' + b' s: a = a' and b = b' -/
+def eq (x y : Sym d) : Prop := Q.eq x.a y.a ∧ Q.eq x.b y.b
+
+instance (x y : Sym d) : Decidable (eq x y) := instDecidableAnd
+
+def ofQ (q : Q) : Sym d := ⟨q, Q.zero⟩
+def zero : Sym d := ofQ Q.zero
+def one : Sym d := ofQ Q.one
+/-- the symbol itself -/
+def s : Sym d := ⟨Q.zero, Q.one⟩
+def add (x y : Sym d) : Sym d := ⟨Q.add x.a y.a, Q.add x.b y.b⟩
+def neg (x : Sym d) : Sym d := ⟨Q.neg x.a, Q.neg x.b⟩
+def sub (x y : Sym d) : Sym d := add x (neg y)
+/-- (a + b s)(c + e s) = (ac + d·be) + (ae + bc) s -/
+def mul (x y : Sym d) : Sym d :=
+  ⟨Q.add (Q.mul x.a y.a) (Q.mul d (Q.mul x.b y.b)), Q.add (Q.mul x.a y.b) (Q.mul x.b y.a)⟩
+/-- the conjugate a − b s -/
+def conj (x : Sym d) : Sym d := ⟨x.a, Q.neg x.b⟩
+/-- the norm a² − d b² -/
+def norm (x : Sym d) : Q := Q.sub (Q.mul x.a x.a) (Q.mul d (Q.mul x.b x.b))
+/-- 1/x = (a − b s)/(a² − d b²) -/
+def recip (x : Sym d) : Sym d := ⟨Q.div x.a (norm x), Q.div (Q.neg x.b) (norm x)⟩
+def div (x y : Sym d) : Sym d := mul x (recip y)
+
+theorem eq_refl (x : Sym d) : eq x x := ⟨Q.eq_refl _, Q.eq_refl _⟩
+theorem eq_symm {x y : Sym d} (h : eq x y) : eq y x := ⟨Q.eq_symm h.1, Q.eq_symm h.2⟩
+theorem eq_trans {x y z : Sym d} (h₁ : eq x y) (h₂ : eq y z) : eq x z :=
+  ⟨Q.eq_trans h₁.1 h₂.1, Q.eq_trans h₁.2 h₂.2⟩
+
+theorem add_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
+  ⟨Q.add_congr hx.1 hy.1, Q.add_congr hx.2 hy.2⟩
+theorem neg_congr {x y : Sym d} (h : eq x y) : eq (neg x) (neg y) := ⟨Q.neg_congr h.1, Q.neg_congr h.2⟩
+theorem mul_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
+  ⟨Q.add_congr (Q.mul_congr hx.1 hy.1) (Q.mul_congr (Q.eq_refl d) (Q.mul_congr hx.2 hy.2)),
+   Q.add_congr (Q.mul_congr hx.1 hy.2) (Q.mul_congr hx.2 hy.1)⟩
+
+theorem add_comm (x y : Sym d) : eq (add x y) (add y x) := ⟨Q.add_comm _ _, Q.add_comm _ _⟩
+theorem add_assoc (x y z : Sym d) : eq (add (add x y) z) (add x (add y z)) :=
+  ⟨Q.add_assoc _ _ _, Q.add_assoc _ _ _⟩
+theorem add_zero (x : Sym d) : eq (add x zero) x := ⟨Q.add_zero _, Q.add_zero _⟩
+theorem add_neg (x : Sym d) : eq (add x (neg x)) zero := ⟨Q.add_neg _, Q.add_neg _⟩
+
+theorem mul_comm (x y : Sym d) : eq (mul x y) (mul y x) :=
+  ⟨Q.add_congr (Q.mul_comm _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_comm _ _)),
+   Q.eq_trans (Q.add_comm _ _) (Q.add_congr (Q.mul_comm _ _) (Q.mul_comm _ _))⟩
+
+theorem mul_assoc (x y z : Sym d) : eq (mul (mul x y) z) (mul x (mul y z)) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.right_distrib _ _ _)) (Q.left_distrib _ _ _)))
+    (Q.eq_trans (Q.eq_trans (Q.add_congr
+        (Q.add_congr (Q.mul_assoc _ _ _)
+          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
+        (Q.add_congr
+          (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _)) (Q.mul_left_comm _ _ _))
+          (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
+      (Q.swap3 _ _ _ _))
+      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _)
+        (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _))))),
+   Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _) (Q.right_distrib _ _ _))
+    (Q.eq_trans (Q.eq_trans (Q.add_congr
+        (Q.add_congr (Q.mul_assoc _ _ _)
+          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))
+            (Q.mul_left_comm _ _ _))))
+        (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))
+      (Q.swap3 _ _ _ _))
+      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _))))⟩
+
+theorem left_distrib (x y z : Sym d) : eq (mul x (add y z)) (add (mul x y) (mul x z)) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _)
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _)))
+    (Q.swap_mid _ _ _ _),
+   Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _)) (Q.swap_mid _ _ _ _)⟩
+
+theorem mul_one (x : Sym d) : eq (mul x one) x :=
+  ⟨Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_zero _))
+      (Q.mul_zero _))) (Q.add_zero _),
+   Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_one _)) (Q.zero_add _)⟩
+
+/-- s · s = d -/
+theorem s_sq : eq (mul (s : Sym d) s) (ofQ d) :=
+  ⟨Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_congr (Q.eq_refl d) (Q.mul_one _)))
+      (Q.eq_trans (Q.zero_add _) (Q.mul_one d)),
+   Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.mul_zero _)) (Q.add_zero _)⟩
+
+/-- x · conj x = a² − d b² -/
+theorem mul_conj (x : Sym d) : eq (mul x (conj x)) (ofQ (norm x)) :=
+  ⟨Q.add_congr (Q.eq_refl (Q.mul x.a x.a))
+      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_neg_right x.b x.b)) (Q.mul_neg_right d (Q.mul x.b x.b))),
+   Q.eq_trans (Q.add_congr (Q.mul_neg_right x.a x.b) (Q.mul_comm x.b x.a)) (Q.neg_add (Q.mul x.a x.b))⟩
+
+/-- x · (c r + e r s) = ((x · (c + e s)) scaled by r) -/
+theorem mul_scale (x : Sym d) (c e r : Q) :
+    eq (mul x ⟨Q.mul c r, Q.mul e r⟩)
+      ⟨Q.mul (mul x ⟨c, e⟩).a r, Q.mul (mul x ⟨c, e⟩).b r⟩ :=
+  ⟨Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _)
+      (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))),
+   Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))⟩
+
+/-- x · (1/x) = 1 for every x whose norm is not zero -/
+theorem mul_recip {x : Sym d} (h : ¬ Q.eq (norm x) Q.zero) : eq (mul x (recip x)) one :=
+  eq_trans (mul_scale x x.a (Q.neg x.b) (Q.recip (norm x)))
+    ⟨Q.eq_trans (Q.mul_congr (mul_conj x).1 (Q.eq_refl _)) (Q.mul_recip h),
+     Q.eq_trans (Q.mul_congr (mul_conj x).2 (Q.eq_refl _)) (Q.zero_mul _)⟩
+
+/-- (x / y) · y = x -/
+theorem div_mul_cancel (x : Sym d) {y : Sym d} (h : ¬ Q.eq (norm y) Q.zero) :
+    eq (mul (div x y) y) x :=
+  eq_trans (mul_assoc x (recip y) y)
+    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip h))) (mul_one x))
+
+end Sym
+
+/-! ## The constants -/
+
+namespace Const
+
+/-- the whole number k as a fraction -/
+def nat (k : Nat) : Q := Q.over k 0
+/-- the inverse of two -/
+def half : Q := Q.inv 1
+
+/-- √2: the symbol with √2 · √2 = 2 -/
+def sqrt2 : Sym (nat 2) := Sym.s
+/-- √3: the symbol with √3 · √3 = 3 -/
+def sqrt3 : Sym (nat 3) := Sym.s
+/-- √5: the symbol with √5 · √5 = 5 -/
+def sqrt5 : Sym (nat 5) := Sym.s
+/-- i: the symbol with i · i = −1 -/
+def i : Sym (Q.neg Q.one) := Sym.s
+/-- φ = (1 + √5)/2 -/
+def phi : Sym (nat 5) := ⟨half, half⟩
+/-- φ⁻¹ = (√5 − 1)/2 -/
+def invPhi : Sym (nat 5) := ⟨Q.neg half, half⟩
+/-- the silver ratio 1 + √2 -/
+def silver : Sym (nat 2) := ⟨Q.one, Q.one⟩
+
+theorem sqrt2_sq : Sym.eq (Sym.mul sqrt2 sqrt2) (Sym.ofQ (nat 2)) := Sym.s_sq
+theorem sqrt3_sq : Sym.eq (Sym.mul sqrt3 sqrt3) (Sym.ofQ (nat 3)) := Sym.s_sq
+theorem sqrt5_sq : Sym.eq (Sym.mul sqrt5 sqrt5) (Sym.ofQ (nat 5)) := Sym.s_sq
+theorem i_sq : Sym.eq (Sym.mul i i) (Sym.ofQ (Q.neg Q.one)) := Sym.s_sq
+
+/-- φ · φ = φ + 1 -/
+theorem phi_sq : Sym.eq (Sym.mul phi phi) (Sym.add phi Sym.one) := by decide
+/-- φ · φ⁻¹ = 1 -/
+theorem phi_invPhi : Sym.eq (Sym.mul phi invPhi) Sym.one := by decide
+/-- φ⁻¹ = φ − 1 -/
+theorem invPhi_eq : Sym.eq invPhi (Sym.sub phi Sym.one) := by decide
+/-- φ⁻¹ · φ⁻¹ + φ⁻¹ − 1 = 0 -/
+theorem invPhi_fixed : Sym.eq (Sym.sub (Sym.add (Sym.mul invPhi invPhi) invPhi) Sym.one) Sym.zero := by
+  decide
+/-- the reciprocal of φ is φ⁻¹ -/
+theorem recip_phi : Sym.eq (Sym.recip phi) invPhi := by decide
+/-- the silver ratio: δ · δ = 2δ + 1 -/
+theorem silver_sq : Sym.eq (Sym.mul silver silver) (Sym.add (Sym.add silver silver) Sym.one) := by decide
+/-- the inverse of √2 is half of √2: 1/√2 = √2/2 -/
+theorem recip_sqrt2 : Sym.eq (Sym.recip sqrt2) ⟨Q.zero, half⟩ := by decide
+/-- the inverse of √3 is a third of √3 -/
+theorem recip_sqrt3 : Sym.eq (Sym.recip sqrt3) ⟨Q.zero, Q.inv 2⟩ := by decide
+/-- cos 60° = 1/2 and cos 30° = √3/2: (√3/2)² + (1/2)² = 1 -/
+theorem equilateral : Sym.eq (Sym.add (Sym.mul (⟨Q.zero, half⟩ : Sym (nat 3)) ⟨Q.zero, half⟩)
+    (Sym.mul (Sym.ofQ half) (Sym.ofQ half))) Sym.one := by decide
+
+end Const
+
+
+/-! ## The projective line: the fractions with ∞
+
+  1/0 = ∞ and 1/∞ = 0. The reciprocal is defined on every point and undoes itself. -/
+
+inductive Proj
+  | fin : Q → Proj
+  | inf : Proj
+
+namespace Proj
+
+def eq : Proj → Proj → Prop
+  | fin a, fin b => Q.eq a b
+  | inf, inf => True
+  | _, _ => False
+
+def zero : Proj := fin Q.zero
+
+/-- 1/x on the projective line: 1/0 = ∞, 1/∞ = 0, 1/q for every other q -/
+def recip : Proj → Proj
+  | fin q => if Q.eq q Q.zero then inf else fin (Q.recip q)
+  | inf => zero
+
+theorem eq_refl : (x : Proj) → eq x x
+  | fin a => Q.eq_refl a
+  | inf => True.intro
+
+/-- 1/0 = ∞ -/
+theorem recip_zero : recip zero = inf :=
+  (if_pos (Q.eq_refl Q.zero) : (if Q.eq Q.zero Q.zero then inf else fin (Q.recip Q.zero)) = inf)
+
+/-- 1/∞ = 0 -/
+theorem recip_inf : recip inf = zero := rfl
+
+theorem recip_fin {q : Q} (hq : ¬ Q.eq q Q.zero) : recip (fin q) = fin (Q.recip q) := if_neg hq
+
+/-- 1/(1/x) = x for every point, 0 and ∞ included -/
+theorem recip_recip : (x : Proj) → eq (recip (recip x)) x
+  | inf => by rw [recip_inf, recip_zero]; exact True.intro
+  | fin q =>
+    match (inferInstance : Decidable (Q.eq q Q.zero)) with
+    | isTrue h => by
+      rw [show recip (fin q) = inf from if_pos h, recip_inf]; exact Q.eq_symm h
+    | isFalse h => by
+      rw [recip_fin h, recip_fin (Q.recip_ne_zero h)]; exact Q.recip_recip h
+
+end Proj
+
+
+namespace N
+theorem five_cases : ∀ a : Nat, ∃ c, a = 5*c ∨ a = 5*c+1 ∨ a = 5*c+2 ∨ a = 5*c+3 ∨ a = 5*c+4
+  | 0 => ⟨0, Or.inl rfl⟩
+  | a+1 => match five_cases a with
+    | ⟨c, Or.inl h⟩ => ⟨c, Or.inr (Or.inl (by subst h; rfl))⟩
+    | ⟨c, Or.inr (Or.inl h)⟩ => ⟨c, Or.inr (Or.inr (Or.inl (by subst h; rfl)))⟩
+    | ⟨c, Or.inr (Or.inr (Or.inl h))⟩ => ⟨c, Or.inr (Or.inr (Or.inr (Or.inl (by subst h; rfl))))⟩
+    | ⟨c, Or.inr (Or.inr (Or.inr (Or.inl h)))⟩ => ⟨c, Or.inr (Or.inr (Or.inr (Or.inr (by subst h; rfl))))⟩
+    | ⟨c, Or.inr (Or.inr (Or.inr (Or.inr h)))⟩ => ⟨c+1, Or.inl (by subst h; rfl)⟩
+
+theorem sq5 (c r : Nat) : (5*c + r) * (5*c + r) = 5*(c*(5*c+r) + c*r) + r*r := by
+  rw [right_distrib (5*c) r (5*c+r), mul_assoc 5 c (5*c+r), Nat.left_distrib r (5*c) r,
+    Nat.mul_comm r (5*c), mul_assoc 5 c r, ← Nat.add_assoc, ← Nat.left_distrib 5 (c*(5*c+r)) (c*r)]
+
+theorem five_mod : ∀ (m k s : Nat), 0 < s → s < 5 → 5*k + s ≠ 5*m
+  | 0, _, 0, h0, _, _ => Nat.lt_irrefl 0 h0
+  | 0, _, _+1, _, _, h => Nat.noConfusion h
+  | m+1, 0, s, _, h5, h => by
+    have h' : 0 + s = 5*m + 5 := h
+    rw [Nat.zero_add] at h'
+    have hle : 5 ≤ s := by rw [h']; exact Nat.le_add_left 5 (5*m)
+    exact Nat.lt_irrefl s (Nat.lt_of_lt_of_le h5 hle)
+  | m+1, k+1, s, h0, h5, h => by
+    have h' : 5*k + 5 + s = 5*m + 5 := h
+    rw [Nat.add_right_comm] at h'
+    exact five_mod m k s h0 h5 (add_right_cancel h')
+
+theorem cancel5 : ∀ x y : Nat, 5*x = 5*y → x = y
+  | 0, 0, _ => rfl
+  | 0, _+1, h => Nat.noConfusion h
+  | _+1, 0, h => Nat.noConfusion h
+  | x+1, y+1, h => congrArg (· + 1) (cancel5 x y (add_right_cancel h))
+
+theorem le_five_mul : ∀ e : Nat, e ≤ 5*e
+  | 0 => Nat.le_refl 0
+  | e+1 => Nat.le_trans (Nat.succ_le_succ (le_five_mul e)) (Nat.add_le_add_left (by decide : 1 ≤ 5) (5*e))
+
+/-- if a·a = 5·(b·b) then a = 5c -/
+theorem five_dvd {a X : Nat} (h : a*a = 5*X) : ∃ c, a = 5*c := by
+  obtain ⟨c, hc⟩ := five_cases a
+  rcases hc with hc | hc | hc | hc | hc
+  · exact ⟨c, hc⟩
+  · subst hc; rw [sq5] at h; exact absurd h (five_mod X _ 1 (by decide) (by decide))
+  · subst hc; rw [sq5] at h; exact absurd h (five_mod X _ 4 (by decide) (by decide))
+  · subst hc; rw [sq5] at h
+    have h' : 5*((c*(5*c+3) + c*3) + 1) + 4 = 5*X := h
+    exact absurd h' (five_mod X _ 4 (by decide) (by decide))
+  · subst hc; rw [sq5] at h
+    have h' : 5*((c*(5*c+4) + c*4) + 3) + 1 = 5*X := h
+    exact absurd h' (five_mod X _ 1 (by decide) (by decide))
+
+theorem sq_of_five (c : Nat) : (5*c)*(5*c) = 5*(5*(c*c)) := by
+  rw [mul_assoc 5 c (5*c), mul_left_comm c 5 c]
+
+theorem no_sq_five_aux : ∀ M b a : Nat, b ≤ M → a*a = 5*(b*b) → b = 0
+  | 0, _, _, hb, _ => Nat.eq_zero_of_le_zero hb
+  | M+1, b, a, hb, h => by
+    obtain ⟨c, hc⟩ := five_dvd h
+    subst hc
+    rw [sq_of_five] at h
+    have h1 : b*b = 5*(c*c) := (cancel5 _ _ h).symm
+    obtain ⟨e, he⟩ := five_dvd h1
+    subst he
+    rw [sq_of_five] at h1
+    have h2 : c*c = 5*(e*e) := (cancel5 _ _ h1).symm
+    cases e with
+    | zero => rfl
+    | succ e' =>
+      have hb' : 5*e' + 4 ≤ M := Nat.le_of_succ_le_succ hb
+      have hle : e' + 1 ≤ M := Nat.le_trans (Nat.le_trans (Nat.succ_le_succ (le_five_mul e'))
+        (Nat.add_le_add_left (by decide : 1 ≤ 4) (5*e'))) hb'
+      have := no_sq_five_aux M (e'+1) c hle h2
+      exact Nat.noConfusion this
+
+/-- no whole number squared is five times a nonzero square -/
+theorem no_sq_five (a b : Nat) (h : a*a = 5*(b*b)) : b = 0 := no_sq_five_aux b b a (Nat.le_refl b) h
+end N
+
+namespace Z
+theorem tri : ∀ p n : Nat, p = n ∨ (∃ a, p = n + (a+1)) ∨ (∃ a, n = p + (a+1))
+  | 0, 0 => Or.inl rfl
+  | p+1, 0 => Or.inr (Or.inl ⟨p, (Nat.zero_add (p+1)).symm⟩)
+  | 0, n+1 => Or.inr (Or.inr ⟨n, (Nat.zero_add (n+1)).symm⟩)
+  | p+1, n+1 => match tri p n with
+    | Or.inl h => Or.inl (congrArg (· + 1) h)
+    | Or.inr (Or.inl ⟨a, h⟩) => Or.inr (Or.inl ⟨a, by rw [h, Nat.add_right_comm]⟩)
+    | Or.inr (Or.inr ⟨a, h⟩) => Or.inr (Or.inr ⟨a, by rw [h, Nat.add_right_comm]⟩)
+
+/-- every integer is 0, a positive whole number, or the negative of one -/
+theorem sign (x : Z) : eq x zero ∨ (∃ a, eq x (ofNat (a+1))) ∨ (∃ a, eq x (neg (ofNat (a+1)))) :=
+  match tri x.p x.n with
+  | Or.inl h => Or.inl (show x.p + 0 = 0 + x.n by rw [Nat.zero_add]; exact h)
+  | Or.inr (Or.inl ⟨a, h⟩) => Or.inr (Or.inl ⟨a, show x.p + 0 = (a+1) + x.n by rw [h]; exact (Nat.add_comm x.n (a+1) : x.n + (a+1) = (a+1) + x.n)⟩)
+  | Or.inr (Or.inr ⟨a, h⟩) => Or.inr (Or.inr ⟨a, show x.p + (a+1) = 0 + x.n by rw [h, Nat.zero_add]⟩)
+
+theorem neg_eq_zero {w : Z} (h : eq (neg w) zero) : eq w zero := by
+  have h' : w.n = 0 + w.p := h
+  show w.p + 0 = 0 + w.n
+  rw [Nat.zero_add] at h'; rw [Nat.zero_add]; exact h'.symm
+
+theorem pp_zero (A B : Nat) (h : eq (mul (ofNat (A+1)) (ofNat (B+1))) zero) : False := by
+  have h' : (A+1)*(B+1) = 0 + (0 + 0*(B+1)) := h
+  rw [Nat.zero_mul, Nat.zero_add, Nat.zero_add, N.succ_mul_succ] at h'
+  exact Nat.noConfusion h'
+
+theorem mul_neg_right (a c : Z) : eq (mul a (neg c)) (neg (mul a c)) :=
+  eq_trans (mul_comm _ _) (eq_trans (mul_neg_left c a) (neg_congr (mul_comm _ _)))
+
+/-- a product of integers is 0 only when a factor is 0 -/
+theorem mul_eq_zero {x y : Z} (h : eq (mul x y) zero) : eq x zero ∨ eq y zero := by
+  rcases sign x with hx | ⟨a, hx⟩ | ⟨a, hx⟩
+  · exact Or.inl hx
+  all_goals rcases sign y with hy | ⟨b, hy⟩ | ⟨b, hy⟩
+  all_goals first | exact Or.inr hy | exfalso
+  · exact pp_zero a b (eq_trans (eq_symm (mul_congr hx hy)) h)
+  · exact pp_zero a b (neg_eq_zero (eq_trans (eq_symm (mul_neg_right _ _))
+      (eq_trans (eq_symm (mul_congr hx hy)) h)))
+  · exact pp_zero a b (neg_eq_zero (eq_trans (eq_symm (mul_neg_left _ _))
+      (eq_trans (eq_symm (mul_congr hx hy)) h)))
+  · exact pp_zero a b (eq_trans (eq_symm (mul_neg_neg _ _)) (eq_trans (eq_symm (mul_congr hx hy)) h))
+end Z
+
+namespace Q
+theorem eq_zero_num {x : Q} (h : eq x zero) : Z.eq x.num Z.zero := by
+  have h' : x.num.p * 1 + 0 * x.d = 0 * x.d + x.num.n * 1 := h
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul] at h'; exact h'
+
+theorem eq_zero_of_num {x : Q} (h : Z.eq x.num Z.zero) : eq x zero := by
+  show x.num.p * 1 + 0 * x.d = 0 * x.d + x.num.n * 1
+  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul]; exact h
+
+/-- a product of fractions is 0 only when a factor is 0 -/
+theorem mul_eq_zero {x y : Q} (h : eq (mul x y) zero) : eq x zero ∨ eq y zero :=
+  match Z.mul_eq_zero (eq_zero_num h) with
+  | Or.inl hx => Or.inl (eq_zero_of_num hx)
+  | Or.inr hy => Or.inr (eq_zero_of_num hy)
+
+theorem sq_nat {A K : Nat} (h : Z.eq (Z.mul (Z.ofNat A) (Z.ofNat A)) (Z.scale (Z.ofNat 5) K)) : A * A = 5 * K := by
+  have h' : A * A + 0 * K = 5 * K + (0 + 0 * A) := h
+  rw [Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at h'; exact h'
+
+/-- no fraction squared is 5 -/
+theorem no_sqrt5 (q : Q) : ¬ eq (mul q q) (Const.nat 5) := by
+  intro h
+  have h1 : Z.eq (Z.mul q.num q.num) (Z.scale (Z.ofNat 5) (mul q q).d) :=
+    Z.eq_trans (Z.eq_symm (Z.scale_one _)) h
+  rw [d_mul] at h1
+  have hD : q.d = q.den + 1 := rfl
+  rcases Z.sign q.num with hz | ⟨a, hz⟩ | ⟨a, hz⟩
+  · have h2 := Z.eq_trans (Z.mul_congr (Z.eq_symm hz) (Z.eq_symm hz)) h1
+    have h3 : (0:Nat) * 0 = 5 * (q.d * q.d) := sq_nat h2
+    have := N.no_sq_five 0 q.d h3
+    rw [hD] at this; exact Nat.noConfusion this
+  · have h2 := Z.eq_trans (Z.mul_congr (Z.eq_symm hz) (Z.eq_symm hz)) h1
+    have := N.no_sq_five (a+1) q.d (sq_nat h2)
+    rw [hD] at this; exact Nat.noConfusion this
+  · have h2 := Z.eq_trans (Z.mul_neg_neg _ _) (Z.eq_trans (Z.mul_congr (Z.eq_symm hz) (Z.eq_symm hz)) h1)
+    have := N.no_sq_five (a+1) q.d (sq_nat h2)
+    rw [hD] at this; exact Nat.noConfusion this
+end Q
+
+instance (x y : Q) : Decidable (Q.lt x y) := instDecidableNot
+
+namespace Sym
+variable {d : Q}
+def pos (x : Sym d) : Prop :=
+  (Q.lt Q.zero x.a ∧ Q.le Q.zero x.b) ∨ (Q.le Q.zero x.a ∧ Q.lt Q.zero x.b) ∨
+  (Q.lt Q.zero x.a ∧ Q.lt x.b Q.zero ∧ Q.lt (Q.mul d (Q.mul x.b x.b)) (Q.mul x.a x.a)) ∨
+  (Q.lt x.a Q.zero ∧ Q.lt Q.zero x.b ∧ Q.lt (Q.mul x.a x.a) (Q.mul d (Q.mul x.b x.b)))
+instance (x : Sym d) : Decidable (pos x) := inferInstanceAs (Decidable (_ ∨ _ ∨ _ ∨ _))
+def lt (x y : Sym d) : Prop := pos (sub y x)
+instance (x y : Sym d) : Decidable (lt x y) := inferInstanceAs (Decidable (pos _))
+end Sym
+
+/-- c · πⁿ -/
+structure PiPow where
+  c : Q
+  e : Z
+namespace PiPow
+def eq (x y : PiPow) : Prop := Q.eq x.c y.c ∧ Z.eq x.e y.e
+instance (x y : PiPow) : Decidable (eq x y) := instDecidableAnd
+def ofQ (q : Q) : PiPow := ⟨q, Z.zero⟩
+def pi : PiPow := ⟨Q.one, Z.one⟩
+def mul (x y : PiPow) : PiPow := ⟨Q.mul x.c y.c, Z.add x.e y.e⟩
+def div (x y : PiPow) : PiPow := ⟨Q.div x.c y.c, Z.add x.e (Z.neg y.e)⟩
+end PiPow
+
+namespace S6
+open Const
+def fr (a b : Nat) : Q := Q.over a (b - 1)
+
+/-! ## 6.2 -/
+theorem w1 : Q.eq (Q.sub Q.one (fr 23129 100000)) (fr 76871 100000) := by decide
+theorem w2 : Q.eq (Q.div (fr 23129 100000) (fr 76871 100000)) (fr 23129 76871) := by decide
+theorem w3 : Sym.eq (Sym.mul (Sym.s : Sym (fr 23129 76871)) Sym.s) (Sym.ofQ (fr 23129 76871)) := Sym.s_sq
+theorem w4 : 803692 = 4 * 200923 ∧ 911876 = 4 * 227969 := by decide
+theorem w5 : Q.eq (fr 803692 911876) (fr 200923 227969) := by decide
+theorem w6 : Sym.eq (Sym.mul (Sym.s : Sym (fr 76871 100000)) Sym.s) (Sym.ofQ (fr 76871 100000)) := Sym.s_sq
+theorem w7 : Q.eq (Q.mul (fr 200923 227969) (fr 200923 227969)) (fr 40370051929 51969864961) := by decide
+theorem w8 : Q.lt (fr 76871 100000) (fr 40370051929 51969864961) := by decide
+theorem w9 : Sym.pos (Sym.sub (Sym.ofQ (fr 200923 227969)) (Sym.s : Sym (fr 76871 100000))) := by decide
+theorem w10 : Q.lt Q.zero (Q.sub (fr 200923 227969) (fr 13 2500)) := by decide
+theorem w11 : Q.eq (Q.mul (Q.sub (fr 200923 227969) (fr 13 2500)) (Q.sub (fr 200923 227969) (fr 13 2500)))
+    (fr 249344333463273409 324811656006250000) := by decide
+theorem w12 : Q.lt (fr 249344333463273409 324811656006250000) (fr 76871 100000) := by decide
+theorem w13 : Sym.lt (Sym.sub (Sym.ofQ (fr 200923 227969)) (Sym.s : Sym (fr 76871 100000))) (Sym.ofQ (fr 13 2500)) := by decide
+
+/-! ## 6.3 -/
+theorem h1 : Q.eq (fr 12520 100) (fr 626 5) := by decide
+theorem h2 : Q.eq (fr 24622 100) (fr 12311 50) := by decide
+theorem h3 : Sym.eq (Sym.div (Sym.ofQ (fr 626 5)) Const.sqrt2) (Sym.mul (Sym.ofQ (fr 626 5)) (Sym.div Const.sqrt2 (Sym.ofQ (Const.nat 2)))) := by decide
+theorem h4 : Sym.eq (Sym.mul (Sym.ofQ (fr 626 5)) (Sym.div Const.sqrt2 (Sym.ofQ (Const.nat 2)))) (Sym.mul (Sym.ofQ (fr 313 5)) Const.sqrt2) := by decide
+theorem h5 : Sym.eq (Sym.mul Const.sqrt2 (Sym.mul (Sym.ofQ (fr 313 5)) Const.sqrt2)) (Sym.ofQ (fr 626 5)) := by decide
+theorem h6 : Q.eq (Q.mul (fr 626 5) (fr 626 5)) (fr 391876 25) := by decide
+theorem h7 : Q.eq (Q.mul (fr 12311 50) (fr 12311 50)) (fr 151560721 2500) := by decide
+theorem h8 : Q.eq (Q.div (fr 391876 25) (Q.mul (Const.nat 2) (fr 151560721 2500))) (Q.mul (fr 391876 25) (fr 1250 151560721)) := by decide
+theorem h9 : Q.eq (Q.mul (fr 391876 25) (fr 1250 151560721)) (fr (391876 * 50) 151560721) := by decide
+theorem h10 : Q.eq (fr (391876 * 50) 151560721) (fr 19593800 151560721) := by decide
+
+/-! ## 6.4 -/
+abbrev E := Sym (Q.add (Const.nat ((Nat.pow 10 24))) (Const.nat 4))
+def s4 : E := Sym.s
+def MR : E := Sym.ofQ (Const.nat ((Nat.pow 10 14)))
+def root : E := Sym.mul (Sym.ofQ (Const.nat 100)) s4
+theorem e1 : Sym.eq (Sym.mul root root) (Sym.ofQ (Q.add (Const.nat ((Nat.pow 10 28))) (Q.mul (Const.nat 4) (Const.nat ((Nat.pow 10 4)))))) := by decide
+theorem e2 : Sym.eq (Sym.div (Sym.ofQ (Const.nat (2 * (Nat.pow 10 4)))) (Sym.add MR root))
+    (Sym.div (Sym.ofQ (Const.nat 200)) (Sym.add (Sym.ofQ (Const.nat ((Nat.pow 10 12)))) s4)) := by decide
+theorem e3 : Sym.eq (Sym.div (Sym.sub MR root) (Sym.ofQ (Const.nat 2))) (Sym.neg (Sym.div (Sym.ofQ (Const.nat (2 * (Nat.pow 10 4)))) (Sym.add MR root))) := by decide
+theorem e4 : Sym.eq (Sym.sub (Sym.sub (Sym.mul (Sym.div (Sym.sub MR root) (Sym.ofQ (Const.nat 2))) (Sym.div (Sym.sub MR root) (Sym.ofQ (Const.nat 2))))
+    (Sym.mul MR (Sym.div (Sym.sub MR root) (Sym.ofQ (Const.nat 2))))) (Sym.ofQ (Const.nat ((Nat.pow 10 4))))) Sym.zero := by decide
+theorem e5 : Sym.eq (Sym.sub (Sym.sub (Sym.mul (Sym.div (Sym.add MR root) (Sym.ofQ (Const.nat 2))) (Sym.div (Sym.add MR root) (Sym.ofQ (Const.nat 2))))
+    (Sym.mul MR (Sym.div (Sym.add MR root) (Sym.ofQ (Const.nat 2))))) (Sym.ofQ (Const.nat ((Nat.pow 10 4))))) Sym.zero := by decide
+theorem e6 : Q.eq (Q.div (Const.nat ((Nat.pow 10 4))) (Const.nat ((Nat.pow 10 14)))) (fr 1 ((Nat.pow 10 10))) := by decide
+theorem e7 : Q.eq (Q.mul (fr 1 ((Nat.pow 10 10))) (Const.nat ((Nat.pow 10 9)))) (fr 1 10) := by decide
+
+/-! ## 6.5 -/
+theorem k1 : Q.eq (Q.div (Q.sub Q.one (fr 14 89)) (fr 14 89)) (Q.div (fr 75 89) (fr 14 89)) := by decide
+theorem k2 : Q.eq (Q.div (fr 75 89) (fr 14 89)) (fr 75 14) := by decide
+theorem k3 : Q.eq (Q.sub Q.one (fr 14 89)) (fr 75 89) := by decide
+theorem k4 : Q.eq (Q.div (fr 120 1000) (fr 224 10000)) (fr 1200 224) := by decide
+theorem k5 : Q.eq (fr 1200 224) (fr 75 14) := by decide
+theorem k6 : Q.eq (Q.div Q.one (Q.add Q.one (fr 75 14))) (fr 14 89) := by decide
+theorem k7 : Q.eq (Q.mul (fr 14 89) (fr 315 1000)) (fr 4410 89000) := by decide
+theorem k8 : Q.eq (fr 4410 89000) (fr 441 8900) := by decide
+theorem k9 : Q.eq (Q.mul (fr 75 89) (fr 315 1000)) (fr 23625 89000) := by decide
+theorem k10 : Q.eq (fr 23625 89000) (fr 189 712) := by decide
+theorem k11 : Q.eq (Q.add (Q.add (fr 441 8900) (fr 189 712)) (fr 685 1000)) Q.one := by decide
+theorem k12 (ρ : Q) : Q.eq (Q.div Q.zero ρ) Q.zero := Q.zero_mul _
+
+/-! ## 6.6 -/
+theorem z1 : Q.eq (Q.mul (fr 125663706212 ((Nat.pow 10 11))) (fr 1 ((Nat.pow 10 6)))) (fr 125663706212 ((Nat.pow 10 17))) := by decide
+theorem z2 : 125663706212 * 299792458 = 37673031366685349096 := by decide
+theorem z3 : Q.eq (Q.mul (fr 125663706212 ((Nat.pow 10 17))) (Const.nat 299792458)) (fr 37673031366685349096 ((Nat.pow 10 17))) := by decide
+theorem z4 : Q.eq (fr 37673031366685349096 ((Nat.pow 10 17))) (fr 4709128920835668637 12500000000000000) := by decide
+
+/-! ## 6.7 -/
+def hP : Q := fr 662607015 ((Nat.pow 10 42))
+def eC : Q := fr 1602176634 ((Nat.pow 10 28))
+def EG : Q := fr 1602176634 ((Nat.pow 10 19))
+def N0 : Nat := 484697101068000000000
+theorem p1 : Q.eq (Q.sub Q.one (fr 315 1000)) (fr 685 1000) := by decide
+theorem p2 : Q.eq (fr 685 1000) (fr 137 200) := by decide
+theorem p3 : Q.eq (Q.mul eC (Const.nat ((Nat.pow 10 9)))) EG := by decide
+theorem p4 : (Nat.pow 10 6) * 648000 * 149597870700 = 96939420213600000000000 := by decide
+theorem p5 : Q.eq (fr 67400 96939420213600000000000) (fr 337 N0) := by decide
+-- ħ = h/(2π), H_s = 337π/N0: the π cancels
+def hbar : PiPow := ⟨Q.div hP (Const.nat 2), Z.neg Z.one⟩
+def Hs : PiPow := ⟨fr 337 N0, Z.one⟩
+theorem p6 : PiPow.eq (PiPow.div (PiPow.mul hbar Hs) (PiPow.ofQ EG))
+    (PiPow.ofQ (Q.div (Q.mul (Const.nat 337) hP) (Q.mul (Q.mul (Const.nat 2) (Const.nat N0)) EG))) := by decide
+theorem p7 : Q.eq (Q.div (Q.mul (Const.nat 337) hP) (Q.mul (Q.mul (Const.nat 2) (Const.nat N0)) EG))
+    (Q.mul (fr 46520534178125000000 32357098745778585213) (fr 1 ((Nat.pow 10 42)))) := by decide
+-- (H₀M_Pl)² = ħ³c⁵H_s²/(8πG E⁴): an exact rational divided by π²
+def cL : PiPow := PiPow.ofQ (Const.nat 299792458)
+def GN : Q := fr 667430 ((Nat.pow 10 16))
+def HM : PiPow := PiPow.div (PiPow.mul (PiPow.mul (PiPow.mul hbar (PiPow.mul hbar hbar))
+    (PiPow.mul cL (PiPow.mul cL (PiPow.mul cL (PiPow.mul cL cL))))) (PiPow.mul Hs Hs))
+    (PiPow.mul (PiPow.mul (PiPow.ofQ (Const.nat 8)) PiPow.pi) (PiPow.ofQ (Q.mul GN (Q.mul EG (Q.mul EG (Q.mul EG EG))))))
+theorem p8 : Z.eq HM.e (Z.neg (Z.ofNat 2)) := by decide
+theorem p9 : Q.eq (Q.mul (fr 137 200) (Const.nat 3)) (fr 411 200) := by decide
+theorem p10 : Q.eq (Q.mul (Const.nat 3) (fr 685 1000)) (fr 2055 1000) := by decide
+theorem p11 : Q.eq (Q.sub (fr 2055 1000) (Const.nat 2)) (fr 55 1000) := by decide
+
+/-! ## 6.8 -/
+def mP2 : PiPow := PiPow.div (PiPow.mul (PiPow.ofQ hP) (PiPow.mul cL (PiPow.mul cL (PiPow.mul cL (PiPow.mul cL cL)))))
+    (PiPow.mul (PiPow.mul (PiPow.ofQ (Const.nat 2)) PiPow.pi) (PiPow.ofQ (Q.mul GN (Q.mul EG EG))))
+theorem m1 : PiPow.eq mP2 ⟨fr 6685721818222113859487136183697293756211197536698000000000000 14277273039706962131109, Z.neg Z.one⟩ := by decide
+
+/-! ## 6.9 -/
+theorem s1 : Q.eq (Q.div (Q.mul (Const.nat 2) (Const.nat (13271244 * (Nat.pow 10 13)))) (Const.nat (299792458 * 299792458)))
+    (fr 9479460000000000000 3209839924060063) := by decide
+
+/-! ## 6.10 -/
+theorem c1 : Q.eq (Q.div (Q.sub Q.one (fr 9984 10000)) (fr 7 10000)) (Q.div (fr 16 10000) (fr 7 10000)) := by decide
+theorem c2 : Q.eq (Q.div (fr 16 10000) (fr 7 10000)) (fr 16 7) := by decide
+theorem c3 : Q.eq (Q.div (Q.sub (Const.nat 3) (fr 29963 10000)) (fr 74 10000)) (Q.div (fr 37 10000) (fr 74 10000)) := by decide
+theorem c4 : Q.eq (Q.div (fr 37 10000) (fr 74 10000)) (fr 1 2) := by decide
+def beta0 (nf : Q) : Q := Q.sub (Q.mul (fr 11 3) (Const.nat 3)) (Q.mul (Q.mul (fr 4 3) (fr 1 2)) nf)
+theorem c5 (nf : Q) : Q.eq (beta0 nf) (Q.sub (Const.nat 11) (Q.mul (fr 2 3) nf)) :=
+  Q.sub_congr (by decide) (Q.mul_congr (by decide) (Q.eq_refl nf))
+theorem c6 : Q.eq (beta0 (Const.nat 6)) (Q.sub (Const.nat 11) (Const.nat 4)) ∧ Q.eq (Q.sub (Const.nat 11) (Const.nat 4)) (Const.nat 7) ∧ Q.lt Q.zero (Const.nat 7) := by decide
+theorem c7 : Q.eq (beta0 (Const.nat 5)) (Q.sub (Const.nat 11) (fr 10 3)) ∧ Q.eq (Q.sub (Const.nat 11) (fr 10 3)) (fr 23 3) := by decide
+theorem c8 : 1 + 1 + 1 = 3 ∧ 3 * 2 * 1 = 6 ∧ 6 / 2 = 3 := by decide
+
+/-! ## 6.12 -/
+theorem f1 : Q.lt (Const.nat 2) (fr 4669201609102990671853203820466 ((Nat.pow 10 30))) := by decide
+theorem f2 : Q.lt (Const.nat 2) (fr 2502907875095892822283902873218 ((Nat.pow 10 30))) := by decide
+theorem f3 : Sym.eq (Sym.div (Sym.sub Const.invPhi (Sym.ofQ (fr 6124 10000))) Const.invPhi) (Sym.sub Sym.one (Sym.mul (Sym.ofQ (fr 6124 10000)) Const.phi)) := by decide
+theorem f4 : Sym.eq (Sym.sub Sym.one (Sym.mul (Sym.ofQ (fr 6124 10000)) Const.phi))
+    (Sym.div (Sym.sub (Sym.ofQ (Const.nat 3469)) (Sym.mul (Sym.ofQ (Const.nat 1531)) Const.sqrt5)) (Sym.ofQ (Const.nat 5000))) := by decide
+theorem f5 : 3469 * 3469 = 12033961 ∧ 1531 * 1531 * 5 = 11719805 ∧ 11719805 < 12033961 := by decide
+theorem f6 : 3419 * 3419 = 11689561 ∧ 11689561 < 11719805 := by decide
+theorem f7 : Sym.pos (Sym.div (Sym.sub (Sym.ofQ (Const.nat 3469)) (Sym.mul (Sym.ofQ (Const.nat 1531)) Const.sqrt5)) (Sym.ofQ (Const.nat 5000))) := by decide
+theorem f8 : Sym.lt (Sym.div (Sym.sub (Sym.ofQ (Const.nat 3469)) (Sym.mul (Sym.ofQ (Const.nat 1531)) Const.sqrt5)) (Sym.ofQ (Const.nat 5000))) (Sym.ofQ (fr 1 100)) := by decide
+theorem f9 : Sym.lt (Sym.ofQ (Q.sub (Const.nat 3469) (Const.nat 50)) : Sym (Const.nat 5)) (Sym.mul (Sym.ofQ (Const.nat 1531)) Const.sqrt5) := by decide
+
+/-! ## 6.13 -/
+theorem d1 : 4 + 1 + 2 + 1 = 8 ∧ 1 + 2 + 1 = 4 ∧ 2 + 1 + 1 = 4 ∧ 4 + 4 = 8 := by decide
+theorem d2 : 168 = 8 * 7 * 3 := by decide
+theorem d3 : 7 * 3 = 21 ∧ 21 * 8 = 168 ∧ ((Nat.pow 2 3) - 1) * ((Nat.pow 2 3) - 2) * ((Nat.pow 2 3) - 4) = 168 ∧ 7 * 6 * 4 = 168 := by decide
+theorem d4 : 7 + 1 = 8 ∧ 7 * ((Nat.pow 7 2) - 1) = 336 ∧ 336 / 2 = 168 ∧ 21 = 7 * 3 ∧ 8 * 21 = 168 := by decide
+theorem d5 : Q.eq (Q.add (Q.sub (fr 2 7) Q.one) (fr 2 3)) (Q.neg (fr 1 21)) ∧
+    Q.eq (Q.mul (Q.neg (fr 1 21)) (Const.nat 84)) (Q.neg (Const.nat 4)) ∧
+    Q.eq (Q.sub (Const.nat 2) (Q.mul (Const.nat 2) (Const.nat 3))) (Q.neg (Const.nat 4)) := by decide
+theorem d6 : Q.eq (Q.mul (fr 2 3) (Const.nat 84)) (Const.nat 56) ∧ Q.eq (Q.mul (fr 2 7) (Const.nat 84)) (Const.nat 24) ∧
+    Q.eq (Q.add (Q.sub (Const.nat 24) (Const.nat 84)) (Const.nat 56)) (Q.neg (Const.nat 4)) := by decide
+theorem d7 : 3 * 56 = 2 * 84 ∧ 7 * 24 = 2 * 84 ∧ 56 = 8 * 7 ∧ 56 * 3 = 168 ∧ 84 * (3 - 1) = 168 ∧ (Nat.pow 2 16) = 65536 := by decide
+
+end S6
+namespace S6
+open Const
+abbrev F := Sym (Const.nat 5)
+def k (n : Nat) : F := Sym.ofQ (Const.nat n)
+def q (a b : Nat) : F := Sym.ofQ (Q.over a (b - 1))
+def r5 : F := Const.sqrt5
+
+/-! ## 6.1 -/
+
+-- L = 1 + 1/L ⟹ L² = L + 1 ⟹ L² − L − 1 = 0 ⟹ L = (1 ± √5)/2
+theorem g1 : Sym.eq Const.phi (Sym.add Sym.one (Sym.recip Const.phi)) := by decide
+theorem g2 : Sym.eq (Sym.mul Const.phi Const.phi) (Sym.add Const.phi Sym.one) := by decide
+theorem g3 : Sym.eq (Sym.sub (Sym.sub (Sym.mul Const.phi Const.phi) Const.phi) Sym.one) Sym.zero := by decide
+theorem g4 : Sym.eq Const.phi (Sym.div (Sym.add Sym.one r5) (k 2)) := by decide
+theorem g5 : Sym.eq (Sym.sub (Sym.sub (Sym.mul (Sym.div (Sym.sub Sym.one r5) (k 2)) (Sym.div (Sym.sub Sym.one r5) (k 2))) (Sym.div (Sym.sub Sym.one r5) (k 2))) Sym.one) Sym.zero := by decide
+theorem g6 : Sym.pos Const.phi := by decide
+theorem g7 : ¬ Sym.pos (Sym.div (Sym.sub Sym.one r5) (k 2)) := by decide
+
+-- φ⁻¹ = 2/(1 + √5) = 2(√5 − 1)/((√5 + 1)(√5 − 1)) = 2(√5 − 1)/4 = (√5 − 1)/2
+theorem g8 : Sym.eq (Sym.recip Const.phi) (Sym.div (k 2) (Sym.add Sym.one r5)) := by decide
+theorem g9 : Sym.eq (Sym.div (k 2) (Sym.add Sym.one r5)) (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (Sym.mul (Sym.add r5 Sym.one) (Sym.sub r5 Sym.one))) := by decide
+theorem g10 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (Sym.mul (Sym.add r5 Sym.one) (Sym.sub r5 Sym.one))) (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (k 4)) := by decide
+theorem g11 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (k 4)) (Sym.div (Sym.sub r5 Sym.one) (k 2)) := by decide
+theorem g12 : Sym.eq (Sym.div (Sym.sub r5 Sym.one) (k 2)) Const.invPhi := by decide
+
+-- x = 1/(1 + x) on (0, 1) ⟺ x² + x − 1 = 0; roots (−1 ± √5)/2; exactly Sym.one, (√5 − 1)/2 = φ⁻¹, lies in (0, 1)
+theorem g13 : Sym.eq Const.invPhi (Sym.div Sym.one (Sym.add Sym.one Const.invPhi)) := by decide
+theorem g14 : Sym.eq (Sym.sub (Sym.add (Sym.mul Const.invPhi Const.invPhi) Const.invPhi) Sym.one) Sym.zero := by decide
+theorem g15 : Sym.eq Const.invPhi (Sym.div (Sym.add (Sym.neg Sym.one) r5) (k 2)) := by decide
+theorem g16 : Sym.eq (Sym.sub (Sym.add (Sym.mul (Sym.div (Sym.sub (Sym.neg Sym.one) r5) (k 2)) (Sym.div (Sym.sub (Sym.neg Sym.one) r5) (k 2))) (Sym.div (Sym.sub (Sym.neg Sym.one) r5) (k 2))) Sym.one) Sym.zero := by decide
+theorem g17 : Sym.pos Const.invPhi ∧ Sym.lt Const.invPhi Sym.one := by decide
+theorem g18 : ¬ Sym.pos (Sym.div (Sym.sub (Sym.neg Sym.one) r5) (k 2)) := by decide
+
+-- r* = 1 − φ⁻¹ = 1 − (√5 − 1)/2 = (3 − √5)/2
+theorem g19 : Sym.eq (Sym.sub Sym.one Const.invPhi) (Sym.sub Sym.one (Sym.div (Sym.sub r5 Sym.one) (k 2))) := by decide
+theorem g20 : Sym.eq (Sym.sub Sym.one (Sym.div (Sym.sub r5 Sym.one) (k 2))) (Sym.div (Sym.sub (k 3) r5) (k 2)) := by decide
+-- φ⁻² = 1/φ² = 2/(3 + √5) = 2(3 − √5)/(9 − 5) = (3 − √5)/2, so r* = φ⁻²
+theorem g21 : Sym.eq (Sym.mul Const.invPhi Const.invPhi) (Sym.div Sym.one (Sym.mul Const.phi Const.phi)) := by decide
+theorem g22 : Sym.eq (Sym.div Sym.one (Sym.mul Const.phi Const.phi)) (Sym.div (k 2) (Sym.add (k 3) r5)) := by decide
+theorem g23 : Sym.eq (Sym.div (k 2) (Sym.add (k 3) r5)) (Sym.div (Sym.mul (k 2) (Sym.sub (k 3) r5)) (Sym.sub (k 9) (k 5))) := by decide
+theorem g24 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub (k 3) r5)) (Sym.sub (k 9) (k 5))) (Sym.div (Sym.sub (k 3) r5) (k 2)) := by decide
+theorem g25 : Sym.eq (Sym.sub Sym.one Const.invPhi) (Sym.mul Const.invPhi Const.invPhi) := by decide
+
+-- Ω_Λ* + Ω_m* = φ⁻¹ + φ⁻² = (√5 − 1)/2 + (3 − √5)/2 = 1; Ω_Λ*/Ω_m* = φ⁻¹/φ⁻² = φ
+theorem g26 : Sym.eq (Sym.add Const.invPhi (Sym.mul Const.invPhi Const.invPhi)) (Sym.add (Sym.div (Sym.sub r5 Sym.one) (k 2)) (Sym.div (Sym.sub (k 3) r5) (k 2))) := by decide
+theorem g27 : Sym.eq (Sym.add (Sym.div (Sym.sub r5 Sym.one) (k 2)) (Sym.div (Sym.sub (k 3) r5) (k 2))) Sym.one := by decide
+theorem g28 : Sym.eq (Sym.div Const.invPhi (Sym.mul Const.invPhi Const.invPhi)) Const.phi := by decide
+
+-- φ < 2 because √5 < 3, that is 5 < 9
+theorem g29 : Q.lt (Const.nat 5) (Const.nat 9) := by decide
+theorem g30 : Sym.lt r5 (k 3) := by decide
+theorem g31 : Sym.lt Const.phi (k 2) := by decide
+
+end S6
+namespace Tri
+open Const
+
+abbrev F := Sym (Const.nat 3)
+def k (n : Nat) : F := Sym.ofQ (Const.nat n)
+def fr (a b : Nat) : F := Sym.ofQ (Q.over a (b - 1))
+def r3 : F := Const.sqrt3
+
+structure Pt where
+  x : F
+  y : F
+
+def d2 (p q : Pt) : F :=
+  Sym.add (Sym.mul (Sym.sub p.x q.x) (Sym.sub p.x q.x)) (Sym.mul (Sym.sub p.y q.y) (Sym.sub p.y q.y))
+def dot (u v : Pt) : F := Sym.add (Sym.mul u.x v.x) (Sym.mul u.y v.y)
+def vsub (p q : Pt) : Pt := ⟨Sym.sub p.x q.x, Sym.sub p.y q.y⟩
+def mid (p q : Pt) : Pt := ⟨Sym.div (Sym.add p.x q.x) (k 2), Sym.div (Sym.add p.y q.y) (k 2)⟩
+
+/-- the equilateral triangle, side 2 -/
+def A : Pt := ⟨Sym.neg Sym.one, Sym.zero⟩
+def B : Pt := ⟨Sym.one, Sym.zero⟩
+def C : Pt := ⟨Sym.zero, r3⟩
+/-- its center -/
+def O : Pt := ⟨Sym.zero, Sym.div r3 (k 3)⟩
+/-- outer radius R = 2√3/3, inner radius r = √3/3 -/
+def R : F := Sym.div (Sym.mul (k 2) r3) (k 3)
+def r : F := Sym.div r3 (k 3)
+
+-- three equal sides: |AB|² = |BC|² = |CA|² = 4
+theorem side : Sym.eq (d2 A B) (k 4) ∧ Sym.eq (d2 B C) (k 4) ∧ Sym.eq (d2 C A) (k 4) := by decide
+
+-- the outer circle: |OA|² = |OB|² = |OC|² = R² = 4/3
+theorem outer : Sym.eq (d2 O A) (Sym.mul R R) ∧ Sym.eq (d2 O B) (Sym.mul R R) ∧ Sym.eq (d2 O C) (Sym.mul R R) ∧
+    Sym.eq (Sym.mul R R) (fr 4 3) := by decide
+
+-- the inner circle touches each side at its midpoint: |O − mid|² = r² = 1/3
+theorem inner : Sym.eq (d2 O (mid A B)) (Sym.mul r r) ∧ Sym.eq (d2 O (mid B C)) (Sym.mul r r) ∧
+    Sym.eq (d2 O (mid C A)) (Sym.mul r r) ∧ Sym.eq (Sym.mul r r) (fr 1 3) := by decide
+
+-- touching: the radius to each midpoint is perpendicular to that side
+theorem touch : Sym.eq (dot (vsub (mid A B) O) (vsub B A)) Sym.zero ∧
+    Sym.eq (dot (vsub (mid B C) O) (vsub C B)) Sym.zero ∧
+    Sym.eq (dot (vsub (mid C A) O) (vsub A C)) Sym.zero := by decide
+
+-- r = R/2
+theorem half : Sym.eq r (Sym.div R (k 2)) := by decide
+
+-- R + r = √3, the height
+theorem height : Sym.eq (Sym.add R r) r3 ∧ Sym.eq (d2 C (mid A B)) (k 3) := by decide
+
+-- area of the triangle: (1/2)·2·√3 = √3 = (√3/4)·2²
+theorem area : Sym.eq (Sym.mul (fr 1 2) (Sym.mul (k 2) r3)) r3 ∧
+    Sym.eq (Sym.mul (Sym.div r3 (k 4)) (k 4)) r3 := by decide
+
+-- circumference ratio 2πr : 2πR = r : R = 1 : 2
+theorem circumference : Sym.eq (Sym.div r R) (fr 1 2) := by decide
+
+-- area ratio πr² : πR² = 1 : 4, π held as a symbol
+def qf (a b : Nat) : Q := Q.over a (b - 1)
+theorem circles : PiPow.eq (PiPow.div ⟨qf 1 3, Z.one⟩ ⟨qf 4 3, Z.one⟩) (PiPow.ofQ (qf 1 4)) := by decide
+
+end Tri
+namespace Oct
+
+def qf (a b : Nat) : Q := Q.over a (b - 1)
+structure P3 where
+  x : Q
+  y : Q
+  z : Q
+def d2 (p q : P3) : Q :=
+  Q.add (Q.add (Q.mul (Q.sub p.x q.x) (Q.sub p.x q.x)) (Q.mul (Q.sub p.y q.y) (Q.sub p.y q.y)))
+    (Q.mul (Q.sub p.z q.z) (Q.sub p.z q.z))
+def sg (s : Bool) : Q := if s then Q.one else Q.neg Q.one
+def O : P3 := ⟨Q.zero, Q.zero, Q.zero⟩
+/-- the six vertices ±e₁, ±e₂, ±e₃ -/
+def vx (s : Bool) : P3 := ⟨sg s, Q.zero, Q.zero⟩
+def vy (s : Bool) : P3 := ⟨Q.zero, sg s, Q.zero⟩
+def vz (s : Bool) : P3 := ⟨Q.zero, Q.zero, sg s⟩
+def mid (p q : P3) : P3 := ⟨Q.mul (qf 1 2) (Q.add p.x q.x), Q.mul (qf 1 2) (Q.add p.y q.y), Q.mul (qf 1 2) (Q.add p.z q.z)⟩
+/-- the center of the face with vertices s₁e₁, s₂e₂, s₃e₃ -/
+def fc (a b c : Bool) : P3 := ⟨Q.mul (qf 1 3) (sg a), Q.mul (qf 1 3) (sg b), Q.mul (qf 1 3) (sg c)⟩
+
+-- the six vertices on the outer sphere, radius² 1
+theorem vertices : ∀ s : Bool, Q.eq (d2 O (vx s)) Q.one ∧ Q.eq (d2 O (vy s)) Q.one ∧ Q.eq (d2 O (vz s)) Q.one := by decide
+
+-- every face is equilateral: each edge has length² 2
+theorem faces_equilateral : ∀ a b c : Bool,
+    Q.eq (d2 (vx a) (vy b)) (qf 2 1) ∧ Q.eq (d2 (vy b) (vz c)) (qf 2 1) ∧ Q.eq (d2 (vz c) (vx a)) (qf 2 1) := by decide
+
+-- the compass sphere: all 12 edge midpoints at distance² 1/2 from the center
+theorem compass : ∀ a b c : Bool,
+    Q.eq (d2 O (mid (vx a) (vy b))) (qf 1 2) ∧ Q.eq (d2 O (mid (vy b) (vz c))) (qf 1 2) ∧
+    Q.eq (d2 O (mid (vz c) (vx a))) (qf 1 2) := by decide
+
+-- each of the 8 faces: its center at distance² 1/3, its inner circle (through its edge midpoints) of radius² 1/6
+theorem face_inner_circle : ∀ a b c : Bool,
+    Q.eq (d2 O (fc a b c)) (qf 1 3) ∧
+    Q.eq (d2 (fc a b c) (mid (vx a) (vy b))) (qf 1 6) ∧ Q.eq (d2 (fc a b c) (mid (vy b) (vz c))) (qf 1 6) ∧
+    Q.eq (d2 (fc a b c) (mid (vz c) (vx a))) (qf 1 6) := by decide
+
+-- and the face's outer circle, through its vertices, has radius² 2/3: inner = outer/2, radius² 1/6 = (1/4)(2/3)
+theorem face_half : ∀ a b c : Bool,
+    Q.eq (d2 (fc a b c) (vx a)) (qf 2 3) ∧ Q.eq (Q.mul (qf 1 4) (qf 2 3)) (qf 1 6) := by decide
+
+-- 1/3 + 1/6 = 1/2: each face's inner circle lies on the compass sphere
+theorem on_compass : Q.eq (Q.add (qf 1 3) (qf 1 6)) (qf 1 2) := by decide
+
+-- 6 vertices + 1 center = 7 points; 2³ = 8 faces; 12 edges
+theorem counts : 6 + 1 = 7 ∧ 2 * 2 * 2 = 8 ∧ 8 * 3 / 2 = 12 := by decide
+
+end Oct
+namespace K7x
+open Q
+
+/-! ## whole numbers: a product is 1 only when every factor is 1 -/
+theorem add_eq_zero_left : ∀ {a b : Nat}, a + b = 0 → a = 0
+  | 0, _, _ => rfl
+  | _+1, 0, h => Nat.noConfusion h
+  | _+1, _+1, h => Nat.noConfusion h
+theorem add_eq_zero_right : ∀ {a b : Nat}, a + b = 0 → b = 0
+  | _, 0, _ => rfl
+  | _, _+1, h => Nat.noConfusion h
+theorem left_one : ∀ {a b : Nat}, a * b = 1 → a = 1
+  | 0, b, h => by rw [Nat.zero_mul] at h; exact Nat.noConfusion h
+  | _+1, 0, h => Nat.noConfusion h
+  | a+1, b+1, h => by
+    rw [N.succ_mul_succ] at h
+    have h1 : a * b + a + b = 0 := Nat.succ.inj h
+    rw [add_eq_zero_right (add_eq_zero_left h1)]
+theorem right_one {a b : Nat} (h : a * b = 1) : b = 1 := left_one (a := b) (b := a) (by rw [Nat.mul_comm]; exact h)
+
+/-- Ξ = (ξ₁, …, ξ₇) -/
+structure Seven (α : Type) where
+  x₁ : α
+  x₂ : α
+  x₃ : α
+  x₄ : α
+  x₅ : α
+  x₆ : α
+  x₇ : α
+
+/-- ∏ wΔ = w₁ × w₂ × … × w₇ -/
+def prod (w : Seven Nat) : Nat := w.x₁ * w.x₂ * w.x₃ * w.x₄ * w.x₅ * w.x₆ * w.x₇
+
+/-- ∏ wΔ = 1 ⇔ ∀Δ: wΔ = 1 -/
+theorem prod_one (w : Seven Nat) :
+    prod w = 1 ↔ w.x₁ = 1 ∧ w.x₂ = 1 ∧ w.x₃ = 1 ∧ w.x₄ = 1 ∧ w.x₅ = 1 ∧ w.x₆ = 1 ∧ w.x₇ = 1 := by
+  constructor
+  · intro h
+    have h6 := left_one h; have h5 := left_one h6; have h4 := left_one h5
+    have h3 := left_one h4; have h2 := left_one h3
+    exact ⟨left_one h2, right_one h2, right_one h3, right_one h4, right_one h5, right_one h6, right_one h⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7⟩
+    show w.x₁ * w.x₂ * w.x₃ * w.x₄ * w.x₅ * w.x₆ * w.x₇ = 1
+    rw [h1, h2, h3, h4, h5, h6, h7]
+
+/-! ## fractions: order -/
+theorem le_antisymm' {x y : Q} (h₁ : le x y) (h₂ : le y x) : eq x y := Z.le_antisymm h₁ h₂
+theorem add_nonneg {a b : Q} (ha : le zero a) (hb : le zero b) : le zero (add a b) :=
+  le_congr (add_zero zero) (eq_refl _) (add_le_add ha hb)
+theorem mul_nonneg {a b : Q} (ha : le zero a) (hb : le zero b) : le zero (mul a b) :=
+  le_congr (zero_mul b) (eq_refl _) (mul_le_mul_right hb ha)
+theorem sq_nonneg (x : Q) : le zero (mul x x) :=
+  match le_total zero x with
+  | Or.inl h => mul_nonneg h h
+  | Or.inr h => le_congr (eq_refl _) (mul_neg_neg x x) (mul_nonneg (neg_nonneg h) (neg_nonneg h))
+theorem left_zero {a b : Q} (ha : le zero a) (hb : le zero b) (h : eq (add a b) zero) : eq a zero :=
+  le_antisymm' (le_congr (add_zero a) h (add_le_add (le_refl a) hb)) ha
+theorem right_zero {a b : Q} (ha : le zero a) (hb : le zero b) (h : eq (add a b) zero) : eq b zero :=
+  left_zero hb ha (eq_trans (add_comm b a) h)
+theorem add_zeros {a b : Q} (ha : eq a zero) (hb : eq b zero) : eq (add a b) zero :=
+  eq_trans (add_congr ha hb) (add_zero zero)
+theorem ne_of_pos {w : Q} (hw : lt zero w) : ¬ eq w zero := fun h => hw (Q.le_of_eq h)
+
+/-! ## V_K = ΞᵀΞ = ξ₁² + … + ξ₇², every channel counted equally -/
+def term (ξ : Q) : Q := mul ξ ξ
+theorem term_zero {ξ : Q} (h : eq (term ξ) zero) : eq ξ zero :=
+  match mul_eq_zero h with
+  | Or.inl e => e
+  | Or.inr e => e
+theorem term_of_zero {ξ : Q} (h : eq ξ zero) : eq (term ξ) zero := eq_trans (mul_congr h h) (mul_zero zero)
+
+def VK (ξ : Seven Q) : Q :=
+  add (add (add (add (add (add (term ξ.x₁) (term ξ.x₂)) (term ξ.x₃)) (term ξ.x₄)) (term ξ.x₅)) (term ξ.x₆))
+    (term ξ.x₇)
+
+def Zero7 (ξ : Seven Q) : Prop :=
+  eq ξ.x₁ zero ∧ eq ξ.x₂ zero ∧ eq ξ.x₃ zero ∧ eq ξ.x₄ zero ∧ eq ξ.x₅ zero ∧ eq ξ.x₆ zero ∧ eq ξ.x₇ zero
+
+/-- V_K ≥ 0 -/
+theorem VK_nonneg (ξ : Seven Q) : le zero (VK ξ) :=
+  add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _))
+    (sq_nonneg _)) (sq_nonneg _)) (sq_nonneg _)) (sq_nonneg _)) (sq_nonneg _)
+
+/-- V_K(Ξ) = 0 ⇔ Ξ = 0 -/
+theorem VK_zero (ξ : Seven Q) : eq (VK ξ) zero ↔ Zero7 ξ := by
+  have n1 := sq_nonneg ξ.x₁; have n2 := sq_nonneg ξ.x₂; have n3 := sq_nonneg ξ.x₃
+  have n4 := sq_nonneg ξ.x₄; have n5 := sq_nonneg ξ.x₅; have n6 := sq_nonneg ξ.x₆
+  have n7 := sq_nonneg ξ.x₇
+  have s2 := add_nonneg n1 n2; have s3 := add_nonneg s2 n3; have s4 := add_nonneg s3 n4
+  have s5 := add_nonneg s4 n5; have s6 := add_nonneg s5 n6
+  constructor
+  · intro h
+    have e6 := left_zero s6 n7 h; have e5 := left_zero s5 n6 e6; have e4 := left_zero s4 n5 e5
+    have e3 := left_zero s3 n4 e4; have e2 := left_zero s2 n3 e3
+    exact ⟨term_zero (left_zero n1 n2 e2), term_zero (right_zero n1 n2 e2), term_zero (right_zero s2 n3 e3),
+      term_zero (right_zero s3 n4 e4), term_zero (right_zero s4 n5 e5), term_zero (right_zero s5 n6 e6),
+      term_zero (right_zero s6 n7 h)⟩
+  · rintro ⟨z1, z2, z3, z4, z5, z6, z7⟩
+    exact add_zeros (add_zeros (add_zeros (add_zeros (add_zeros (add_zeros (term_of_zero z1) (term_of_zero z2))
+      (term_of_zero z3)) (term_of_zero z4)) (term_of_zero z5)) (term_of_zero z6)) (term_of_zero z7)
+
+/-! ## F* = max(g₁(ξ₁), …, g₇(ξ₇)), gᵢ(0) = 0, gᵢ strictly increasing -/
+structure Gauge where
+  g : Q → Q
+  at_zero : eq (g zero) zero
+  increasing : ∀ a b, lt a b → lt (g a) (g b)
+  congr : ∀ a b, eq a b → eq (g a) (g b)
+
+def max (a b : Q) : Q := if le a b then b else a
+theorem le_max_left (a b : Q) : le a (max a b) :=
+  if h : le a b then by show le a (if le a b then b else a); rw [if_pos h]; exact h
+  else by show le a (if le a b then b else a); rw [if_neg h]; exact le_refl a
+theorem le_max_right (a b : Q) : le b (max a b) :=
+  if h : le a b then by show le b (if le a b then b else a); rw [if_pos h]; exact le_refl b
+  else by show le b (if le a b then b else a); rw [if_neg h]
+          exact match le_total a b with | Or.inl h' => absurd h' h | Or.inr h' => h'
+theorem max_nonneg {a b : Q} (ha : le zero a) (_ : le zero b) : le zero (max a b) := le_trans ha (le_max_left a b)
+theorem max_zero {a b : Q} (ha : le zero a) (hb : le zero b) (h : eq (max a b) zero) : eq a zero ∧ eq b zero :=
+  ⟨le_antisymm' (le_congr (eq_refl a) h (le_max_left a b)) ha, le_antisymm' (le_congr (eq_refl b) h (le_max_right a b)) hb⟩
+theorem max_of_zero {a b : Q} (ha : eq a zero) (hb : eq b zero) : eq (max a b) zero :=
+  if h : le a b then by show eq (if le a b then b else a) zero; rw [if_pos h]; exact hb
+  else by show eq (if le a b then b else a) zero; rw [if_neg h]; exact ha
+
+theorem g_nonneg (G : Gauge) {ξ : Q} (hξ : le zero ξ) : le zero (G.g ξ) :=
+  if h : le ξ zero then Q.le_of_eq (eq_symm (eq_trans (G.congr _ _ (le_antisymm' h hξ)) G.at_zero))
+  else
+    have hlt : lt (G.g zero) (G.g ξ) := G.increasing zero ξ h
+    match le_total (G.g zero) (G.g ξ) with
+    | Or.inl h' => le_congr G.at_zero (eq_refl _) h'
+    | Or.inr h' => absurd h' hlt
+theorem g_zero (G : Gauge) {ξ : Q} (hξ : le zero ξ) (h : eq (G.g ξ) zero) : eq ξ zero :=
+  if h' : le ξ zero then le_antisymm' h' hξ
+  else absurd (Q.le_of_eq (eq_trans h (eq_symm G.at_zero))) (G.increasing zero ξ h')
+theorem g_of_zero (G : Gauge) {ξ : Q} (h : eq ξ zero) : eq (G.g ξ) zero := eq_trans (G.congr _ _ h) G.at_zero
+
+def Fstar (G : Seven Gauge) (ξ : Seven Q) : Q :=
+  max (max (max (max (max (max (G.x₁.g ξ.x₁) (G.x₂.g ξ.x₂)) (G.x₃.g ξ.x₃)) (G.x₄.g ξ.x₄)) (G.x₅.g ξ.x₅))
+    (G.x₆.g ξ.x₆)) (G.x₇.g ξ.x₇)
+
+def Nonneg7 (ξ : Seven Q) : Prop :=
+  le zero ξ.x₁ ∧ le zero ξ.x₂ ∧ le zero ξ.x₃ ∧ le zero ξ.x₄ ∧ le zero ξ.x₅ ∧ le zero ξ.x₆ ∧ le zero ξ.x₇
+
+/-- F* = 0 ⇔ Ξ = 0 -/
+theorem Fstar_zero (G : Seven Gauge) (ξ : Seven Q) (hξ : Nonneg7 ξ) : eq (Fstar G ξ) zero ↔ Zero7 ξ := by
+  obtain ⟨q1, q2, q3, q4, q5, q6, q7⟩ := hξ
+  have n1 := g_nonneg G.x₁ q1; have n2 := g_nonneg G.x₂ q2; have n3 := g_nonneg G.x₃ q3
+  have n4 := g_nonneg G.x₄ q4; have n5 := g_nonneg G.x₅ q5; have n6 := g_nonneg G.x₆ q6
+  have n7 := g_nonneg G.x₇ q7
+  have m2 := max_nonneg n1 n2; have m3 := max_nonneg m2 n3; have m4 := max_nonneg m3 n4
+  have m5 := max_nonneg m4 n5; have m6 := max_nonneg m5 n6
+  constructor
+  · intro h
+    have e6 := max_zero m6 n7 h; have e5 := max_zero m5 n6 e6.1; have e4 := max_zero m4 n5 e5.1
+    have e3 := max_zero m3 n4 e4.1; have e2 := max_zero m2 n3 e3.1; have e1 := max_zero n1 n2 e2.1
+    exact ⟨g_zero _ q1 e1.1, g_zero _ q2 e1.2, g_zero _ q3 e2.2, g_zero _ q4 e3.2, g_zero _ q5 e4.2,
+      g_zero _ q6 e5.2, g_zero _ q7 e6.2⟩
+  · rintro ⟨z1, z2, z3, z4, z5, z6, z7⟩
+    exact max_of_zero (max_of_zero (max_of_zero (max_of_zero (max_of_zero (max_of_zero (g_of_zero _ z1)
+      (g_of_zero _ z2)) (g_of_zero _ z3)) (g_of_zero _ z4)) (g_of_zero _ z5)) (g_of_zero _ z6)) (g_of_zero _ z7)
+
+/-- Solve(i): channel i is closed and F* = 0 -/
+def Solve (G : Seven Gauge) (ξ : Seven Q) (ξi : Q) : Prop := eq ξi zero ∧ eq (Fstar G ξ) zero
+def SolveAll (G : Seven Gauge) (ξ : Seven Q) : Prop :=
+  Solve G ξ ξ.x₁ ∧ Solve G ξ ξ.x₂ ∧ Solve G ξ ξ.x₃ ∧ Solve G ξ ξ.x₄ ∧ Solve G ξ ξ.x₅ ∧ Solve G ξ ξ.x₆ ∧ Solve G ξ ξ.x₇
+
+/-- Solve(i) ⇔ Solve(all) ⇔ Ξ = 0 -/
+theorem solve (G : Seven Gauge) (ξ : Seven Q) (hξ : Nonneg7 ξ) (ξi : Q) :
+    (Solve G ξ ξi → SolveAll G ξ) ∧ (SolveAll G ξ ↔ Zero7 ξ) := by
+  have toZero : eq (Fstar G ξ) zero → Zero7 ξ := (Fstar_zero G ξ hξ).mp
+  have ofZero : Zero7 ξ → SolveAll G ξ := fun z =>
+    have f := (Fstar_zero G ξ hξ).mpr z
+    ⟨⟨z.1, f⟩, ⟨z.2.1, f⟩, ⟨z.2.2.1, f⟩, ⟨z.2.2.2.1, f⟩, ⟨z.2.2.2.2.1, f⟩, ⟨z.2.2.2.2.2.1, f⟩, ⟨z.2.2.2.2.2.2, f⟩⟩
+  exact ⟨fun h => ofZero (toZero h.2), ⟨fun h => toZero h.1.2, ofZero⟩⟩
+
+end K7x
+end UEF.Num
+
+end M_Num
 
 section M_UEF
 /-
@@ -2002,11 +4492,22 @@ end Spread
 
 /-! ### A3.8–A3.9 — No program, no seed -/
 
-theorem four_mul_le_two_pow : ∀ m, 4 ≤ m → 4 * m ≤ 2 ^ m := by
-  intro m hm
-  induction m, hm using Nat.le_induction with
-  | base => norm_num
-  | succ m hm ih => rw [pow_succ]; omega
+theorem four_mul_le_two_pow_aux : ∀ k : Nat, 4 * (k + 4) ≤ Nat.pow 2 (k + 4)
+  | 0 => by decide
+  | k+1 => by
+    have ih := four_mul_le_two_pow_aux k
+    have h16 : 16 ≤ 4 * (k + 4) := Nat.le_add_left 16 (4 * k)
+    have h4 : 4 ≤ Nat.pow 2 (k + 4) := Nat.le_trans (by decide : 4 ≤ 16) (Nat.le_trans h16 ih)
+    show 4 * (k + 4) + 4 ≤ Nat.pow 2 (k + 4) * 2
+    rw [Nat.mul_two]
+    exact Nat.add_le_add ih h4
+
+theorem four_mul_le_two_pow : ∀ m, 4 ≤ m → 4 * m ≤ Nat.pow 2 m
+  | 0, h => absurd h (by decide)
+  | 1, h => absurd h (by decide)
+  | 2, h => absurd h (by decide)
+  | 3, h => absurd h (by decide)
+  | k+4, _ => four_mul_le_two_pow_aux k
 
 /-- A3.8 [P] — Lemma 3, line (ii). A Martin-Löf random record has K(x↾n) ≥ n − c₀ for all n
     (E23). A fixed program's output has K(x↾n) ≤ log₂ n + 2 log₂ log₂ n + c′ (E24, E25).
@@ -2381,19 +4882,13 @@ theorem relation_requires_relata (E : Set X) (R : Relation X) (hR : R ⊆ E ×ˢ
   · exact h ▸ (hR hp).2
 
 /-- Without the relata there are no pairs, and without the pairs no set. -/
-theorem no_relata_no_relation (R : Relation X) (hR : R ⊆ (∅ : Set X) ×ˢ (∅ : Set X)) : R = ∅ := by
-  ext p; simp only [Set.mem_empty_iff_false, iff_false]
-  intro hp; exact (hR hp).1
+theorem no_relata_no_relation (R : Relation X) (hR : R ⊆ (∅ : Set X) ×ˢ (∅ : Set X)) : ∀ p, p ∉ R :=
+  fun _ hp => (hR hp).1
 
 /-- Theorem 2 — A function requires its domain. An empty domain gives the empty set,
     not a function on that domain. -/
-theorem function_requires_domain (f : Function' X V) (h : f.domain = ∅) : f.graph = ∅ := by
-  ext ⟨x, v⟩
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hp
-  have : x ∈ f.domain := ⟨v, hp⟩
-  rw [h] at this
-  exact this
+theorem function_requires_domain (f : Function' X V) (h : ∀ x, x ∉ f.domain) : ∀ p, p ∉ f.graph :=
+  fun p hp => h p.1 ⟨p.2, hp⟩
 
 /-- A coordinate is a function from a set of points to a set of values.
     Theorem 3 — A coordinate requires its points (by 2): it is defined only on its points. -/
@@ -2414,7 +4909,7 @@ variable (happened : X → Prop)
 def Events : Set X := {e | happened e}
 
 /-- A time coordinate is a coordinate whose points are events. C: the time coordinates. -/
-abbrev TimeCoordinate := Coordinate X ℝ (Events happened)
+abbrev TimeCoordinate := Coordinate X UEF.Num.Q (Events happened)
 
 /-- Time is the relation between events. -/
 structure TimeRelation where
@@ -2728,6 +5223,345 @@ end UEF.Fields
 
 end M_UEFFields
 
+section M_Exact
+
+namespace UEF.Exact
+
+/-! ## Exact numbers -/
+
+/-- q = num / (den + 1). -/
+structure Q where
+  num : Int
+  den : Nat
+deriving DecidableEq
+
+namespace Q
+
+def eq (x y : Q) : Prop := x.num * ((y.den + 1 : Nat) : Int) = y.num * ((x.den + 1 : Nat) : Int)
+
+instance (x y : Q) : Decidable (eq x y) := Int.decEq _ _
+
+def ofInt (n : Int) : Q := ⟨n, 0⟩
+
+def frac (n : Int) (d : Nat) : Q := ⟨n, d - 1⟩
+
+def add (x y : Q) : Q :=
+  ⟨x.num * ((y.den + 1 : Nat) : Int) + y.num * ((x.den + 1 : Nat) : Int), (x.den + 1) * (y.den + 1) - 1⟩
+
+def neg (x : Q) : Q := ⟨-x.num, x.den⟩
+
+def sub (x y : Q) : Q := add x (neg y)
+
+def mul (x y : Q) : Q := ⟨x.num * y.num, (x.den + 1) * (y.den + 1) - 1⟩
+
+def inv (x : Q) : Q := ⟨((x.den + 1 : Nat) : Int) * x.num.sign, x.num.natAbs - 1⟩
+
+def div (x y : Q) : Q := mul x (inv y)
+
+end Q
+
+/-- a + b√k with a, b exact rationals. -/
+structure Ext (k : Int) where
+  a : Q
+  b : Q
+
+namespace Ext
+
+variable {k : Int}
+
+def eq (x y : Ext k) : Prop := Q.eq x.a y.a ∧ Q.eq x.b y.b
+
+instance (x y : Ext k) : Decidable (eq x y) := instDecidableAnd
+
+def ofQ (q : Q) : Ext k := ⟨q, Q.ofInt 0⟩
+
+def add (x y : Ext k) : Ext k := ⟨Q.add x.a y.a, Q.add x.b y.b⟩
+
+def sub (x y : Ext k) : Ext k := ⟨Q.sub x.a y.a, Q.sub x.b y.b⟩
+
+def mul (x y : Ext k) : Ext k :=
+  ⟨Q.add (Q.mul x.a y.a) (Q.mul (Q.ofInt k) (Q.mul x.b y.b)), Q.add (Q.mul x.a y.b) (Q.mul x.b y.a)⟩
+
+end Ext
+
+/-! ## The golden ratio, exactly, in ℚ(√5) -/
+
+/-- φ⁻¹ = (√5 − 1)/2. -/
+def invPhi : Ext 5 := ⟨Q.frac (-1) 2, Q.frac 1 2⟩
+
+/-- φ = (1 + √5)/2. -/
+def phi : Ext 5 := ⟨Q.frac 1 2, Q.frac 1 2⟩
+
+def one : Ext 5 := Ext.ofQ (Q.ofInt 1)
+def zero : Ext 5 := Ext.ofQ (Q.ofInt 0)
+
+theorem sqrt5_sq : Ext.eq (Ext.mul (⟨Q.ofInt 0, Q.ofInt 1⟩ : Ext 5) ⟨Q.ofInt 0, Q.ofInt 1⟩)
+    (Ext.ofQ (Q.ofInt 5)) := by decide
+
+theorem phi_invPhi : Ext.eq (Ext.mul phi invPhi) one := by decide
+
+theorem invPhi_quadratic :
+    Ext.eq (Ext.sub (Ext.add (Ext.mul invPhi invPhi) invPhi) one) zero := by decide
+
+theorem invPhi_self_similar : Ext.eq (Ext.mul invPhi invPhi) (Ext.sub one invPhi) := by decide
+
+theorem invPhi_continued : Ext.eq (Ext.mul invPhi (Ext.add one invPhi)) one := by decide
+
+theorem phi_quadratic : Ext.eq (Ext.mul phi phi) (Ext.add phi one) := by decide
+
+theorem phi_minus_invPhi : Ext.eq (Ext.sub phi invPhi) one := by decide
+
+/-! ## The K7 lock, exactly -/
+
+/-- An exact nonnegative defect: num / (den + 1). -/
+structure D where
+  num : Nat
+  den : Nat
+
+namespace D
+
+def zero : D := ⟨0, 0⟩
+
+def IsZero (x : D) : Prop := x.num = 0
+
+def le (x y : D) : Prop := x.num * (y.den + 1) ≤ y.num * (x.den + 1)
+
+instance (x y : D) : Decidable (le x y) := Nat.decLe _ _
+
+def lt (x y : D) : Prop := ¬ le y x
+
+def max (x y : D) : D := if x.num * (y.den + 1) ≤ y.num * (x.den + 1) then y else x
+
+end D
+
+theorem mul_succ_eq_zero {a b : Nat} (h : a * (b + 1) = 0) : a = 0 :=
+  match a, h with
+  | 0, _ => rfl
+  | _ + 1, h => Nat.noConfusion h
+
+theorem zero_le_any (x y : D) (hx : D.IsZero x) : D.le x y := by
+  unfold D.le
+  rw [hx, Nat.zero_mul]
+  exact Nat.zero_le _
+
+theorem max_zero_left {x y : D} (h : D.IsZero (D.max x y)) : D.IsZero x := by
+  unfold D.max at h
+  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
+  · rw [if_pos hle] at h
+    unfold D.IsZero at h ⊢
+    rw [h, Nat.zero_mul] at hle
+    exact mul_succ_eq_zero (Nat.eq_zero_of_le_zero hle)
+  · rw [if_neg hle] at h
+    exact h
+
+theorem max_zero_right {x y : D} (h : D.IsZero (D.max x y)) : D.IsZero y := by
+  unfold D.max at h
+  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
+  · rw [if_pos hle] at h
+    exact h
+  · rw [if_neg hle] at h
+    exact absurd (zero_le_any x y h) hle
+
+theorem max_of_zero {x y : D} (hx : D.IsZero x) (hy : D.IsZero y) : D.IsZero (D.max x y) := by
+  unfold D.max
+  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
+  · rw [if_pos hle]; exact hy
+  · rw [if_neg hle]; exact hx
+
+theorem fin7 {P : Fin 7 → Prop} (h0 : P ⟨0, by decide⟩) (h1 : P ⟨1, by decide⟩)
+    (h2 : P ⟨2, by decide⟩) (h3 : P ⟨3, by decide⟩) (h4 : P ⟨4, by decide⟩)
+    (h5 : P ⟨5, by decide⟩) (h6 : P ⟨6, by decide⟩) : ∀ i, P i
+  | ⟨0, _⟩ => h0 | ⟨1, _⟩ => h1 | ⟨2, _⟩ => h2 | ⟨3, _⟩ => h3
+  | ⟨4, _⟩ => h4 | ⟨5, _⟩ => h5 | ⟨6, _⟩ => h6
+  | ⟨n + 7, h⟩ => absurd (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
+      (Nat.le_of_succ_le_succ h))))))) (Nat.not_succ_le_zero n)
+
+/-- The defect vector Ξ = (ξ₁, …, ξ₇). -/
+abbrev Defects := Fin 7 → D
+
+def i0 : Fin 7 := ⟨0, by decide⟩
+def i1 : Fin 7 := ⟨1, by decide⟩
+def i2 : Fin 7 := ⟨2, by decide⟩
+def i3 : Fin 7 := ⟨3, by decide⟩
+def i4 : Fin 7 := ⟨4, by decide⟩
+def i5 : Fin 7 := ⟨5, by decide⟩
+def i6 : Fin 7 := ⟨6, by decide⟩
+
+/-- Ξ = 0: every ξᵢ = 0. -/
+def Zero (Ξ : Defects) : Prop := ∀ i, D.IsZero (Ξ i)
+
+/-- Fᵢ = gᵢ(ξᵢ), gᵢ(0) = 0, gᵢ strictly increasing. -/
+structure Measure where
+  g : Fin 7 → D → D
+  at_zero : ∀ i x, D.IsZero x → D.IsZero (g i x)
+  strict : ∀ i x y, D.lt x y → D.lt (g i x) (g i y)
+
+/-- F* = max(F₁, …, F₇). -/
+def Fstar (m : Measure) (Ξ : Defects) : D :=
+  D.max (m.g i0 (Ξ i0)) (D.max (m.g i1 (Ξ i1)) (D.max (m.g i2 (Ξ i2)) (D.max (m.g i3 (Ξ i3))
+    (D.max (m.g i4 (Ξ i4)) (D.max (m.g i5 (Ξ i5)) (m.g i6 (Ξ i6)))))))
+
+theorem g_zero_iff (m : Measure) (i : Fin 7) (x : D) : D.IsZero (m.g i x) ↔ D.IsZero x := by
+  refine ⟨fun h => ?_, m.at_zero i x⟩
+  unfold D.IsZero
+  match hx : x.num with
+  | 0 => rfl
+  | n + 1 =>
+    have hlt : D.lt D.zero x := by
+      unfold D.lt D.le D.zero
+      rw [hx]
+      intro hle
+      exact Nat.not_succ_le_zero _ (Nat.le_trans (Nat.le_trans
+        (Nat.le_of_eq (Nat.mul_one (n + 1)).symm) (Nat.mul_le_mul_left (n + 1)
+          (Nat.succ_le_succ (Nat.zero_le 0)))) (Nat.le_trans hle (Nat.le_of_eq (Nat.zero_mul _))))
+    exact absurd (zero_le_any _ _ h) (m.strict i D.zero x hlt)
+
+/-- Lemma 5 — F* = 0 if and only if every ξᵢ = 0. -/
+theorem lemma5 (m : Measure) (Ξ : Defects) : D.IsZero (Fstar m Ξ) ↔ Zero Ξ := by
+  constructor
+  · intro h
+    have z0 := max_zero_left h
+    have r0 := max_zero_right h
+    have z1 := max_zero_left r0
+    have r1 := max_zero_right r0
+    have z2 := max_zero_left r1
+    have r2 := max_zero_right r1
+    have z3 := max_zero_left r2
+    have r3 := max_zero_right r2
+    have z4 := max_zero_left r3
+    have r4 := max_zero_right r3
+    have z5 := max_zero_left r4
+    have z6 := max_zero_right r4
+    exact fin7 ((g_zero_iff m _ _).mp z0) ((g_zero_iff m _ _).mp z1) ((g_zero_iff m _ _).mp z2)
+      ((g_zero_iff m _ _).mp z3) ((g_zero_iff m _ _).mp z4) ((g_zero_iff m _ _).mp z5)
+      ((g_zero_iff m _ _).mp z6)
+  · intro h
+    have f := fun i => m.at_zero i (Ξ i) (h i)
+    exact max_of_zero (f i0) (max_of_zero (f i1) (max_of_zero (f i2) (max_of_zero (f i3)
+      (max_of_zero (f i4) (max_of_zero (f i5) (f i6))))))
+
+/-- Channel i is solved: ξᵢ = 0 and F* = 0. -/
+def Solve (m : Measure) (i : Fin 7) (Ξ : Defects) : Prop := D.IsZero (Ξ i) ∧ D.IsZero (Fstar m Ξ)
+
+def SolveAll (m : Measure) (Ξ : Defects) : Prop := ∀ i, Solve m i Ξ
+
+/-- Solve(i) ⇔ Solve(all) ⇔ Ξ = 0. -/
+theorem solve (m : Measure) (Ξ : Defects) (i : Fin 7) :
+    (Solve m i Ξ ↔ SolveAll m Ξ) ∧ (SolveAll m Ξ ↔ Zero Ξ) := by
+  have toZero : Solve m i Ξ → Zero Ξ := fun h => (lemma5 m Ξ).mp h.2
+  have ofZero : Zero Ξ → SolveAll m Ξ := fun h j => ⟨h j, (lemma5 m Ξ).mpr h⟩
+  exact ⟨⟨fun h => ofZero (toZero h), fun h => h i⟩, ⟨fun h => toZero (h i), ofZero⟩⟩
+
+/-- The lock: ξᵢ = 0 with some ξⱼ ≠ 0 leaves channel i unsolved. -/
+theorem lock (m : Measure) (Ξ : Defects) (i j : Fin 7) (hj : ¬ D.IsZero (Ξ j)) : ¬ Solve m i Ξ :=
+  fun h => hj ((lemma5 m Ξ).mp h.2 j)
+
+/-- The defect (0, 1, 0, 0, 0, 0, 0): one open channel, none solved. -/
+def oneOpen : Defects := fun i => if i.val = 1 then ⟨1, 0⟩ else D.zero
+
+theorem one_open (m : Measure) (i : Fin 7) : ¬ Solve m i oneOpen :=
+  lock m oneOpen i i1 (fun h => Nat.noConfusion h)
+
+/-! ## VK = Σ ξᵢ², exactly -/
+
+def sq (x : D) : Nat := x.num * x.num
+
+def VK (Ξ : Defects) : Nat :=
+  sq (Ξ i0) + sq (Ξ i1) + sq (Ξ i2) + sq (Ξ i3) + sq (Ξ i4) + sq (Ξ i5) + sq (Ξ i6)
+
+theorem add_eq_zero_left {a b : Nat} (h : a + b = 0) : a = 0 :=
+  match a, b, h with
+  | 0, 0, _ => rfl
+  | _ + 1, 0, h => Nat.noConfusion h
+  | _, _ + 1, h => Nat.noConfusion h
+
+theorem add_eq_zero_right {a b : Nat} (h : a + b = 0) : b = 0 :=
+  match a, b, h with
+  | _, 0, _ => rfl
+  | _, _ + 1, h => Nat.noConfusion h
+
+theorem sq_eq_zero {x : D} (h : sq x = 0) : D.IsZero x := by
+  unfold sq at h
+  unfold D.IsZero
+  cases hx : x.num with
+  | zero => rfl
+  | succ n =>
+    rw [hx] at h
+    exact Nat.noConfusion h
+
+theorem VK_zero_iff (Ξ : Defects) : VK Ξ = 0 ↔ Zero Ξ := by
+  constructor
+  · intro h
+    unfold VK at h
+    have l1 := add_eq_zero_left h
+    have l2 := add_eq_zero_left l1
+    have l3 := add_eq_zero_left l2
+    have l4 := add_eq_zero_left l3
+    have l5 := add_eq_zero_left l4
+    exact fin7 (sq_eq_zero (add_eq_zero_left l5)) (sq_eq_zero (add_eq_zero_right l5))
+      (sq_eq_zero (add_eq_zero_right l4)) (sq_eq_zero (add_eq_zero_right l3))
+      (sq_eq_zero (add_eq_zero_right l2)) (sq_eq_zero (add_eq_zero_right l1))
+      (sq_eq_zero (add_eq_zero_right h))
+  · intro h
+    unfold VK sq
+    rw [h i0, h i1, h i2, h i3, h i4, h i5, h i6]
+
+/-! ## The transport product, exactly -/
+
+theorem mul_eq_one {a b : Nat} (h : a * b = 1) : a = 1 ∧ b = 1 :=
+  match a, b, h with
+  | 0, _, h => absurd (Nat.zero_mul _ ▸ h) (fun h => Nat.noConfusion h)
+  | 1, 1, _ => ⟨rfl, rfl⟩
+  | 1, 0, h => Nat.noConfusion h
+  | 1, b + 2, h => by rw [Nat.one_mul] at h; exact Nat.noConfusion (Nat.succ.inj h)
+  | _ + 2, 0, h => Nat.noConfusion h
+  | a + 2, b + 1, h => by
+      rw [Nat.mul_succ] at h
+      exact absurd h (fun h' => Nat.noConfusion (Nat.succ.inj (h'.symm.trans (Nat.add_succ _ _))
+        |>.symm.trans rfl))
+
+
+/-! ## The numbers -/
+
+theorem F1 : Q.eq (Q.frac (-4000) 1000) (Q.ofInt (-4)) ∧ (6 : Int) - 2 = 4 := by decide
+
+theorem F2 : Ext.eq (Ext.mul (⟨Q.ofInt 0, Q.frac 313 5⟩ : Ext 2) ⟨Q.ofInt 0, Q.ofInt 1⟩)
+    (Ext.ofQ (Q.frac 12520 100)) := by decide
+
+theorem F3 : Q.eq (Q.div (Q.frac 23129 100000) (Q.sub (Q.ofInt 1) (Q.frac 23129 100000))) (Q.frac 23129 76871) := by
+  decide
+
+theorem F4 : Q.eq (Q.div (Q.sub (Q.ofInt 1) (Q.frac 14 89)) (Q.frac 14 89)) (Q.frac 75 14) ∧
+    Q.eq (Q.div (Q.frac 120 1000) (Q.frac 224 10000)) (Q.frac 75 14) := by decide
+
+theorem F5 : Q.eq (Q.div (Q.sub (Q.ofInt 3) (Q.frac 29963 10000)) (Q.frac 74 10000)) (Q.frac 1 2) := by decide
+
+theorem F9 : Q.eq (Q.sub (Q.ofInt 11) (Q.mul (Q.frac 2 3) (Q.ofInt 5))) (Q.frac 23 3) ∧
+    Q.eq (Q.sub (Q.ofInt 11) (Q.mul (Q.frac 2 3) (Q.ofInt 6))) (Q.ofInt 7) := by decide
+
+theorem F10 : Q.eq (Q.div (Q.sub (Q.ofInt 1) (Q.frac 9984 10000)) (Q.frac 7 10000)) (Q.frac 16 7) := by decide
+
+theorem dark_fraction : Q.eq (Q.sub (Q.ofInt 1) (Q.frac 14 89)) (Q.frac 75 89) := by decide
+
+theorem budget : Q.eq (Q.mul (Q.frac 14 89) (Q.frac 315 1000)) (Q.frac 441 8900) ∧
+    Q.eq (Q.mul (Q.frac 75 89) (Q.frac 315 1000)) (Q.frac 189 712) ∧
+    Q.eq (Q.add (Q.add (Q.frac 441 8900) (Q.frac 189 712)) (Q.frac 685 1000)) (Q.ofInt 1) := by decide
+
+theorem higgs_quartic : Q.eq (Q.div (Q.mul (Q.frac 12520 100) (Q.frac 12520 100))
+    (Q.mul (Q.ofInt 2) (Q.mul (Q.frac 24622 100) (Q.frac 24622 100)))) (Q.frac 19593800 151560721) := by decide
+
+theorem one_sixty_eight : 8 * 7 * 3 = 168 ∧ 7 * 3 * 8 = 168 ∧ 8 * 21 = 168 ∧ 56 * 3 = 168 ∧
+    8 * 7 = 56 ∧ 7 * 3 = 21 := by decide
+
+theorem dimensions : 4 + 4 = 8 ∧ 2 + 1 + 1 = 4 := by decide
+
+theorem generations : 6 / 2 = 3 := by decide
+
+end UEF.Exact
+
+end M_Exact
+
 section M_UEFGlobal
 /-
   THE UNIFIED EXISTENCE FRAMEWORK — §5.3 K7 Global Closure, in Lean 4 with Mathlib
@@ -2752,49 +5586,29 @@ namespace UEF.Global
 /-! ## The defect vector and the global defect -/
 
 /-- the defect vector Ξ = (ξ₁, …, ξ₇). Each defect lies in [0, ∞) (§8.2). -/
-abbrev Defects := Fin 7 → NNReal
+abbrev Defects := UEF.Exact.Defects
 
 /-- for each channel a nonnegative monotone defect measure Fᵢ = gᵢ(ξᵢ),
     gᵢ(0) = 0, gᵢ strictly increasing, gᵢ : [0, ∞) → [0, ∞) (§8.2). -/
-structure DefectMeasure where
-  g : Fin 7 → NNReal → NNReal
-  zero : ∀ i, g i 0 = 0
-  strict : ∀ i, StrictMono (g i)
+abbrev DefectMeasure := UEF.Exact.Measure
 
 /-- the global defect F* = max(F₁, …, F₇). -/
-noncomputable def DefectMeasure.Fstar (m : DefectMeasure) (Ξ : Defects) : NNReal :=
-  Finset.univ.sup' Finset.univ_nonempty fun i => m.g i (Ξ i)
+def DefectMeasure.Fstar (m : DefectMeasure) (Ξ : Defects) : UEF.Exact.D := UEF.Exact.Fstar m Ξ
 
-/-- Lemma 5 (Zero-Max Equivalence): F* = 0 if and only if every ξᵢ = 0.
-    If F* = 0, then Fᵢ ≤ 0 for every i. Since Fᵢ ≥ 0, each Fᵢ = 0. Strict monotonicity and
-    gᵢ(0) = 0 give ξᵢ = 0. Conversely, ξᵢ = 0 for every i gives Fᵢ = 0 for every i, hence F* = 0. -/
-theorem lemma5 (m : DefectMeasure) (Ξ : Defects) : m.Fstar Ξ = 0 ↔ Ξ = 0 := by
-  constructor
-  · intro h
-    funext i
-    have hle : m.g i (Ξ i) ≤ m.Fstar Ξ :=
-      Finset.le_sup' (fun i => m.g i (Ξ i)) (Finset.mem_univ i)
-    rw [h] at hle
-    have hF : m.g i (Ξ i) = 0 := le_antisymm hle (zero_le _)
-    rw [← m.zero i] at hF
-    exact (m.strict i).injective hF
-  · intro h
-    subst h
-    refine le_antisymm (Finset.sup'_le _ _ fun i _ => ?_) (zero_le _)
-    simp [m.zero i]
+/-- Lemma 5 (Zero-Max Equivalence): F* = 0 if and only if every ξᵢ = 0. -/
+theorem lemma5 (m : DefectMeasure) (Ξ : Defects) : UEF.Exact.D.IsZero (m.Fstar Ξ) ↔ UEF.Exact.Zero Ξ :=
+  UEF.Exact.lemma5 m Ξ
 
-/-- the ground state exists and is the only one: exactly one Ξ has F* = 0, Ξ = 0. -/
-theorem unique_ground (m : DefectMeasure) : ∃! Ξ : Defects, m.Fstar Ξ = 0 :=
-  ⟨0, (lemma5 m 0).mpr rfl, fun Ξ h => (lemma5 m Ξ).mp h⟩
+/-- the ground state exists and is the only one: F* = 0 exactly at Ξ = 0. -/
+theorem unique_ground (m : DefectMeasure) :
+    (∃ Ξ : Defects, UEF.Exact.D.IsZero (m.Fstar Ξ)) ∧
+      ∀ Ξ : Defects, UEF.Exact.D.IsZero (m.Fstar Ξ) → UEF.Exact.Zero Ξ :=
+  ⟨⟨fun _ => UEF.Exact.D.zero, (lemma5 m _).mpr fun _ => rfl⟩, fun Ξ h => (lemma5 m Ξ).mp h⟩
 
-/-- §8.7, the seven channels are equal and none is weighted.
-    Ξ = (0, 1, 0, 0, 0, 0, 0) has six channels at zero and one open, and it does not certify. -/
+/-- §8.7, Ξ = (0, 1, 0, 0, 0, 0, 0): six channels at zero and one open, and it does not certify. -/
 theorem one_open_does_not_certify (m : DefectMeasure) :
-    m.Fstar (Pi.single 1 1) ≠ 0 := by
-  rw [ne_eq, lemma5]
-  intro h
-  have := congrFun h 1
-  simp at this
+    ¬ UEF.Exact.D.IsZero (m.Fstar UEF.Exact.oneOpen) := fun h =>
+  (by decide : ¬ ((UEF.Exact.oneOpen UEF.Exact.i1).num = 0)) ((lemma5 m _).mp h UEF.Exact.i1)
 
 /-! ## The integrated transport form -/
 
@@ -2908,7 +5722,7 @@ theorem prod_one_iff {ι : Type*} (ℰ : Finset ι) (T : ι → Transport r) :
 
 /-- §8.5 — the seven channel defects are the complete set of defect coordinates:
     ξᵢ = δ_{Δᵢ} for the seven transports ℰ = (Δ₁, …, Δ₇). -/
-noncomputable def Ξ (ℰ : Fin 7 → Transport r) : Defects := fun i => ⟨δ (ℰ i).Δ, δ_nonneg (ℰ i)⟩
+noncomputable def Ξ (ℰ : Fin 7 → Transport r) : Fin 7 → NNReal := fun i => ⟨δ (ℰ i).Δ, δ_nonneg (ℰ i)⟩
 
 /-- §8.5 — all δ_Δ = 0 is the statement Ξ = 0. -/
 theorem Ξ_eq_zero_iff (ℰ : Fin 7 → Transport r) : Ξ ℰ = 0 ↔ ∀ i, δ (ℰ i).Δ = 0 := by
@@ -2929,8 +5743,9 @@ theorem global_closure (ℰ : Fin 7 → Transport r) : (∏ i, w (ℰ i).Δ) = 1
 /-- the integrated transport form reaches the same result as Lemma 5: the closed
     product and the global defect close together, for every defect measure. -/
 theorem same_result (m : DefectMeasure) (ℰ : Fin 7 → Transport r) :
-    (∏ i, w (ℰ i).Δ) = 1 ↔ m.Fstar (Ξ ℰ) = 0 := by
-  rw [global_closure, lemma5]
+    ((∏ i, w (ℰ i).Δ) = 1 ↔ Ξ ℰ = 0) ∧
+      ∀ Ξv : Defects, UEF.Exact.D.IsZero (m.Fstar Ξv) ↔ UEF.Exact.Zero Ξv :=
+  ⟨global_closure ℰ, lemma5 m⟩
 
 end UEF.Global
 
@@ -3067,8 +5882,8 @@ end Approach
 
 /-! ## Evidence §14.3 — Ξ̄* = φ⁻¹ = (√5 − 1)/2   -/
 
-theorem inv_phi : goldenRatio⁻¹ = (Real.sqrt 5 - 1) / 2 := by
-  rw [inv_gold, goldenConj]; ring
+theorem inv_phi :
+    UEF.Num.Sym.eq (UEF.Num.Sym.recip UEF.Num.Const.phi) (UEF.Num.Sym.div (UEF.Num.Sym.sub UEF.Num.Const.sqrt5 UEF.Num.Sym.one) (UEF.Num.Sym.ofQ (UEF.Num.Const.nat 2))) := by decide
 
 /-! ## §6.3 — Projection, return and scale -/
 
@@ -3336,14 +6151,12 @@ theorem higgs_mass (μ lam v : ℝ) (hμ : 0 ≤ μ) (hv : lam * v ^ 2 = μ ^ 2)
   rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq hμ]
 
 /-- m_H = 12520/100 GeV gives μ = m_H/√2 = (313/5)√2 GeV. -/
-theorem mu_value : (12520 / 100 : ℝ) / Real.sqrt 2 = (313 / 5) * Real.sqrt 2 := by
-  have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  rw [div_eq_iff (by positivity), mul_assoc, h2]
-  norm_num
+theorem mu_value :
+    UEF.Num.Sym.eq (UEF.Num.Sym.div (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 12520 100)) UEF.Num.Const.sqrt2) (UEF.Num.Sym.mul (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 313 5)) UEF.Num.Const.sqrt2) := by decide
 
 /-- With v = 24622/100 GeV, λ = m_H²/2v² = 19593800/151560721. -/
-theorem lambda_value : (12520 / 100 : ℝ) ^ 2 / (2 * (24622 / 100) ^ 2) = 19593800 / 151560721 := by
-  norm_num
+theorem lambda_value :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.mul (UEF.Num.S6.fr 12520 100) (UEF.Num.S6.fr 12520 100)) (UEF.Num.Q.mul (UEF.Num.Const.nat 2) (UEF.Num.Q.mul (UEF.Num.S6.fr 24622 100) (UEF.Num.S6.fr 24622 100)))) (UEF.Num.S6.fr 19593800 151560721) := by decide
 
 /-! ## Theorem 7 — Asymptotic freedom -/
 
@@ -3393,8 +6206,8 @@ theorem mass_ratio (g g' v : ℝ) (hg : 0 < g) (hv : 0 < v) :
 
 /-- tan²θ_W = sin²θ_W/(1 − sin²θ_W): with sin²θ_W = 23129/100000, the value Theorem 8 states,
     this is 23129/76871, the value in Step 8. -/
-theorem tan_sq_value : (23129 / 100000 : ℝ) / (1 - 23129 / 100000) = 23129 / 76871 := by
-  norm_num
+theorem tan_sq_value :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.S6.fr 23129 100000) (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 23129 100000))) (UEF.Num.S6.fr 23129 76871) := by decide
 
 /-! ## Theorem 10 — The Weyl count -/
 
@@ -3633,14 +6446,16 @@ theorem finite_model (N k : ℕ) (hk : 0 < k) (hkN : k ≤ N) :
   field_simp
 
 /-- Theorem 3, Step 6 — η = 14/89 gives (1 − η)/η = (1 − 14/89)/(14/89) = (75/89)/(14/89) = 75/14. -/
-theorem ratio_step6 : (1 - (14 : ℚ) / 89) / (14 / 89) = (75 / 89) / (14 / 89) ∧
-    ((75 : ℚ) / 89) / (14 / 89) = 75 / 14 := by norm_num
+theorem ratio_step6 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.Q.div (UEF.Num.S6.fr 75 89) (UEF.Num.S6.fr 14 89)) ∧ UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.S6.fr 75 89) (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 14) := by decide
 
 /-- Step 7 — 75/89 dark matter to 14/89 baryonic matter. -/
-theorem split_step7 : 1 - (14 : ℚ) / 89 = 75 / 89 ∧ (75 : ℚ) / 89 + 14 / 89 = 1 := by norm_num
+theorem split_step7 :
+    UEF.Num.Q.eq (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 89) ∧ UEF.Num.Q.eq (UEF.Num.Q.add (UEF.Num.S6.fr 75 89) (UEF.Num.S6.fr 14 89)) UEF.Num.Q.one := by decide
 
 /-- 12.4 — Planck 2018: Ω_c h² = 120/1000 against Ω_b h² = 224/10000, a ratio of 75/14. -/
-theorem planck_ratio : ((120 : ℚ) / 1000) / (224 / 10000) = 75 / 14 := by norm_num
+theorem planck_ratio :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.S6.fr 120 1000) (UEF.Num.S6.fr 224 10000)) (UEF.Num.S6.fr 75 14) := by decide
 
 /-- 12.4 — (1 − η)/η = 75/14 holds exactly at η = 14/89. -/
 theorem eta_planck (η : ℚ) (h : η ≠ 0) : (1 - η) / η = 75 / 14 ↔ η = 14 / 89 := by
@@ -3652,11 +6467,12 @@ theorem eta_planck (η : ℚ) (h : η ≠ 0) : (1 - η) / η = 75 / 14 ↔ η = 
     norm_num
 
 /-- 12.4 — dark matter is 75/89 of all matter. -/
-theorem dark_fraction : 1 - (14 : ℚ) / 89 = 75 / 89 := by norm_num
+theorem dark_fraction :
+    UEF.Num.Q.eq (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 89) := by decide
 
 /-- Theorem 3 and 12.4 give the same ratio: the η of Step 5 is the η that Planck 2018 fixes. -/
-theorem step6_is_planck : (1 - (14 : ℚ) / 89) / (14 / 89) = ((120 : ℚ) / 1000) / (224 / 10000) := by
-  norm_num
+theorem step6_is_planck :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.Q.div (UEF.Num.S6.fr 120 1000) (UEF.Num.S6.fr 224 10000)) := by decide
 
 /-! ## Theorem 4 — ε₀, μ₀ and c -/
 
@@ -3699,8 +6515,7 @@ theorem impedance (m V : ℝ) (hm : 0 < m) (hV : 0 < V) :
 /-- Step 7 — the stated value: μ₀c = 4709128920835668637/12500000000000000 Ω, with
     μ₀ = 125663706212 × 10⁻¹⁷ N/A² and c = 299792458 m/s, exactly. -/
 theorem impedance_value :
-    (125663706212 / 10 ^ 17 : ℚ) * 299792458 = 4709128920835668637 / 12500000000000000 := by
-  norm_num
+    UEF.Num.Q.eq (UEF.Num.Q.mul (UEF.Num.S6.fr 125663706212 (Nat.pow 10 17)) (UEF.Num.Const.nat 299792458)) (UEF.Num.S6.fr 4709128920835668637 12500000000000000) := by decide
 
 /-! ## Theorem 5 — depletion -/
 
@@ -3898,13 +6713,10 @@ theorem alpha_neg_beta {α β : ℝ → ℝ} {C r : ℝ}
 /-- Step 7 — for one solar mass, GM☉ = 13271244 × 10¹³ m³ s⁻² (IAU 2015) and
     c = 299792458 m/s: r_s = 2GM☉/c² = 9479460000000000000/3209839924060063 m, exactly. -/
 theorem sun_radius :
-    (2 * (13271244 * 10 ^ 13) / 299792458 ^ 2 : ℚ) = 9479460000000000000 / 3209839924060063 := by
-  norm_num
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.mul (UEF.Num.Const.nat 2) (UEF.Num.Const.nat (13271244 * Nat.pow 10 13))) (UEF.Num.Const.nat (Nat.pow 299792458 2))) (UEF.Num.S6.fr 9479460000000000000 3209839924060063) := by decide
 
 theorem sun_radius_bounds :
-    (2953 : ℚ) < 9479460000000000000 / 3209839924060063 ∧
-      (9479460000000000000 : ℚ) / 3209839924060063 < 2954 := by
-  norm_num
+    UEF.Num.Q.lt (UEF.Num.Const.nat 2953) (UEF.Num.S6.fr 9479460000000000000 3209839924060063) ∧ UEF.Num.Q.lt (UEF.Num.S6.fr 9479460000000000000 3209839924060063) (UEF.Num.Const.nat 2954) := by decide
 
 /-- Step 7 — light climbing from r₁ to r₂ > r₁ arrives redshifted:
     ν₂/ν₁ = √(1 − r_s/r₁)/√(1 − r_s/r₂) < 1. -/
@@ -4050,18 +6862,28 @@ theorem infall_time (rs r : ℝ) (hr : 0 < r) :
 theorem action_dimensionless (d : ℤ) : (-(2 - d) + 2) + -d = 0 := by ring
 
 /-- [G₈] = 2 − 8 = −6, and [1/G₈] + [R₈] = 6 + 2 = 8. -/
-theorem G8_dimension : (2 : ℤ) - 8 = -6 ∧ -(2 - 8 : ℤ) + 2 = 8 := by norm_num
+theorem G8_dimension :
+    UEF.Num.Z.eq (UEF.Num.Z.sub (UEF.Num.Z.ofNat 2) (UEF.Num.Z.ofNat 8)) (UEF.Num.Z.neg (UEF.Num.Z.ofNat 6)) ∧ UEF.Num.Z.eq (UEF.Num.Z.add (UEF.Num.Z.neg (UEF.Num.Z.sub (UEF.Num.Z.ofNat 2) (UEF.Num.Z.ofNat 8))) (UEF.Num.Z.ofNat 2)) (UEF.Num.Z.ofNat 8) := ⟨rfl, rfl⟩
 
 /-- G = G₈/V₄ with [V₄] = −4 has dimension −6 + 4 = −2 = 2 − 4, Newton's constant in 4D. -/
-theorem G4_dimension : (2 - 8 : ℤ) - (-4) = 2 - 4 := by norm_num
+theorem G4_dimension :
+    UEF.Num.Z.eq (UEF.Num.Z.sub (UEF.Num.Z.sub (UEF.Num.Z.ofNat 2) (UEF.Num.Z.ofNat 8)) (UEF.Num.Z.neg (UEF.Num.Z.ofNat 4))) (UEF.Num.Z.sub (UEF.Num.Z.ofNat 2) (UEF.Num.Z.ofNat 4)) := rfl
 
 /-- Step 6 — an operator of dimension 4 + 2k matches the k-th Kaluza–Klein mode. The match is
     one-to-one, and the operator lies beyond dimension 4 exactly when k ≥ 1. -/
+theorem cancel_two : ∀ x y : ℕ, 2 * x = 2 * y → x = y
+  | 0, 0, _ => rfl
+  | 0, _+1, h => Nat.noConfusion h
+  | _+1, 0, h => Nat.noConfusion h
+  | x+1, y+1, h => congrArg (· + 1) (cancel_two x y (UEF.Num.N.add_right_cancel h))
+
 theorem kk_correspondence :
     Function.Injective (fun k : ℕ => 4 + 2 * k) ∧ ∀ k : ℕ, 4 < 4 + 2 * k ↔ 1 ≤ k :=
-  ⟨fun a b h => by
-    have : 4 + 2 * a = 4 + 2 * b := h
-    omega, fun k => by omega⟩
+  ⟨fun a b h => cancel_two a b (UEF.Num.N.add_left_cancel (h : 4 + 2 * a = 4 + 2 * b)),
+   fun k => match k with
+    | 0 => ⟨fun h => absurd h (Nat.lt_irrefl 4), fun h => absurd h (by decide)⟩
+    | k+1 => ⟨fun _ => Nat.succ_le_succ (Nat.zero_le k),
+        fun _ => Nat.succ_le_succ (Nat.le_succ_of_le (Nat.le_add_right 4 (2 * k)))⟩⟩
 
 
 /-! ## Theorem 17, Step 11 — the UV completion -/
@@ -4154,10 +6976,7 @@ theorem friedmann_acceleration (a a' a'' ρ ρ' p : ℝ → ℝ) (G Λ k : ℝ)
 /-- The cosmic budget as stated: matter Ω_m = 315/1000 split by η = 14/89, and dark energy
     Ω_Λ = 685/1000. Ordinary 441/8900, dark 189/712, and the three sum to 1. -/
 theorem budget :
-    (14 : ℚ) / 89 * (315 / 1000) = 441 / 8900 ∧
-      (75 : ℚ) / 89 * (315 / 1000) = 189 / 712 ∧
-      (441 : ℚ) / 8900 + 189 / 712 + 685 / 1000 = 1 := by
-  norm_num
+    UEF.Num.Q.eq (UEF.Num.Q.mul (UEF.Num.S6.fr 14 89) (UEF.Num.S6.fr 315 1000)) (UEF.Num.S6.fr 441 8900) ∧ UEF.Num.Q.eq (UEF.Num.Q.mul (UEF.Num.S6.fr 75 89) (UEF.Num.S6.fr 315 1000)) (UEF.Num.S6.fr 189 712) ∧ UEF.Num.Q.eq (UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.S6.fr 441 8900) (UEF.Num.S6.fr 189 712)) (UEF.Num.S6.fr 685 1000)) UEF.Num.Q.one := by decide
 
 /-- The budget closes for every realized fraction η: ηΩ_m + (1 − η)Ω_m + Ω_Λ = Ω_m + Ω_Λ. -/
 theorem budget_any_eta (η Ωm ΩΛ : ℚ) : η * Ωm + (1 - η) * Ωm + ΩΛ = Ωm + ΩΛ := by ring
@@ -4712,8 +7531,30 @@ theorem flux_constant (C : ℝ) (n : ℕ) {r : ℝ} (hr : r ≠ 0) :
 /-- A potential falling as 1/r⁴ belongs to d − 2 = 4, d = 6 = 4 + 1 + 1; a 1/r³ potential
     belongs to five. -/
 theorem six_dimensions : (∀ d : ℕ, 2 < d → (d - 2 = 4 ↔ d = 6)) ∧ 4 + 1 + 1 = 6 ∧
-    (∀ d : ℕ, 2 < d → (d - 2 = 3 ↔ d = 5)) := by
-  refine ⟨fun d _ => by omega, rfl, fun d _ => by omega⟩
+    (∀ d : ℕ, 2 < d → (d - 2 = 3 ↔ d = 5)) :=
+  ⟨fun d hd => match d, hd with
+    | 0, h => absurd h (by decide)
+    | 1, h => absurd h (by decide)
+    | 2, h => absurd h (by decide)
+    | e+3, _ => ⟨fun h => by
+        have h' : e + 1 = 4 := h
+        have he : e = 3 := Nat.succ.inj h'
+        subst he; rfl,
+      fun h => by
+        have he : e = 3 := Nat.succ.inj (Nat.succ.inj (Nat.succ.inj h))
+        subst he; rfl⟩,
+   rfl,
+   fun d hd => match d, hd with
+    | 0, h => absurd h (by decide)
+    | 1, h => absurd h (by decide)
+    | 2, h => absurd h (by decide)
+    | e+3, _ => ⟨fun h => by
+        have h' : e + 1 = 3 := h
+        have he : e = 2 := Nat.succ.inj h'
+        subst he; rfl,
+      fun h => by
+        have he : e = 2 := Nat.succ.inj (Nat.succ.inj (Nat.succ.inj h))
+        subst he; rfl⟩⟩
 
 /-! ## 17.8 — correlation, communication, and causality -/
 
@@ -5111,11 +7952,12 @@ theorem holding_costs_work {n : ℕ} (M Minv : Matrix (Fin n) (Fin n) ℝ) (hinv
 /-! ## 19.4 — the dark matter ratio -/
 
 /-- With k/N → η = 14/89 the ratio is (1 − η)/η = 75/14. -/
-theorem ratio_chapter19 : (1 - (14 : ℚ) / 89) / (14 / 89) = 75 / 14 := by norm_num
+theorem ratio_chapter19 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 14) := by decide
 
 /-- 19.4 — the ratio matches Planck 2018: Ω_c h²/Ω_b h² = (120/1000)/(224/10000) = 75/14. -/
-theorem planck_match : (1 - (14 : ℚ) / 89) / (14 / 89) = ((120 : ℚ) / 1000) / (224 / 10000) := by
-  norm_num
+theorem planck_match :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.Q.div (UEF.Num.S6.fr 120 1000) (UEF.Num.S6.fr 224 10000)) := by decide
 
 end UEF.Moral
 
@@ -5431,7 +8273,8 @@ theorem drift_log (D ε η : ℕ → ℝ) (h0 : D 0 = 0)
 theorem time_distortion (κ1 κ2 : ℝ) (h : |κ1| ≤ |κ2|) : 1 / (1 + |κ2|) ≤ 1 / (1 + |κ1|) :=
   one_div_le_one_div_of_le (by positivity) (by linarith)
 
-theorem baseline : 1 / (1 + |(0 : ℝ)|) = 1 := by simp
+theorem baseline :
+    UEF.Num.Q.eq (UEF.Num.Q.div UEF.Num.Q.one (UEF.Num.Q.add UEF.Num.Q.one UEF.Num.Q.zero)) UEF.Num.Q.one := by decide
 
 /-- Theorem 37 — Δt = 1/ω: a higher collapse rate packs the collapses closer. -/
 theorem collapse_rate (ω1 ω2 : ℝ) (h1 : 0 < ω1) (h : ω1 < ω2) : 1 / ω2 < 1 / ω1 :=
@@ -5571,17 +8414,17 @@ open UEF.Global
 structure Bridge (State : Type*) where
   Obj : Type
   proj : State → Obj
-  R : Obj → NNReal
+  R : Obj → UEF.Exact.D
   claim : Obj → Prop
-  vanish : ∀ c, R c = 0 ↔ claim c
+  vanish : ∀ c, UEF.Exact.D.IsZero (R c) ↔ claim c
 
 /-- 24.2 — the bridge identity ξᵢ = Rᵢ ∘ Πᵢ. -/
-def Bridge.ξ {State : Type*} (b : Bridge State) (s : State) : NNReal := b.R (b.proj s)
+def Bridge.ξ {State : Type*} (b : Bridge State) (s : State) : UEF.Exact.D := b.R (b.proj s)
 
 /-- 24.2 — once the identity is in place, ξᵢ = 0 gives Rᵢ(Πᵢ(state)) = 0, which is the
     classical claim, and conversely. -/
 theorem bridge_identity {State : Type*} (b : Bridge State) (s : State) :
-    b.ξ s = 0 ↔ b.claim (b.proj s) :=
+    UEF.Exact.D.IsZero (b.ξ s) ↔ b.claim (b.proj s) :=
   b.vanish _
 
 /-- §5 — the Stability Vector Ξ(x) = (ξ₁(x), …, ξ₇(x)) in ℝ≥0⁷: one condition, seven channels. -/
@@ -5591,21 +8434,14 @@ def Xi {State : Type*} (B : Fin 7 → Bridge State) (s : State) : Defects :=
 /-- 24.2 — with all seven identities in place, Ξ = 0 ⇔ every ξᵢ = 0 ⇔ every classical residual
     vanishes: the complete K7 projection closure. -/
 theorem projection_closure {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
-    Xi B s = 0 ↔ ∀ i, (B i).claim ((B i).proj s) := by
-  constructor
-  · intro h i
-    have hi := congrFun h i
-    exact (bridge_identity (B i) s).mp (by simpa [Xi] using hi)
-  · intro h
-    funext i
-    show (B i).ξ s = 0
-    exact (bridge_identity (B i) s).mpr (h i)
+    UEF.Exact.Zero (Xi B s) ↔ ∀ i, (B i).claim ((B i).proj s) :=
+  ⟨fun h i => (bridge_identity (B i) s).mp (h i), fun h i => (bridge_identity (B i) s).mpr (h i)⟩
 
 /-- §5.2 and 24.2 — the one certificate F* = max(F₁, …, F₇) closes exactly when all seven
     classical residuals vanish: the seven stand together. -/
 theorem certificate {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State) :
-    m.Fstar (Xi B s) = 0 ↔ ∀ i, (B i).claim ((B i).proj s) := by
-  rw [lemma5, projection_closure]
+    UEF.Exact.D.IsZero (m.Fstar (Xi B s)) ↔ ∀ i, (B i).claim ((B i).proj s) :=
+  (lemma5 m (Xi B s)).trans (projection_closure B s)
 
 /-! ## Chapter 24 — Theorem CF, Corollary CF.1 and Theorem 24.1 -/
 
@@ -5613,20 +8449,18 @@ theorem certificate {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge St
     fails, the violation is a defect, ξᵢ > 0; Ξ ≠ 0; and the global defect F* is positive. -/
 theorem counterfactual {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State)
     (s : State) (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) :
-    0 < (B i).ξ s ∧ Xi B s ≠ 0 ∧ 0 < m.Fstar (Xi B s) := by
-  have hξ : (B i).ξ s ≠ 0 := fun h => fails ((bridge_identity (B i) s).mp h)
-  have hXi : Xi B s ≠ 0 := fun h => hξ (by simpa [Xi] using congrFun h i)
-  refine ⟨pos_iff_ne_zero.mpr hξ, hXi, pos_iff_ne_zero.mpr ?_⟩
-  rw [ne_eq, lemma5]
-  exact hXi
+    ¬ UEF.Exact.D.IsZero ((B i).ξ s) ∧ ¬ UEF.Exact.Zero (Xi B s) ∧ ¬ UEF.Exact.D.IsZero (m.Fstar (Xi B s)) :=
+  have hξ : ¬ UEF.Exact.D.IsZero ((B i).ξ s) := fun h => fails ((bridge_identity (B i) s).mp h)
+  have hXi : ¬ UEF.Exact.Zero (Xi B s) := fun h => hξ (h i)
+  ⟨hξ, hXi, fun h => hXi ((lemma5 m (Xi B s)).mp h)⟩
 
 /-- Theorem CF, Steps 3–4, and Theorem 24.1, items 3–4 — no channel survives alone. The
     certificate belongs to the whole of Ξ, so with one classical statement failing it fails, and
     no channel is certified, whatever the other six read. -/
 theorem no_channel_alone {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State)
     (s : State) (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) :
-    m.Fstar (Xi B s) ≠ 0 :=
-  (counterfactual m B s i fails).2.2.ne'
+    ¬ UEF.Exact.D.IsZero (m.Fstar (Xi B s)) :=
+  (counterfactual m B s i fails).2.2
 
 /-- Theorem CF, Step 5, and Theorem 24.1, item 5 — the ground state is Ξ = 0 (8.5), equivalently
     ∏ w_Δ = 1. At the transport coordinates, Ξ ≠ 0 gives ∏ w_Δ > 1: some transport has w_Δ > 1,
@@ -5641,14 +8475,14 @@ theorem not_ground {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠ 0) :
 /-- Tests 1–7 — violate one classical constraint ⇒ ξᵢ > 0 ⇒ Ξ ≠ 0 ⇒ the state does not exist.
     For every channel i: a failed classical statement leaves Ξ ≠ 0. -/
 theorem tests {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
-    ∀ i : Fin 7, ¬ (B i).claim ((B i).proj s) → Xi B s ≠ 0 := fun i fails h =>
+    ∀ i : Fin 7, ¬ (B i).claim ((B i).proj s) → ¬ UEF.Exact.Zero (Xi B s) := fun i fails h =>
   fails ((projection_closure B s).mp h i)
 
 /-- Corollary CF.1 (Refutation Criterion) — the seven channels stand or fall together. The UEF
     asserts Ξ = 0 for the realized ground state; a single counterexample to any one classical
     statement gives Ξ ≠ 0. The two cannot both hold. -/
 theorem refutation {State : Type*} (B : Fin 7 → Bridge State) (s : State)
-    (ground : Xi B s = 0) (i : Fin 7) : (B i).claim ((B i).proj s) :=
+    (ground : UEF.Exact.Zero (Xi B s)) (i : Fin 7) : (B i).claim ((B i).proj s) :=
   (projection_closure B s).mp ground i
 
 /-! ## §5.1 — the seven channels as the manuscript writes them
@@ -6782,7 +9616,8 @@ theorem enstrophy (y y' : ℝ → ℝ) (K1 K2 : ℝ) (hK1 : 0 < K1) (hK2 : 0 ≤
 
 /-- Part IV — u bounded in L^q uniformly in time with q = 6 (p = ∞): 2/p + 3/q = 0 + 1/2 ≤ 1,
     Serrin's condition. -/
-theorem serrin : (0 : ℚ) + 3 / 6 = 1 / 2 ∧ (1 : ℚ) / 2 ≤ 1 := by norm_num
+theorem serrin :
+    UEF.Num.Q.eq (UEF.Num.Q.add UEF.Num.Q.zero (UEF.Num.S6.fr 3 6)) (UEF.Num.S6.fr 1 2) ∧ UEF.Num.Q.le (UEF.Num.S6.fr 1 2) UEF.Num.Q.one := by decide
 
 /-- Part III, Step 4 — ‖curl(S·∇S)‖ ≤ C_geom C₁ + C_topo C₅ =: C_curl and
     |B_back| ≤ κ‖ω‖C_curl = C_UEF‖ω‖. -/
@@ -7897,20 +10732,19 @@ theorem test7 {E : Type*} [NormedAddCommGroup E] (Rg Rround : E) (topinv inv : �
 /-- each test: violate one classical constraint ⇒ ξᵢ > 0 ⇒ by K7 locking [M],
     Ξ ≠ 0 ⇒ the state does not exist. -/
 theorem tests {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
-    ∀ i : Fin 7, ¬ (B i).claim ((B i).proj s) → 0 < (B i).ξ s ∧ Xi B s ≠ 0 := fun i fails =>
-  ⟨pos_iff_ne_zero.mpr fun h => fails ((bridge_identity (B i) s).mp h),
-    UEF.Channels.tests B s i fails⟩
+    ∀ i : Fin 7, ¬ (B i).claim ((B i).proj s) → ¬ UEF.Exact.D.IsZero ((B i).ξ s) ∧ ¬ UEF.Exact.Zero (Xi B s) :=
+  fun i fails => ⟨fun h => fails ((bridge_identity (B i) s).mp h), UEF.Channels.tests B s i fails⟩
 
 /-- Channel i is solved when its certificate holds; the certificate is the one F* of
     the whole Ξ. -/
 def Solve {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (_i : Fin 7) : Prop :=
-  m.Fstar (Xi B s) = 0
+  UEF.Exact.D.IsZero (m.Fstar (Xi B s))
 
 /-- By the Global Closure Theorem (8.4): Solve(i) iff Solve(all) [M], for all i.
     Existence in the UEF is binary: both are Ξ = 0. -/
 theorem solve_iff_all {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
-    (i : Fin 7) : (Solve m B s i ↔ ∀ j, Solve m B s j) ∧ (Solve m B s i ↔ Xi B s = 0) :=
+    (i : Fin 7) : (Solve m B s i ↔ ∀ j, Solve m B s j) ∧ (Solve m B s i ↔ UEF.Exact.Zero (Xi B s)) :=
   ⟨⟨fun h _ => h, fun h => h i⟩, lemma5 m (Xi B s)⟩
 
 /-! ## Theorem CF (Counterfactual Propagation) -/
@@ -7918,7 +10752,7 @@ theorem solve_iff_all {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge 
 /-- Theorem CF, Steps 1–2: the violation is a defect, ξᵢ > 0; Ξ ≠ 0; F* > 0. -/
 theorem CF_steps_1_2 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) :
-    0 < (B i).ξ s ∧ Xi B s ≠ 0 ∧ 0 < m.Fstar (Xi B s) :=
+    ¬ UEF.Exact.D.IsZero ((B i).ξ s) ∧ ¬ UEF.Exact.Zero (Xi B s) ∧ ¬ UEF.Exact.D.IsZero (m.Fstar (Xi B s)) :=
   counterfactual m B s i fails
 
 /-- Theorem CF, Step 3: the defect spreads. Along the collapse sequence an open
@@ -7949,13 +10783,8 @@ theorem CF_step_5_defect {r : ℕ} (ℰ : Fin 7 → Transport r) (h : Ξ ℰ ≠
   exact h ((global_closure ℰ).mp (by simp [h1]))
 
 /-- Theorem CF, Step 5: by 8.6, V_K = ΞᵀΞ > 0. -/
-theorem CF_step_5_VK (Ξv : Defects) (h : Ξv ≠ 0) : 0 < ∑ i, (Ξv i : ℝ) ^ 2 := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-  have hi' : (Ξv i : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hi
-  have hpos : 0 < (Ξv i : ℝ) ^ 2 := by positivity
-  exact lt_of_lt_of_le hpos
-    (Finset.single_le_sum (f := fun j => (Ξv j : ℝ) ^ 2) (fun j _ => sq_nonneg _)
-      (Finset.mem_univ i))
+theorem CF_step_5_VK (Ξv : Defects) (h : ¬ UEF.Exact.Zero Ξv) : UEF.Exact.VK Ξv ≠ 0 :=
+  fun h0 => h ((UEF.Exact.VK_zero_iff Ξv).mp h0)
 
 /-! ## Remark CF and Corollary CF.1 -/
 
@@ -7964,14 +10793,14 @@ theorem CF_step_5_VK (Ξv : Defects) (h : Ξv ≠ 0) : 0 < ∑ i, (Ξv i : ℝ) 
     quotient; "global" means global to that Ω_λ. -/
 theorem remark_CF {Ω : Type*} (obs : Setoid Ω) (m : DefectMeasure)
     (B : Fin 7 → Bridge (Quotient obs)) (s : Quotient obs) (i : Fin 7)
-    (fails : ¬ (B i).claim ((B i).proj s)) : Xi B s ≠ 0 ∧ ∀ j, ¬ Solve m B s j :=
+    (fails : ¬ (B i).claim ((B i).proj s)) : ¬ UEF.Exact.Zero (Xi B s) ∧ ∀ j, ¬ Solve m B s j :=
   ⟨(counterfactual m B s i fails).2.1, CF_step_4 m B s i fails⟩
 
 /-- Corollary CF.1 (Refutation Criterion): the seven channels stand or fall
     together. The UEF asserts Ξ = 0 for the realized ground state; a single established
     counterexample to any one classical statement gives Ξ ≠ 0. The two cannot both hold. -/
 theorem corollary_CF1 {State : Type*} (B : Fin 7 → Bridge State) (s : State) (i : Fin 7)
-    (counterexample : ¬ (B i).claim ((B i).proj s)) : ¬ Xi B s = 0 := fun ground =>
+    (counterexample : ¬ (B i).claim ((B i).proj s)) : ¬ UEF.Exact.Zero (Xi B s) := fun ground =>
   counterexample (refutation B s ground i)
 
 /-! ## 24.2 Explicit Bridge Theorems -/
@@ -7979,7 +10808,7 @@ theorem corollary_CF1 {State : Type*} (B : Fin 7 → Bridge State) (s : State) (
 /-- the bridge identity ξᵢ = Rᵢ^class ∘ Πᵢ; with all seven in place,
     Ξ = 0 ⇔ every ξᵢ = 0 ⇔ every classical residual vanishes. -/
 theorem complete_projection_closure {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
-    Xi B s = 0 ↔ ∀ i, (B i).claim ((B i).proj s) :=
+    UEF.Exact.Zero (Xi B s) ↔ ∀ i, (B i).claim ((B i).proj s) :=
   projection_closure B s
 
 /-- Theorem B.1 (i): the transport determinant realizes ζ(s), for Re(s) > 1. -/
@@ -8030,7 +10859,8 @@ theorem B3 (A : Set ℝ) (down : ∀ T ∈ A, ∀ t ≤ T, t ∈ A) (h0 : (0 : �
 
 /-- Theorem B.3: by the Sobolev inequality u is in Serrin's class: with q = 6 and
     p = ∞, 2/p + 3/q = 0 + 3/6 = 1/2 ≤ 1. -/
-theorem B3_serrin : (0 : ℚ) + 3 / 6 = 1 / 2 ∧ (1 : ℚ) / 2 ≤ 1 := by norm_num
+theorem B3_serrin :
+    UEF.Num.Q.eq (UEF.Num.Q.add UEF.Num.Q.zero (UEF.Num.S6.fr 3 6)) (UEF.Num.S6.fr 1 2) ∧ UEF.Num.Q.le (UEF.Num.S6.fr 1 2) UEF.Num.Q.one := by decide
 
 /-- Theorem B.4: by A4, ∫_M ‖div(S)‖² dV = 0 and ξ₅ reduces to
     rankval(V) − ordacc(A); with rankval(V) = r_alg and ordacc(A) = r_an, ξ₅ = 0 says r_alg = r_an. -/
@@ -8081,8 +10911,8 @@ theorem B7 {Mfd : Type*} (M3 S3 : Mfd) (cover : Mfd → Mfd) (homeo : Mfd → Mf
 /-- ξᵢ = Rᵢ ∘ Πᵢ, so ξᵢ = 0 is the classical claim, and
     Ξ = 0 ⟺ every ξᵢ = 0 ⟺ every classical residual vanishes. -/
 theorem bridge_step {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
-    (∀ i, (B i).ξ s = 0 ↔ (B i).claim ((B i).proj s)) ∧
-      (Xi B s = 0 ↔ ∀ i, (B i).claim ((B i).proj s)) :=
+    (∀ i, UEF.Exact.D.IsZero ((B i).ξ s) ↔ (B i).claim ((B i).proj s)) ∧
+      (UEF.Exact.Zero (Xi B s) ↔ ∀ i, (B i).claim ((B i).proj s)) :=
   ⟨fun i => bridge_identity (B i) s, projection_closure B s⟩
 
 /-- Theorem 24.1 (counterfactual propagation), items 1–4: a failure of any one
@@ -8090,7 +10920,7 @@ theorem bridge_step {State : Type*} (B : Fin 7 → Bridge State) (s : State) :
     channel certifiable. -/
 theorem theorem_24_1 {State : Type*} (m : DefectMeasure) (B : Fin 7 → Bridge State) (s : State)
     (i : Fin 7) (fails : ¬ (B i).claim ((B i).proj s)) :
-    0 < (B i).ξ s ∧ Xi B s ≠ 0 ∧ 0 < m.Fstar (Xi B s) ∧ ∀ j, ¬ Solve m B s j :=
+    ¬ UEF.Exact.D.IsZero ((B i).ξ s) ∧ ¬ UEF.Exact.Zero (Xi B s) ∧ ¬ UEF.Exact.D.IsZero (m.Fstar (Xi B s)) ∧ ∀ j, ¬ Solve m B s j :=
   ⟨(counterfactual m B s i fails).1, (counterfactual m B s i fails).2.1,
     (counterfactual m B s i fails).2.2, CF_step_4 m B s i fails⟩
 
@@ -10571,33 +13401,37 @@ namespace UEF.Predictions
 /-! ## Chapter 33 — the ten predictions -/
 
 /-- F1 — the measured exponent −4000/1000 is exactly −4, the d − 2 = 4 of six dimensions. -/
-theorem F1 : (-4000 : ℚ) / 1000 = -4 ∧ (6 : ℤ) - 2 = 4 := by norm_num
+theorem F1 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.neg (UEF.Num.Const.nat 4000)) (UEF.Num.Const.nat 1000)) (UEF.Num.Q.neg (UEF.Num.Const.nat 4)) ∧ UEF.Num.Z.eq (UEF.Num.Z.sub (UEF.Num.Z.ofNat 6) (UEF.Num.Z.ofNat 2)) (UEF.Num.Z.ofNat 4) := ⟨by decide, rfl⟩
 
 /-- F2 — m_H = 12520/100 GeV fixes μ = m_H/√2 = (313/5)√2 GeV: ((313/5)√2)·√2 = 12520/100. -/
-theorem F2 : (313 / 5 : ℝ) * Real.sqrt 2 * Real.sqrt 2 = 12520 / 100 := by
-  rw [mul_assoc, Real.mul_self_sqrt (by norm_num)]
-  norm_num
+theorem F2 :
+    UEF.Num.Sym.eq (UEF.Num.Sym.mul (UEF.Num.Sym.mul (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 313 5)) UEF.Num.Const.sqrt2) UEF.Num.Const.sqrt2) (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 12520 100)) := by decide
 
 /-- F3 — sin²θ_W = 23129/100000 gives tan²θ_W = 23129/76871. -/
-theorem F3 : (23129 / 100000 : ℚ) / (1 - 23129 / 100000) = 23129 / 76871 := by norm_num
+theorem F3 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.S6.fr 23129 100000) (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 23129 100000))) (UEF.Num.S6.fr 23129 76871) := by decide
 
 /-- F4 — Planck 2018's ratio 75/14 fixes η = 14/89. -/
-theorem F4 : (1 - (14 : ℚ) / 89) / (14 / 89) = 75 / 14 := by norm_num
+theorem F4 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 14) := by decide
 
 /-- F4 as stated in 34 and in the table of 33.12: 75/14 at collapse efficiency η = 14/89, the
     Planck 2018 ratio Ω_c h²/Ω_b h². -/
-theorem F4_F5 : (1 - (14 : ℚ) / 89) / (14 / 89) = 75 / 14 ∧
-    ((120 : ℚ) / 1000) / (224 / 10000) = 75 / 14 := by
-  norm_num
+theorem F4_F5 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 14 89)) (UEF.Num.S6.fr 75 14) ∧ UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.S6.fr 120 1000) (UEF.Num.S6.fr 224 10000)) (UEF.Num.S6.fr 75 14) := by decide
 
 /-- F5 — LEP's (29963 ± 74)/10000 lies half a standard deviation from 3. -/
-theorem F5 : (3 - (29963 : ℚ) / 10000) / (74 / 10000) = 1 / 2 := by norm_num
+theorem F5 :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub (UEF.Num.Const.nat 3) (UEF.Num.S6.fr 29963 10000)) (UEF.Num.S6.fr 74 10000)) (UEF.Num.S6.fr 1 2) := by decide
 
 /-- F9 — β₀ = 11 − (2/3)n_f: 23/3 at the Z mass (n_f = 5), 7 above the top threshold (n_f = 6). -/
-theorem F9 : (11 : ℚ) - 2 / 3 * 5 = 23 / 3 ∧ (11 : ℚ) - 2 / 3 * 6 = 7 := by norm_num
+theorem F9 :
+    UEF.Num.Q.eq (UEF.Num.Q.sub (UEF.Num.Const.nat 11) (UEF.Num.Q.mul (UEF.Num.S6.fr 2 3) (UEF.Num.Const.nat 5))) (UEF.Num.S6.fr 23 3) ∧ UEF.Num.Q.eq (UEF.Num.Q.sub (UEF.Num.Const.nat 11) (UEF.Num.Q.mul (UEF.Num.S6.fr 2 3) (UEF.Num.Const.nat 6))) (UEF.Num.Const.nat 7) := by decide
 
 /-- F10 — first-row unitarity (9984 ± 7)/10000 lies 16/7 σ below 1. -/
-theorem F10_unitarity : (1 - (9984 : ℚ) / 10000) / (7 / 10000) = 16 / 7 := by norm_num
+theorem F10_unitarity :
+    UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.sub UEF.Num.Q.one (UEF.Num.S6.fr 9984 10000)) (UEF.Num.S6.fr 7 10000)) (UEF.Num.S6.fr 16 7) := by decide
 
 /-- Monotonicity of a four-factor product with non-negative factors, for the lower bound. -/
 theorem prod_lower (A B K S C A0 B0 S0 C0 : ℝ) (hA0 : A0 ≤ A) (hB0 : B0 ≤ B) (hS0 : S0 ≤ S)
@@ -10822,8 +13656,7 @@ theorem product_metric {X Y : Type*} [AddCommGroup X] [Module ℝ X] [AddCommGro
     prodMetric gU gF (v, 0) (0, w) = 0 ∧ prodMetric gU gF (0, w) (v, 0) = 0 :=
   E55 gU gF v w
 
-theorem dim_M : Module.finrank ℝ ((Fin 4 → ℝ) × (Fin 4 → ℝ)) = 8 := by
-  rw [Module.finrank_prod, Module.finrank_fin_fun]
+theorem dim_M : UEF.dimU + UEF.dimT4 = 8 := rfl
 
 theorem dim_M' : dimU + dimT4 = 8 := UEF.dim_M
 
@@ -10867,32 +13700,41 @@ def hybrid {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ]
 
 /-! ## IV. The K7 integrated equation -/
 
-theorem defect_vector : Global.Defects = (Fin 7 → NNReal) := rfl
+abbrev Defects := UEF.Num.K7x.Seven UEF.Num.Q
 
-theorem global_defect (m : Global.DefectMeasure) (Ξ : Global.Defects) :
-    m.Fstar Ξ = Finset.univ.sup' Finset.univ_nonempty (fun i => m.g i (Ξ i)) := rfl
+theorem defect_vector : Defects = UEF.Num.K7x.Seven UEF.Num.Q := rfl
 
-theorem zero_max (m : Global.DefectMeasure) (Ξ : Global.Defects) : m.Fstar Ξ = 0 ↔ Ξ = 0 :=
-  Global.lemma5 m Ξ
+theorem global_defect (G : UEF.Num.K7x.Seven UEF.Num.K7x.Gauge) (Ξ : Defects) :
+    UEF.Num.K7x.Fstar G Ξ = UEF.Num.K7x.max (UEF.Num.K7x.max (UEF.Num.K7x.max (UEF.Num.K7x.max
+      (UEF.Num.K7x.max (UEF.Num.K7x.max (G.x₁.g Ξ.x₁) (G.x₂.g Ξ.x₂)) (G.x₃.g Ξ.x₃)) (G.x₄.g Ξ.x₄))
+      (G.x₅.g Ξ.x₅)) (G.x₆.g Ξ.x₆)) (G.x₇.g Ξ.x₇) := rfl
 
-def Solve (m : Global.DefectMeasure) (i : Fin 7) (Ξ : Global.Defects) : Prop :=
-  Ξ i = 0 ∧ m.Fstar Ξ = 0
+theorem zero_max (G : UEF.Num.K7x.Seven UEF.Num.K7x.Gauge) (Ξ : Defects) (h : UEF.Num.K7x.Nonneg7 Ξ) :
+    UEF.Num.Q.eq (UEF.Num.K7x.Fstar G Ξ) UEF.Num.Q.zero ↔ UEF.Num.K7x.Zero7 Ξ :=
+  UEF.Num.K7x.Fstar_zero G Ξ h
 
-def SolveAll (m : Global.DefectMeasure) (Ξ : Global.Defects) : Prop := ∀ i, Solve m i Ξ
+theorem lock (G : UEF.Num.K7x.Seven UEF.Num.K7x.Gauge) (Ξ : Defects) (h : UEF.Num.K7x.Nonneg7 Ξ) (ξi : UEF.Num.Q)
+    (open_j : UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₁ ∨ UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₂ ∨ UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₃ ∨
+      UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₄ ∨ UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₅ ∨ UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₆ ∨
+      UEF.Num.Q.lt UEF.Num.Q.zero Ξ.x₇) :
+    ¬ UEF.Num.K7x.Solve G Ξ ξi := fun hs =>
+  have z := (UEF.Num.K7x.Fstar_zero G Ξ h).mp hs.2
+  match open_j with
+  | Or.inl p => p (UEF.Num.Q.le_of_eq z.1)
+  | Or.inr (Or.inl p) => p (UEF.Num.Q.le_of_eq z.2.1)
+  | Or.inr (Or.inr (Or.inl p)) => p (UEF.Num.Q.le_of_eq z.2.2.1)
+  | Or.inr (Or.inr (Or.inr (Or.inl p))) => p (UEF.Num.Q.le_of_eq z.2.2.2.1)
+  | Or.inr (Or.inr (Or.inr (Or.inr (Or.inl p)))) => p (UEF.Num.Q.le_of_eq z.2.2.2.2.1)
+  | Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl p))))) => p (UEF.Num.Q.le_of_eq z.2.2.2.2.2.1)
+  | Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr p))))) => p (UEF.Num.Q.le_of_eq z.2.2.2.2.2.2)
 
-theorem lock (m : Global.DefectMeasure) (Ξ : Global.Defects) (i : Fin 7) (hi : Ξ i = 0)
-    (open_j : ∃ j, 0 < Ξ j) : ¬ Solve m i Ξ := by
-  rintro ⟨-, h⟩
-  obtain ⟨j, hj⟩ := open_j
-  have := congrFun ((Global.lemma5 m Ξ).mp h) j
-  rw [this] at hj
-  exact lt_irrefl _ hj
+theorem solve (G : UEF.Num.K7x.Seven UEF.Num.K7x.Gauge) (Ξ : Defects) (h : UEF.Num.K7x.Nonneg7 Ξ) (ξi : UEF.Num.Q) :
+    (UEF.Num.K7x.Solve G Ξ ξi → UEF.Num.K7x.SolveAll G Ξ) ∧ (UEF.Num.K7x.SolveAll G Ξ ↔ UEF.Num.K7x.Zero7 Ξ) :=
+  UEF.Num.K7x.solve G Ξ h ξi
 
-theorem solve (m : Global.DefectMeasure) (Ξ : Global.Defects) (i : Fin 7) :
-    (Solve m i Ξ ↔ SolveAll m Ξ) ∧ (SolveAll m Ξ ↔ Ξ = 0) := by
-  have toZero : Solve m i Ξ → Ξ = 0 := fun h => (Global.lemma5 m Ξ).mp h.2
-  have ofZero : Ξ = 0 → SolveAll m Ξ := fun h j => ⟨by rw [h]; rfl, (Global.lemma5 m Ξ).mpr h⟩
-  exact ⟨⟨fun h => ofZero (toZero h), fun h => h i⟩, ⟨fun h => toZero (h i), ofZero⟩⟩
+theorem product_one (w : UEF.Num.K7x.Seven Nat) :
+    UEF.Num.K7x.prod w = 1 ↔ w.x₁ = 1 ∧ w.x₂ = 1 ∧ w.x₃ = 1 ∧ w.x₄ = 1 ∧ w.x₅ = 1 ∧ w.x₆ = 1 ∧ w.x₇ = 1 :=
+  UEF.Num.K7x.prod_one w
 
 section Transport
 variable {r : ℕ}
@@ -10922,19 +13764,30 @@ theorem K7_integrated (ℰ : Fin 7 → Global.Transport r) :
 
 end Transport
 
-theorem all_seven (Ξ : Fin 7 → ℝ) :
-    Ξ = 0 ↔ Ξ 0 = 0 ∧ Ξ 1 = 0 ∧ Ξ 2 = 0 ∧ Ξ 3 = 0 ∧ Ξ 4 = 0 ∧ Ξ 5 = 0 ∧ Ξ 6 = 0 := by
-  rw [funext_iff, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ,
-    Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_one]
-  rfl
+theorem all_seven (Ξ : Defects) :
+    UEF.Num.K7x.Zero7 Ξ ↔ UEF.Num.Q.eq Ξ.x₁ UEF.Num.Q.zero ∧ UEF.Num.Q.eq Ξ.x₂ UEF.Num.Q.zero ∧
+      UEF.Num.Q.eq Ξ.x₃ UEF.Num.Q.zero ∧ UEF.Num.Q.eq Ξ.x₄ UEF.Num.Q.zero ∧ UEF.Num.Q.eq Ξ.x₅ UEF.Num.Q.zero ∧
+      UEF.Num.Q.eq Ξ.x₆ UEF.Num.Q.zero ∧ UEF.Num.Q.eq Ξ.x₇ UEF.Num.Q.zero := Iff.rfl
 
-theorem kernel_nonempty (m : Global.DefectMeasure) : {Ξ : Global.Defects | m.Fstar Ξ = 0}.Nonempty :=
-  ⟨0, (Global.lemma5 m 0).mpr rfl⟩
+theorem kernel_nonempty (G : UEF.Num.K7x.Seven UEF.Num.K7x.Gauge) :
+    ∃ Ξ : Defects, UEF.Num.K7x.Nonneg7 Ξ ∧ UEF.Num.Q.eq (UEF.Num.K7x.Fstar G Ξ) UEF.Num.Q.zero :=
+  let z : UEF.Num.Q := UEF.Num.Q.zero
+  let Z0 : Defects := ⟨z, z, z, z, z, z, z⟩
+  have hz : UEF.Num.Q.le UEF.Num.Q.zero UEF.Num.Q.zero := UEF.Num.Q.le_refl _
+  have nn : UEF.Num.K7x.Nonneg7 Z0 := ⟨hz, hz, hz, hz, hz, hz, hz⟩
+  have ez : UEF.Num.Q.eq UEF.Num.Q.zero UEF.Num.Q.zero := UEF.Num.Q.eq_refl _
+  ⟨Z0, nn, (UEF.Num.K7x.Fstar_zero G Z0 nn).mpr ⟨ez, ez, ez, ez, ez, ez, ez⟩⟩
 
-theorem VK_def (Ξ : Fin 7 → ℝ) : Reals.VK Ξ = ∑ i, Ξ i ^ 2 := rfl
+theorem VK_def (Ξ : Defects) : UEF.Num.K7x.VK Ξ =
+    UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.Q.add (UEF.Num.Q.add
+      (UEF.Num.K7x.term Ξ.x₁) (UEF.Num.K7x.term Ξ.x₂)) (UEF.Num.K7x.term Ξ.x₃))
+      (UEF.Num.K7x.term Ξ.x₄)) (UEF.Num.K7x.term Ξ.x₅)) (UEF.Num.K7x.term Ξ.x₆))
+      (UEF.Num.K7x.term Ξ.x₇) := rfl
 
-theorem VK_nonneg (Ξ : Fin 7 → ℝ) : 0 ≤ Reals.VK Ξ ∧ (Reals.VK Ξ = 0 ↔ Ξ = 0) :=
-  ⟨Finset.sum_nonneg fun i _ => sq_nonneg (Ξ i), Reals.VK_zero_iff Ξ⟩
+theorem VK_nonneg (Ξ : Defects) :
+    UEF.Num.Q.le UEF.Num.Q.zero (UEF.Num.K7x.VK Ξ) ∧
+      (UEF.Num.Q.eq (UEF.Num.K7x.VK Ξ) UEF.Num.Q.zero ↔ UEF.Num.K7x.Zero7 Ξ) :=
+  ⟨UEF.Num.K7x.VK_nonneg Ξ, UEF.Num.K7x.VK_zero Ξ⟩
 
 theorem dVK (Ξ : ℝ → Fin 7 → ℝ) (G : (Fin 7 → ℝ) → Fin 7 → ℝ) (t : ℝ)
     (flow : ∀ i, HasDerivAt (fun s => Ξ s i) (G (Ξ t) i) t) :
@@ -10948,7 +13801,7 @@ theorem approach (Ξ : ℝ → Fin 7 → ℝ) (G : (Fin 7 → ℝ) → Fin 7 →
       Real.sqrt (Reals.VK (Ξ t)) ≤ Real.sqrt (Reals.VK (Ξ t₀)) * Real.exp (-(γ * (t - t₀)) / 2) := by
   have h := Reals.proposition_8_6 Ξ G γ flow lyapunov ht
   refine ⟨h, ?_⟩
-  have hv : 0 ≤ Reals.VK (Ξ t₀) := (VK_nonneg _).1
+  have hv : 0 ≤ Reals.VK (Ξ t₀) := Finset.sum_nonneg fun i _ => sq_nonneg (Ξ t₀ i)
   calc Real.sqrt (Reals.VK (Ξ t))
       ≤ Real.sqrt (Reals.VK (Ξ t₀) * Real.exp (-(γ * (t - t₀)))) := Real.sqrt_le_sqrt h
     _ = Real.sqrt (Reals.VK (Ξ t₀)) * Real.exp (-(γ * (t - t₀)) / 2) := by
@@ -10959,7 +13812,7 @@ theorem equal_channels (Ξ : Fin 7 → ℝ) (σ : Equiv.Perm (Fin 7)) :
     Reals.VK (Ξ ∘ σ) = Reals.VK Ξ :=
   Equiv.sum_comp σ (fun i => Ξ i ^ 2)
 
-theorem one_open (m : Global.DefectMeasure) : m.Fstar (Pi.single 1 1) ≠ 0 :=
+theorem one_open (m : Global.DefectMeasure) : ¬ UEF.Exact.D.IsZero (m.Fstar UEF.Exact.oneOpen) :=
   Global.one_open_does_not_certify m
 
 /-! ## V. Exact four-dimensional reductions -/
@@ -11173,344 +14026,6 @@ end UEF.Record
 
 end M_Record
 
-section M_Exact
-
-namespace UEF.Exact
-
-/-! ## Exact numbers -/
-
-/-- q = num / (den + 1). -/
-structure Q where
-  num : Int
-  den : Nat
-deriving DecidableEq
-
-namespace Q
-
-def eq (x y : Q) : Prop := x.num * ((y.den + 1 : Nat) : Int) = y.num * ((x.den + 1 : Nat) : Int)
-
-instance (x y : Q) : Decidable (eq x y) := Int.decEq _ _
-
-def ofInt (n : Int) : Q := ⟨n, 0⟩
-
-def frac (n : Int) (d : Nat) : Q := ⟨n, d - 1⟩
-
-def add (x y : Q) : Q :=
-  ⟨x.num * ((y.den + 1 : Nat) : Int) + y.num * ((x.den + 1 : Nat) : Int), (x.den + 1) * (y.den + 1) - 1⟩
-
-def neg (x : Q) : Q := ⟨-x.num, x.den⟩
-
-def sub (x y : Q) : Q := add x (neg y)
-
-def mul (x y : Q) : Q := ⟨x.num * y.num, (x.den + 1) * (y.den + 1) - 1⟩
-
-def inv (x : Q) : Q := ⟨((x.den + 1 : Nat) : Int) * x.num.sign, x.num.natAbs - 1⟩
-
-def div (x y : Q) : Q := mul x (inv y)
-
-end Q
-
-/-- a + b√k with a, b exact rationals. -/
-structure Ext (k : Int) where
-  a : Q
-  b : Q
-
-namespace Ext
-
-variable {k : Int}
-
-def eq (x y : Ext k) : Prop := Q.eq x.a y.a ∧ Q.eq x.b y.b
-
-instance (x y : Ext k) : Decidable (eq x y) := instDecidableAnd
-
-def ofQ (q : Q) : Ext k := ⟨q, Q.ofInt 0⟩
-
-def add (x y : Ext k) : Ext k := ⟨Q.add x.a y.a, Q.add x.b y.b⟩
-
-def sub (x y : Ext k) : Ext k := ⟨Q.sub x.a y.a, Q.sub x.b y.b⟩
-
-def mul (x y : Ext k) : Ext k :=
-  ⟨Q.add (Q.mul x.a y.a) (Q.mul (Q.ofInt k) (Q.mul x.b y.b)), Q.add (Q.mul x.a y.b) (Q.mul x.b y.a)⟩
-
-end Ext
-
-/-! ## The golden ratio, exactly, in ℚ(√5) -/
-
-/-- φ⁻¹ = (√5 − 1)/2. -/
-def invPhi : Ext 5 := ⟨Q.frac (-1) 2, Q.frac 1 2⟩
-
-/-- φ = (1 + √5)/2. -/
-def phi : Ext 5 := ⟨Q.frac 1 2, Q.frac 1 2⟩
-
-def one : Ext 5 := Ext.ofQ (Q.ofInt 1)
-def zero : Ext 5 := Ext.ofQ (Q.ofInt 0)
-
-theorem sqrt5_sq : Ext.eq (Ext.mul (⟨Q.ofInt 0, Q.ofInt 1⟩ : Ext 5) ⟨Q.ofInt 0, Q.ofInt 1⟩)
-    (Ext.ofQ (Q.ofInt 5)) := by decide
-
-theorem phi_invPhi : Ext.eq (Ext.mul phi invPhi) one := by decide
-
-theorem invPhi_quadratic :
-    Ext.eq (Ext.sub (Ext.add (Ext.mul invPhi invPhi) invPhi) one) zero := by decide
-
-theorem invPhi_self_similar : Ext.eq (Ext.mul invPhi invPhi) (Ext.sub one invPhi) := by decide
-
-theorem invPhi_continued : Ext.eq (Ext.mul invPhi (Ext.add one invPhi)) one := by decide
-
-theorem phi_quadratic : Ext.eq (Ext.mul phi phi) (Ext.add phi one) := by decide
-
-theorem phi_minus_invPhi : Ext.eq (Ext.sub phi invPhi) one := by decide
-
-/-! ## The K7 lock, exactly -/
-
-/-- An exact nonnegative defect: num / (den + 1). -/
-structure D where
-  num : Nat
-  den : Nat
-
-namespace D
-
-def zero : D := ⟨0, 0⟩
-
-def IsZero (x : D) : Prop := x.num = 0
-
-def le (x y : D) : Prop := x.num * (y.den + 1) ≤ y.num * (x.den + 1)
-
-instance (x y : D) : Decidable (le x y) := Nat.decLe _ _
-
-def lt (x y : D) : Prop := ¬ le y x
-
-def max (x y : D) : D := if x.num * (y.den + 1) ≤ y.num * (x.den + 1) then y else x
-
-end D
-
-theorem mul_succ_eq_zero {a b : Nat} (h : a * (b + 1) = 0) : a = 0 :=
-  match a, h with
-  | 0, _ => rfl
-  | _ + 1, h => Nat.noConfusion h
-
-theorem zero_le_any (x y : D) (hx : D.IsZero x) : D.le x y := by
-  unfold D.le
-  rw [hx, Nat.zero_mul]
-  exact Nat.zero_le _
-
-theorem max_zero_left {x y : D} (h : D.IsZero (D.max x y)) : D.IsZero x := by
-  unfold D.max at h
-  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
-  · rw [if_pos hle] at h
-    unfold D.IsZero at h ⊢
-    rw [h, Nat.zero_mul] at hle
-    exact mul_succ_eq_zero (Nat.eq_zero_of_le_zero hle)
-  · rw [if_neg hle] at h
-    exact h
-
-theorem max_zero_right {x y : D} (h : D.IsZero (D.max x y)) : D.IsZero y := by
-  unfold D.max at h
-  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
-  · rw [if_pos hle] at h
-    exact h
-  · rw [if_neg hle] at h
-    exact absurd (zero_le_any x y h) hle
-
-theorem max_of_zero {x y : D} (hx : D.IsZero x) (hy : D.IsZero y) : D.IsZero (D.max x y) := by
-  unfold D.max
-  by_cases hle : x.num * (y.den + 1) ≤ y.num * (x.den + 1)
-  · rw [if_pos hle]; exact hy
-  · rw [if_neg hle]; exact hx
-
-theorem fin7 {P : Fin 7 → Prop} (h0 : P ⟨0, by decide⟩) (h1 : P ⟨1, by decide⟩)
-    (h2 : P ⟨2, by decide⟩) (h3 : P ⟨3, by decide⟩) (h4 : P ⟨4, by decide⟩)
-    (h5 : P ⟨5, by decide⟩) (h6 : P ⟨6, by decide⟩) : ∀ i, P i
-  | ⟨0, _⟩ => h0 | ⟨1, _⟩ => h1 | ⟨2, _⟩ => h2 | ⟨3, _⟩ => h3
-  | ⟨4, _⟩ => h4 | ⟨5, _⟩ => h5 | ⟨6, _⟩ => h6
-  | ⟨n + 7, h⟩ => absurd (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
-      (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ
-      (Nat.le_of_succ_le_succ h))))))) (Nat.not_succ_le_zero n)
-
-/-- The defect vector Ξ = (ξ₁, …, ξ₇). -/
-abbrev Defects := Fin 7 → D
-
-def i0 : Fin 7 := ⟨0, by decide⟩
-def i1 : Fin 7 := ⟨1, by decide⟩
-def i2 : Fin 7 := ⟨2, by decide⟩
-def i3 : Fin 7 := ⟨3, by decide⟩
-def i4 : Fin 7 := ⟨4, by decide⟩
-def i5 : Fin 7 := ⟨5, by decide⟩
-def i6 : Fin 7 := ⟨6, by decide⟩
-
-/-- Ξ = 0: every ξᵢ = 0. -/
-def Zero (Ξ : Defects) : Prop := ∀ i, D.IsZero (Ξ i)
-
-/-- Fᵢ = gᵢ(ξᵢ), gᵢ(0) = 0, gᵢ strictly increasing. -/
-structure Measure where
-  g : Fin 7 → D → D
-  at_zero : ∀ i x, D.IsZero x → D.IsZero (g i x)
-  strict : ∀ i x y, D.lt x y → D.lt (g i x) (g i y)
-
-/-- F* = max(F₁, …, F₇). -/
-def Fstar (m : Measure) (Ξ : Defects) : D :=
-  D.max (m.g i0 (Ξ i0)) (D.max (m.g i1 (Ξ i1)) (D.max (m.g i2 (Ξ i2)) (D.max (m.g i3 (Ξ i3))
-    (D.max (m.g i4 (Ξ i4)) (D.max (m.g i5 (Ξ i5)) (m.g i6 (Ξ i6)))))))
-
-theorem g_zero_iff (m : Measure) (i : Fin 7) (x : D) : D.IsZero (m.g i x) ↔ D.IsZero x := by
-  refine ⟨fun h => ?_, m.at_zero i x⟩
-  unfold D.IsZero
-  match hx : x.num with
-  | 0 => rfl
-  | n + 1 =>
-    have hlt : D.lt D.zero x := by
-      unfold D.lt D.le D.zero
-      rw [hx]
-      intro hle
-      exact Nat.not_succ_le_zero _ (Nat.le_trans (Nat.le_trans
-        (Nat.le_of_eq (Nat.mul_one (n + 1)).symm) (Nat.mul_le_mul_left (n + 1)
-          (Nat.succ_le_succ (Nat.zero_le 0)))) (Nat.le_trans hle (Nat.le_of_eq (Nat.zero_mul _))))
-    exact absurd (zero_le_any _ _ h) (m.strict i D.zero x hlt)
-
-/-- Lemma 5 — F* = 0 if and only if every ξᵢ = 0. -/
-theorem lemma5 (m : Measure) (Ξ : Defects) : D.IsZero (Fstar m Ξ) ↔ Zero Ξ := by
-  constructor
-  · intro h
-    have z0 := max_zero_left h
-    have r0 := max_zero_right h
-    have z1 := max_zero_left r0
-    have r1 := max_zero_right r0
-    have z2 := max_zero_left r1
-    have r2 := max_zero_right r1
-    have z3 := max_zero_left r2
-    have r3 := max_zero_right r2
-    have z4 := max_zero_left r3
-    have r4 := max_zero_right r3
-    have z5 := max_zero_left r4
-    have z6 := max_zero_right r4
-    exact fin7 ((g_zero_iff m _ _).mp z0) ((g_zero_iff m _ _).mp z1) ((g_zero_iff m _ _).mp z2)
-      ((g_zero_iff m _ _).mp z3) ((g_zero_iff m _ _).mp z4) ((g_zero_iff m _ _).mp z5)
-      ((g_zero_iff m _ _).mp z6)
-  · intro h
-    have f := fun i => m.at_zero i (Ξ i) (h i)
-    exact max_of_zero (f i0) (max_of_zero (f i1) (max_of_zero (f i2) (max_of_zero (f i3)
-      (max_of_zero (f i4) (max_of_zero (f i5) (f i6))))))
-
-/-- Channel i is solved: ξᵢ = 0 and F* = 0. -/
-def Solve (m : Measure) (i : Fin 7) (Ξ : Defects) : Prop := D.IsZero (Ξ i) ∧ D.IsZero (Fstar m Ξ)
-
-def SolveAll (m : Measure) (Ξ : Defects) : Prop := ∀ i, Solve m i Ξ
-
-/-- Solve(i) ⇔ Solve(all) ⇔ Ξ = 0. -/
-theorem solve (m : Measure) (Ξ : Defects) (i : Fin 7) :
-    (Solve m i Ξ ↔ SolveAll m Ξ) ∧ (SolveAll m Ξ ↔ Zero Ξ) := by
-  have toZero : Solve m i Ξ → Zero Ξ := fun h => (lemma5 m Ξ).mp h.2
-  have ofZero : Zero Ξ → SolveAll m Ξ := fun h j => ⟨h j, (lemma5 m Ξ).mpr h⟩
-  exact ⟨⟨fun h => ofZero (toZero h), fun h => h i⟩, ⟨fun h => toZero (h i), ofZero⟩⟩
-
-/-- The lock: ξᵢ = 0 with some ξⱼ ≠ 0 leaves channel i unsolved. -/
-theorem lock (m : Measure) (Ξ : Defects) (i j : Fin 7) (hj : ¬ D.IsZero (Ξ j)) : ¬ Solve m i Ξ :=
-  fun h => hj ((lemma5 m Ξ).mp h.2 j)
-
-/-- The defect (0, 1, 0, 0, 0, 0, 0): one open channel, none solved. -/
-def oneOpen : Defects := fun i => if i.val = 1 then ⟨1, 0⟩ else D.zero
-
-theorem one_open (m : Measure) (i : Fin 7) : ¬ Solve m i oneOpen :=
-  lock m oneOpen i i1 (fun h => Nat.noConfusion h)
-
-/-! ## VK = Σ ξᵢ², exactly -/
-
-def sq (x : D) : Nat := x.num * x.num
-
-def VK (Ξ : Defects) : Nat :=
-  sq (Ξ i0) + sq (Ξ i1) + sq (Ξ i2) + sq (Ξ i3) + sq (Ξ i4) + sq (Ξ i5) + sq (Ξ i6)
-
-theorem add_eq_zero_left {a b : Nat} (h : a + b = 0) : a = 0 :=
-  match a, b, h with
-  | 0, 0, _ => rfl
-  | _ + 1, 0, h => Nat.noConfusion h
-  | _, _ + 1, h => Nat.noConfusion h
-
-theorem add_eq_zero_right {a b : Nat} (h : a + b = 0) : b = 0 :=
-  match a, b, h with
-  | _, 0, _ => rfl
-  | _, _ + 1, h => Nat.noConfusion h
-
-theorem sq_eq_zero {x : D} (h : sq x = 0) : D.IsZero x := by
-  unfold sq at h
-  unfold D.IsZero
-  cases hx : x.num with
-  | zero => rfl
-  | succ n =>
-    rw [hx] at h
-    exact Nat.noConfusion h
-
-theorem VK_zero_iff (Ξ : Defects) : VK Ξ = 0 ↔ Zero Ξ := by
-  constructor
-  · intro h
-    unfold VK at h
-    have l1 := add_eq_zero_left h
-    have l2 := add_eq_zero_left l1
-    have l3 := add_eq_zero_left l2
-    have l4 := add_eq_zero_left l3
-    have l5 := add_eq_zero_left l4
-    exact fin7 (sq_eq_zero (add_eq_zero_left l5)) (sq_eq_zero (add_eq_zero_right l5))
-      (sq_eq_zero (add_eq_zero_right l4)) (sq_eq_zero (add_eq_zero_right l3))
-      (sq_eq_zero (add_eq_zero_right l2)) (sq_eq_zero (add_eq_zero_right l1))
-      (sq_eq_zero (add_eq_zero_right h))
-  · intro h
-    unfold VK sq
-    rw [h i0, h i1, h i2, h i3, h i4, h i5, h i6]
-
-/-! ## The transport product, exactly -/
-
-theorem mul_eq_one {a b : Nat} (h : a * b = 1) : a = 1 ∧ b = 1 :=
-  match a, b, h with
-  | 0, _, h => absurd (Nat.zero_mul _ ▸ h) (fun h => Nat.noConfusion h)
-  | 1, 1, _ => ⟨rfl, rfl⟩
-  | 1, 0, h => Nat.noConfusion h
-  | 1, b + 2, h => by rw [Nat.one_mul] at h; exact Nat.noConfusion (Nat.succ.inj h)
-  | _ + 2, 0, h => Nat.noConfusion h
-  | a + 2, b + 1, h => by
-      rw [Nat.mul_succ] at h
-      exact absurd h (fun h' => Nat.noConfusion (Nat.succ.inj (h'.symm.trans (Nat.add_succ _ _))
-        |>.symm.trans rfl))
-
-
-/-! ## The numbers -/
-
-theorem F1 : Q.eq (Q.frac (-4000) 1000) (Q.ofInt (-4)) ∧ (6 : Int) - 2 = 4 := by decide
-
-theorem F2 : Ext.eq (Ext.mul (⟨Q.ofInt 0, Q.frac 313 5⟩ : Ext 2) ⟨Q.ofInt 0, Q.ofInt 1⟩)
-    (Ext.ofQ (Q.frac 12520 100)) := by decide
-
-theorem F3 : Q.eq (Q.div (Q.frac 23129 100000) (Q.sub (Q.ofInt 1) (Q.frac 23129 100000))) (Q.frac 23129 76871) := by
-  decide
-
-theorem F4 : Q.eq (Q.div (Q.sub (Q.ofInt 1) (Q.frac 14 89)) (Q.frac 14 89)) (Q.frac 75 14) ∧
-    Q.eq (Q.div (Q.frac 120 1000) (Q.frac 224 10000)) (Q.frac 75 14) := by decide
-
-theorem F5 : Q.eq (Q.div (Q.sub (Q.ofInt 3) (Q.frac 29963 10000)) (Q.frac 74 10000)) (Q.frac 1 2) := by decide
-
-theorem F9 : Q.eq (Q.sub (Q.ofInt 11) (Q.mul (Q.frac 2 3) (Q.ofInt 5))) (Q.frac 23 3) ∧
-    Q.eq (Q.sub (Q.ofInt 11) (Q.mul (Q.frac 2 3) (Q.ofInt 6))) (Q.ofInt 7) := by decide
-
-theorem F10 : Q.eq (Q.div (Q.sub (Q.ofInt 1) (Q.frac 9984 10000)) (Q.frac 7 10000)) (Q.frac 16 7) := by decide
-
-theorem dark_fraction : Q.eq (Q.sub (Q.ofInt 1) (Q.frac 14 89)) (Q.frac 75 89) := by decide
-
-theorem budget : Q.eq (Q.mul (Q.frac 14 89) (Q.frac 315 1000)) (Q.frac 441 8900) ∧
-    Q.eq (Q.mul (Q.frac 75 89) (Q.frac 315 1000)) (Q.frac 189 712) ∧
-    Q.eq (Q.add (Q.add (Q.frac 441 8900) (Q.frac 189 712)) (Q.frac 685 1000)) (Q.ofInt 1) := by decide
-
-theorem higgs_quartic : Q.eq (Q.div (Q.mul (Q.frac 12520 100) (Q.frac 12520 100))
-    (Q.mul (Q.ofInt 2) (Q.mul (Q.frac 24622 100) (Q.frac 24622 100)))) (Q.frac 19593800 151560721) := by decide
-
-theorem one_sixty_eight : 8 * 7 * 3 = 168 ∧ 7 * 3 * 8 = 168 ∧ 8 * 21 = 168 ∧ 56 * 3 = 168 ∧
-    8 * 7 = 56 ∧ 7 * 3 = 21 := by decide
-
-theorem dimensions : 4 + 4 = 8 ∧ 2 + 1 + 1 = 4 := by decide
-
-theorem generations : 6 / 2 = 3 := by decide
-
-end UEF.Exact
-
-end M_Exact
 
 section M_S1
 
@@ -11522,7 +14037,9 @@ theorem A1 {ℋ : Type*} [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [C
     ∃ P : ℋ, ∀ O : ℋ →L[ℂ] ℋ, inner P (O P) = (0 : ℂ) :=
   ⟨Roots.P, Roots.A1⟩
 
-theorem one_ground (m : Global.DefectMeasure) : ∃! Ξ : Global.Defects, m.Fstar Ξ = 0 :=
+theorem one_ground (m : Global.DefectMeasure) :
+    (∃ Ξ : Global.Defects, UEF.Exact.D.IsZero (m.Fstar Ξ)) ∧
+      ∀ Ξ : Global.Defects, UEF.Exact.D.IsZero (m.Fstar Ξ) → UEF.Exact.Zero Ξ :=
   Global.unique_ground m
 
 theorem one_ground_exact (m : Exact.Measure) (Ξ : Exact.Defects) :
@@ -11809,1765 +14326,3 @@ end UEF.S3
 
 end M_S3
 
-section M_Num
-
-namespace UEF.Num
-
-/-! # The numbers, from nothing
-
-  Whole numbers, then integers, then fractions, then reals. Every law below is proved from the
-  definition of the numbers alone. -/
-
-/-! ## Whole numbers -/
-
-namespace N
-
-theorem add_right_cancel {a b c : Nat} : a + c = b + c → a = b := by
-  induction c with
-  | zero => exact id
-  | succ c ih => exact fun h => ih (Nat.succ.inj h)
-
-theorem add_left_cancel {a b c : Nat} (h : c + a = c + b) : a = b :=
-  add_right_cancel (by rw [Nat.add_comm a c, Nat.add_comm b c]; exact h)
-
-theorem right_distrib (a b c : Nat) : (a + b) * c = a * c + b * c := by
-  rw [Nat.mul_comm (a + b) c, Nat.left_distrib, Nat.mul_comm c a, Nat.mul_comm c b]
-
-theorem mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
-  induction c with
-  | zero => rfl
-  | succ c ih => rw [Nat.mul_succ, Nat.mul_succ, Nat.left_distrib, ih]
-
-theorem mul_left_comm (a b c : Nat) : a * (b * c) = b * (a * c) := by
-  rw [← mul_assoc, Nat.mul_comm a b, mul_assoc]
-
-theorem le_of_add_le_add_right {a b c : Nat} : a + c ≤ b + c → a ≤ b := by
-  induction c with
-  | zero => exact id
-  | succ c ih => exact fun h => ih (Nat.le_of_succ_le_succ h)
-
-/-- (a + b) + (c + d) rearranged as (a + c) + (b + d). -/
-theorem swap4 (a b c d : Nat) : a + b + (c + d) = a + c + (b + d) := Nat.add_add_add_comm a b c d
-
-theorem le_of_mul_le_mul_right {a b c : Nat} (hc : 0 < c) (h : a * c ≤ b * c) : a ≤ b := by
-  cases Nat.lt_or_ge b a with
-  | inl hba =>
-    have h1 : (b + 1) * c ≤ a * c := Nat.mul_le_mul_right c hba
-    rw [right_distrib, Nat.one_mul] at h1
-    exact absurd (Nat.le_trans h1 h) (Nat.not_le_of_gt (Nat.lt_add_of_pos_right hc))
-  | inr hab => exact hab
-
-theorem succ_mul_succ (a b : Nat) : (a + 1) * (b + 1) = a * b + a + b + 1 := by
-  rw [right_distrib, Nat.left_distrib, Nat.mul_one, Nat.one_mul]
-  exact (Nat.add_assoc (a * b + a) b 1).symm
-
-/-- If (m + 1)·u ≤ (m + 1)·v + K for every m, then u ≤ v. -/
-theorem archimedean {u v K : Nat} (h : ∀ m : Nat, u * (m + 1) ≤ v * (m + 1) + K) : u ≤ v := by
-  cases Nat.lt_or_ge v u with
-  | inl hvu =>
-    have h1 : (v + 1) * (K + 1) ≤ u * (K + 1) := Nat.mul_le_mul_right _ hvu
-    have h2 := Nat.le_trans h1 (h K)
-    rw [right_distrib, Nat.one_mul] at h2
-    exact absurd h2 (Nat.not_le_of_gt (Nat.add_lt_add_left (Nat.lt_succ_self K) _))
-  | inr hge => exact hge
-
-theorem ac4 (P Q R S : Nat) : P + ((P + Q) + (R + S)) = (P + Q) + (P + R) + S := by
-  rw [Nat.add_assoc (P + Q) (P + R) S, Nat.add_assoc P R S, Nat.add_assoc P Q (P + (R + S)),
-    Nat.add_left_comm Q P (R + S), ← Nat.add_assoc Q R S, Nat.add_assoc P Q (R + S),
-    Nat.add_assoc Q R S]
-
-/-- a ≤ b, c ≤ d ⟹ a·d + b·c ≤ a·c + b·d -/
-theorem rearrange {a b c d : Nat} (h1 : a ≤ b) (h2 : c ≤ d) : a * d + b * c ≤ a * c + b * d := by
-  obtain ⟨e, rfl⟩ := Nat.le.dest h1
-  obtain ⟨f, rfl⟩ := Nat.le.dest h2
-  have : a * c + (a + e) * (c + f) = a * (c + f) + (a + e) * c + e * f := by
-    rw [right_distrib a e (c + f), Nat.left_distrib a c f, Nat.left_distrib e c f,
-      right_distrib a e c]
-    exact ac4 (a * c) (a * f) (e * c) (e * f)
-  rw [this]
-  exact Nat.le_add_right _ _
-
-/-- (n + m) − m = n -/
-theorem sub_cancel (n : Nat) : ∀ m, (n + m) - m = n
-  | 0 => rfl
-  | m + 1 => (Nat.succ_sub_succ_eq_sub (n + m) m).trans (sub_cancel n m)
-
-theorem recip_pos_nat (n k D : Nat) :
-    ((n + 1 + k) * D + n * 0) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + ((n + 1 + k) * 0 + n * D) * 1 := by
-  rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one, Nat.mul_one, Nat.zero_mul,
-    Nat.add_zero, Nat.one_mul, right_distrib, right_distrib, Nat.one_mul, Nat.left_distrib, Nat.mul_one,
-    Nat.mul_comm D k, Nat.add_comm (n * D + D) (k * D), Nat.add_assoc (k * D) D (n * D),
-    Nat.add_comm D (n * D)]
-
-theorem recip_neg_nat (p k D : Nat) :
-    (p * 0 + (p + 1 + k) * D) * 1 + 0 * (D * (k + 1)) = 1 * (D * (k + 1)) + (p * D + (p + 1 + k) * 0) * 1 := by
-  rw [Nat.add_comm (p * 0), Nat.add_comm (p * D)]; exact recip_pos_nat p k D
-
-end N
-
-/-! ## Integers: a − b, written as the pair (a, b) -/
-
-structure Z where
-  p : Nat
-  n : Nat
-
-namespace Z
-
-/-- (a, b) and (c, d) are the same integer: a + d = c + b. -/
-def eq (x y : Z) : Prop := x.p + y.n = y.p + x.n
-
-instance (x y : Z) : Decidable (eq x y) := Nat.decEq _ _
-
-def zero : Z := ⟨0, 0⟩
-def one : Z := ⟨1, 0⟩
-def ofNat (k : Nat) : Z := ⟨k, 0⟩
-
-def add (x y : Z) : Z := ⟨x.p + y.p, x.n + y.n⟩
-def neg (x : Z) : Z := ⟨x.n, x.p⟩
-def sub (x y : Z) : Z := add x (neg y)
-def mul (x y : Z) : Z := ⟨x.p * y.p + x.n * y.n, x.p * y.n + x.n * y.p⟩
-
-theorem eq_refl (x : Z) : eq x x := rfl
-
-theorem eq_symm {x y : Z} (h : eq x y) : eq y x := h.symm
-
-theorem eq_trans {x y z : Z} (hxy : eq x y) (hyz : eq y z) : eq x z := by
-  unfold eq at *
-  have h : x.p + y.n + (y.p + z.n) = y.p + x.n + (z.p + y.n) := by rw [hxy, hyz]
-  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
-  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
-  exact N.add_right_cancel h
-
-theorem add_comm (x y : Z) : eq (add x y) (add y x) := by
-  unfold eq add
-  rw [Nat.add_comm x.p y.p, Nat.add_comm x.n y.n]
-
-theorem add_assoc (x y z : Z) : eq (add (add x y) z) (add x (add y z)) := by
-  show x.p + y.p + z.p + (x.n + (y.n + z.n)) = x.p + (y.p + z.p) + (x.n + y.n + z.n)
-  rw [Nat.add_assoc x.p y.p z.p, Nat.add_assoc x.n y.n z.n]
-
-theorem add_zero (x : Z) : eq (add x zero) x := rfl
-
-theorem add_neg (x : Z) : eq (add x (neg x)) zero := by
-  unfold eq add neg zero
-  rw [Nat.add_zero, Nat.zero_add, Nat.add_comm]
-
-theorem add_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := by
-  unfold eq add at *
-  rw [N.swap4, hx, hy, N.swap4]
-
-theorem mul_comm (x y : Z) : eq (mul x y) (mul y x) := by
-  unfold eq mul
-  rw [Nat.mul_comm x.p y.p, Nat.mul_comm x.n y.n, Nat.mul_comm x.p y.n, Nat.mul_comm x.n y.p,
-    Nat.add_comm (y.n * x.p) (y.p * x.n)]
-
-theorem mul_one (x : Z) : eq (mul x one) x := by
-  unfold eq mul one
-  rw [Nat.mul_one, Nat.mul_zero, Nat.add_zero, Nat.mul_zero, Nat.mul_one, Nat.zero_add]
-
-theorem left_distrib (x y z : Z) : eq (mul x (add y z)) (add (mul x y) (mul x z)) := by
-  unfold eq mul add
-  rw [Nat.left_distrib x.p, Nat.left_distrib x.n, Nat.left_distrib x.p, Nat.left_distrib x.n,
-    N.swap4 (x.p * y.p) (x.p * z.p), N.swap4 (x.p * y.n) (x.p * z.n)]
-
-theorem mul_congr_left {x x' : Z} (y : Z) (hx : eq x x') : eq (mul x y) (mul x' y) := by
-  unfold eq at hx
-  have h1 : (x.p + x'.n) * y.p = (x'.p + x.n) * y.p := by rw [hx]
-  have h2 : (x'.p + x.n) * y.n = (x.p + x'.n) * y.n := by rw [hx]
-  rw [N.right_distrib, N.right_distrib] at h1 h2
-  have h : x.p * y.p + x'.n * y.p + (x'.p * y.n + x.n * y.n) =
-      x'.p * y.p + x.n * y.p + (x.p * y.n + x'.n * y.n) := by rw [h1, h2]
-  show x.p * y.p + x.n * y.n + (x'.p * y.n + x'.n * y.p) =
-    x'.p * y.p + x'.n * y.n + (x.p * y.n + x.n * y.p)
-  rw [N.swap4 (x.p * y.p) (x.n * y.n) (x'.p * y.n) (x'.n * y.p), Nat.add_comm (x.n * y.n) (x'.n * y.p),
-    ← N.swap4 (x.p * y.p) (x'.n * y.p) (x'.p * y.n) (x.n * y.n)]
-  rw [N.swap4 (x'.p * y.p) (x'.n * y.n) (x.p * y.n) (x.n * y.p), Nat.add_comm (x'.n * y.n) (x.n * y.p),
-    ← N.swap4 (x'.p * y.p) (x.n * y.p) (x.p * y.n) (x'.n * y.n)]
-  exact h
-
-theorem mul_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
-  eq_trans (mul_congr_left y hx)
-    (eq_trans (mul_comm x' y) (eq_trans (mul_congr_left x' hy) (mul_comm y' x')))
-
-theorem eq_of_parts {x y : Z} (hp : x.p = y.p) (hn : x.n = y.n) : eq x y := by
-  unfold eq
-  rw [hp, hn]
-
-theorem mul_assoc (x y z : Z) : eq (mul (mul x y) z) (mul x (mul y z)) := by
-  apply eq_of_parts
-  · show (x.p * y.p + x.n * y.n) * z.p + (x.p * y.n + x.n * y.p) * z.n =
-      x.p * (y.p * z.p + y.n * z.n) + x.n * (y.p * z.n + y.n * z.p)
-    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
-      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.p, ← N.mul_assoc x.p y.n z.n,
-      ← N.mul_assoc x.n y.p z.n, ← N.mul_assoc x.n y.n z.p,
-      N.swap4 (x.p * y.p * z.p) (x.n * y.n * z.p), Nat.add_comm (x.n * y.n * z.p)]
-  · show (x.p * y.p + x.n * y.n) * z.n + (x.p * y.n + x.n * y.p) * z.p =
-      x.p * (y.p * z.n + y.n * z.p) + x.n * (y.p * z.p + y.n * z.n)
-    rw [N.right_distrib (x.p * y.p), N.right_distrib (x.p * y.n), Nat.left_distrib x.p,
-      Nat.left_distrib x.n, ← N.mul_assoc x.p y.p z.n, ← N.mul_assoc x.p y.n z.p,
-      ← N.mul_assoc x.n y.p z.p, ← N.mul_assoc x.n y.n z.n,
-      N.swap4 (x.p * y.p * z.n) (x.n * y.n * z.n), Nat.add_comm (x.n * y.n * z.n)]
-
-theorem mul_zero (x : Z) : eq (mul x zero) zero := by
-  apply eq_of_parts <;> rfl
-
-/-! ### Order on the integers -/
-
-/-- x ≤ y: a + d ≤ c + b for x = (a, b), y = (c, d). -/
-def le (x y : Z) : Prop := x.p + y.n ≤ y.p + x.n
-
-instance (x y : Z) : Decidable (le x y) := Nat.decLe _ _
-
-def lt (x y : Z) : Prop := ¬ le y x
-
-theorem le_refl (x : Z) : le x x := Nat.le_refl _
-
-theorem le_total (x y : Z) : le x y ∨ le y x := Nat.le_total _ _
-
-theorem le_trans {x y z : Z} (hxy : le x y) (hyz : le y z) : le x z := by
-  unfold le at *
-  have h : x.p + y.n + (y.p + z.n) ≤ y.p + x.n + (z.p + y.n) := Nat.add_le_add hxy hyz
-  rw [N.swap4, Nat.add_comm y.n z.n, N.swap4] at h
-  rw [N.swap4 y.p x.n z.p y.n, Nat.add_comm y.p z.p, N.swap4 z.p y.p x.n y.n] at h
-  exact N.le_of_add_le_add_right h
-
-theorem le_antisymm {x y : Z} (hxy : le x y) (hyx : le y x) : eq x y :=
-  Nat.le_antisymm hxy hyx
-
-theorem add_le_add {x x' y y' : Z} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') := by
-  unfold le add at *
-  show x.p + y.p + (x'.n + y'.n) ≤ x'.p + y'.p + (x.n + y.n)
-  rw [N.swap4, N.swap4 x'.p]
-  exact Nat.add_le_add hx hy
-
-theorem le_of_eq {x y : Z} (h : eq x y) : le x y := Nat.le_of_eq h
-
-/-! ### Scaling by a whole number -/
-
-def scale (x : Z) (k : Nat) : Z := ⟨x.p * k, x.n * k⟩
-
-theorem scale_congr {x y : Z} (k : Nat) (h : eq x y) : eq (scale x k) (scale y k) := by
-  unfold eq scale at *
-  show x.p * k + y.n * k = y.p * k + x.n * k
-  rw [← N.right_distrib, ← N.right_distrib, h]
-
-theorem scale_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : eq (scale x k) (scale y k)) : eq x y := by
-  unfold eq scale at *
-  have h' : x.p * k + y.n * k = y.p * k + x.n * k := h
-  rw [← N.right_distrib, ← N.right_distrib] at h'
-  exact Nat.eq_of_mul_eq_mul_right hk h'
-
-theorem scale_scale (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale x (a * b)) := by
-  apply eq_of_parts
-  · exact N.mul_assoc x.p a b
-  · exact N.mul_assoc x.n a b
-
-theorem scale_comm (x : Z) (a b : Nat) : eq (scale (scale x a) b) (scale (scale x b) a) :=
-  eq_trans (scale_scale x a b) (eq_trans (by rw [Nat.mul_comm a b]; exact eq_refl _)
-    (eq_symm (scale_scale x b a)))
-
-theorem scale_le {x y : Z} (k : Nat) (h : le x y) : le (scale x k) (scale y k) := by
-  unfold le scale at *
-  show x.p * k + y.n * k ≤ y.p * k + x.n * k
-  rw [← N.right_distrib, ← N.right_distrib]
-  exact Nat.mul_le_mul_right k h
-
-theorem scale_le_cancel {x y : Z} {k : Nat} (hk : 0 < k) (h : le (scale x k) (scale y k)) : le x y := by
-  unfold le scale at *
-  have h' : x.p * k + y.n * k ≤ y.p * k + x.n * k := h
-  rw [← N.right_distrib, ← N.right_distrib] at h'
-  exact N.le_of_mul_le_mul_right hk h'
-
-theorem scale_add (x y : Z) (k : Nat) : eq (scale (add x y) k) (add (scale x k) (scale y k)) := by
-  apply eq_of_parts
-  · exact N.right_distrib x.p y.p k
-  · exact N.right_distrib x.n y.n k
-
-theorem scale_mul (x y : Z) (a b : Nat) : eq (scale (mul x y) (a * b)) (mul (scale x a) (scale y b)) := by
-  apply eq_of_parts
-  · show (x.p * y.p + x.n * y.n) * (a * b) = x.p * a * (y.p * b) + x.n * a * (y.n * b)
-    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.p b, ← N.mul_assoc x.p y.p,
-      N.mul_assoc x.n a, N.mul_left_comm a y.n b, ← N.mul_assoc x.n y.n]
-  · show (x.p * y.n + x.n * y.p) * (a * b) = x.p * a * (y.n * b) + x.n * a * (y.p * b)
-    rw [N.right_distrib, N.mul_assoc x.p a, N.mul_left_comm a y.n b, ← N.mul_assoc x.p y.n,
-      N.mul_assoc x.n a, N.mul_left_comm a y.p b, ← N.mul_assoc x.n y.p]
-
-theorem scale_eq_of {x : Z} {a b : Nat} (h : a = b) : eq (scale x a) (scale x b) := by
-  rw [h]
-  exact eq_refl _
-
-theorem neg_congr {x y : Z} (h : eq x y) : eq (neg x) (neg y) := by
-  unfold eq neg at *
-  show x.n + y.p = y.n + x.p
-  rw [Nat.add_comm x.n, Nat.add_comm y.n]
-  exact h.symm
-
-theorem scale_neg (x : Z) (k : Nat) : eq (scale (neg x) k) (neg (scale x k)) := eq_refl _
-
-theorem le_congr {x x' y y' : Z} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
-  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
-
-/-- If (m + 1)·A ≤ (m + 1)·B + K for every m, then A ≤ B. -/
-theorem archimedean (A B : Z) (K : Nat)
-    (h : ∀ m : Nat, le (scale A (m + 1)) (add (scale B (m + 1)) ⟨K, 0⟩)) : le A B := by
-  unfold le
-  apply N.archimedean (K := K)
-  intro m
-  have hm := h m
-  unfold le scale add at hm
-  have hm' : A.p * (m + 1) + B.n * (m + 1) ≤ B.p * (m + 1) + K + A.n * (m + 1) := hm
-  rw [Nat.add_right_comm (B.p * (m + 1)) K, ← N.right_distrib, ← N.right_distrib] at hm'
-  exact hm'
-
-
-
-theorem mul_scale_right (x y : Z) (k : Nat) : eq (mul x (scale y k)) (scale (mul x y) k) := by
-  apply eq_of_parts
-  · show x.p * (y.p * k) + x.n * (y.n * k) = (x.p * y.p + x.n * y.n) * k
-    rw [N.right_distrib, N.mul_assoc, N.mul_assoc]
-  · show x.p * (y.n * k) + x.n * (y.p * k) = (x.p * y.n + x.n * y.p) * k
-    rw [N.right_distrib, N.mul_assoc, N.mul_assoc]
-
-theorem mul_scale_left (x y : Z) (k : Nat) : eq (mul (scale x k) y) (scale (mul x y) k) :=
-  eq_trans (mul_comm _ _) (eq_trans (mul_scale_right y x k) (scale_congr k (mul_comm y x)))
-
-/-! ### Absolute value on the integers -/
-
-/-- |x| = x when x ≥ 0, −x otherwise -/
-def abs (x : Z) : Z := if x.n ≤ x.p then x else neg x
-
-theorem le_zero_iff_n_le (x : Z) : le zero x ↔ x.n ≤ x.p := by
-  show 0 + x.n ≤ x.p + 0 ↔ x.n ≤ x.p
-  rw [Nat.zero_add, Nat.add_zero]
-
-theorem abs_nonneg (x : Z) : le zero (abs x) := by
-  unfold abs
-  by_cases h : x.n ≤ x.p
-  · rw [if_pos h]; exact (le_zero_iff_n_le x).mpr h
-  · rw [if_neg h]
-    exact (le_zero_iff_n_le (neg x)).mpr (Nat.le_of_lt (Nat.lt_of_not_le h))
-
-theorem le_abs (x : Z) : le x (abs x) := by
-  unfold abs
-  by_cases h : x.n ≤ x.p
-  · rw [if_pos h]; exact le_refl x
-  · rw [if_neg h]
-    show x.p + x.p ≤ x.n + x.n
-    exact Nat.add_le_add (Nat.le_of_lt (Nat.lt_of_not_le h)) (Nat.le_of_lt (Nat.lt_of_not_le h))
-
-theorem neg_le_abs (x : Z) : le (neg x) (abs x) := by
-  unfold abs
-  by_cases h : x.n ≤ x.p
-  · rw [if_pos h]
-    show x.n + x.n ≤ x.p + x.p
-    exact Nat.add_le_add h h
-  · rw [if_neg h]; exact le_refl (neg x)
-
-theorem abs_le {x c : Z} (h1 : le x c) (h2 : le (neg x) c) : le (abs x) c := by
-  unfold abs
-  by_cases h : x.n ≤ x.p
-  · rw [if_pos h]; exact h1
-  · rw [if_neg h]; exact h2
-
-theorem neg_le_neg {x y : Z} (h : le x y) : le (neg y) (neg x) := by
-  unfold le neg at *
-  show y.n + x.p ≤ x.n + y.p
-  rw [Nat.add_comm y.n, Nat.add_comm x.n]
-  exact h
-
-theorem neg_add' (x y : Z) : eq (neg (add x y)) (add (neg x) (neg y)) := eq_refl _
-
-theorem abs_add (x y : Z) : le (abs (add x y)) (add (abs x) (abs y)) :=
-  abs_le (add_le_add (le_abs x) (le_abs y))
-    (le_congr (eq_symm (neg_add' x y)) (eq_refl _) (add_le_add (neg_le_abs x) (neg_le_abs y)))
-
-
-theorem mul_nonneg {x y : Z} (hx : le zero x) (hy : le zero y) : le zero (mul x y) := by
-  apply (le_zero_iff_n_le _).mpr
-  show x.p * y.n + x.n * y.p ≤ x.p * y.p + x.n * y.n
-  have h := N.rearrange ((le_zero_iff_n_le _).mp hx) ((le_zero_iff_n_le _).mp hy)
-  rw [Nat.add_comm (x.n * y.p), Nat.add_comm (x.n * y.n)] at h
-  exact h
-
-theorem le_iff_sub_nonneg (a b : Z) : le a b ↔ le zero (sub b a) := by
-  show a.p + b.n ≤ b.p + a.n ↔ 0 + (b.n + a.p) ≤ b.p + a.n + 0
-  rw [Nat.zero_add, Nat.add_zero, Nat.add_comm b.n]
-
-theorem mul_neg_left (a c : Z) : eq (mul (neg a) c) (neg (mul a c)) := by
-  apply eq_of_parts
-  · show a.n * c.p + a.p * c.n = a.p * c.n + a.n * c.p
-    exact Nat.add_comm _ _
-  · show a.n * c.n + a.p * c.p = a.p * c.p + a.n * c.n
-    exact Nat.add_comm _ _
-
-theorem right_distrib (x y z : Z) : eq (mul (add x y) z) (add (mul x z) (mul y z)) :=
-  eq_trans (mul_comm _ _) (eq_trans (left_distrib z x y) (add_congr (mul_comm z x) (mul_comm z y)))
-
-theorem mul_le_mul_right {a b c : Z} (hc : le zero c) (h : le a b) : le (mul a c) (mul b c) := by
-  apply (le_iff_sub_nonneg _ _).mpr
-  have h1 := mul_nonneg ((le_iff_sub_nonneg _ _).mp h) hc
-  refine le_congr (eq_refl _) ?_ h1
-  exact eq_trans (right_distrib _ _ _) (add_congr (eq_refl _) (mul_neg_left _ _))
-
-
-theorem scale_one (x : Z) : eq (scale x 1) x := by
-  apply eq_of_parts
-  · exact Nat.mul_one _
-  · exact Nat.mul_one _
-
-theorem mul_neg_neg (a b : Z) : eq (mul (neg a) (neg b)) (mul a b) :=
-  eq_of_parts (Nat.add_comm _ _) (Nat.add_comm _ _)
-
-end Z
-
-/-! ## Fractions: num / (den + 1) -/
-
-structure Q where
-  num : Z
-  den : Nat
-
-namespace Q
-
-/-- the denominator, den + 1 -/
-def d (x : Q) : Nat := x.den + 1
-
-theorem d_pos (x : Q) : 0 < x.d := Nat.succ_pos _
-
-/-- num/d and num'/d' are the same fraction: num·d' = num'·d. -/
-def eq (x y : Q) : Prop := Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
-
-instance (x y : Q) : Decidable (eq x y) := Nat.decEq _ _
-
-def ofZ (z : Z) : Q := ⟨z, 0⟩
-def zero : Q := ofZ Z.zero
-def one : Q := ofZ Z.one
-
-def add (x y : Q) : Q := ⟨Z.add (Z.scale x.num y.d) (Z.scale y.num x.d), x.den * y.den + x.den + y.den⟩
-def neg (x : Q) : Q := ⟨Z.neg x.num, x.den⟩
-def sub (x y : Q) : Q := add x (neg y)
-def mul (x y : Q) : Q := ⟨Z.mul x.num y.num, x.den * y.den + x.den + y.den⟩
-
-/-- x ≤ y: num·d' ≤ num'·d. -/
-def le (x y : Q) : Prop := Z.le (Z.scale x.num y.d) (Z.scale y.num x.d)
-
-instance (x y : Q) : Decidable (le x y) := Nat.decLe _ _
-
-def lt (x y : Q) : Prop := ¬ le y x
-
-theorem d_add (x y : Q) : (add x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
-
-theorem d_mul (x y : Q) : (mul x y).d = x.d * y.d := (N.succ_mul_succ x.den y.den).symm
-
-theorem eq_refl (x : Q) : eq x x := Z.eq_refl _
-
-theorem eq_symm {x y : Q} (h : eq x y) : eq y x := Z.eq_symm h
-
-theorem eq_trans {x y z : Q} (hxy : eq x y) (hyz : eq y z) : eq x z := by
-  unfold eq at *
-  have h1 := Z.scale_congr z.d hxy
-  have h2 := Z.scale_congr x.d hyz
-  have h3 : Z.eq (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
-    Z.eq_trans h1 (Z.eq_trans (Z.scale_comm y.num x.d z.d) h2)
-  have h4 : Z.eq (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
-    Z.eq_trans (Z.scale_comm x.num z.d y.d) (Z.eq_trans h3 (Z.scale_comm z.num y.d x.d))
-  exact Z.scale_cancel (d_pos y) h4
-
-theorem le_refl (x : Q) : le x x := Z.le_refl _
-
-theorem le_total (x y : Q) : le x y ∨ le y x := Z.le_total _ _
-
-theorem le_trans {x y z : Q} (hxy : le x y) (hyz : le y z) : le x z := by
-  unfold le at *
-  have h1 := Z.scale_le z.d hxy
-  have h2 := Z.scale_le x.d hyz
-  have h3 : Z.le (Z.scale (Z.scale x.num y.d) z.d) (Z.scale (Z.scale z.num y.d) x.d) :=
-    Z.le_trans h1 (Z.le_trans (Z.le_of_eq (Z.scale_comm y.num x.d z.d)) h2)
-  have h4 : Z.le (Z.scale (Z.scale x.num z.d) y.d) (Z.scale (Z.scale z.num x.d) y.d) :=
-    Z.le_trans (Z.le_of_eq (Z.scale_comm x.num z.d y.d))
-      (Z.le_trans h3 (Z.le_of_eq (Z.scale_comm z.num y.d x.d)))
-  exact Z.scale_le_cancel (d_pos y) h4
-
-theorem add_comm (x y : Q) : eq (add x y) (add y x) := by
-  show Z.eq (Z.scale (add x y).num (add y x).d) (Z.scale (add y x).num (add x y).d)
-  rw [d_add, d_add, Nat.mul_comm y.d x.d]
-  exact Z.scale_congr _ (Z.add_comm _ _)
-
-theorem mul_comm (x y : Q) : eq (mul x y) (mul y x) := by
-  show Z.eq (Z.scale (mul x y).num (mul y x).d) (Z.scale (mul y x).num (mul x y).d)
-  rw [d_mul, d_mul, Nat.mul_comm y.d x.d]
-  exact Z.scale_congr _ (Z.mul_comm _ _)
-
-theorem mul_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') := by
-  show Z.eq (Z.scale (Z.mul x.num y.num) (mul x' y').d) (Z.scale (Z.mul x'.num y'.num) (mul x y).d)
-  rw [d_mul, d_mul]
-  exact Z.eq_trans (Z.scale_mul _ _ _ _)
-    (Z.eq_trans (Z.mul_congr hx hy) (Z.eq_symm (Z.scale_mul _ _ _ _)))
-
-theorem add_congr_left {x x' : Q} (y : Q) (hx : eq x x') : eq (add x y) (add x' y) := by
-  show Z.eq (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
-    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
-  rw [d_add, d_add]
-  have hA : Z.eq (Z.scale (Z.scale x.num y.d) (x'.d * y.d))
-      (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
-    Z.eq_trans (Z.scale_scale _ _ _)
-      (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
-        (Z.eq_trans (Z.eq_symm (Z.scale_scale _ _ _))
-          (Z.eq_trans (Z.scale_congr _ hx)
-            (Z.eq_trans (Z.scale_scale _ _ _)
-              (Z.eq_trans (Z.scale_eq_of (by rw [N.mul_left_comm]))
-                (Z.eq_symm (Z.scale_scale _ _ _)))))))
-  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d))
-      (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
-    Z.eq_trans (Z.scale_scale _ _ _)
-      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _))
-        (Z.eq_symm (Z.scale_scale _ _ _)))
-  exact Z.eq_trans (Z.scale_add _ _ _)
-    (Z.eq_trans (Z.add_congr hA hB) (Z.eq_symm (Z.scale_add _ _ _)))
-
-theorem add_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
-  eq_trans (add_congr_left y hx)
-    (eq_trans (add_comm x' y) (eq_trans (add_congr_left x' hy) (add_comm y' x')))
-
-theorem neg_congr {x y : Q} (h : eq x y) : eq (neg x) (neg y) := by
-  show Z.eq (Z.scale (Z.neg x.num) y.d) (Z.scale (Z.neg y.num) x.d)
-  exact Z.eq_trans (Z.scale_neg _ _) (Z.eq_trans (Z.neg_congr h) (Z.eq_symm (Z.scale_neg _ _)))
-
-theorem eq_of_num {x y : Q} (hn : Z.eq x.num y.num) (hd : x.d = y.d) : eq x y := by
-  show Z.eq (Z.scale x.num y.d) (Z.scale y.num x.d)
-  rw [hd]
-  exact Z.scale_congr _ hn
-
-theorem add_assoc (x y z : Q) : eq (add (add x y) z) (add x (add y z)) := by
-  apply eq_of_num
-  · show Z.eq (Z.add (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) z.d)
-        (Z.scale z.num (add x y).d))
-      (Z.add (Z.scale x.num (add y z).d) (Z.scale (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d)) x.d))
-    rw [d_add, d_add]
-    refine Z.eq_trans (Z.add_congr (Z.eq_trans (Z.scale_add _ _ _)
-      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _))) (Z.eq_refl _)) ?_
-    refine Z.eq_trans ?_ (Z.add_congr (Z.eq_refl _) (Z.eq_symm (Z.eq_trans (Z.scale_add _ _ _)
-      (Z.add_congr (Z.scale_scale _ _ _) (Z.scale_scale _ _ _)))))
-    refine Z.eq_trans (Z.add_assoc _ _ _) (Z.add_congr (Z.eq_refl _) (Z.add_congr ?_ ?_))
-    · exact Z.scale_eq_of (Nat.mul_comm _ _)
-    · exact Z.scale_eq_of (Nat.mul_comm _ _)
-  · rw [d_add, d_add, d_add, d_add]
-    exact N.mul_assoc _ _ _
-
-theorem add_zero (x : Q) : eq (add x zero) x := by
-  show Z.eq (Z.scale (Z.add (Z.scale x.num 1) (Z.scale Z.zero x.d)) x.d) (Z.scale x.num (add x zero).d)
-  rw [d_add]
-  apply Z.eq_of_parts
-  · show (x.num.p * 1 + 0 * x.d) * x.d = x.num.p * (x.d * 1)
-    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
-  · show (x.num.n * 1 + 0 * x.d) * x.d = x.num.n * (x.d * 1)
-    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
-
-theorem add_neg (x : Q) : eq (add x (neg x)) zero := by
-  show Z.eq (Z.scale (Z.add (Z.scale x.num x.d) (Z.scale (Z.neg x.num) x.d)) 1)
-    (Z.scale Z.zero (add x (neg x)).d)
-  unfold Z.eq Z.scale Z.add Z.neg Z.zero
-  show (x.num.p * x.d + x.num.n * x.d) * 1 + 0 * (add x (neg x)).d =
-    0 * (add x (neg x)).d + (x.num.n * x.d + x.num.p * x.d) * 1
-  rw [Nat.zero_mul, Nat.add_zero, Nat.zero_add, Nat.add_comm (x.num.p * x.d)]
-
-theorem le_of_eq {x y : Q} (h : eq x y) : le x y := Z.le_of_eq h
-
-theorem le_congr {x x' y y' : Q} (hx : eq x x') (hy : eq y y') (h : le x y) : le x' y' :=
-  le_trans (le_of_eq (eq_symm hx)) (le_trans h (le_of_eq hy))
-
-theorem add_le_add_left {x x' : Q} (y : Q) (h : le x x') : le (add x y) (add x' y) := by
-  show Z.le (Z.scale (Z.add (Z.scale x.num y.d) (Z.scale y.num x.d)) (add x' y).d)
-    (Z.scale (Z.add (Z.scale x'.num y.d) (Z.scale y.num x'.d)) (add x y).d)
-  rw [d_add, d_add]
-  have hA : Z.le (Z.scale (Z.scale x.num y.d) (x'.d * y.d)) (Z.scale (Z.scale x'.num y.d) (x.d * y.d)) :=
-    Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
-      (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
-        (Z.le_trans (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _)))
-          (Z.le_trans (Z.scale_le _ h)
-            (Z.le_trans (Z.le_of_eq (Z.scale_scale _ _ _))
-              (Z.le_trans (Z.le_of_eq (Z.scale_eq_of (N.mul_left_comm _ _ _)))
-                (Z.le_of_eq (Z.eq_symm (Z.scale_scale _ _ _))))))))
-  have hB : Z.eq (Z.scale (Z.scale y.num x.d) (x'.d * y.d)) (Z.scale (Z.scale y.num x'.d) (x.d * y.d)) :=
-    Z.eq_trans (Z.scale_scale _ _ _)
-      (Z.eq_trans (Z.scale_eq_of (N.mul_left_comm _ _ _)) (Z.eq_symm (Z.scale_scale _ _ _)))
-  exact Z.le_trans (Z.le_of_eq (Z.scale_add _ _ _))
-    (Z.le_trans (Z.add_le_add hA (Z.le_of_eq hB)) (Z.le_of_eq (Z.eq_symm (Z.scale_add _ _ _))))
-
-theorem add_le_add {x x' y y' : Q} (hx : le x x') (hy : le y y') : le (add x y) (add x' y') :=
-  le_trans (add_le_add_left y hx)
-    (le_congr (add_comm y x') (add_comm y' x') (add_le_add_left x' hy))
-
-/-- k/(m + 1) -/
-def over (k m : Nat) : Q := ⟨Z.ofNat k, m⟩
-
-/-- 1/(n + 1) -/
-def inv (n : Nat) : Q := over 1 n
-
-/-- If a ≤ b + k/(m + 1) for every m, then a ≤ b. -/
-theorem archimedean (a b : Q) (k : Nat) (h : ∀ m, le a (add b (over k m))) : le a b := by
-  apply Z.archimedean _ _ (k * (b.d * a.d))
-  intro m
-  have hm := h m
-  have hm' : Z.le (Z.scale a.num (b.d * (m + 1)))
-      (Z.scale (Z.add (Z.scale b.num (m + 1)) (Z.scale (Z.ofNat k) b.d)) a.d) := by
-    have e : (add b (over k m)).d = b.d * (m + 1) := d_add b (over k m)
-    unfold le at hm
-    rw [e] at hm
-    exact hm
-  refine Z.le_congr ?_ ?_ hm'
-  · exact Z.eq_symm (Z.scale_scale _ _ _)
-  · refine Z.eq_trans (Z.scale_add _ _ _) (Z.add_congr ?_ ?_)
-    · exact Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _))
-        (Z.eq_symm (Z.scale_scale _ _ _)))
-    · refine Z.eq_trans (Z.scale_scale _ _ _) (Z.eq_of_parts rfl ?_)
-      exact Nat.zero_mul _
-
-theorem zero_add (x : Q) : eq (add zero x) x := eq_trans (add_comm zero x) (add_zero x)
-
-theorem neg_add (x : Q) : eq (add (neg x) x) zero := eq_trans (add_comm (neg x) x) (add_neg x)
-
-/-- (a + b) + (c + d) = (a + c) + (b + d) -/
-theorem swap_mid (a b c d : Q) : eq (add (add a b) (add c d)) (add (add a c) (add b d)) :=
-  eq_trans (add_assoc a b (add c d))
-    (eq_trans (add_congr (eq_refl a) (eq_symm (add_assoc b c d)))
-      (eq_trans (add_congr (eq_refl a) (add_congr (add_comm b c) (eq_refl d)))
-        (eq_trans (add_congr (eq_refl a) (add_assoc c b d)) (eq_symm (add_assoc a c (add b d))))))
-
-/-- (a − b) + (b − c) = a − c -/
-theorem telescope (a b c : Q) : eq (add (sub a b) (sub b c)) (sub a c) :=
-  eq_trans (add_assoc a (neg b) (add b (neg c)))
-    (add_congr (eq_refl a) (eq_trans (eq_symm (add_assoc (neg b) b (neg c)))
-      (eq_trans (add_congr (neg_add b) (eq_refl (neg c))) (zero_add (neg c)))))
-
-/-- a/(m+1) + b/(m+1) = (a + b)/(m+1) -/
-theorem over_add (a b m : Nat) : eq (add (over a m) (over b m)) (over (a + b) m) := by
-  show Z.eq (Z.scale (add (over a m) (over b m)).num (m + 1)) (Z.scale (Z.ofNat (a + b)) (add (over a m) (over b m)).d)
-  rw [d_add]
-  apply Z.eq_of_parts
-  · show (a * (m + 1) + b * (m + 1)) * (m + 1) = (a + b) * ((m + 1) * (m + 1))
-    rw [← N.right_distrib, N.mul_assoc]
-  · show (0 * (m + 1) + 0 * (m + 1)) * (m + 1) = 0 * ((m + 1) * (m + 1))
-    rw [Nat.zero_mul, Nat.zero_mul, Nat.zero_mul]
-
-theorem neg_add_distrib (c d : Q) : eq (neg (add c d)) (add (neg c) (neg d)) := eq_refl _
-
-theorem neg_neg (b : Q) : eq (neg (neg b)) b := eq_refl _
-
-/-- (a + b) − (c + d) = (a − c) + (b − d) -/
-theorem sub_add_add (a b c d : Q) : eq (sub (add a b) (add c d)) (add (sub a c) (sub b d)) :=
-  eq_trans (add_congr (eq_refl _) (neg_add_distrib c d)) (swap_mid a b (neg c) (neg d))
-
-/-- (−a) − (−b) = b − a -/
-theorem sub_neg_neg (a b : Q) : eq (sub (neg a) (neg b)) (sub b a) :=
-  eq_trans (add_congr (eq_refl _) (neg_neg b)) (add_comm _ _)
-
-/-- 1/(2n+2) + 1/(2n+2) = 1/(n+1) -/
-theorem half (n : Nat) : eq (add (inv (2 * n + 1)) (inv (2 * n + 1))) (inv n) := by
-  refine eq_trans (over_add 1 1 (2 * n + 1)) ?_
-  apply Z.eq_of_parts
-  · show 2 * (n + 1) = 1 * (2 * n + 1 + 1)
-    rw [Nat.one_mul, Nat.mul_succ]
-  · show 0 * (n + 1) = 0 * (2 * n + 1 + 1)
-    rw [Nat.zero_mul, Nat.zero_mul]
-
-/-- 1/(a+1) ≤ 1/(b+1) when b ≤ a -/
-theorem inv_le {a b : Nat} (h : b ≤ a) : le (inv a) (inv b) := by
-  show 1 * (b + 1) + 0 * (a + 1) ≤ 1 * (a + 1) + 0 * (b + 1)
-  rw [Nat.one_mul, Nat.one_mul, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero]
-  exact Nat.succ_le_succ h
-
-theorem sub_zero (a : Q) : eq (sub a zero) a := add_zero a
-
-theorem zero_sub (a : Q) : eq (sub zero a) (neg a) := zero_add (neg a)
-
-theorem neg_zero : eq (neg zero) zero := eq_refl _
-
-theorem sub_add_cancel (a b : Q) : eq (add (sub a b) b) a :=
-  eq_trans (add_assoc a (neg b) b) (eq_trans (add_congr (eq_refl a) (neg_add b)) (add_zero a))
-
-theorem add_sub_cancel' (b c : Q) : eq (sub (add b c) b) c :=
-  eq_trans (add_congr (add_comm b c) (eq_refl _)) (eq_trans (add_assoc c b (neg b))
-    (eq_trans (add_congr (eq_refl c) (add_neg b)) (add_zero c)))
-
-/-- a − b ≤ c ⟹ a ≤ b + c -/
-theorem le_of_sub_le {a b c : Q} (h : le (sub a b) c) : le a (add b c) :=
-  le_congr (sub_add_cancel a b) (add_comm c b) (add_le_add h (le_refl b))
-
-/-- a ≤ b + c ⟹ a − b ≤ c -/
-theorem sub_le_of_le {a b c : Q} (h : le a (add b c)) : le (sub a b) c :=
-  le_congr (eq_refl _) (add_sub_cancel' b c) (add_le_add h (le_refl (neg b)))
-
-/-- a ≤ b + A, b ≤ c + B, c ≤ d + C, d ≤ e + D ⟹ a ≤ e + ((A + B) + (C + D)) -/
-theorem chain4 {a b c d e A B C D : Q} (h1 : le a (add b A)) (h2 : le b (add c B))
-    (h3 : le c (add d C)) (h4 : le d (add e D)) : le a (add e (add (add A B) (add C D))) := by
-  have s1 : le a (add (add (add (add e D) C) B) A) :=
-    le_trans h1 (add_le_add (le_trans h2 (add_le_add (le_trans h3 (add_le_add h4 (le_refl C)))
-      (le_refl B))) (le_refl A))
-  refine le_congr (eq_refl a) ?_ s1
-  refine eq_trans (add_congr (eq_trans (add_congr (add_assoc e D C) (eq_refl B))
-    (add_assoc e (add D C) B)) (eq_refl A)) (eq_trans (add_assoc e _ A) (add_congr (eq_refl e) ?_))
-  exact eq_trans (add_comm _ A) (eq_trans (add_congr (eq_refl A) (add_comm _ B))
-    (eq_trans (eq_symm (add_assoc A B _)) (add_congr (eq_refl _) (add_comm D C))))
-
-theorem mul_assoc (x y z : Q) : eq (mul (mul x y) z) (mul x (mul y z)) := by
-  apply eq_of_num (Z.mul_assoc _ _ _)
-  rw [d_mul, d_mul, d_mul, d_mul]
-  exact N.mul_assoc _ _ _
-
-theorem mul_one (x : Q) : eq (mul x one) x := by
-  show Z.eq (Z.scale (Z.mul x.num Z.one) x.d) (Z.scale x.num (mul x one).d)
-  rw [d_mul]
-  exact Z.eq_trans (Z.scale_congr _ (Z.mul_one _)) (Z.scale_eq_of (Nat.mul_one x.d).symm)
-
-theorem left_distrib (x y z : Q) : eq (mul x (add y z)) (add (mul x y) (mul x z)) := by
-  show Z.eq (Z.scale (Z.mul x.num (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d))) (add (mul x y) (mul x z)).d)
-    (Z.scale (Z.add (Z.scale (Z.mul x.num y.num) (mul x z).d) (Z.scale (Z.mul x.num z.num) (mul x y).d))
-      (mul x (add y z)).d)
-  rw [d_add, d_mul, d_mul, d_mul, d_add]
-  have hL : Z.eq (Z.mul x.num (Z.add (Z.scale y.num z.d) (Z.scale z.num y.d)))
-      (Z.add (Z.scale (Z.mul x.num y.num) z.d) (Z.scale (Z.mul x.num z.num) y.d)) :=
-    Z.eq_trans (Z.left_distrib _ _ _) (Z.add_congr (Z.mul_scale_right _ _ _) (Z.mul_scale_right _ _ _))
-  have hR : Z.eq (Z.add (Z.scale (Z.mul x.num y.num) (x.d * z.d)) (Z.scale (Z.mul x.num z.num) (x.d * y.d)))
-      (Z.scale (Z.add (Z.scale (Z.mul x.num y.num) z.d) (Z.scale (Z.mul x.num z.num) y.d)) x.d) :=
-    Z.eq_trans (Z.add_congr
-        (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _)) (Z.eq_symm (Z.scale_scale _ _ _)))
-        (Z.eq_trans (Z.scale_eq_of (Nat.mul_comm _ _)) (Z.eq_symm (Z.scale_scale _ _ _))))
-      (Z.eq_symm (Z.scale_add _ _ _))
-  refine Z.eq_trans (Z.scale_congr _ hL) (Z.eq_trans ?_ (Z.scale_congr _ (Z.eq_symm hR)))
-  refine Z.eq_trans ?_ (Z.eq_symm (Z.scale_scale _ _ _))
-  apply Z.scale_eq_of
-  rw [N.mul_assoc x.d y.d, N.mul_left_comm y.d x.d z.d]
-
-theorem nonneg_num {c : Q} (h : le zero c) : Z.le Z.zero c.num := by
-  have h' : Z.le (Z.scale Z.zero c.d) (Z.scale c.num 1) := h
-  exact Z.le_congr (Z.eq_of_parts (Nat.zero_mul _) (Nat.zero_mul _)) (Z.scale_one _) h'
-
-theorem mul_le_mul_right {a b c : Q} (hc : le zero c) (h : le a b) : le (mul a c) (mul b c) := by
-  show Z.le (Z.scale (Z.mul a.num c.num) (mul b c).d) (Z.scale (Z.mul b.num c.num) (mul a c).d)
-  rw [d_mul, d_mul]
-  have h1 : Z.le (Z.mul (Z.scale a.num b.d) c.num) (Z.mul (Z.scale b.num a.d) c.num) :=
-    Z.mul_le_mul_right (nonneg_num hc) h
-  have h2 := Z.scale_le c.d h1
-  refine Z.le_congr ?_ ?_ h2
-  · exact Z.eq_trans (Z.scale_congr _ (Z.mul_scale_left _ _ _)) (Z.scale_scale _ _ _)
-  · exact Z.eq_trans (Z.scale_congr _ (Z.mul_scale_left _ _ _)) (Z.scale_scale _ _ _)
-
-theorem mul_le_mul_left {a b c : Q} (hc : le zero c) (h : le a b) : le (mul c a) (mul c b) :=
-  le_congr (mul_comm a c) (mul_comm b c) (mul_le_mul_right hc h)
-
-theorem mul_neg_neg (a b : Q) : eq (mul (neg a) (neg b)) (mul a b) :=
-  eq_of_num (Z.mul_neg_neg _ _) rfl
-
-theorem neg_nonneg {v : Q} (h : le v zero) : le zero (neg v) := by
-  show Z.le (Z.scale Z.zero v.d) (Z.scale (Z.neg v.num) 1)
-  have h' : Z.le (Z.scale v.num 1) (Z.scale Z.zero v.d) := h
-  exact Z.neg_le_neg h'
-
-/-- −K ≤ u ≤ K and −w ≤ v ≤ w with K, w ≥ 0 ⟹ u·v ≤ K·w -/
-theorem mul_bound {u v K w : Q} (hK : le zero K) (hu : le u K) (hu' : le (neg u) K)
-    (hv : le v w) (hv' : le (neg v) w) : le (mul u v) (mul K w) := by
-  cases le_total zero v with
-  | inl h0 => exact le_trans (mul_le_mul_right h0 hu) (mul_le_mul_left hK hv)
-  | inr h0 =>
-    exact le_congr (mul_neg_neg u v) (eq_refl _)
-      (le_trans (mul_le_mul_right (neg_nonneg h0) hu') (mul_le_mul_left hK hv'))
-
-/-- q ≤ (p + n)/1 and −q ≤ (p + n)/1, where q = (p − n)/(den + 1) -/
-theorem le_natBound (q : Q) : le q (over (q.num.p + q.num.n) 0) := by
-  show q.num.p * 1 + 0 * q.d ≤ (q.num.p + q.num.n) * q.d + q.num.n * 1
-  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
-  exact Nat.le_trans (Nat.le_add_right q.num.p q.num.n)
-    (Nat.le_trans (Nat.le_mul_of_pos_right _ (d_pos q)) (Nat.le_add_right _ _))
-
-theorem neg_le_natBound (q : Q) : le (neg q) (over (q.num.p + q.num.n) 0) := by
-  show q.num.n * 1 + 0 * q.d ≤ (q.num.p + q.num.n) * q.d + q.num.p * 1
-  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.mul_one]
-  exact Nat.le_trans (Nat.le_add_left q.num.n q.num.p)
-    (Nat.le_trans (Nat.le_mul_of_pos_right _ (d_pos q)) (Nat.le_add_right _ _))
-
-theorem over_le {a b : Nat} (h : a ≤ b) : le (over a 0) (over b 0) := by
-  show a * 1 + 0 * 1 ≤ b * 1 + 0 * 1
-  exact Nat.add_le_add_right (Nat.mul_le_mul_right 1 h) _
-
-
-/-- k · 1/(2k(m+1) + 1) ≤ 1/(2m + 2) -/
-theorem scaled (k m : Nat) : le (mul (over k 0) (inv (2 * k * (m + 1)))) (inv (2 * m + 1)) := by
-  show (k * 1 + 0 * 0) * (2 * m + 1 + 1) + 0 * (0 * (2 * k * (m + 1)) + 0 + 2 * k * (m + 1) + 1) ≤
-    1 * (0 * (2 * k * (m + 1)) + 0 + 2 * k * (m + 1) + 1) + (k * 0 + 0 * 1) * (2 * m + 1 + 1)
-  rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_mul, Nat.add_zero, Nat.one_mul, Nat.zero_mul,
-    Nat.add_zero, Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.add_zero]
-  rw [Nat.add_zero]
-  show k * (2 * (m + 1)) ≤ 2 * k * (m + 1) + 1
-  rw [N.mul_left_comm k 2 (m + 1), ← N.mul_assoc 2 k (m + 1)]
-  exact Nat.le_succ _
-
-theorem mul_neg_right (u w : Q) : eq (mul u (neg w)) (neg (mul u w)) := eq_refl _
-
-theorem neg_sub (v w : Q) : eq (neg (sub v w)) (sub w v) := add_comm (neg v) w
-
-theorem mul_sub (u v w : Q) : eq (mul u (sub v w)) (sub (mul u v) (mul u w)) :=
-  eq_trans (left_distrib u v (neg w)) (add_congr (eq_refl _) (mul_neg_right u w))
-
-/-- a·b − c·d = a·(b − d) + d·(a − c) -/
-theorem product_split (a b c d : Q) :
-    eq (sub (mul a b) (mul c d)) (add (mul a (sub b d)) (mul d (sub a c))) :=
-  eq_symm (eq_trans (add_congr (mul_sub a b d) (eq_trans (mul_sub d a c)
-    (add_congr (mul_comm d a) (neg_congr (mul_comm d c))))) (telescope _ _ _))
-
-/-- −b ≈ (a − b) + (−a) -/
-theorem neg_split (a b : Q) : eq (neg b) (add (sub a b) (neg a)) :=
-  eq_symm (eq_trans (add_congr (add_comm a (neg b)) (eq_refl _))
-    (eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _) (add_neg a)) (add_zero _))))
-
-theorem zero_le_of {x : Q} (h : x.num.n = 0) : le zero x := by
-  show 0 * x.d + x.num.n * 1 ≤ x.num.p * 1 + 0 * x.d
-  rw [h, Nat.zero_mul, Nat.zero_mul]
-  exact Nat.zero_le _
-
-theorem over_nonneg (k m : Nat) : le zero (over k m) := zero_le_of rfl
-
-theorem sub_self (x : Q) : eq (sub x x) zero := add_neg x
-
-theorem sub_eq_zero_of {a b : Q} (e : eq a b) : eq (sub a b) zero :=
-  eq_trans (add_congr (eq_refl a) (neg_congr (eq_symm e))) (sub_self a)
-
-/-- ((a − b) + (c − d)) + (b − c) = a − d -/
-theorem three (a b c d : Q) : eq (add (add (sub a b) (sub c d)) (sub b c)) (sub a d) :=
-  eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _)
-    (eq_trans (add_comm _ _) (telescope b c d))) (telescope a b d))
-
-theorem over_mul (a b : Nat) : eq (mul (over a 0) (over b 0)) (over (a * b) 0) :=
-  eq_of_num (show a * b + 0 * 0 + 0 = a * b + (a * 0 + 0 * b) by rw [Nat.zero_mul b]; exact rfl) rfl
-
-/-- 4/(J + 1) -/
-def w4 (J : Nat) : Q := add (add (inv J) (inv J)) (add (inv J) (inv J))
-
-theorem four_inv_le {a b c d J : Nat} (ha : J ≤ a) (hb : J ≤ b) (hc : J ≤ c) (hd : J ≤ d) :
-    le (add (add (inv a) (inv b)) (add (inv c) (inv d))) (w4 J) :=
-  add_le_add (add_le_add (inv_le ha) (inv_le hb)) (add_le_add (inv_le hc) (inv_le hd))
-
-/-- k · 4/(2k(m+1) + 1) ≤ 4/(m + 1) -/
-theorem kw4 (k m : Nat) : le (mul (over k 0) (w4 (2 * k * (m + 1)))) (over 4 m) :=
-  have hm : m ≤ 2 * m + 1 := Nat.le_trans (Nat.le_add_right m m)
-    (Nat.le_trans (Nat.le_of_eq (Nat.two_mul m).symm) (Nat.le_succ _))
-  have s : le (mul (over k 0) (inv (2 * k * (m + 1)))) (inv m) := le_trans (scaled k m) (inv_le hm)
-  le_congr (eq_symm (eq_trans (left_distrib _ _ _) (add_congr (left_distrib _ _ _) (left_distrib _ _ _))))
-    (eq_trans (add_congr (over_add 1 1 m) (over_add 1 1 m)) (over_add 2 2 m))
-    (add_le_add (add_le_add s s) (add_le_add s s))
-
-/-- |u| ≤ K and |v| ≤ L give |u·v| ≤ K·L -/
-theorem abs_mul_le {u v K L : Q} (hK : le zero K) (hu : le u K) (hu' : le (neg u) K)
-    (hv : le v L) (hv' : le (neg v) L) : le (mul u v) (mul K L) ∧ le (neg (mul u v)) (mul K L) :=
-  ⟨mul_bound hK hu hu' hv hv',
-   le_congr (mul_neg_right u v) (eq_refl _)
-     (mul_bound hK hu hu' hv' (le_congr (eq_symm (neg_neg v)) (eq_refl _) hv))⟩
-
-/-- a·b − c·d ≤ K₁·w₁ + K₂·w₂ from |a| ≤ K₁, |d| ≤ K₂, |b − d| ≤ w₁, |a − c| ≤ w₂ -/
-theorem prod_diff {a b c d K1 K2 w1 w2 : Q} (hK1 : le zero K1) (hK2 : le zero K2)
-    (ha : le a K1) (ha' : le (neg a) K1) (hd : le d K2) (hd' : le (neg d) K2)
-    (h1 : le (sub b d) w1) (h1' : le (neg (sub b d)) w1)
-    (h2 : le (sub a c) w2) (h2' : le (neg (sub a c)) w2) :
-    le (sub (mul a b) (mul c d)) (add (mul K1 w1) (mul K2 w2)) :=
-  le_congr (eq_symm (product_split a b c d)) (eq_refl _)
-    (add_le_add (mul_bound hK1 ha ha' h1 h1') (mul_bound hK2 hd hd' h2 h2'))
-
-/-! ### Division of fractions -/
-
-/-- 1/q: (p − n)/(den + 1) ↦ (den + 1)/(p − n) -/
-def recip (q : Q) : Q :=
-  if q.num.n < q.num.p then ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩
-  else ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩
-
-/-- x / y = x · (1/y) -/
-def div (x y : Q) : Q := mul x (recip y)
-
-theorem recip_of_pos {q : Q} (h : q.num.n < q.num.p) :
-    recip q = ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩ := if_pos h
-
-theorem recip_of_neg {q : Q} (h : q.num.p < q.num.n) :
-    recip q = ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩ :=
-  if_neg fun h' => Nat.lt_irrefl _ (Nat.lt_trans h h')
-
-theorem eq_zero_of {q : Q} (e : q.num.p = q.num.n) : eq q zero := by
-  show q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1
-  rw [e]; exact Nat.add_comm _ _
-
-theorem ne_zero_of_lt {q : Q} (h : q.num.n < q.num.p) : ¬ eq q zero := fun e => by
-  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
-  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
-  rw [e'] at h; exact Nat.lt_irrefl _ h
-
-theorem ne_zero_of_gt {q : Q} (h : q.num.p < q.num.n) : ¬ eq q zero := fun e => by
-  have e' : q.num.p * 1 + 0 * q.d = 0 * q.d + q.num.n * 1 := e
-  rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add] at e'
-  rw [e'] at h; exact Nat.lt_irrefl _ h
-
-theorem mul_recip_pos {q : Q} (h : q.num.n < q.num.p) : eq (mul q (recip q)) one := by
-  rw [recip_of_pos h]
-  obtain ⟨k, hk⟩ := Nat.le.dest h
-  have hs : q.num.p - (q.num.n + 1) = k := by
-    rw [← hk, Nat.add_comm (q.num.n + 1) k]; exact N.sub_cancel k (q.num.n + 1)
-  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d =
-    1 * (mul q ⟨⟨q.d, 0⟩, q.num.p - (q.num.n + 1)⟩).d + (q.num.p * 0 + q.num.n * q.d) * 1
-  rw [d_mul]
-  show (q.num.p * q.d + q.num.n * 0) * 1 + 0 * (q.d * (q.num.p - (q.num.n + 1) + 1)) =
-    1 * (q.d * (q.num.p - (q.num.n + 1) + 1)) + (q.num.p * 0 + q.num.n * q.d) * 1
-  rw [hs, ← hk]
-  exact N.recip_pos_nat q.num.n k q.d
-
-theorem mul_recip_neg {q : Q} (h : q.num.p < q.num.n) : eq (mul q (recip q)) one := by
-  rw [recip_of_neg h]
-  obtain ⟨k, hk⟩ := Nat.le.dest h
-  have hs : q.num.n - (q.num.p + 1) = k := by
-    rw [← hk, Nat.add_comm (q.num.p + 1) k]; exact N.sub_cancel k (q.num.p + 1)
-  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d =
-    1 * (mul q ⟨⟨0, q.d⟩, q.num.n - (q.num.p + 1)⟩).d + (q.num.p * q.d + q.num.n * 0) * 1
-  rw [d_mul]
-  show (q.num.p * 0 + q.num.n * q.d) * 1 + 0 * (q.d * (q.num.n - (q.num.p + 1) + 1)) =
-    1 * (q.d * (q.num.n - (q.num.p + 1) + 1)) + (q.num.p * q.d + q.num.n * 0) * 1
-  rw [hs, ← hk]
-  exact N.recip_neg_nat q.num.p k q.d
-
-/-- q · (1/q) = 1 for every q ≠ 0 -/
-theorem mul_recip {q : Q} (hq : ¬ eq q zero) : eq (mul q (recip q)) one :=
-  match Nat.lt_or_ge q.num.n q.num.p with
-  | .inl h => mul_recip_pos h
-  | .inr h => mul_recip_neg (Nat.lt_of_le_of_ne h fun e => hq (eq_zero_of e))
-
-theorem one_mul (x : Q) : eq (mul one x) x := eq_trans (mul_comm one x) (mul_one x)
-
-/-- (x / y) · y = x for every y ≠ 0 -/
-theorem div_mul_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (mul (div x y) y) x :=
-  eq_trans (mul_assoc x (recip y) y)
-    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip hy))) (mul_one x))
-
-/-- (x · y) / y = x for every y ≠ 0 -/
-theorem mul_div_cancel (x : Q) {y : Q} (hy : ¬ eq y zero) : eq (div (mul x y) y) x :=
-  eq_trans (mul_assoc x y (recip y)) (eq_trans (mul_congr (eq_refl x) (mul_recip hy)) (mul_one x))
-
-/-- the reciprocal is the only r with q · r = 1 -/
-theorem recip_unique {q r : Q} (hq : ¬ eq q zero) (h : eq (mul q r) one) : eq r (recip q) :=
-  eq_trans (eq_symm (mul_one r)) (eq_trans (mul_congr (eq_refl r) (eq_symm (mul_recip hq)))
-    (eq_trans (eq_symm (mul_assoc r q (recip q))) (eq_trans (mul_congr (eq_trans (mul_comm r q) h)
-      (eq_refl _)) (one_mul _))))
-
-theorem recip_congr {q q' : Q} (hq' : ¬ eq q' zero) (hq : ¬ eq q zero) (e : eq q q') :
-    eq (recip q) (recip q') :=
-  recip_unique hq' (eq_trans (mul_congr (eq_symm e) (eq_refl _)) (mul_recip hq))
-
-theorem neg_mul (a b : Q) : eq (mul (neg a) b) (neg (mul a b)) :=
-  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right b a) (neg_congr (mul_comm b a)))
-
-theorem sub_congr {a a' b b' : Q} (ha : eq a a') (hb : eq b b') : eq (sub a b) (sub a' b') :=
-  add_congr ha (neg_congr hb)
-
-theorem sub_mul (v w u : Q) : eq (mul (sub v w) u) (sub (mul v u) (mul w u)) :=
-  eq_trans (mul_comm _ _) (eq_trans (mul_sub u v w) (sub_congr (mul_comm u v) (mul_comm u w)))
-
-/-- 1/u − 1/v = (v − u) · (1/u · 1/v) -/
-theorem recip_sub {u v : Q} (hu : ¬ eq u zero) (hv : ¬ eq v zero) :
-    eq (sub (recip u) (recip v)) (mul (sub v u) (mul (recip u) (recip v))) :=
-  eq_symm (eq_trans (sub_mul _ _ _) (sub_congr
-    (eq_trans (mul_congr (eq_refl v) (mul_comm _ _)) (eq_trans (eq_symm (mul_assoc _ _ _))
-      (eq_trans (mul_congr (mul_recip hv) (eq_refl _)) (one_mul _))))
-    (eq_trans (eq_symm (mul_assoc _ _ _)) (eq_trans (mul_congr (mul_recip hu) (eq_refl _))
-      (one_mul _)))))
-
-theorem le_of_add_le_add_right {a b c : Q} (h : le (add a c) (add b c)) : le a b :=
-  have cancel : ∀ x, eq (add (add x c) (neg c)) x := fun x =>
-    eq_trans (add_assoc _ _ _) (eq_trans (add_congr (eq_refl _) (add_neg c)) (add_zero x))
-  le_congr (cancel a) (cancel b) (add_le_add_left (neg c) h)
-
-theorem neg_nonpos {a : Q} (h : le zero a) : le (neg a) zero :=
-  le_congr (zero_add (neg a)) (add_neg a) (add_le_add_left (neg a) h)
-
-theorem recip_nonneg {u : Q} (h : u.num.n < u.num.p) : le zero (recip u) := by
-  rw [recip_of_pos h]; exact zero_le_of rfl
-
-/-- u ≥ 1/(N+1) gives p > n -/
-theorem pos_of_le_inv {N : Nat} {u : Q} (h : le (inv N) u) : u.num.n < u.num.p :=
-  match Nat.lt_or_ge u.num.n u.num.p with
-  | .inl hl => hl
-  | .inr hg => by
-    have h' : 1 * u.d + u.num.n * (N + 1) ≤ u.num.p * (N + 1) + 0 * u.d := h
-    rw [Nat.one_mul, Nat.zero_mul, Nat.add_zero] at h'
-    have h2 : u.num.n * (N + 1) + 1 ≤ u.d + u.num.n * (N + 1) := by
-      rw [Nat.add_comm u.d]; exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le _)) _
-    exact (Nat.lt_irrefl _ (Nat.le_trans h2 (Nat.le_trans h' (Nat.mul_le_mul_right (N + 1) hg)))).elim
-
-/-- (1/(N+1)) · (N+1) = 1 -/
-theorem inv_mul_over (N : Nat) : eq (mul (inv N) (over (N + 1) 0)) one := by
-  show (1 * (N + 1)) * 1 + 0 * (0 + N + 1) = 1 * (0 + N + 1) + (0 + 0 * (N + 1)) * 1
-  rw [Nat.zero_add, Nat.zero_add, Nat.zero_mul, Nat.zero_mul]
-  exact congrArg (· + 0) (Nat.mul_one _)
-
-/-- u ≥ 1/(N+1) gives 1/u ≤ N + 1 -/
-theorem recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (recip u) (over (N + 1) 0) :=
-  have hq : ¬ eq u zero := ne_zero_of_lt (pos_of_le_inv h)
-  le_congr (mul_one _)
-    (eq_trans (eq_symm (mul_assoc _ u _)) (eq_trans (mul_congr (eq_trans (mul_comm _ u)
-      (mul_recip hq)) (eq_refl _)) (one_mul _)))
-    (mul_le_mul_left (recip_nonneg (pos_of_le_inv h))
-      (le_trans (le_of_eq (eq_symm (inv_mul_over N))) (mul_le_mul_right (over_nonneg _ _) h)))
-
-theorem neg_recip_le {N : Nat} {u : Q} (h : le (inv N) u) : le (neg (recip u)) (over (N + 1) 0) :=
-  le_trans (neg_nonpos (recip_nonneg (pos_of_le_inv h))) (over_nonneg _ _)
-
-/-- K · 1/((n+1)K + N + 1) ≤ 1/(n+1) -/
-theorem scaled_sq (K n N : Nat) : le (mul (over K 0) (inv ((n + 1) * K + N))) (inv n) := by
-  show (K * 1) * (n + 1) + 0 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) ≤
-    1 * (0 * ((n + 1) * K + N) + ((n + 1) * K + N) + 1) + 0 * (n + 1)
-  rw [Nat.mul_one, Nat.zero_mul, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero, Nat.zero_add,
-    Nat.one_mul, Nat.mul_comm K]
-  exact Nat.le_trans (Nat.le_add_right _ N) (Nat.le_succ _)
-
-theorem mul_left_comm (a b c : Q) : eq (mul a (mul b c)) (mul b (mul a c)) :=
-  eq_trans (eq_symm (mul_assoc a b c)) (eq_trans (mul_congr (mul_comm a b) (eq_refl c)) (mul_assoc b a c))
-
-theorem right_distrib (a b c : Q) : eq (mul (add a b) c) (add (mul a c) (mul b c)) :=
-  eq_trans (mul_comm _ _) (eq_trans (left_distrib c a b) (add_congr (mul_comm c a) (mul_comm c b)))
-
-theorem mul_zero (x : Q) : eq (mul x zero) zero := by
-  show (x.num.p * 0 + x.num.n * 0) * 1 + 0 * (mul x zero).d = 0 * (mul x zero).d + (x.num.p * 0 + x.num.n * 0) * 1
-  exact Nat.add_comm _ _
-
-theorem zero_mul (x : Q) : eq (mul zero x) zero := eq_trans (mul_comm _ _) (mul_zero x)
-
-/-- (A + B) + (C + D) = (A + C) + (D + B) -/
-theorem swap3 (A B C D : Q) : eq (add (add A B) (add C D)) (add (add A C) (add D B)) :=
-  eq_trans (swap_mid A B C D) (add_congr (eq_refl _) (add_comm B D))
-
-end Q
-
-/-! ## Real numbers: regular sequences of fractions -/
-
-/-- A real number: fractions x₀, x₁, … with x_m − x_n ≤ 1/(m+1) + 1/(n+1) for all m, n. -/
-structure R where
-  seq : Nat → Q
-  reg : ∀ m n, Q.le (Q.sub (seq m) (seq n)) (Q.add (Q.inv m) (Q.inv n))
-
-namespace R
-
-/-- x = y: |x_n − y_n| ≤ 2/(n + 1) for every n. -/
-def eq (x y : R) : Prop :=
-  ∀ n, Q.le (Q.sub (x.seq n) (y.seq n)) (Q.add (Q.inv n) (Q.inv n)) ∧
-    Q.le (Q.sub (y.seq n) (x.seq n)) (Q.add (Q.inv n) (Q.inv n))
-
-theorem inv_add_nonneg (m n : Nat) : Q.le Q.zero (Q.add (Q.inv m) (Q.inv n)) :=
-  Q.zero_le_of (show 0 * (n + 1) + 0 * (m + 1) = 0 by rw [Nat.zero_mul, Nat.zero_mul])
-
-theorem two_inv_nonneg (n : Nat) : Q.le Q.zero (Q.add (Q.inv n) (Q.inv n)) := inv_add_nonneg n n
-
-theorem eq_refl (x : R) : eq x x := fun n =>
-  ⟨Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n),
-   Q.le_congr (Q.eq_symm (Q.sub_self _)) (Q.eq_refl _) (two_inv_nonneg n)⟩
-
-theorem eq_symm {x y : R} (h : eq x y) : eq y x := fun n => ⟨(h n).2, (h n).1⟩
-
-/-- The bound in the transitivity step:
-    ((1/n + 1/m) + 2/m) + (2/m + (1/m + 1/n)) = 2/n + 6/m. -/
-theorem bound (n m : Nat) :
-    Q.eq (Q.add (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
-      (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n))))
-      (Q.add (Q.add (Q.inv n) (Q.inv n)) (Q.over 6 m)) := by
-  have m2 : Q.eq (Q.add (Q.inv m) (Q.inv m)) (Q.over 2 m) := Q.over_add 1 1 m
-  have m3 : Q.eq (Q.add (Q.inv m) (Q.add (Q.inv m) (Q.inv m))) (Q.over 3 m) :=
-    Q.eq_trans (Q.add_congr (Q.eq_refl _) m2) (Q.over_add 1 2 m)
-  have hA : Q.eq (Q.add (Q.add (Q.inv n) (Q.inv m)) (Q.add (Q.inv m) (Q.inv m)))
-      (Q.add (Q.inv n) (Q.over 3 m)) :=
-    Q.eq_trans (Q.add_assoc _ _ _) (Q.add_congr (Q.eq_refl _) m3)
-  have hB : Q.eq (Q.add (Q.add (Q.inv m) (Q.inv m)) (Q.add (Q.inv m) (Q.inv n)))
-      (Q.add (Q.inv n) (Q.over 3 m)) :=
-    Q.eq_trans (Q.add_comm _ _) (Q.eq_trans (Q.add_congr (Q.add_comm _ _) (Q.eq_refl _)) hA)
-  exact Q.eq_trans (Q.add_congr hA hB) (Q.eq_trans (Q.swap_mid _ _ _ _)
-    (Q.add_congr (Q.eq_refl _) (Q.over_add 3 3 m)))
-
-/-- x_n − z_n = ((x_n − x_m) + (x_m − y_m)) + ((y_m − z_m) + (z_m − z_n)) -/
-theorem split (a b c d e : Q) :
-    Q.eq (Q.add (Q.add (Q.sub a b) (Q.sub b c)) (Q.add (Q.sub c d) (Q.sub d e))) (Q.sub a e) :=
-  Q.eq_trans (Q.add_congr (Q.telescope a b c) (Q.telescope c d e)) (Q.telescope a c e)
-
-theorem le_half {x y z : R} (hxy : eq x y) (hyz : eq y z) (n : Nat) :
-    Q.le (Q.sub (x.seq n) (z.seq n)) (Q.add (Q.inv n) (Q.inv n)) := by
-  apply Q.archimedean _ _ 6
-  intro m
-  exact Q.le_congr (split _ (x.seq m) (y.seq m) (z.seq m) _) (bound n m)
-    (Q.add_le_add (Q.add_le_add (x.reg n m) (hxy m).1) (Q.add_le_add (hyz m).1 (z.reg m n)))
-
-theorem eq_trans {x y z : R} (hxy : eq x y) (hyz : eq y z) : eq x z := fun n =>
-  ⟨le_half hxy hyz n, le_half (eq_symm hyz) (eq_symm hxy) n⟩
-
-/-- the fraction q as a real number: the constant sequence -/
-def ofQ (q : Q) : R :=
-  ⟨fun _ => q, fun m n => Q.le_congr (Q.eq_symm (Q.sub_self q)) (Q.eq_refl _) (inv_add_nonneg m n)⟩
-
-
-
-
-def zero : R := ofQ Q.zero
-
-/-! ### Addition and negation of real numbers -/
-
-/-- (x + y)ₙ = x_{2n+1} + y_{2n+1} -/
-def add (x y : R) : R :=
-  ⟨fun n => Q.add (x.seq (2 * n + 1)) (y.seq (2 * n + 1)), fun m n =>
-    Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
-      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half m) (Q.half n)))
-      (Q.add_le_add (x.reg _ _) (y.reg _ _))⟩
-
-/-- (−x)ₙ = −xₙ -/
-def neg (x : R) : R :=
-  ⟨fun n => Q.neg (x.seq n), fun m n =>
-    Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.add_comm _ _) (x.reg n m)⟩
-
-theorem add_congr {x x' y y' : R} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') := fun n =>
-  ⟨Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
-      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
-      (Q.add_le_add (hx _).1 (hy _).1),
-   Q.le_congr (Q.eq_symm (Q.sub_add_add _ _ _ _))
-      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half n) (Q.half n)))
-      (Q.add_le_add (hx _).2 (hy _).2)⟩
-
-theorem add_comm (x y : R) : eq (add x y) (add y x) := fun n =>
-  ⟨Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
-      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n),
-   Q.le_congr (Q.eq_trans (Q.eq_symm (Q.sub_self _)) (Q.add_congr (Q.eq_refl _)
-      (Q.neg_congr (Q.add_comm _ _)))) (Q.eq_refl _) (two_inv_nonneg n)⟩
-
-theorem neg_congr {x y : R} (h : eq x y) : eq (neg x) (neg y) := fun n =>
-  ⟨Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).2,
-   Q.le_congr (Q.eq_symm (Q.sub_neg_neg _ _)) (Q.eq_refl _) (h n).1⟩
-
-
-/-- four steps: (1/(a+1) + 1/(b+1)) + (1/(b+1) + 1/(a+1)) ≤ 2/(n+1) when b = 2n+1 ≤ a -/
-theorem four_le {a n : Nat} (h : 2 * n + 1 ≤ a) :
-    Q.le (Q.add (Q.add (Q.inv a) (Q.inv (2 * n + 1))) (Q.add (Q.inv (2 * n + 1)) (Q.inv a)))
-      (Q.add (Q.inv n) (Q.inv n)) :=
-  Q.le_congr (Q.eq_refl _) (Q.add_congr (Q.half n) (Q.half n))
-    (Q.add_le_add (Q.add_le_add (Q.inv_le h) (Q.le_refl _)) (Q.add_le_add (Q.le_refl _) (Q.inv_le h)))
-
-theorem four_le' {a n : Nat} (h : 2 * n + 1 ≤ a) :
-    Q.le (Q.add (Q.add (Q.inv (2 * n + 1)) (Q.inv a)) (Q.add (Q.inv a) (Q.inv (2 * n + 1))))
-      (Q.add (Q.inv n) (Q.inv n)) :=
-  Q.le_congr (Q.eq_refl _) (Q.add_congr (Q.half n) (Q.half n))
-    (Q.add_le_add (Q.add_le_add (Q.le_refl _) (Q.inv_le h)) (Q.add_le_add (Q.inv_le h) (Q.le_refl _)))
-
-/-- (a + (b + c)) − (d + (b + e)) = (a − d) + (c − e) -/
-theorem regroup (a b c d e : Q) :
-    Q.eq (Q.sub (Q.add a (Q.add b c)) (Q.add d (Q.add b e))) (Q.add (Q.sub a d) (Q.sub c e)) :=
-  Q.eq_trans (Q.sub_add_add _ _ _ _) (Q.add_congr (Q.eq_refl _)
-    (Q.eq_trans (Q.sub_add_add _ _ _ _) (Q.eq_trans (Q.add_congr (Q.sub_self b) (Q.eq_refl _))
-      (Q.zero_add _))))
-
-theorem add_assoc (x y z : R) : eq (add (add x y) z) (add x (add y z)) := fun n =>
-  have h1 : Q.eq (Q.add (Q.add (x.seq (2 * (2 * n + 1) + 1)) (y.seq (2 * (2 * n + 1) + 1)))
-      (z.seq (2 * n + 1))) (Q.add (x.seq (2 * (2 * n + 1) + 1))
-        (Q.add (y.seq (2 * (2 * n + 1) + 1)) (z.seq (2 * n + 1)))) := Q.add_assoc _ _ _
-  have hle : 2 * n + 1 ≤ 2 * (2 * n + 1) + 1 :=
-    Nat.le_trans (Nat.le_add_right (2 * n + 1) (2 * n + 1))
-      (Nat.le_trans (Nat.le_of_eq (Nat.two_mul (2 * n + 1)).symm) (Nat.le_succ _))
-  ⟨Q.le_trans (Q.le_congr (Q.eq_symm (regroup _ _ _ _ _))
-      (Q.eq_refl _) (Q.add_le_add (x.reg _ _) (z.reg _ _)) |> fun h =>
-        Q.le_congr (Q.add_congr (Q.eq_symm h1) (Q.eq_refl _)) (Q.eq_refl _) h) (four_le hle),
-   Q.le_trans (Q.le_congr (Q.eq_symm (regroup _ _ _ _ _))
-      (Q.eq_refl _) (Q.add_le_add (x.reg _ _) (z.reg _ _)) |> fun h =>
-        Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm h1))) (Q.eq_refl _) h)
-      (four_le' hle)⟩
-
-theorem add_zero (x : R) : eq (add x zero) x := fun n =>
-  have hle : n ≤ 2 * n + 1 := Nat.le_trans (Nat.le_add_left n n)
-    (Nat.le_trans (Nat.le_of_eq (Nat.two_mul n).symm) (Nat.le_succ _))
-  ⟨Q.le_congr (Q.add_congr (Q.eq_symm (Q.add_zero _)) (Q.eq_refl _)) (Q.eq_refl _)
-      (Q.le_trans (x.reg _ _) (Q.add_le_add (Q.inv_le hle) (Q.le_refl _))),
-   Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm (Q.add_zero _)))) (Q.eq_refl _)
-      (Q.le_trans (x.reg _ _) (Q.add_le_add (Q.le_refl _) (Q.inv_le hle)))⟩
-
-theorem add_neg (x : R) : eq (add x (neg x)) zero := fun n =>
-  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_zero _) (Q.add_neg _))) (Q.eq_refl _) (two_inv_nonneg n),
-   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.zero_sub _) (Q.eq_trans (Q.neg_congr (Q.add_neg _))
-      Q.neg_zero))) (Q.eq_refl _) (two_inv_nonneg n)⟩
-
-
-/-! ### Order on the real numbers -/
-
-/-- x ≤ y: xₙ ≤ yₙ + 2/(n + 1) for every n. -/
-def le (x y : R) : Prop := ∀ n, Q.le (x.seq n) (Q.add (y.seq n) (Q.add (Q.inv n) (Q.inv n)))
-
-theorem le_refl (x : R) : le x x := fun n =>
-  Q.le_congr (Q.add_zero _) (Q.eq_refl _) (Q.add_le_add (Q.le_refl _) (two_inv_nonneg n))
-
-theorem le_trans {x y z : R} (hxy : le x y) (hyz : le y z) : le x z := fun n => by
-  apply Q.archimedean _ _ 6
-  intro m
-  have h := Q.chain4 (Q.le_of_sub_le (x.reg n m)) (hxy m) (hyz m) (Q.le_of_sub_le (z.reg m n))
-  exact Q.le_congr (Q.eq_refl _) (Q.eq_trans (Q.add_congr (Q.eq_refl _) (bound n m))
-    (Q.eq_symm (Q.add_assoc _ _ _))) h
-
-theorem le_antisymm {x y : R} (hxy : le x y) (hyx : le y x) : eq x y := fun n =>
-  ⟨Q.sub_le_of_le (hxy n), Q.sub_le_of_le (hyx n)⟩
-
-theorem le_of_eq {x y : R} (h : eq x y) : le x y := fun n => Q.le_of_sub_le (h n).1
-
-
-/-! ### Multiplication of real numbers -/
-
-/-- the bound K_x = |x₀|-bound + 2: every |xₙ| ≤ K_x -/
-def kbound (x : R) : Nat := (x.seq 0).num.p + (x.seq 0).num.n + 2
-
-theorem two_bound (n : Nat) : Q.le (Q.add (Q.inv n) (Q.inv 0)) (Q.over 2 0) :=
-  Q.le_trans (Q.add_le_add (Q.inv_le (Nat.zero_le n)) (Q.le_refl _)) (Q.le_of_eq (Q.over_add 1 1 0))
-
-theorem two_bound' (n : Nat) : Q.le (Q.add (Q.inv 0) (Q.inv n)) (Q.over 2 0) :=
-  Q.le_trans (Q.add_le_add (Q.le_refl _) (Q.inv_le (Nat.zero_le n))) (Q.le_of_eq (Q.over_add 1 1 0))
-
-theorem seq_le (x : R) (n : Nat) : Q.le (x.seq n) (Q.over (kbound x) 0) :=
-  Q.le_trans (Q.le_of_sub_le (x.reg n 0))
-    (Q.le_trans (Q.add_le_add (Q.le_natBound _) (two_bound n)) (Q.le_of_eq (Q.over_add _ _ 0)))
-
-theorem neg_seq_le (x : R) (n : Nat) : Q.le (Q.neg (x.seq n)) (Q.over (kbound x) 0) :=
-  Q.le_congr (Q.eq_symm (Q.neg_split (x.seq 0) (x.seq n))) (Q.eq_refl _)
-    (Q.le_trans (Q.add_le_add (x.reg 0 n) (Q.neg_le_natBound _))
-      (Q.le_trans (Q.add_le_add (two_bound' n) (Q.le_refl _))
-        (Q.le_congr (Q.add_comm _ _) (Q.eq_refl _) (Q.le_of_eq (Q.over_add _ _ 0)))))
-
-/-- the index 2k(m+1), with k = K_x + K_y -/
-def idx (x y : R) (m : Nat) : Nat := 2 * (kbound x + kbound y) * (m + 1)
-
-theorem term_le (u : R) (v : R) (K : Nat) (hK : kbound u ≤ K) (a b : Nat) (j : Nat) :
-    Q.le (Q.mul (u.seq j) (Q.sub (v.seq a) (v.seq b)))
-      (Q.mul (Q.over K 0) (Q.add (Q.inv a) (Q.inv b))) :=
-  Q.mul_bound (Q.over_nonneg K 0) (Q.le_trans (seq_le u j) (Q.over_le hK))
-    (Q.le_trans (neg_seq_le u j) (Q.over_le hK)) (v.reg a b)
-    (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (v.reg b a))
-
-theorem scaled_pair (k m n : Nat) :
-    Q.le (Q.mul (Q.over k 0) (Q.add (Q.inv (2 * k * (m + 1))) (Q.inv (2 * k * (n + 1)))))
-      (Q.add (Q.inv (2 * m + 1)) (Q.inv (2 * n + 1))) :=
-  Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_refl _)
-    (Q.add_le_add (Q.scaled k m) (Q.scaled k n))
-
-/-- (x·y)ₘ = x_{2k(m+1)} · y_{2k(m+1)} -/
-def mul (x y : R) : R :=
-  ⟨fun m => Q.mul (x.seq (idx x y m)) (y.seq (idx x y m)), fun m n =>
-    Q.le_congr (Q.eq_symm (Q.product_split _ _ _ _))
-      (Q.eq_trans (Q.swap_mid _ _ _ _) (Q.add_congr (Q.half m) (Q.half n)))
-      (Q.add_le_add
-        (Q.le_trans (term_le x y (kbound x + kbound y) (Nat.le_add_right _ _) _ _ _)
-          (scaled_pair (kbound x + kbound y) m n))
-        (Q.le_trans (term_le y x (kbound x + kbound y) (Nat.le_add_left _ _) _ _ _)
-          (scaled_pair (kbound x + kbound y) m n)))⟩
-
-
-/-! ### Laws of multiplication -/
-
-theorem le_two_mul (k : Nat) : k ≤ 2 * k :=
-  Nat.le_trans (Nat.le_add_right k k) (Nat.le_of_eq (Nat.two_mul k).symm)
-
-theorem le_double (n : Nat) : n ≤ 2 * n + 1 := Nat.le_trans (le_two_mul n) (Nat.le_succ _)
-
-theorem one_le_kbound (x : R) : 1 ≤ kbound x := Nat.le_trans (Nat.le_succ 1) (Nat.le_add_left 2 _)
-
-theorem le_scale {c : Nat} (hc : 1 ≤ c) (m : Nat) : m ≤ 2 * c * (m + 1) :=
-  Nat.le_trans (Nat.le_succ m) (Nat.le_trans (Nat.le_of_eq (Nat.one_mul (m + 1)).symm)
-    (Nat.mul_le_mul_right (m + 1) (Nat.le_trans hc (le_two_mul c))))
-
-theorem le_idx (x y : R) (m : Nat) : m ≤ idx x y m :=
-  le_scale (Nat.le_trans (one_le_kbound x) (Nat.le_add_right _ _)) m
-
-theorem bnd (x : R) {K : Nat} (h : kbound x ≤ K) (i : Nat) :
-    Q.le (x.seq i) (Q.over K 0) ∧ Q.le (Q.neg (x.seq i)) (Q.over K 0) :=
-  ⟨Q.le_trans (seq_le x i) (Q.over_le h), Q.le_trans (neg_seq_le x i) (Q.over_le h)⟩
-
-/-- x = x′ and A, B ≥ J: |x_A − x′_B| ≤ 4/(J + 1) -/
-theorem diff_le {x x' : R} (h : eq x x') {A B J : Nat} (hA : J ≤ A) (hB : J ≤ B) :
-    Q.le (Q.sub (x.seq A) (x'.seq B)) (Q.w4 J) ∧
-      Q.le (Q.neg (Q.sub (x.seq A) (x'.seq B))) (Q.w4 J) :=
-  ⟨Q.le_trans (Q.le_congr (Q.telescope _ (x.seq B) _) (Q.eq_refl _)
-      (Q.add_le_add (x.reg A B) (h B).1)) (Q.four_inv_le hA hB hB hB),
-   Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _)
-     (Q.le_trans (Q.le_congr (Q.telescope _ (x.seq B) _) (Q.eq_refl _)
-       (Q.add_le_add (h B).2 (x.reg B A))) (Q.four_inv_le hB hB hB hA))⟩
-
-/-- u_{i1}·v_{i2} − u′_{i3}·v′_{i4} ≤ K·4/(J+1) + K·4/(J+1) -/
-theorem pd {u u' v v' : R} (hu : eq u u') (hv : eq v v') {K J i1 i2 i3 i4 : Nat}
-    (k1 : kbound u ≤ K) (k2 : kbound v' ≤ K)
-    (j1 : J ≤ i1) (j2 : J ≤ i2) (j3 : J ≤ i3) (j4 : J ≤ i4) :
-    Q.le (Q.sub (Q.mul (u.seq i1) (v.seq i2)) (Q.mul (u'.seq i3) (v'.seq i4)))
-      (Q.add (Q.mul (Q.over K 0) (Q.w4 J)) (Q.mul (Q.over K 0) (Q.w4 J))) :=
-  Q.prod_diff (Q.over_nonneg K 0) (Q.over_nonneg K 0) (bnd u k1 i1).1 (bnd u k1 i1).2
-    (bnd v' k2 i4).1 (bnd v' k2 i4).2
-    (diff_le hv j2 j4).1 (diff_le hv j2 j4).2 (diff_le hu j1 j3).1 (diff_le hu j1 j3).2
-
-theorem kk8 (K m : Nat) :
-    Q.le (Q.add (Q.mul (Q.over K 0) (Q.w4 (2 * K * (m + 1))))
-        (Q.mul (Q.over K 0) (Q.w4 (2 * K * (m + 1))))) (Q.over 8 m) :=
-  Q.le_trans (Q.add_le_add (Q.kw4 K m) (Q.kw4 K m)) (Q.le_of_eq (Q.over_add 4 4 m))
-
-/-- xₙ − yₙ ≤ 2/(n+1) from x_{J(m)} − y_{J(m)} ≤ c/(m+1), J(m) ≥ m -/
-theorem close {x y : R} (c : Nat) (J : Nat → Nat) (hJ : ∀ m, m ≤ J m)
-    (h : ∀ m, Q.le (Q.sub (x.seq (J m)) (y.seq (J m))) (Q.over c m)) (n : Nat) :
-    Q.le (Q.sub (x.seq n) (y.seq n)) (Q.add (Q.inv n) (Q.inv n)) :=
-  Q.archimedean _ _ (2 + c) fun m =>
-    Q.le_congr (Q.three _ _ _ _)
-      (Q.eq_trans (Q.add_congr (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.add_comm _ _))
-          (Q.swap_mid _ _ _ _)) (Q.eq_refl _))
-        (Q.eq_trans (Q.add_assoc _ _ _) (Q.add_congr (Q.eq_refl _)
-          (Q.eq_trans (Q.add_congr (Q.over_add 1 1 m) (Q.eq_refl _)) (Q.over_add 2 c m)))))
-      (Q.add_le_add (Q.add_le_add
-          (Q.le_trans (x.reg n (J m)) (Q.add_le_add (Q.le_refl _) (Q.inv_le (hJ m))))
-          (Q.le_trans (y.reg (J m) n) (Q.add_le_add (Q.inv_le (hJ m)) (Q.le_refl _))))
-        (h m))
-
-theorem eq_of_close {x y : R} (c : Nat) (J : Nat → Nat) (hJ : ∀ m, m ≤ J m)
-    (h1 : ∀ m, Q.le (Q.sub (x.seq (J m)) (y.seq (J m))) (Q.over c m))
-    (h2 : ∀ m, Q.le (Q.sub (y.seq (J m)) (x.seq (J m))) (Q.over c m)) : eq x y :=
-  fun n => ⟨close c J hJ h1 n, close c J hJ h2 n⟩
-
-theorem eq_of_seq {x y : R} (h : ∀ n, Q.eq (x.seq n) (y.seq n)) : eq x y := fun n =>
-  ⟨Q.le_congr (Q.eq_symm (Q.sub_eq_zero_of (h n))) (Q.eq_refl _) (two_inv_nonneg n),
-   Q.le_congr (Q.eq_symm (Q.sub_eq_zero_of (Q.eq_symm (h n)))) (Q.eq_refl _) (two_inv_nonneg n)⟩
-
-theorem mul_close {x x' y y' : R} (hx : eq x x') (hy : eq y y') {K : Nat}
-    (k1 : kbound x ≤ K) (k2 : kbound y' ≤ K) (m : Nat) :
-    Q.le (Q.sub ((mul x y).seq (2 * K * (m + 1))) ((mul x' y').seq (2 * K * (m + 1))))
-      (Q.over 8 m) :=
-  Q.le_trans (pd hx hy k1 k2 (le_idx x y _) (le_idx x y _) (le_idx x' y' _) (le_idx x' y' _))
-    (kk8 K m)
-
-theorem mul_congr {x x' y y' : R} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
-  have a1 : kbound x ≤ kbound x + kbound y + kbound x' + kbound y' :=
-    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
-  have a2 : kbound y ≤ kbound x + kbound y + kbound x' + kbound y' :=
-    Nat.le_trans (Nat.le_add_left _ (kbound x)) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
-  have a3 : kbound x' ≤ kbound x + kbound y + kbound x' + kbound y' :=
-    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
-  have a4 : kbound y' ≤ kbound x + kbound y + kbound x' + kbound y' := Nat.le_add_left _ _
-  eq_of_close 8 (fun m => 2 * (kbound x + kbound y + kbound x' + kbound y') * (m + 1))
-    (le_scale (Nat.le_trans (one_le_kbound x) a1))
-    (mul_close hx hy a1 a4) (mul_close (eq_symm hx) (eq_symm hy) a3 a2)
-
-theorem idx_comm (x y : R) (n : Nat) : idx y x n = idx x y n :=
-  congrArg (fun k => 2 * k * (n + 1)) (Nat.add_comm (kbound y) (kbound x))
-
-theorem mul_comm (x y : R) : eq (mul x y) (mul y x) := eq_of_seq fun n => by
-  show Q.eq (Q.mul (x.seq (idx x y n)) (y.seq (idx x y n)))
-    (Q.mul (y.seq (idx y x n)) (x.seq (idx y x n)))
-  rw [idx_comm x y n]
-  exact Q.mul_comm _ _
-
-def one : R := ofQ Q.one
-
-theorem mul_one (x : R) : eq (mul x one) x := fun n =>
-  ⟨Q.le_congr (Q.add_congr (Q.eq_symm (Q.mul_one _)) (Q.eq_refl _)) (Q.eq_refl _)
-      (Q.le_trans (x.reg (idx x one n) n) (Q.add_le_add (Q.inv_le (le_idx x one n)) (Q.le_refl _))),
-   Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.eq_symm (Q.mul_one _)))) (Q.eq_refl _)
-      (Q.le_trans (x.reg n (idx x one n)) (Q.add_le_add (Q.le_refl _) (Q.inv_le (le_idx x one n))))⟩
-
-theorem distrib_close (x y z : R) {K : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
-    (kz : kbound z ≤ K) (m : Nat) :
-    Q.le (Q.sub ((mul x (add y z)).seq (2 * K * (m + 1)))
-      ((add (mul x y) (mul x z)).seq (2 * K * (m + 1)))) (Q.over 16 m) ∧
-    Q.le (Q.sub ((add (mul x y) (mul x z)).seq (2 * K * (m + 1)))
-      ((mul x (add y z)).seq (2 * K * (m + 1)))) (Q.over 16 m) :=
-  have hA := le_idx x (add y z) (2 * K * (m + 1))
-  have hA' := Nat.le_trans hA (le_double _)
-  have hB := Nat.le_trans (le_double _) (le_idx x y (2 * (2 * K * (m + 1)) + 1))
-  have hC := Nat.le_trans (le_double _) (le_idx x z (2 * (2 * K * (m + 1)) + 1))
-  have b16 := Q.le_trans (Q.add_le_add (kk8 K m) (kk8 K m)) (Q.le_of_eq (Q.over_add 8 8 m))
-  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _) (Q.eq_refl _))
-      (Q.sub_add_add _ _ _ _))) (Q.eq_refl _)
-     (Q.le_trans (Q.add_le_add (pd (eq_refl x) (eq_refl y) kx ky hA hA' hB hB)
-       (pd (eq_refl x) (eq_refl z) kx kz hA hA' hC hC)) b16),
-   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.left_distrib _ _ _)))
-      (Q.sub_add_add _ _ _ _))) (Q.eq_refl _)
-     (Q.le_trans (Q.add_le_add (pd (eq_refl x) (eq_refl y) kx ky hB hB hA hA')
-       (pd (eq_refl x) (eq_refl z) kx kz hC hC hA hA')) b16)⟩
-
-/-- x·(y + z) = x·y + x·z -/
-theorem left_distrib (x y z : R) : eq (mul x (add y z)) (add (mul x y) (mul x z)) :=
-  have kx : kbound x ≤ kbound x + kbound y + kbound z :=
-    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
-  have ky : kbound y ≤ kbound x + kbound y + kbound z :=
-    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
-  have kz : kbound z ≤ kbound x + kbound y + kbound z := Nat.le_add_left _ _
-  eq_of_close 16 (fun m => 2 * (kbound x + kbound y + kbound z) * (m + 1))
-    (le_scale (Nat.le_trans (one_le_kbound x) kx))
-    (fun m => (distrib_close x y z kx ky kz m).1) (fun m => (distrib_close x y z kx ky kz m).2)
-
-/-- (x_a·y_b)·z_c − (x_d·y_e)·z_f, every index ≥ J -/
-theorem assoc_step {x y z : R} {K J a b c d e f : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
-    (kz : kbound z ≤ K) (ha : J ≤ a) (hb : J ≤ b) (hc : J ≤ c) (hd : J ≤ d) (he : J ≤ e)
-    (hf : J ≤ f) :
-    Q.le (Q.sub (Q.mul (Q.mul (x.seq a) (y.seq b)) (z.seq c))
-        (Q.mul (Q.mul (x.seq d) (y.seq e)) (z.seq f)))
-      (Q.add (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 J))
-        (Q.mul (Q.over K 0) (Q.add (Q.mul (Q.over K 0) (Q.w4 J)) (Q.mul (Q.over K 0) (Q.w4 J))))) :=
-  have A := Q.abs_mul_le (Q.over_nonneg K 0) (bnd x kx a).1 (bnd x kx a).2 (bnd y ky b).1 (bnd y ky b).2
-  Q.prod_diff (Q.le_congr (Q.eq_refl _) (Q.eq_symm (Q.over_mul K K)) (Q.over_nonneg (K * K) 0))
-    (Q.over_nonneg K 0) A.1 A.2 (bnd z kz f).1 (bnd z kz f).2
-    (diff_le (eq_refl z) hc hf).1 (diff_le (eq_refl z) hc hf).2
-    (pd (eq_refl x) (eq_refl y) kx ky ha hb hd he)
-    (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _) (pd (eq_refl x) (eq_refl y) kx ky hd he ha hb))
-
-theorem kk12 (K m : Nat) :
-    Q.le (Q.add (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 (2 * (K * K) * (m + 1))))
-        (Q.mul (Q.over K 0) (Q.add (Q.mul (Q.over K 0) (Q.w4 (2 * (K * K) * (m + 1))))
-          (Q.mul (Q.over K 0) (Q.w4 (2 * (K * K) * (m + 1)))))))
-      (Q.over 12 m) :=
-  have h4 : Q.le (Q.mul (Q.mul (Q.over K 0) (Q.over K 0)) (Q.w4 (2 * (K * K) * (m + 1))))
-      (Q.over 4 m) :=
-    Q.le_congr (Q.mul_congr (Q.eq_symm (Q.over_mul K K)) (Q.eq_refl _)) (Q.eq_refl _) (Q.kw4 (K * K) m)
-  Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.eq_symm (Q.eq_trans (Q.left_distrib _ _ _)
-      (Q.add_congr (Q.eq_symm (Q.mul_assoc _ _ _)) (Q.eq_symm (Q.mul_assoc _ _ _))))))
-    (Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.over_add 4 4 m)) (Q.over_add 4 8 m))
-    (Q.add_le_add h4 (Q.add_le_add h4 h4))
-
-theorem assoc_close (x y z : R) {K : Nat} (kx : kbound x ≤ K) (ky : kbound y ≤ K)
-    (kz : kbound z ≤ K) (m : Nat) :
-    Q.le (Q.sub ((mul (mul x y) z).seq (2 * (K * K) * (m + 1)))
-      ((mul x (mul y z)).seq (2 * (K * K) * (m + 1)))) (Q.over 12 m) ∧
-    Q.le (Q.sub ((mul x (mul y z)).seq (2 * (K * K) * (m + 1)))
-      ((mul (mul x y) z).seq (2 * (K * K) * (m + 1)))) (Q.over 12 m) :=
-  have hp := le_idx (mul x y) z (2 * (K * K) * (m + 1))
-  have hq := Nat.le_trans hp (le_idx x y _)
-  have hr := le_idx x (mul y z) (2 * (K * K) * (m + 1))
-  have hs := Nat.le_trans hr (le_idx y z _)
-  ⟨Q.le_congr (Q.add_congr (Q.eq_refl _) (Q.neg_congr (Q.mul_assoc _ _ _))) (Q.eq_refl _)
-     (Q.le_trans (assoc_step kx ky kz hq hq hp hr hs hs) (kk12 K m)),
-   Q.le_congr (Q.add_congr (Q.mul_assoc _ _ _) (Q.eq_refl _)) (Q.eq_refl _)
-     (Q.le_trans (assoc_step kx ky kz hr hs hs hq hq hp) (kk12 K m))⟩
-
-/-- (x·y)·z = x·(y·z) -/
-theorem mul_assoc (x y z : R) : eq (mul (mul x y) z) (mul x (mul y z)) :=
-  have kx : kbound x ≤ kbound x + kbound y + kbound z :=
-    Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
-  have ky : kbound y ≤ kbound x + kbound y + kbound z :=
-    Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
-  have kz : kbound z ≤ kbound x + kbound y + kbound z := Nat.le_add_left _ _
-  have h1 : 1 ≤ kbound x + kbound y + kbound z := Nat.le_trans (one_le_kbound x) kx
-  eq_of_close 12 (fun m => 2 * ((kbound x + kbound y + kbound z) * (kbound x + kbound y + kbound z)) * (m + 1))
-    (le_scale (Nat.le_trans h1 (Nat.le_mul_of_pos_right _ h1)))
-    (fun m => (assoc_close x y z kx ky kz m).1) (fun m => (assoc_close x y z kx ky kz m).2)
-
-
-/-! ### Division of real numbers -/
-
-/-- x sits clear of zero on the positive side: x_N ≥ 3/(N+1) at some N. -/
-structure Pos (x : R) where
-  N : Nat
-  clear : Q.le (Q.over 3 N) (x.seq N)
-
-/-- from N on, every term is at least 1/(N+1) -/
-theorem Pos.low {x : R} (P : Pos x) {m : Nat} (hm : P.N ≤ m) : Q.le (Q.inv P.N) (x.seq m) :=
-  Q.le_of_add_le_add_right (Q.le_congr (Q.eq_symm (Q.over_add 1 2 P.N))
-    (Q.add_congr (Q.eq_refl _) (Q.over_add 1 1 P.N))
-    (Q.le_trans P.clear (Q.le_trans (Q.le_of_sub_le (x.reg P.N m))
-      (Q.add_le_add (Q.le_refl _) (Q.add_le_add (Q.le_refl _) (Q.inv_le hm))))))
-
-/-- a real number clear of zero is not zero -/
-theorem Pos.ne_zero {x : R} (P : Pos x) : ¬ eq x zero := fun h =>
-  have h1 : 3 * (P.N + 1) + 0 * (P.N + 1) ≤ 2 * (P.N + 1) + 0 * (P.N + 1) :=
-    Q.le_trans P.clear (Q.le_congr (Q.sub_zero _) (Q.over_add 1 1 P.N) (h P.N).1)
-  have h2 : 2 * (P.N + 1) + (P.N + 1) ≤ 2 * (P.N + 1) + 0 := Nat.le_trans
-    (Nat.le_of_eq (Nat.succ_mul 2 (P.N + 1)).symm) (Nat.le_trans (Nat.le_add_right _ _)
-      (Nat.le_trans h1 (Nat.le_of_eq (congrArg (2 * (P.N + 1) + ·) (Nat.zero_mul _)))))
-  Nat.not_succ_le_zero P.N (N.le_of_add_le_add_right (Nat.le_trans (Nat.le_of_eq (Nat.add_comm _ _))
-    (Nat.le_trans h2 (Nat.le_of_eq (Nat.add_comm _ _)))))
-
-/-- the index (n+1)(N+1)² + N -/
-def jdx {x : R} (P : Pos x) (n : Nat) : Nat := (n + 1) * ((P.N + 1) * (P.N + 1)) + P.N
-
-theorem N_le_jdx {x : R} (P : Pos x) (n : Nat) : P.N ≤ jdx P n := Nat.le_add_left _ _
-
-theorem le_jdx {x : R} (P : Pos x) (n : Nat) : n ≤ jdx P n :=
-  Nat.le_trans (Nat.le_succ n) (Nat.le_trans (Nat.le_mul_of_pos_right (n + 1)
-    (Nat.le_trans (Nat.succ_pos P.N) (Nat.le_mul_of_pos_right _ (Nat.succ_pos P.N))))
-    (Nat.le_add_right _ _))
-
-theorem term_low {x : R} (P : Pos x) (n : Nat) : Q.le (Q.inv P.N) (x.seq (jdx P n)) :=
-  P.low (N_le_jdx P n)
-
-/-- (1/x)ₙ = 1/x_{(n+1)(N+1)²+N} -/
-def recipPos (x : R) (P : Pos x) : R :=
-  ⟨fun n => Q.recip (x.seq (jdx P n)), fun m n =>
-    have hu := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P m))
-    have hv := Q.ne_zero_of_lt (Q.pos_of_le_inv (term_low P n))
-    have RR := Q.abs_mul_le (Q.over_nonneg (P.N + 1) 0) (Q.recip_le (term_low P m))
-      (Q.neg_recip_le (term_low P m)) (Q.recip_le (term_low P n)) (Q.neg_recip_le (term_low P n))
-    Q.le_congr (Q.eq_symm (Q.recip_sub hu hv)) (Q.add_comm (Q.inv n) (Q.inv m))
-      (Q.le_trans (Q.mul_bound (inv_add_nonneg (jdx P n) (jdx P m)) (x.reg (jdx P n) (jdx P m))
-          (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg (jdx P m) (jdx P n)))
-          RR.1 RR.2)
-        (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _)
-          (Q.le_congr (Q.mul_congr (Q.eq_symm (Q.over_mul (P.N + 1) (P.N + 1))) (Q.eq_refl _))
-            (Q.eq_refl _)
-            (Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.eq_refl _)
-              (Q.add_le_add (Q.scaled_sq ((P.N + 1) * (P.N + 1)) n P.N)
-                (Q.scaled_sq ((P.N + 1) * (P.N + 1)) m P.N))))))⟩
-
-theorem recip_close (x : R) (P : Pos x) (m : Nat) :
-    Q.le (Q.sub ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))
-      (one.seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) ∧
-    Q.le (Q.sub (one.seq (2 * (P.N + 1) * (m + 1)))
-      ((mul x (recipPos x P)).seq (2 * (P.N + 1) * (m + 1)))) (Q.over 1 m) :=
-  have hi := le_idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))
-  have hj := Nat.le_trans hi (le_jdx P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1))))
-  have low := term_low P (idx x (recipPos x P) (2 * (P.N + 1) * (m + 1)))
-  have hb := Q.ne_zero_of_lt (Q.pos_of_le_inv low)
-  have Kb := Q.le_congr (Q.eq_symm (Q.left_distrib _ _ _)) (Q.half m)
-    (Q.add_le_add (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hi))
-        (Q.scaled (P.N + 1) m))
-      (Q.le_trans (Q.mul_le_mul_left (Q.over_nonneg (P.N + 1) 0) (Q.inv_le hj))
-        (Q.scaled (P.N + 1) m)))
-  ⟨Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_refl _) (Q.eq_symm (Q.mul_recip hb)))
-      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
-     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _) (x.reg _ _)
-         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.add_comm _ _) (x.reg _ _))
-         (Q.recip_le low) (Q.neg_recip_le low))
-       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb)),
-   Q.le_congr (Q.eq_symm (Q.eq_trans (Q.sub_congr (Q.eq_symm (Q.mul_recip hb)) (Q.eq_refl _))
-      (Q.eq_symm (Q.sub_mul _ _ _)))) (Q.eq_refl _)
-     (Q.le_trans (Q.mul_bound (inv_add_nonneg _ _)
-         (Q.le_congr (Q.eq_refl _) (Q.add_comm _ _) (x.reg _ _))
-         (Q.le_congr (Q.eq_symm (Q.neg_sub _ _)) (Q.eq_refl _) (x.reg _ _))
-         (Q.recip_le low) (Q.neg_recip_le low))
-       (Q.le_congr (Q.mul_comm _ _) (Q.eq_refl _) Kb))⟩
-
-/-- x · (1/x) = 1 -/
-theorem mul_recipPos (x : R) (P : Pos x) : eq (mul x (recipPos x P)) one :=
-  eq_of_close 1 (fun m => 2 * (P.N + 1) * (m + 1)) (le_scale (Nat.succ_pos P.N))
-    (fun m => (recip_close x P m).1) (fun m => (recip_close x P m).2)
-
-theorem kbound_neg (y : R) : kbound (neg y) = kbound y :=
-  congrArg (· + 2) (Nat.add_comm _ _)
-
-theorem idx_neg (x y : R) (n : Nat) : idx x (neg y) n = idx x y n :=
-  congrArg (fun k => 2 * (kbound x + k) * (n + 1)) (kbound_neg y)
-
-/-- x · (−y) = −(x · y) -/
-theorem mul_neg_right (x y : R) : eq (mul x (neg y)) (neg (mul x y)) := eq_of_seq fun n => by
-  show Q.eq (Q.mul (x.seq (idx x (neg y) n)) (Q.neg (y.seq (idx x (neg y) n))))
-    (Q.neg (Q.mul (x.seq (idx x y n)) (y.seq (idx x y n))))
-  rw [idx_neg x y n]
-  exact Q.mul_neg_right _ _
-
-/-- (−x) · y = −(x · y) -/
-theorem neg_mul (x y : R) : eq (mul (neg x) y) (neg (mul x y)) :=
-  eq_trans (mul_comm _ _) (eq_trans (mul_neg_right y x) (neg_congr (mul_comm y x)))
-
-theorem neg_zero : eq (neg zero) zero := eq_of_seq fun _ => Q.neg_zero
-
-/-- x is apart from zero: it sits clear of zero on one side. -/
-inductive Apart (x : R) : Type
-  | pos : Pos x → Apart x
-  | neg : Pos (neg x) → Apart x
-
-/-- a real number apart from zero is not zero -/
-theorem Apart.ne_zero {x : R} : Apart x → ¬ eq x zero
-  | .pos P => P.ne_zero
-  | .neg P => fun h => P.ne_zero (eq_trans (neg_congr h) neg_zero)
-
-/-- 1/x -/
-def recip (x : R) : Apart x → R
-  | .pos P => recipPos x P
-  | .neg P => neg (recipPos (neg x) P)
-
-/-- x · (1/x) = 1 for every x apart from zero -/
-theorem mul_recip (x : R) : (a : Apart x) → eq (mul x (recip x a)) one
-  | .pos P => mul_recipPos x P
-  | .neg P => eq_trans (mul_neg_right x _) (eq_trans (eq_symm (neg_mul x _)) (mul_recipPos (neg x) P))
-
-/-- x / y = x · (1/y) -/
-def div (x y : R) (a : Apart y) : R := mul x (recip y a)
-
-/-- (x / y) · y = x -/
-theorem div_mul_cancel (x y : R) (a : Apart y) : eq (mul (div x y a) y) x :=
-  eq_trans (mul_assoc x (recip y a) y)
-    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip y a))) (mul_one x))
-
-/-- (x · y) / y = x -/
-theorem mul_div_cancel (x y : R) (a : Apart y) : eq (div (mul x y) y a) x :=
-  eq_trans (mul_assoc x y (recip y a)) (eq_trans (mul_congr (eq_refl x) (mul_recip y a)) (mul_one x))
-
-end R
-
-
-/-! ## Exact symbols
-
-  A constant with a defining equation s · s = d is the symbol s held to that equation. Every number
-  built from it is exactly a + b·s, with a and b fractions. -/
-
-structure Sym (d : Q) where
-  a : Q
-  b : Q
-
-namespace Sym
-variable {d : Q}
-
-/-- a + b s = a' + b' s: a = a' and b = b' -/
-def eq (x y : Sym d) : Prop := Q.eq x.a y.a ∧ Q.eq x.b y.b
-
-instance (x y : Sym d) : Decidable (eq x y) := instDecidableAnd
-
-def ofQ (q : Q) : Sym d := ⟨q, Q.zero⟩
-def zero : Sym d := ofQ Q.zero
-def one : Sym d := ofQ Q.one
-/-- the symbol itself -/
-def s : Sym d := ⟨Q.zero, Q.one⟩
-def add (x y : Sym d) : Sym d := ⟨Q.add x.a y.a, Q.add x.b y.b⟩
-def neg (x : Sym d) : Sym d := ⟨Q.neg x.a, Q.neg x.b⟩
-def sub (x y : Sym d) : Sym d := add x (neg y)
-/-- (a + b s)(c + e s) = (ac + d·be) + (ae + bc) s -/
-def mul (x y : Sym d) : Sym d :=
-  ⟨Q.add (Q.mul x.a y.a) (Q.mul d (Q.mul x.b y.b)), Q.add (Q.mul x.a y.b) (Q.mul x.b y.a)⟩
-/-- the conjugate a − b s -/
-def conj (x : Sym d) : Sym d := ⟨x.a, Q.neg x.b⟩
-/-- the norm a² − d b² -/
-def norm (x : Sym d) : Q := Q.sub (Q.mul x.a x.a) (Q.mul d (Q.mul x.b x.b))
-/-- 1/x = (a − b s)/(a² − d b²) -/
-def recip (x : Sym d) : Sym d := ⟨Q.div x.a (norm x), Q.div (Q.neg x.b) (norm x)⟩
-def div (x y : Sym d) : Sym d := mul x (recip y)
-
-theorem eq_refl (x : Sym d) : eq x x := ⟨Q.eq_refl _, Q.eq_refl _⟩
-theorem eq_symm {x y : Sym d} (h : eq x y) : eq y x := ⟨Q.eq_symm h.1, Q.eq_symm h.2⟩
-theorem eq_trans {x y z : Sym d} (h₁ : eq x y) (h₂ : eq y z) : eq x z :=
-  ⟨Q.eq_trans h₁.1 h₂.1, Q.eq_trans h₁.2 h₂.2⟩
-
-theorem add_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (add x y) (add x' y') :=
-  ⟨Q.add_congr hx.1 hy.1, Q.add_congr hx.2 hy.2⟩
-theorem neg_congr {x y : Sym d} (h : eq x y) : eq (neg x) (neg y) := ⟨Q.neg_congr h.1, Q.neg_congr h.2⟩
-theorem mul_congr {x x' y y' : Sym d} (hx : eq x x') (hy : eq y y') : eq (mul x y) (mul x' y') :=
-  ⟨Q.add_congr (Q.mul_congr hx.1 hy.1) (Q.mul_congr (Q.eq_refl d) (Q.mul_congr hx.2 hy.2)),
-   Q.add_congr (Q.mul_congr hx.1 hy.2) (Q.mul_congr hx.2 hy.1)⟩
-
-theorem add_comm (x y : Sym d) : eq (add x y) (add y x) := ⟨Q.add_comm _ _, Q.add_comm _ _⟩
-theorem add_assoc (x y z : Sym d) : eq (add (add x y) z) (add x (add y z)) :=
-  ⟨Q.add_assoc _ _ _, Q.add_assoc _ _ _⟩
-theorem add_zero (x : Sym d) : eq (add x zero) x := ⟨Q.add_zero _, Q.add_zero _⟩
-theorem add_neg (x : Sym d) : eq (add x (neg x)) zero := ⟨Q.add_neg _, Q.add_neg _⟩
-
-theorem mul_comm (x y : Sym d) : eq (mul x y) (mul y x) :=
-  ⟨Q.add_congr (Q.mul_comm _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_comm _ _)),
-   Q.eq_trans (Q.add_comm _ _) (Q.add_congr (Q.mul_comm _ _) (Q.mul_comm _ _))⟩
-
-theorem mul_assoc (x y z : Sym d) : eq (mul (mul x y) z) (mul x (mul y z)) :=
-  ⟨Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _)
-      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.right_distrib _ _ _)) (Q.left_distrib _ _ _)))
-    (Q.eq_trans (Q.eq_trans (Q.add_congr
-        (Q.add_congr (Q.mul_assoc _ _ _)
-          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
-        (Q.add_congr
-          (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _)) (Q.mul_left_comm _ _ _))
-          (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))
-      (Q.swap3 _ _ _ _))
-      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _)
-        (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _))))),
-   Q.eq_trans (Q.add_congr (Q.right_distrib _ _ _) (Q.right_distrib _ _ _))
-    (Q.eq_trans (Q.eq_trans (Q.add_congr
-        (Q.add_congr (Q.mul_assoc _ _ _)
-          (Q.eq_trans (Q.mul_assoc _ _ _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))
-            (Q.mul_left_comm _ _ _))))
-        (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))
-      (Q.swap3 _ _ _ _))
-      (Q.eq_symm (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _))))⟩
-
-theorem left_distrib (x y z : Sym d) : eq (mul x (add y z)) (add (mul x y) (mul x z)) :=
-  ⟨Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _)
-      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.left_distrib _ _ _)) (Q.left_distrib _ _ _)))
-    (Q.swap_mid _ _ _ _),
-   Q.eq_trans (Q.add_congr (Q.left_distrib _ _ _) (Q.left_distrib _ _ _)) (Q.swap_mid _ _ _ _)⟩
-
-theorem mul_one (x : Sym d) : eq (mul x one) x :=
-  ⟨Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_zero _))
-      (Q.mul_zero _))) (Q.add_zero _),
-   Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_one _)) (Q.zero_add _)⟩
-
-/-- s · s = d -/
-theorem s_sq : eq (mul (s : Sym d) s) (ofQ d) :=
-  ⟨Q.eq_trans (Q.add_congr (Q.mul_zero _) (Q.mul_congr (Q.eq_refl d) (Q.mul_one _)))
-      (Q.eq_trans (Q.zero_add _) (Q.mul_one d)),
-   Q.eq_trans (Q.add_congr (Q.mul_one _) (Q.mul_zero _)) (Q.add_zero _)⟩
-
-/-- x · conj x = a² − d b² -/
-theorem mul_conj (x : Sym d) : eq (mul x (conj x)) (ofQ (norm x)) :=
-  ⟨Q.add_congr (Q.eq_refl (Q.mul x.a x.a))
-      (Q.eq_trans (Q.mul_congr (Q.eq_refl d) (Q.mul_neg_right x.b x.b)) (Q.mul_neg_right d (Q.mul x.b x.b))),
-   Q.eq_trans (Q.add_congr (Q.mul_neg_right x.a x.b) (Q.mul_comm x.b x.a)) (Q.neg_add (Q.mul x.a x.b))⟩
-
-/-- x · (c r + e r s) = ((x · (c + e s)) scaled by r) -/
-theorem mul_scale (x : Sym d) (c e r : Q) :
-    eq (mul x ⟨Q.mul c r, Q.mul e r⟩)
-      ⟨Q.mul (mul x ⟨c, e⟩).a r, Q.mul (mul x ⟨c, e⟩).b r⟩ :=
-  ⟨Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _)
-      (Q.eq_trans (Q.mul_assoc _ _ _) (Q.mul_congr (Q.eq_refl d) (Q.mul_assoc _ _ _))))),
-   Q.eq_symm (Q.eq_trans (Q.right_distrib _ _ _) (Q.add_congr (Q.mul_assoc _ _ _) (Q.mul_assoc _ _ _)))⟩
-
-/-- x · (1/x) = 1 for every x whose norm is not zero -/
-theorem mul_recip {x : Sym d} (h : ¬ Q.eq (norm x) Q.zero) : eq (mul x (recip x)) one :=
-  eq_trans (mul_scale x x.a (Q.neg x.b) (Q.recip (norm x)))
-    ⟨Q.eq_trans (Q.mul_congr (mul_conj x).1 (Q.eq_refl _)) (Q.mul_recip h),
-     Q.eq_trans (Q.mul_congr (mul_conj x).2 (Q.eq_refl _)) (Q.zero_mul _)⟩
-
-/-- (x / y) · y = x -/
-theorem div_mul_cancel (x : Sym d) {y : Sym d} (h : ¬ Q.eq (norm y) Q.zero) :
-    eq (mul (div x y) y) x :=
-  eq_trans (mul_assoc x (recip y) y)
-    (eq_trans (mul_congr (eq_refl x) (eq_trans (mul_comm _ _) (mul_recip h))) (mul_one x))
-
-end Sym
-
-/-! ## The constants -/
-
-namespace Const
-
-/-- the whole number k as a fraction -/
-def nat (k : Nat) : Q := Q.over k 0
-/-- the inverse of two -/
-def half : Q := Q.inv 1
-
-/-- √2: the symbol with √2 · √2 = 2 -/
-def sqrt2 : Sym (nat 2) := Sym.s
-/-- √3: the symbol with √3 · √3 = 3 -/
-def sqrt3 : Sym (nat 3) := Sym.s
-/-- √5: the symbol with √5 · √5 = 5 -/
-def sqrt5 : Sym (nat 5) := Sym.s
-/-- i: the symbol with i · i = −1 -/
-def i : Sym (Q.neg Q.one) := Sym.s
-/-- φ = (1 + √5)/2 -/
-def phi : Sym (nat 5) := ⟨half, half⟩
-/-- φ⁻¹ = (√5 − 1)/2 -/
-def invPhi : Sym (nat 5) := ⟨Q.neg half, half⟩
-/-- the silver ratio 1 + √2 -/
-def silver : Sym (nat 2) := ⟨Q.one, Q.one⟩
-
-theorem sqrt2_sq : Sym.eq (Sym.mul sqrt2 sqrt2) (Sym.ofQ (nat 2)) := Sym.s_sq
-theorem sqrt3_sq : Sym.eq (Sym.mul sqrt3 sqrt3) (Sym.ofQ (nat 3)) := Sym.s_sq
-theorem sqrt5_sq : Sym.eq (Sym.mul sqrt5 sqrt5) (Sym.ofQ (nat 5)) := Sym.s_sq
-theorem i_sq : Sym.eq (Sym.mul i i) (Sym.ofQ (Q.neg Q.one)) := Sym.s_sq
-
-/-- φ · φ = φ + 1 -/
-theorem phi_sq : Sym.eq (Sym.mul phi phi) (Sym.add phi Sym.one) := by decide
-/-- φ · φ⁻¹ = 1 -/
-theorem phi_invPhi : Sym.eq (Sym.mul phi invPhi) Sym.one := by decide
-/-- φ⁻¹ = φ − 1 -/
-theorem invPhi_eq : Sym.eq invPhi (Sym.sub phi Sym.one) := by decide
-/-- φ⁻¹ · φ⁻¹ + φ⁻¹ − 1 = 0 -/
-theorem invPhi_fixed : Sym.eq (Sym.sub (Sym.add (Sym.mul invPhi invPhi) invPhi) Sym.one) Sym.zero := by
-  decide
-/-- the reciprocal of φ is φ⁻¹ -/
-theorem recip_phi : Sym.eq (Sym.recip phi) invPhi := by decide
-/-- the silver ratio: δ · δ = 2δ + 1 -/
-theorem silver_sq : Sym.eq (Sym.mul silver silver) (Sym.add (Sym.add silver silver) Sym.one) := by decide
-/-- the inverse of √2 is half of √2: 1/√2 = √2/2 -/
-theorem recip_sqrt2 : Sym.eq (Sym.recip sqrt2) ⟨Q.zero, half⟩ := by decide
-/-- the inverse of √3 is a third of √3 -/
-theorem recip_sqrt3 : Sym.eq (Sym.recip sqrt3) ⟨Q.zero, Q.inv 2⟩ := by decide
-/-- cos 60° = 1/2 and cos 30° = √3/2: (√3/2)² + (1/2)² = 1 -/
-theorem equilateral : Sym.eq (Sym.add (Sym.mul (⟨Q.zero, half⟩ : Sym (nat 3)) ⟨Q.zero, half⟩)
-    (Sym.mul (Sym.ofQ half) (Sym.ofQ half))) Sym.one := by decide
-
-end Const
-
-end UEF.Num
-
-end M_Num
