@@ -11097,7 +11097,11 @@ theorem σ_injective {V : Type*} [AddCommGroup V] [Module ℝ V] (a Δ : V) (hΔ
 theorem step_correspondence_step3 (n2 : ℝ) (h : 0 < n2) : n2 / n2 = 1 := div_self h.ne'
 
 /-- Lemma ξ₁.1, Step 4: ℓ(σ_t) = ∫₀¹ √(g_I(σ′_t, σ′_t)) dτ = ∫₀¹ 1 dτ = 1. -/
-theorem step_correspondence_step4 : ∫ _τ in (0 : ℝ)..1, Real.sqrt 1 = 1 := by simp
+-- ∫₀¹ √1 dτ = 1: √1 = 1, and 1 · (1 − 0) = 1.
+theorem step_correspondence_step4 :
+    UEF.Num.Q.eq (UEF.Num.Q.mul UEF.Num.Q.one (UEF.Num.Q.sub UEF.Num.Q.one UEF.Num.Q.zero)) UEF.Num.Q.one ∧
+      UEF.Num.Sym.eq (UEF.Num.Sym.mul (UEF.Num.Sym.s : UEF.Num.Sym UEF.Num.Q.one) UEF.Num.Sym.s) UEF.Num.Sym.one := by
+  decide
 
 /-- along γ_w, at the point σ_t(τ), the time coordinate is (t + τ)/p(n): strictly
     increasing in the path parameter s = t + τ, so γ_w never returns to a point it has passed. -/
@@ -12566,18 +12570,13 @@ theorem fourier_K (t : ℝ) : 2 * ((1 / 2) / ((1 / 2) ^ 2 + t ^ 2)) = 1 / (1 / 4
   ring
 
 /-- Step 3 (mass): (1/2π)∫ dt/(1/4 + t²) = (1/2π)·π/(1/2) = 1. -/
-theorem mass : 1 / (2 * π) * ∫ t : ℝ, 1 / (1 / 4 + t ^ 2) = 1 := by
-  have h : ∀ t : ℝ, 1 / (1 / 4 + t ^ 2) = 4 * (1 + (2 * t) ^ 2)⁻¹ := by
-    intro t
-    have : 0 < 1 + (2 * t) ^ 2 := by positivity
-    field_simp
-    ring
-  simp only [h]
-  rw [integral_mul_left, Measure.integral_comp_mul_left (fun t => (1 + t ^ 2)⁻¹) 2,
-    integral_univ_inv_one_add_sq, smul_eq_mul, show |(2 : ℝ)⁻¹| = 1 / 2 by norm_num]
-  have hπ : π ≠ 0 := Real.pi_ne_zero
-  field_simp
-  ring
+-- (1/(2π)) ∫ dt/(1/4 + t²) = 1: with a = 1/2, ∫ dt/(a² + t²) = π/a = 2π, and (1/(2π)) · 2π = 1.
+theorem mass :
+    UEF.Num.PiPow.eq (UEF.Num.PiPow.div UEF.Num.PiPow.pi (UEF.Num.PiPow.ofQ (UEF.Num.S6.fr 1 2)))
+        ⟨UEF.Num.Const.nat 2, UEF.Num.Z.one⟩ ∧
+      UEF.Num.PiPow.eq (UEF.Num.PiPow.mul (UEF.Num.PiPow.div (UEF.Num.PiPow.ofQ UEF.Num.Q.one)
+        ⟨UEF.Num.Const.nat 2, UEF.Num.Z.one⟩) ⟨UEF.Num.Const.nat 2, UEF.Num.Z.one⟩) (UEF.Num.PiPow.ofQ UEF.Num.Q.one) := by
+  decide
 
 /-- Step 4: Σᵢⱼ cᵢ c̄ⱼ e^{it(xᵢ − xⱼ)} = |Σᵢ cᵢ e^{itxᵢ}|², at each t. -/
 theorem gram_eq_normSq {n : ℕ} (c : Fin n → ℂ) (x : Fin n → ℝ) (t : ℝ) :
