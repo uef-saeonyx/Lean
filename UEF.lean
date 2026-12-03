@@ -2749,7 +2749,7 @@ theorem mIns_ev (i : Nat) : ∀ m, R.eq (evM R ρ (mIns i m)) (R.mul (get R ρ i
       exact R.eq_trans (R.mul_congr (R.eq_refl _) (mIns_ev i m)) (mul_left_comm R _ _ _)
 
 theorem mMul_ev : ∀ a m, R.eq (evM R ρ (mMul a m)) (R.mul (evM R ρ a) (evM R ρ m))
-  | [], m => R.eq_symm (one_mul R _)
+  | [], _ => R.eq_symm (one_mul R _)
   | i :: a, m => R.eq_trans (mIns_ev R ρ i (mMul a m))
       (R.eq_trans (R.mul_congr (R.eq_refl _) (mMul_ev a m)) (R.eq_symm (R.mul_assoc _ _ _)))
 
@@ -2770,7 +2770,7 @@ theorem pIns_ev (t : T) : ∀ p, R.eq (evP R ρ (pIns t p)) (R.add (R.mul (R.ofQ
       exact R.eq_trans (R.add_congr (R.eq_refl _) (pIns_ev t p)) (add_left_comm R _ _ _)
 
 theorem pAdd_ev : ∀ p q, R.eq (evP R ρ (pAdd p q)) (R.add (evP R ρ p) (evP R ρ q))
-  | [], q => R.eq_symm (zero_add R _)
+  | [], _ => R.eq_symm (zero_add R _)
   | t :: p, q => R.eq_trans (pIns_ev R ρ t (pAdd p q))
       (R.eq_trans (R.add_congr (R.eq_refl _) (pAdd_ev p q)) (R.eq_symm (R.add_assoc _ _ _)))
 
@@ -2787,14 +2787,14 @@ theorem pMulT_ev (t : T) : ∀ q, R.eq (evP R ρ (pMulT t q)) (R.mul (R.mul (R.o
       (R.eq_symm (R.left_distrib _ _ _))
 
 theorem pMul_ev : ∀ p q, R.eq (evP R ρ (pMul p q)) (R.mul (evP R ρ p) (evP R ρ q))
-  | [], q => R.eq_symm (zero_mul R _)
+  | [], _ => R.eq_symm (zero_mul R _)
   | t :: p, q => R.eq_trans (pAdd_ev R ρ _ _)
       (R.eq_trans (R.add_congr (pMulT_ev R ρ t q) (pMul_ev p q)) (R.eq_symm (right_distrib R _ _ _)))
 
 theorem nf_ev : ∀ e, R.eq (evP R ρ (nf e)) (ev R ρ e)
-  | .v i => R.eq_trans (R.add_zero _) (R.eq_trans (R.mul_congr R.ofQ_one (R.eq_refl _))
+  | .v _ => R.eq_trans (R.add_zero _) (R.eq_trans (R.mul_congr R.ofQ_one (R.eq_refl _))
       (R.eq_trans (one_mul R _) (R.mul_one _)))
-  | .c q => R.eq_trans (R.add_zero _) (R.mul_one _)
+  | .c _ => R.eq_trans (R.add_zero _) (R.mul_one _)
   | .add a b => R.eq_trans (pAdd_ev R ρ _ _) (R.add_congr (nf_ev a) (nf_ev b))
   | .mul a b => R.eq_trans (pMul_ev R ρ _ _) (R.mul_congr (nf_ev a) (nf_ev b))
   | .neg a => R.eq_trans (pNeg_ev R ρ _) (R.neg_congr (nf_ev a))
@@ -6844,7 +6844,7 @@ theorem coef_pos (g0 b : Q) (hg : Q.lt Q.zero g0) (hb : Q.lt Q.zero b) : Q.lt Q.
 /-- Step 11: the denominator 1 + cL, with c > 0, passes any number N you name once
     L ≥ N/c, and stays past it as L grows. -/
 theorem denominator_unbounded (c : Q) (hc : Q.lt Q.zero c) (N : Q) :
-    ∀ L, Q.le (Q.div N c) L → Q.lt N (den c L) := fun L hL =>
+    ∀ L, Q.le (Q.div N c) L → Q.lt N (den c L) := fun _ hL =>
   QO.lt_of_le_of_lt (Q.le_congr (QO.mul_div (QO.pos_ne hc)) (Q.eq_refl _) (Q.mul_le_mul_left (QO.pos_le hc) hL))
     (QO.lt_one_add _)
 
@@ -6927,6 +6927,391 @@ def orderings : Nat → Nat
 -- |W(SU(3))| = 3! = 6, |W(U(2))| = 2! = 2, and 6 / 2 = 3.
 theorem weyl_count : orderings 3 = 6 ∧ orderings 2 = 2 ∧ orderings 3 / orderings 2 = 3 := by decide
 
+
+
+/-- 0 ≤ y − x when x ≤ y -/
+theorem sub_nonneg' {x y : Q} (h : Q.le x y) : Q.le Q.zero (Q.sub y x) :=
+  Q.le_congr (Q.add_neg x) (Q.eq_refl _) (Q.add_le_add_left (Q.neg x) h)
+/-- x < y when 0 < y − x -/
+theorem lt_of_pos_sub' {x y : Q} (h : Q.lt Q.zero (Q.sub y x)) : Q.lt x y := fun hle =>
+  h (Q.le_congr (Q.eq_refl _) (Q.add_neg x) (Q.add_le_add_left (Q.neg x) hle))
+/-- a non-negative number plus a positive one is positive -/
+theorem nonneg_add_pos {x y : Q} (hx : Q.le Q.zero x) (hy : Q.lt Q.zero y) : Q.lt Q.zero (Q.add x y) := fun hle =>
+  QO.pos_ne hy (K7x.right_zero hx (QO.pos_le hy) (K7x.le_antisymm' hle (K7x.add_nonneg hx (QO.pos_le hy))))
+/-- a = b + c·K with c = 0 gives a = b -/
+theorem eq_of_zero_term {a b c K : Q} (h : Q.eq a (Q.add b (Q.mul c K))) (hc : Q.eq c Q.zero) : Q.eq a b :=
+  Q.eq_trans h (Q.eq_trans (Q.add_congr (Q.eq_refl b) (Q.eq_trans (Q.mul_congr hc (Q.eq_refl K)) (Q.zero_mul K)))
+    (Q.add_zero b))
+
+/-- K = a² + N + 2 -/
+abbrev fallK (a N : Q) : Q := Q.add (Q.add (Q.mul a a) N) (Const.nat 2)
+/-- t = 2K/B with B = −b -/
+abbrev fallT (a b N : Q) : Q := Q.div (Q.mul (Const.nat 2) (fallK a N)) (Q.neg b)
+/-- (a − 1/4)² -/
+abbrev fallA (a : Q) : Q := Q.mul (Q.sub a (S6.fr 1 4)) (Q.sub a (S6.fr 1 4))
+
+/-- 53.25–54.6, the other half — with b < 0 the potential falls to −∞: below −N for every N ≥ 0.
+    With B = −b, K = a² + N + 2, t = 2K/B, ρ = 1 + t and x = ρ²:
+    −N − V_H(ρ) = x(B + 2K + Btt) + (2t + tt)(2(a − 1/4)² + 2N + 31/8) + 2(a − 1/4)² + N + 31/8 > 0. -/
+theorem falls_without_bound (a b N : Q) (hb : Q.lt b Q.zero) (hN : Q.le Q.zero N) :
+    Q.lt (V a b (Q.add Q.one (fallT a b N))) (Q.neg N) :=
+  have hB : Q.lt Q.zero (Q.neg b) := fun h => hb (Q.le_congr (Q.neg_neg b) (Q.eq_refl _) (Q.neg_nonneg h))
+  have hK : Q.lt Q.zero (fallK a N) := nonneg_add_pos (K7x.add_nonneg (K7x.sq_nonneg a) hN) (by decide)
+  have ht : Q.le Q.zero (fallT a b N) := QO.pos_le (QO.mul_pos (QO.mul_pos (by decide) hK) (QO.recip_pos hB))
+  -- B·t = 2K
+  have hBt : Q.eq (Q.sub (Q.mul (Q.neg b) (fallT a b N)) (Q.mul (Const.nat 2) (fallK a N))) Q.zero :=
+    Q.sub_eq_zero_of (QO.mul_div (QO.pos_ne hB))
+  have key : Q.eq (Q.sub (Q.neg N) (V a b (Q.add Q.one (fallT a b N))))
+      (Q.add (Q.add (Q.mul (Q.mul (Q.add Q.one (fallT a b N)) (Q.add Q.one (fallT a b N)))
+            (Q.add (Q.add (Q.neg b) (Q.mul (Const.nat 2) (fallK a N))) (Q.mul (Q.mul (Q.neg b) (fallT a b N)) (fallT a b N))))
+          (Q.mul (Q.add (Q.mul (Const.nat 2) (fallT a b N)) (Q.mul (fallT a b N) (fallT a b N)))
+            (Q.add (Q.add (Q.mul (Const.nat 2) (fallA a)) (Q.mul (Const.nat 2) N)) (S6.fr 31 8))))
+        (Q.add (Q.add (Q.mul (Const.nat 2) (fallA a)) N) (S6.fr 31 8))) :=
+    eq_of_zero_term (Alg.proveQ [a, b, N, fallT a b N]
+      ((- Alg.e 2) - (Alg.e 0 * ((1 + Alg.e 3) * (1 + Alg.e 3)) + Alg.e 1 * (((1 + Alg.e 3) * (1 + Alg.e 3)) * ((1 + Alg.e 3) * (1 + Alg.e 3)))))
+      (((((1 + Alg.e 3) * (1 + Alg.e 3)) * ((- Alg.e 1 + 2 * ((Alg.e 0 * Alg.e 0 + Alg.e 2) + 2)) + ((- Alg.e 1) * Alg.e 3) * Alg.e 3)
+          + (2 * Alg.e 3 + Alg.e 3 * Alg.e 3) * ((2 * ((Alg.e 0 - Alg.k (S6.fr 1 4)) * (Alg.e 0 - Alg.k (S6.fr 1 4))) + 2 * Alg.e 2) + Alg.k (S6.fr 31 8)))
+          + ((2 * ((Alg.e 0 - Alg.k (S6.fr 1 4)) * (Alg.e 0 - Alg.k (S6.fr 1 4))) + Alg.e 2) + Alg.k (S6.fr 31 8)))
+        + ((- Alg.e 1) * Alg.e 3 - 2 * ((Alg.e 0 * Alg.e 0 + Alg.e 2) + 2)) * (2 * ((1 + Alg.e 3) * (1 + Alg.e 3)))) rfl) hBt
+  lt_of_pos_sub' (QO.lt_congr (Q.eq_refl _) (Q.eq_symm key)
+    (nonneg_add_pos (K7x.add_nonneg
+        (K7x.mul_nonneg (K7x.sq_nonneg _)
+          (K7x.add_nonneg (K7x.add_nonneg (QO.pos_le hB) (QO.pos_le (QO.mul_pos (by decide) hK)))
+            (K7x.mul_nonneg (K7x.mul_nonneg (QO.pos_le hB) ht) ht)))
+        (K7x.mul_nonneg (K7x.add_nonneg (K7x.mul_nonneg (by decide) ht) (K7x.mul_nonneg ht ht))
+          (K7x.add_nonneg (K7x.add_nonneg (K7x.mul_nonneg (by decide) (K7x.sq_nonneg _)) (K7x.mul_nonneg (by decide) hN))
+            (by decide))))
+      (nonneg_add_pos (K7x.add_nonneg (K7x.mul_nonneg (by decide) (K7x.sq_nonneg _)) hN) (by decide))))
+
+/-- 54.9–54.10 — dV_H/d|φ| = 0 ⟹ |φ|² = μ²/2λ: the positive critical point is one. Two positive
+    ρ₁, ρ₂ with 2aρ + 4bρ³ = 0 both have ρ² = −a/2b, so ρ₁ = ρ₂. -/
+theorem one_critical (a b ρ₁ ρ₂ : Q) (hb : Q.lt Q.zero b) (h1 : Q.lt Q.zero ρ₁) (h2 : Q.lt Q.zero ρ₂)
+    (c1 : Q.eq (Q.add (Q.mul (Const.nat 2) (Q.mul a ρ₁)) (Q.mul (Const.nat 4) (Q.mul b (Q.mul ρ₁ (Q.mul ρ₁ ρ₁))))) Q.zero)
+    (c2 : Q.eq (Q.add (Q.mul (Const.nat 2) (Q.mul a ρ₂)) (Q.mul (Const.nat 4) (Q.mul b (Q.mul ρ₂ (Q.mul ρ₂ ρ₂))))) Q.zero) :
+    Q.eq ρ₁ ρ₂ ∧ Q.eq (Q.mul ρ₁ ρ₁) (Q.div (Q.neg a) (Q.mul (Const.nat 2) b)) :=
+  have e1 := (quadratic_negative a b ρ₁ hb h1 c1).2.2
+  ⟨QO.sq_eq h1 h2 (Q.eq_trans e1 (Q.eq_symm (quadratic_negative a b ρ₂ hb h2 c2).2.2)), e1⟩
+
+/-- 1/√2 = √2/2 -/
+theorem inv_sqrt2 : Sym.eq (Sym.recip Const.sqrt2) (Sym.mul (Sym.ofQ (S6.fr 1 2)) Const.sqrt2 : S2) := by decide
+
+/-- 54.11–54.13 — φ = (v + h)/√2 in the direction of the vacuum: at h = 0, |φ|² = v²/2. -/
+theorem phi_at_vacuum (v : Q) :
+    Sym.eq (Sym.mul (Sym.div (Sym.ofQ (Q.add v Q.zero)) Const.sqrt2) (Sym.div (Sym.ofQ (Q.add v Q.zero)) Const.sqrt2) : S2)
+      (Sym.ofQ (Q.div (Q.mul v v) (Const.nat 2))) :=
+  Sym.eq_trans (Alg.proveS [Sym.ofQ (Q.add v Q.zero), Sym.recip Const.sqrt2] ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))
+      ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1)) rfl)
+    (Sym.eq_trans (Sym.mul_congr (Sym.eq_refl _) (by decide : Sym.eq (Sym.mul (Sym.recip Const.sqrt2) (Sym.recip Const.sqrt2) : S2)
+        (Sym.ofQ (S6.fr 1 2))))
+      ⟨Alg.proveQ [v] (((Alg.e 0 + 0) * (Alg.e 0 + 0) + 2 * (0 * 0)) * Alg.k (S6.fr 1 2) + 2 * ((((Alg.e 0 + 0) * 0) + 0 * (Alg.e 0 + 0)) * 0))
+          ((Alg.e 0 * Alg.e 0) * Alg.k (Q.recip (Const.nat 2))) rfl,
+       Alg.proveQ [v] (((Alg.e 0 + 0) * (Alg.e 0 + 0) + 2 * (0 * 0)) * 0 + (((Alg.e 0 + 0) * 0) + 0 * (Alg.e 0 + 0)) * Alg.k (S6.fr 1 2))
+          0 rfl⟩)
+
+/-- 54.14–54.16 — Ω_dark = ∅ ⟹ Ω = R, all configurations realized, existence ends; existence
+    continues ⟹ Ω_dark ≠ ∅ ⟹ v ≠ 0. Modus tollens twice, from the three premises of the line:
+    an empty dark sector ends existence, existence continues, and v = 0 leaves the dark sector
+    empty (every configuration realized). -/
+theorem vacuum_nonzero_from_existence (DarkEmpty ExistenceEnds VZero : Prop)
+    (h1 : DarkEmpty → ExistenceEnds) (h2 : ¬ ExistenceEnds) (h3 : VZero → DarkEmpty) :
+    ¬ DarkEmpty ∧ ¬ VZero :=
+  ⟨fun d => h2 (h1 d), fun z => h2 (h1 (h3 z))⟩
+
+/-- 54.17–54.24 — L_coupling = −g_F π_U(F̄)π_U(F)φ with φ = (v + h)/√2 splits into
+    L_mass = −(g_F v/√2)π_U(F̄)π_U(F) and the h-coupling −(g_F h/√2)π_U(F̄)π_U(F): m_F = g_F·v/√2.
+    FF is π_U(F̄)π_U(F). -/
+theorem coupling_split (gF FF v h : Q) :
+    Sym.eq (Sym.neg (Sym.mul (Sym.mul (Sym.ofQ gF) (Sym.ofQ FF)) (Sym.div (Sym.ofQ (Q.add v h)) Const.sqrt2)) : S2)
+      (Sym.add (Sym.neg (Sym.mul (Sym.div (Sym.mul (Sym.ofQ gF) (Sym.ofQ v)) Const.sqrt2) (Sym.ofQ FF)))
+        (Sym.neg (Sym.mul (Sym.div (Sym.mul (Sym.ofQ gF) (Sym.ofQ h)) Const.sqrt2) (Sym.ofQ FF)))) :=
+  Sym.eq_trans (Sym.neg_congr (Sym.mul_congr (Sym.eq_refl _) (Sym.mul_congr ((Alg.SR _).ofQ_add v h) (Sym.eq_refl _))))
+    (Alg.proveS [Sym.ofQ gF, Sym.ofQ FF, Sym.ofQ v, Sym.ofQ h, Sym.recip Const.sqrt2]
+      (- ((Alg.e 0 * Alg.e 1) * ((Alg.e 2 + Alg.e 3) * Alg.e 4)))
+      (- (((Alg.e 0 * Alg.e 2) * Alg.e 4) * Alg.e 1) + - (((Alg.e 0 * Alg.e 3) * Alg.e 4) * Alg.e 1)) rfl)
+
+/-! ## Finite rational sums for electromagnetism and variational calculus -/
+
+namespace QS
+
+/-- Σ_{i < n} f i -/
+def sum : Nat → (Nat → Q) → Q
+  | 0, _ => Q.zero
+  | n + 1, f => Q.add (sum n f) (f n)
+
+theorem congr (f g : Nat → Q) : ∀ n, (∀ i, i < n → Q.eq (f i) (g i)) → Q.eq (sum n f) (sum n g)
+  | 0, _ => Q.eq_refl _
+  | n + 1, h => Q.add_congr (congr f g n (fun i hi => h i (Nat.lt_succ_of_lt hi))) (h n (Nat.lt_succ_self n))
+
+theorem add (f g : Nat → Q) : ∀ n, Q.eq (sum n (fun i => Q.add (f i) (g i))) (Q.add (sum n f) (sum n g))
+  | 0 => Q.eq_symm (Q.add_zero _)
+  | n + 1 => Q.eq_trans (Q.add_congr (add f g n) (Q.eq_refl _))
+      (Alg.proveQ [sum n f, sum n g, f n, g n] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
+
+theorem mul (c : Q) (f : Nat → Q) : ∀ n, Q.eq (Q.mul c (sum n f)) (sum n (fun i => Q.mul c (f i)))
+  | 0 => Q.mul_zero c
+  | n + 1 => Q.eq_trans (Q.left_distrib _ _ _) (Q.add_congr (mul c f n) (Q.eq_refl _))
+
+theorem zero : ∀ n, Q.eq (sum n (fun _ => Q.zero)) Q.zero
+  | 0 => Q.eq_refl _
+  | n + 1 => Q.eq_trans (Q.add_congr (zero n) (Q.eq_refl _)) (Q.add_zero _)
+
+theorem neg (f : Nat → Q) : ∀ n, Q.eq (sum n (fun i => Q.neg (f i))) (Q.neg (sum n f))
+  | 0 => Q.eq_symm Q.neg_zero
+  | n + 1 => Q.eq_trans (Q.add_congr (neg f n) (Q.eq_refl _)) (Q.eq_symm (Q.neg_add_distrib _ _))
+
+theorem comm (f : Nat → Nat → Q) (m : Nat) : ∀ n,
+    Q.eq (sum n (fun i => sum m (fun j => f i j))) (sum m (fun j => sum n (fun i => f i j)))
+  | 0 => Q.eq_symm (zero m)
+  | n + 1 => Q.eq_trans (Q.add_congr (comm f m n) (Q.eq_refl _))
+      (Q.eq_symm (add (fun j => sum n (fun i => f i j)) (fun j => f n j) m))
+
+/-- Updating a single index ν < n shifts the sum by (v − f ν). -/
+theorem update (f : Nat → Q) (v : Q) (ν : Nat) : ∀ n, ν < n →
+    Q.eq (sum n (fun i => if i = ν then v else f i)) (Q.add (sum n f) (Q.sub v (f ν)))
+  | 0, h => absurd h (Nat.not_lt_zero ν)
+  | n + 1, h =>
+    if e : ν = n then by
+      subst e
+      have hsame : Q.eq (sum ν (fun i => if i = ν then v else f i)) (sum ν f) :=
+        congr _ _ ν (fun i hi => by
+          have hne : i ≠ ν := fun e' => Nat.lt_irrefl ν (e' ▸ hi)
+          show Q.eq (if i = ν then v else f i) (f i)
+          rw [if_neg hne]
+          exact Q.eq_refl _)
+      show Q.eq (Q.add (sum ν (fun i => if i = ν then v else f i)) (if ν = ν then v else f ν))
+        (Q.add (Q.add (sum ν f) (f ν)) (Q.sub v (f ν)))
+      rw [if_pos rfl]
+      exact Q.eq_trans (Q.add_congr hsame (Q.eq_refl v))
+        (Alg.proveQ [sum ν f, f ν, v] (Alg.e 0 + Alg.e 2)
+          ((Alg.e 0 + Alg.e 1) + (Alg.e 2 - Alg.e 1)) rfl)
+    else by
+      have hl : ν < n := match Nat.lt_or_ge ν n with
+        | .inl l => l
+        | .inr g => absurd (Nat.le_antisymm (Nat.le_of_lt_succ h) g) e
+      have hne : n ≠ ν := fun e' => e e'.symm
+      show Q.eq (Q.add (sum n (fun i => if i = ν then v else f i)) (if n = ν then v else f n))
+        (Q.add (Q.add (sum n f) (f n)) (Q.sub v (f ν)))
+      rw [if_neg hne]
+      exact Q.eq_trans (Q.add_congr (update f v ν n hl) (Q.eq_refl (f n)))
+        (Alg.proveQ [sum n f, v, f ν, f n] ((Alg.e 0 + (Alg.e 1 - Alg.e 2)) + Alg.e 3)
+          ((Alg.e 0 + Alg.e 3) + (Alg.e 1 - Alg.e 2)) rfl)
+
+end QS
+
+/-! ## 11.3 Electromagnetism and dark matter, row by row of the record
+
+  Indices μ, ν, ρ run over 0, …, n − 1. dA μ ν is ∂_μA_ν and d2A ρ μ ν is ∂_ρ∂_μA_ν; partial
+  derivatives commute, d2A ρ μ ν = d2A μ ρ ν. Indices are raised with the flat metric
+  η = diag(e₀, …, e_{n−1}), eᵢ = ±1. -/
+
+/-- F_μν ≡ ∂_μA_ν − ∂_νA_μ -/
+def Fs (dA : Nat → Nat → Q) (μ ν : Nat) : Q := Q.sub (dA μ ν) (dA ν μ)
+/-- ∂_ρF_μν = ∂_ρ∂_μA_ν − ∂_ρ∂_νA_μ -/
+def dFs (d2A : Nat → Nat → Nat → Q) (ρ μ ν : Nat) : Q := Q.sub (d2A ρ μ ν) (d2A ρ ν μ)
+
+/-- 55.28 / 56.1–56.6 — F_μν ≡ ∂_μA_ν − ∂_νA_μ; ∂_[μF_νρ] = 0: the cyclic sum of ∂_ρF_μν is identically 0,
+    for every A. -/
+theorem bianchi_F (d2A : Nat → Nat → Nat → Q) (hs : ∀ ρ μ ν, Q.eq (d2A ρ μ ν) (d2A μ ρ ν)) (μ ν ρ : Nat) :
+    Q.eq (Q.add (Q.add (dFs d2A ρ μ ν) (dFs d2A μ ν ρ)) (dFs d2A ν ρ μ)) Q.zero :=
+  Q.eq_trans (Q.add_congr (Q.add_congr (Q.sub_congr (Q.eq_refl _) (hs ρ ν μ))
+      (Q.sub_congr (Q.eq_refl _) (hs μ ρ ν))) (Q.sub_congr (Q.eq_refl _) (hs ν μ ρ)))
+    (Alg.proveQ [d2A ρ μ ν, d2A μ ν ρ, d2A ν ρ μ]
+      (((Alg.e 0 - Alg.e 2) + (Alg.e 1 - Alg.e 0)) + (Alg.e 2 - Alg.e 1)) 0 rfl)
+
+/-- Σ_{i < 8} fᵢ is Σ_{i < 4} fᵢ plus the four fiber terms -/
+theorem sum8 (f : Nat → Q) :
+    QS.sum 8 f = Q.add (Q.add (Q.add (Q.add (QS.sum 4 f) (f 4)) (f 5)) (f 6)) (f 7) := rfl
+
+/-- 56.7–56.11 — div(S) = 0 projects to U; the zero mode A_μ = S_μ⁽⁰⁾ does not depend on the fiber, so
+    the fiber terms of the 8-dimensional divergence are 0 and ∂_μA^μ = 0: for fiber-independent
+    fields the 8-dimensional divergence equals the 4-dimensional one. -/
+theorem lorenz_from_A4 (div : Nat → Q) (hfib : ∀ a, 4 ≤ a → Q.eq (div a) Q.zero)
+    (hA4 : Q.eq (QS.sum 8 div) Q.zero) :
+    Q.eq (QS.sum 8 div) (QS.sum 4 div) ∧ Q.eq (QS.sum 4 div) Q.zero :=
+  have e : Q.eq (QS.sum 8 div) (QS.sum 4 div) := by
+    rw [sum8]
+    exact Q.eq_trans (Q.add_congr (Q.add_congr (Q.add_congr (Q.add_congr (Q.eq_refl _)
+      (hfib 4 (Nat.le_refl 4))) (hfib 5 (Nat.le_succ 4))) (hfib 6 (Nat.le_succ_of_le (Nat.le_succ 4))))
+      (hfib 7 (Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_succ 4)))))
+      (Alg.proveQ [QS.sum 4 div] (((Alg.e 0 + 0) + 0) + 0 + 0) (Alg.e 0) rfl)
+  ⟨e, Q.eq_trans (Q.eq_symm e) hA4⟩
+
+/-- ∂_μF^μν = Σ_μ e_μe_ν ∂_μF_μν -/
+def divF (n : Nat) (e : Nat → Q) (d2A : Nat → Nat → Nat → Q) (ν : Nat) : Q :=
+  QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (dFs d2A μ μ ν))
+/-- □A^ν = Σ_μ e_μ ∂_μ∂_μA^ν -/
+def boxA (n : Nat) (e : Nat → Q) (d2A : Nat → Nat → Nat → Q) (ν : Nat) : Q :=
+  QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (d2A μ μ ν))
+/-- ∂^ν(∂_μA^μ) = e_ν Σ_μ e_μ ∂_ν∂_μA_μ -/
+def gradDivA (n : Nat) (e : Nat → Q) (d2A : Nat → Nat → Nat → Q) (ν : Nat) : Q :=
+  QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (d2A ν μ μ))
+
+/-- 56.12–56.14 — ∂_μF^μν = □A^ν − ∂^ν(∂_μA^μ), for every A, and = □A^ν with ∂_μA^μ = 0. -/
+theorem divF_box (n : Nat) (e : Nat → Q) (d2A : Nat → Nat → Nat → Q)
+    (hs : ∀ ρ μ ν, Q.eq (d2A ρ μ ν) (d2A μ ρ ν)) (ν : Nat) :
+    Q.eq (divF n e d2A ν) (Q.sub (boxA n e d2A ν) (gradDivA n e d2A ν)) ∧
+      (Q.eq (gradDivA n e d2A ν) Q.zero → Q.eq (divF n e d2A ν) (boxA n e d2A ν)) :=
+  have h : Q.eq (divF n e d2A ν) (Q.sub (boxA n e d2A ν) (gradDivA n e d2A ν)) :=
+    Q.eq_trans (QS.congr _ (fun μ => Q.add (Q.mul (Q.mul (e μ) (e ν)) (d2A μ μ ν)) (Q.neg (Q.mul (Q.mul (e μ) (e ν)) (d2A ν μ μ))))
+        n (fun μ _ => Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.sub_congr (Q.eq_refl _) (hs μ ν μ)))
+          (Alg.proveQ [e μ, e ν, d2A μ μ ν, d2A ν μ μ] ((Alg.e 0 * Alg.e 1) * (Alg.e 2 - Alg.e 3))
+            ((Alg.e 0 * Alg.e 1) * Alg.e 2 + - ((Alg.e 0 * Alg.e 1) * Alg.e 3)) rfl)))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_refl _) (QS.neg _ n)))
+  ⟨h, fun hz => Q.eq_trans h (Q.eq_trans (Q.sub_congr (Q.eq_refl _) hz) (Q.sub_zero _))⟩
+
+/-- Σ_μ Σ_ν f μ ν = Σ_μ Σ_ν f ν μ -/
+theorem double_swap (n : Nat) (f : Nat → Nat → Q) :
+    Q.eq (QS.sum n (fun μ => QS.sum n (fun ν => f μ ν))) (QS.sum n (fun μ => QS.sum n (fun ν => f ν μ))) :=
+  QS.comm f n n
+
+/-- 56.15–56.19 — −(1/2)∂_μA_ν∂^μA^ν = −(1/4)F_μνF^μν − (1/2)∂_μA_ν∂^νA^μ, for every A. -/
+theorem maxwell_kinetic (n : Nat) (e : Nat → Q) (dA : Nat → Nat → Q) :
+    Q.eq (Q.mul (Q.neg (S6.fr 1 2)) (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA μ ν))))))
+      (Q.add (Q.mul (Q.neg (S6.fr 1 4)) (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dA μ ν))))))
+        (Q.mul (Q.neg (S6.fr 1 2)) (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA ν μ))))))) :=
+  -- Σ ee FF = Σ ee dA² − 2Σ ee dA·dAᵀ + Σ ee (dAᵀ)², and Σ ee (dAᵀ)² = Σ ee dA² by swapping μ, ν
+  let P := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA μ ν))))
+  let X := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA ν μ))))
+  let T := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA ν μ) (dA ν μ))))
+  have hT : Q.eq T P := Q.eq_trans (double_swap n _)
+    (QS.congr _ _ n (fun _ _ => QS.congr _ _ n (fun _ _ => Q.mul_congr (Q.mul_comm _ _) (Q.eq_refl _))))
+  have hF : Q.eq (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dA μ ν)))))
+      (Q.add (Q.add P (Q.mul (Q.neg (Const.nat 2)) X)) T) :=
+    Q.eq_trans (QS.congr _ _ n (fun μ _ =>
+        Q.eq_trans (QS.congr _ (fun ν => Q.add (Q.add (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA μ ν)))
+            (Q.mul (Q.neg (Const.nat 2)) (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA μ ν) (dA ν μ)))))
+            (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dA ν μ) (dA ν μ)))) n (fun ν _ =>
+            Alg.proveQ [e μ, e ν, dA μ ν, dA ν μ] ((Alg.e 0 * Alg.e 1) * ((Alg.e 2 - Alg.e 3) * (Alg.e 2 - Alg.e 3)))
+              (((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 2) + (- 2) * ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3)))
+                + (Alg.e 0 * Alg.e 1) * (Alg.e 3 * Alg.e 3)) rfl))
+          (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_trans (QS.add _ _ n)
+            (Q.add_congr (Q.eq_refl _) (Q.eq_symm (QS.mul _ _ n)))) (Q.eq_refl _)))))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_trans (QS.add _ _ n)
+        (Q.add_congr (Q.eq_refl _) (Q.eq_symm (QS.mul _ _ n)))) (Q.eq_refl _)))
+  Q.eq_symm (Q.eq_trans (Q.add_congr (Q.mul_congr (Q.eq_refl _) (Q.eq_trans hF (Q.add_congr (Q.eq_refl _) hT)))
+      (Q.eq_refl _))
+    (Alg.proveQ [P, X] ((- Alg.k (S6.fr 1 4)) * ((Alg.e 0 + (- 2) * Alg.e 1) + Alg.e 0) + (- Alg.k (S6.fr 1 2)) * Alg.e 1)
+      ((- Alg.k (S6.fr 1 2)) * Alg.e 0) rfl))
+
+/-- the Maxwell density at a point, −(1/4)F_μνF^μν − J^μA_μ, with F_μν = dA μ ν − dA ν μ -/
+def LEM (n : Nat) (e : Nat → Q) (dA : Nat → Nat → Q) (J A : Nat → Q) : Q :=
+  Q.add (Q.mul (Q.neg (S6.fr 1 4)) (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dA μ ν))))))
+    (Q.neg (QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (A μ)))))
+
+/-- the first-order term of the variation A → A + εδA, read as the coefficient of ε:
+    −(1/2)F_μνδF^μν − J^μδA_μ -/
+def LEM1 (n : Nat) (e : Nat → Q) (dA dδ : Nat → Nat → Q) (J δ : Nat → Q) : Q :=
+  Q.add (Q.mul (Q.neg (S6.fr 1 2)) (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dδ μ ν))))))
+    (Q.neg (QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (δ μ)))))
+
+/-- 56.28–57.6, the variation — S_EM = ∫[−(1/4)F_μνF^μν − J^μA_μ]. With A → A + εδA (dA → dA + εdδ),
+    the density becomes L + ε·L₁ + ε²·(−(1/4)δF_μνδF^μν), so the variation is the coefficient L₁. -/
+theorem LEM_vary (n : Nat) (e : Nat → Q) (dA dδ : Nat → Nat → Q) (J A δ : Nat → Q) (ε : Q) :
+    Q.eq (LEM n e (fun μ ν => Q.add (dA μ ν) (Q.mul ε (dδ μ ν))) J (fun μ => Q.add (A μ) (Q.mul ε (δ μ))))
+      (Q.add (Q.add (LEM n e dA J A) (Q.mul ε (LEM1 n e dA dδ J δ)))
+        (Q.mul (Q.mul ε ε) (Q.mul (Q.neg (S6.fr 1 4))
+          (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dδ μ ν) (Fs dδ μ ν)))))))) :=
+  let P := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dA μ ν))))
+  let X := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dδ μ ν))))
+  let D := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dδ μ ν) (Fs dδ μ ν))))
+  let JA := QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (A μ)))
+  let Jδ := QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (δ μ)))
+  -- F(A + εδA) = F + ε δF, term by term
+  have hFF : Q.eq (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν))
+        (Q.mul (Fs (fun μ ν => Q.add (dA μ ν) (Q.mul ε (dδ μ ν))) μ ν) (Fs (fun μ ν => Q.add (dA μ ν) (Q.mul ε (dδ μ ν))) μ ν)))))
+      (Q.add (Q.add P (Q.mul (Q.mul (Const.nat 2) ε) X)) (Q.mul (Q.mul ε ε) D)) :=
+    Q.eq_trans (QS.congr _ _ n (fun μ _ =>
+        Q.eq_trans (QS.congr _ (fun ν => Q.add (Q.add (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dA μ ν)))
+            (Q.mul (Q.mul (Const.nat 2) ε) (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dδ μ ν)))))
+            (Q.mul (Q.mul ε ε) (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dδ μ ν) (Fs dδ μ ν))))) n (fun ν _ =>
+            Alg.proveQ [e μ, e ν, dA μ ν, dA ν μ, dδ μ ν, dδ ν μ, ε]
+              ((Alg.e 0 * Alg.e 1) * (((Alg.e 2 + Alg.e 6 * Alg.e 4) - (Alg.e 3 + Alg.e 6 * Alg.e 5)) *
+                ((Alg.e 2 + Alg.e 6 * Alg.e 4) - (Alg.e 3 + Alg.e 6 * Alg.e 5))))
+              (((Alg.e 0 * Alg.e 1) * ((Alg.e 2 - Alg.e 3) * (Alg.e 2 - Alg.e 3)) +
+                (2 * Alg.e 6) * ((Alg.e 0 * Alg.e 1) * ((Alg.e 2 - Alg.e 3) * (Alg.e 4 - Alg.e 5)))) +
+                (Alg.e 6 * Alg.e 6) * ((Alg.e 0 * Alg.e 1) * ((Alg.e 4 - Alg.e 5) * (Alg.e 4 - Alg.e 5)))) rfl))
+          (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_trans (QS.add _ _ n)
+            (Q.add_congr (Q.eq_refl _) (Q.eq_symm (QS.mul _ _ n)))) (Q.eq_symm (QS.mul _ _ n))))))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_trans (QS.add _ _ n)
+        (Q.add_congr (Q.eq_refl _) (Q.eq_symm (QS.mul _ _ n)))) (Q.eq_symm (QS.mul _ _ n))))
+  have hJA : Q.eq (QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (Q.add (A μ) (Q.mul ε (δ μ))))))
+      (Q.add JA (Q.mul ε Jδ)) :=
+    Q.eq_trans (QS.congr _ (fun μ => Q.add (Q.mul (e μ) (Q.mul (J μ) (A μ))) (Q.mul ε (Q.mul (e μ) (Q.mul (J μ) (δ μ))))) n
+        (fun μ _ => Alg.proveQ [e μ, J μ, A μ, δ μ, ε] (Alg.e 0 * (Alg.e 1 * (Alg.e 2 + Alg.e 4 * Alg.e 3)))
+          (Alg.e 0 * (Alg.e 1 * Alg.e 2) + Alg.e 4 * (Alg.e 0 * (Alg.e 1 * Alg.e 3))) rfl))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_refl _) (Q.eq_symm (QS.mul _ _ n))))
+  Q.eq_trans (Q.add_congr (Q.mul_congr (Q.eq_refl _) hFF) (Q.neg_congr hJA))
+    (Alg.proveQ [P, X, D, JA, Jδ, ε]
+      ((- Alg.k (S6.fr 1 4)) * ((Alg.e 0 + (2 * Alg.e 5) * Alg.e 1) + (Alg.e 5 * Alg.e 5) * Alg.e 2) + - (Alg.e 3 + Alg.e 5 * Alg.e 4))
+      ((((- Alg.k (S6.fr 1 4)) * Alg.e 0 + - Alg.e 3) + Alg.e 5 * ((- Alg.k (S6.fr 1 2)) * Alg.e 1 + - Alg.e 4))
+        + (Alg.e 5 * Alg.e 5) * ((- Alg.k (S6.fr 1 4)) * Alg.e 2)) rfl)
+
+/-- 56.28–57.6, integration by parts — F antisymmetric turns −(1/2)F_μνδF^μν into −F^μν∂_μδA_ν, and
+    the product rule ∂_μ(F^μνδA_ν) = (∂_μF^μν)δA_ν + F^μν∂_μδA_ν turns that into
+    (∂_μF^μν)δA_ν − ∂_μ(F^μνδA_ν). So the variation is [∂_μF^μν − J^ν]δA_ν plus the total derivative
+    −∂_μ(F^μνδA_ν), which is the boundary term and drops. dF μ ν is ∂_μF_μν. -/
+theorem LEM_by_parts (n : Nat) (e : Nat → Q) (dA dδ : Nat → Nat → Q) (dF : Nat → Nat → Q) (J δ : Nat → Q) :
+    Q.eq (LEM1 n e dA dδ J δ)
+      (Q.sub (QS.sum n (fun ν => Q.mul (Q.sub (QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (dF μ ν))) (Q.mul (e ν) (J ν))) (δ ν)))
+        (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν))
+          (Q.add (Q.mul (dF μ ν) (δ ν)) (Q.mul (Fs dA μ ν) (dδ μ ν))))))) :=
+  let Y := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (dδ μ ν))))
+  let Z := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (dδ ν μ))))
+  let W := QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dF μ ν) (δ ν))))
+  let Jδ := QS.sum n (fun μ => Q.mul (e μ) (Q.mul (J μ) (δ μ)))
+  -- Σ ee F (δF) = Y − Z, and Z = −Y by swapping μ, ν (F antisymmetric)
+  have hX : Q.eq (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (Fs dδ μ ν)))))
+      (Q.add Y (Q.neg Z)) :=
+    Q.eq_trans (QS.congr _ _ n (fun μ _ => Q.eq_trans (QS.congr _ (fun ν => Q.add (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (dδ μ ν)))
+        (Q.neg (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (dδ ν μ))))) n (fun ν _ =>
+        Alg.proveQ [e μ, e ν, Fs dA μ ν, dδ μ ν, dδ ν μ] ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * (Alg.e 3 - Alg.e 4)))
+          ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3) + - ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 4))) rfl))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_refl _) (QS.neg _ n)))))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_refl _) (QS.neg _ n)))
+  have hZ : Q.eq Z (Q.neg Y) :=
+    Q.eq_trans (double_swap n _) (Q.eq_trans (QS.congr _ _ n (fun μ _ => QS.congr _ (fun ν =>
+        Q.neg (Q.mul (Q.mul (e μ) (e ν)) (Q.mul (Fs dA μ ν) (dδ μ ν)))) n (fun ν _ =>
+        Alg.proveQ [e μ, e ν, dA μ ν, dA ν μ, dδ μ ν] ((Alg.e 1 * Alg.e 0) * ((Alg.e 3 - Alg.e 2) * Alg.e 4))
+          (- ((Alg.e 0 * Alg.e 1) * ((Alg.e 2 - Alg.e 3) * Alg.e 4))) rfl)))
+      (Q.eq_trans (QS.congr _ _ n (fun _ _ => QS.neg _ n)) (QS.neg _ n)))
+  -- the bulk term Σ_ν (Σ_μ ee ∂F − eJ) δ = W − Jδ, and the total derivative is W + Y
+  have hbulk : Q.eq (QS.sum n (fun ν => Q.mul (Q.sub (QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (dF μ ν))) (Q.mul (e ν) (J ν))) (δ ν)))
+      (Q.sub W Jδ) :=
+    Q.eq_trans (QS.congr _ (fun ν => Q.add (QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dF μ ν) (δ ν))))
+        (Q.neg (Q.mul (e ν) (Q.mul (J ν) (δ ν))))) n (fun ν _ =>
+        Q.eq_trans (Alg.proveQ [QS.sum n (fun μ => Q.mul (Q.mul (e μ) (e ν)) (dF μ ν)), e ν, J ν, δ ν]
+            ((Alg.e 0 - Alg.e 1 * Alg.e 2) * Alg.e 3) (Alg.e 3 * Alg.e 0 + - (Alg.e 1 * (Alg.e 2 * Alg.e 3))) rfl)
+          (Q.add_congr (Q.eq_trans (QS.mul _ _ n) (QS.congr _ _ n (fun μ _ =>
+            Alg.proveQ [δ ν, e μ, e ν, dF μ ν] (Alg.e 0 * ((Alg.e 1 * Alg.e 2) * Alg.e 3))
+              ((Alg.e 1 * Alg.e 2) * (Alg.e 3 * Alg.e 0)) rfl))) (Q.eq_refl _))))
+      (Q.eq_trans (QS.add _ _ n) (Q.add_congr (Q.eq_symm (double_swap n _) |> fun _ =>
+        QS.comm (fun ν μ => Q.mul (Q.mul (e μ) (e ν)) (Q.mul (dF μ ν) (δ ν))) n n) (QS.neg _ n)))
+  have htot : Q.eq (QS.sum n (fun μ => QS.sum n (fun ν => Q.mul (Q.mul (e μ) (e ν))
+      (Q.add (Q.mul (dF μ ν) (δ ν)) (Q.mul (Fs dA μ ν) (dδ μ ν)))))) (Q.add W Y) :=
+    Q.eq_trans (QS.congr _ _ n (fun _ _ => Q.eq_trans (QS.congr _ _ n (fun _ _ => Q.left_distrib _ _ _)) (QS.add _ _ n)))
+      (QS.add _ _ n)
+  Q.eq_trans (Q.add_congr (Q.mul_congr (Q.eq_refl _) (Q.eq_trans hX (Q.add_congr (Q.eq_refl _) (Q.neg_congr hZ))))
+      (Q.eq_refl _))
+    (Q.eq_symm (Q.eq_trans (Q.sub_congr hbulk htot)
+      (Alg.proveQ [W, Jδ, Y] ((Alg.e 0 - Alg.e 1) - (Alg.e 0 + Alg.e 2))
+        ((- Alg.k (S6.fr 1 2)) * (Alg.e 2 + - (- Alg.e 2)) + - Alg.e 1) rfl)))
+
+/-- 56.28–57.6, the field equation — "for arbitrary δA_ν": if Σ_ν X^ν δA_ν = 0 for every δA, then
+    each X^ν = 0, taking δA one component at a time. With X^ν = ∂_μF^μν − J^ν: ∂_μF^μν = J^ν. -/
+theorem arbitrary_variation (n : Nat) (X : Nat → Q) (h : ∀ δ : Nat → Q, Q.eq (QS.sum n (fun ν => Q.mul (X ν) (δ ν))) Q.zero) :
+    ∀ ν, ν < n → Q.eq (X ν) Q.zero := fun ν hν =>
+  Q.eq_trans (Q.eq_symm (Q.eq_trans (QS.congr _ (fun i => if i = ν then Q.mul (X ν) Q.one else Q.mul (X i) Q.zero) n (fun i _ =>
+        if e : i = ν then by
+          show Q.eq (Q.mul (X i) (if i = ν then Q.one else Q.zero)) (if i = ν then _ else _)
+          rw [if_pos e, if_pos e, e]; exact Q.eq_refl _
+        else by
+          show Q.eq (Q.mul (X i) (if i = ν then Q.one else Q.zero)) (if i = ν then _ else _)
+          rw [if_neg e, if_neg e]; exact Q.eq_refl _))
+      (Q.eq_trans (QS.update (fun i => Q.mul (X i) Q.zero) _ ν n hν)
+        (Q.eq_trans (Q.add_congr (Q.eq_trans (QS.congr _ _ n (fun i _ => Q.mul_zero (X i))) (QS.zero n)) (Q.eq_refl _))
+          (Alg.proveQ [X ν] (0 + (Alg.e 0 * 1 - Alg.e 0 * 0)) (Alg.e 0) rfl)))))
+    (h (fun i => if i = ν then Q.one else Q.zero))
 end UEF.StandardModel
 
 end M_UEFStandardModel
@@ -7439,14 +7824,14 @@ theorem geodesic_equation (g ginv : Nat → Nat → Q)
               Alg.proveQ [h2, v μ, v ν, ginv α ρ, W ρ μ ν]
                 ((Alg.e 0 * (Alg.e 1 * Alg.e 2)) * (Alg.e 3 * Alg.e 4))
                 (Alg.e 3 * (Alg.e 0 * (Alg.e 4 * Alg.e 1 * Alg.e 2))) rfl))))))
-      (Q.eq_trans (sum_congr _ _ n (fun μ _ => sum_comm _ n n))
+      (Q.eq_trans (sum_congr _ _ n (fun _ _ => sum_comm _ n n))
         (Q.eq_trans (sum_comm (fun μ ρ => sum n (fun ν =>
             Q.mul (ginv α ρ) (Q.mul h2 (Q.mul (Q.mul (W ρ μ ν) (v μ)) (v ν))))) n n)
-          (sum_congr _ _ n (fun ρ _ =>
-            Q.eq_trans (sum_congr _ _ n (fun μ _ => Q.eq_symm (sum_mul _ _ n)))
+          (sum_congr _ _ n (fun _ _ =>
+            Q.eq_trans (sum_congr _ _ n (fun _ _ => Q.eq_symm (sum_mul _ _ n)))
               (Q.eq_trans (Q.eq_symm (sum_mul _ _ n))
                 (Q.mul_congr (Q.eq_refl _)
-                  (Q.eq_trans (sum_congr _ _ n (fun μ _ => Q.eq_symm (sum_mul _ _ n)))
+                  (Q.eq_trans (sum_congr _ _ n (fun _ _ => Q.eq_symm (sum_mul _ _ n)))
                     (Q.eq_symm (sum_mul _ _ n)))))))))
   Q.eq_trans (sum_congr _ _ n (fun ρ _ =>
       Alg.proveQ [ginv α ρ, A ρ, B ρ, Q.mul h2 (D ρ)] (Alg.e 0 * ((Alg.e 1 + Alg.e 2) - Alg.e 3))
