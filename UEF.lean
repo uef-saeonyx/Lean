@@ -14945,7 +14945,7 @@ theorem phi_pow_fib (n : Nat) (hn : 1 ≤ n) :
       · simp [fib, Rat.zero_mul, Rat.one_mul, Rat.add_zero, Rat.zero_add]
       · simp [fib, Rat.zero_mul, Rat.one_mul, Rat.add_zero, Rat.zero_add, add_comm]
 
-theorem self_similar (x : Rat) (hx : 0 < x) :
+  (x : Rat) (hx : 0 < x) :
     x = (1 - x) / x ↔ x * x + x - 1 = 0 := by
   have hxne : x ≠ 0 := Rat.ne_of_gt hx
   constructor
