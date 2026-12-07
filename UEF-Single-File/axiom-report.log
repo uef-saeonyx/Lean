@@ -1,55 +1,55 @@
-UEF.lean:5721:8: warning: unused variable `m`
+UEF.lean:5753:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5742:8: warning: unused variable `q`
+UEF.lean:5774:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5759:8: warning: unused variable `q`
+UEF.lean:5791:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5764:7: warning: unused variable `i`
+UEF.lean:5796:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5766:7: warning: unused variable `q`
+UEF.lean:5798:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8439:5: warning: unused variable `hR`
+UEF.lean:8471:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13615:11: warning: unused variable `f`
+UEF.lean:13647:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13617:11: warning: unused variable `f`
+UEF.lean:13649:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14581:40: warning: unused variable `μ`
+UEF.lean:14613:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14584:32: warning: unused variable `ρ`
+UEF.lean:14616:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14585:45: warning: unused variable `μ`
+UEF.lean:14617:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14588:52: warning: unused variable `μ`
+UEF.lean:14620:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16088:68: warning: unused variable `x`
+UEF.lean:16120:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17173:54: warning: unused variable `L`
+UEF.lean:17205:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23662:4: warning: unused variable `fuel`
+UEF.lean:23694:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23663:4: warning: unused variable `fuel`
+UEF.lean:23695:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23670:4: warning: unused variable `fuel`
+UEF.lean:23702:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23676:4: warning: unused variable `fuel`
+UEF.lean:23708:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7453,7 +7453,7 @@ theorem UEF.golden_exact :
 theorem UEF.golden_ladder :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (φ : K),
     φ ^ 2 = φ + 1 → ∀ (n : Nat), φ ^ (n + 1) = ↑(UEF.fibonacci (n + 1)) * φ + ↑(UEF.fibonacci n)
-'UEF.golden_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.golden_partition' does not depend on any axioms
 theorem UEF.golden_partition :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (φ : K),
     φ ^ 2 = φ + 1 → (φ - 1) * φ = 1 ∧ φ - 1 + (φ - 1) ^ 2 = 1 ∧ (φ - 1) ^ 2 = 2 - φ ∧ (2 * φ - 1) ^ 2 = 5
@@ -10008,10 +10008,6 @@ theorem UEF.generated_medians_concur._proof_1_8 :
 'UEF.generated_medians_concur._proof_1_9' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.generated_medians_concur._proof_1_9 :
   ∀ (a b c : UEF.Coordinate), (1 - 2 / 3) * c.snd + 2 / 3 * ((a.snd + b.snd) / 2) = (a.snd + b.snd + c.snd) / 3
-'UEF.golden_partition._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.golden_partition._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (φ : K),
-    φ ^ 2 = φ + 1 → (φ - 1) * φ = 1 ∧ φ - 1 + (φ - 1) ^ 2 = 1 ∧ (φ - 1) ^ 2 = 2 - φ ∧ (2 * φ - 1) ^ 2 = 5
 'UEF.instDecidableEqAnnotation._proof_1' does not depend on any axioms
 theorem UEF.instDecidableEqAnnotation._proof_1 :
   ∀ (x y : UEF.Annotation), x.ctorIdx = y.ctorIdx → x = y
@@ -16889,9 +16885,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3491
-Theorems with no axiom dependencies: 2986
-Theorems with axiom dependencies: 505
+Theorems audited: 3490
+Theorems with no axiom dependencies: 2987
+Theorems with axiom dependencies: 503
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

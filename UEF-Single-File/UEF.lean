@@ -1358,7 +1358,39 @@ theorem golden_ladder [CommRing K] (φ : K) (h : φ ^ 2 = φ + 1) (n : Nat) :
 
 theorem golden_partition [CommRing K] (φ : K) (h : φ ^ 2 = φ + 1) :
     (φ - 1) * φ = 1 ∧ (φ - 1) + (φ - 1) ^ 2 = 1 ∧
-      (φ - 1) ^ 2 = 2 - φ ∧ (2 * φ - 1) ^ 2 = 5 := by grind only
+      (φ - 1) ^ 2 = 2 - φ ∧ (2 * φ - 1) ^ 2 = 5 := by
+  let r := φ - 1
+  have product : r * φ = 1 := by
+    change (φ - 1) * φ = _
+    rw [sub_mul_exact, Semiring.one_mul, ← Semiring.pow_two, h, Semiring.add_comm φ,
+      AddCommGroup.add_sub_cancel]
+  have rsq : r ^ 2 = 1 - r := by
+    rw [Semiring.pow_two]
+    change r * (φ - 1) = _
+    rw [mul_sub_exact, product, Semiring.mul_one]
+  have two : (1 : K) + 1 = 2 := (Semiring.ofNat_succ 1).symm
+  have rsq' : r ^ 2 = 2 - φ := by
+    rw [rsq]
+    change 1 - (φ - 1) = _
+    rw [sub_sub_exact, Ring.sub_eq_add_neg 1 φ, Semiring.add_assoc,
+      Semiring.add_comm (-φ) 1, ← Semiring.add_assoc, two, ← Ring.sub_eq_add_neg]
+  have sum : 2 * φ - 1 = φ + r := by
+    change 2 * φ - 1 = φ + (φ - 1)
+    rw [← two, Semiring.right_distrib, Semiring.one_mul, Ring.sub_eq_add_neg,
+      Ring.sub_eq_add_neg φ 1, Semiring.add_assoc]
+  have five : ((1 : K) + 2) + 2 = 5 := by
+    rw [Semiring.add_comm 1 2, ← Semiring.ofNat_succ (α := K) 2,
+      Semiring.ofNat_succ (α := K) 1, ← Semiring.add_assoc,
+      ← Semiring.ofNat_succ (α := K) 3, ← Semiring.ofNat_succ (α := K) 4]
+  refine ⟨product, ?_, rsq', ?_⟩
+  · rw [rsq, Semiring.add_comm r, AddCommGroup.sub_add_cancel]
+  · rw [sum, Semiring.pow_two, Semiring.left_distrib, Semiring.right_distrib,
+      Semiring.right_distrib, CommSemiring.mul_comm φ r, product,
+      ← Semiring.pow_two φ, ← Semiring.pow_two r, h, rsq',
+      ← Semiring.add_assoc, Semiring.add_assoc φ 1 1, two,
+      Semiring.add_assoc φ 2 1, Semiring.add_assoc φ (2 + 1) (2 - φ),
+      Semiring.add_comm φ ((2 + 1) + (2 - φ)), Semiring.add_assoc (2 + 1),
+      AddCommGroup.sub_add_cancel, Semiring.add_comm 2 1, five]
 
 theorem finite_seed_identities :
     (1 : Rat) + 1 / 2 + 1 / 3 = 11 / 6 ∧

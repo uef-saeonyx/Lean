@@ -17,18 +17,29 @@ Matching written statements records a source match. Translated statements need m
 The A2 first-disturbance boundary, Fano pair incidence and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, and cyclotomic factorization also have zero axiom dependencies.
 
+Open conclusions
+A2 to universal K7: the history in UEF.Roots.A2_first_disturbance carries two rational complex coordinates per state. The port still needs to construct the seven universal defect channels from the first disturbance and show that the resulting vector satisfies K7 closure. The conscious K7 case is separate.
+Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equivalence for a supplied function. The port still needs the analytic identification with the completed Riemann zeta function and a proof that every nontrivial zero has reciprocal closure. The finite cyclotomic polynomial supplies closure for its own roots.
+
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
   The original proof uses UEF.Riemann.transport_determinant.
 UEF.Ch25.descent_lemma (original line 12506)
+  The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
+  The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.
 UEF.Ch25.lemma_xi1_2_a (original line 12408)
+  The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.
 UEF.Ch25.theorem_xi1_3_step8 (original line 12608)
+  The step bound needs the product and power identities for the real logarithm, and the inequality log p ≤ p for every real p ≥ 1.
 UEF.Ch26.sobolev_R3 (original line 13122)
+  The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.
 UEF.Ch28.continuation (original line 13866)
   The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.
 UEF.Ch28.laplace_cos (original line 13726)
+  The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.
 UEF.Ch28.strong_continuity_limit (original line 13831)
+  The estimate uses continuity of the actual real exponential at zero to pass to the real-parameter limit.
 UEF.Ch28.theorem_xi4_4_1 (original line 13860)
   The original proof uses UEF.Riemann.transport_determinant.
 UEF.Ch28.unitarity_line (original line 13945)
@@ -36,28 +47,45 @@ UEF.Ch28.unitarity_line (original line 13945)
 UEF.Ch28.ζc_entire_symm (original line 13896)
   The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.
 UEF.Complexity.pow_le_exp (original line 10692)
+  The finite-power bound uses the real exponential inequality 1 − x ≤ exp(−x) and the exponential addition law for real x.
 UEF.Complexity.threshold (original line 10702)
+  The real threshold uses monotonicity of exp and its inverse law with log at the positive value 4KP.
 UEF.Containment.feasible_later (original line 8916)
+  The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.
 UEF.Cycle.tortoise (original line 9200)
   The related theorem proves a rational identity for the target derivative. The original differentiates a function containing a real logarithm.
 UEF.E33 (original line 3841)
+  The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.
 UEF.Erdos.power_law (original line 14380)
+  The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.
 UEF.Riemann.transport_determinant (original line 10431)
   The related proof covers integer exponents. The original equates the complex exponential of the trace series to zeta throughout Re(s) > 1.
 UEF.Riemann.unitarity (original line 10508)
+  The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.
 UEF.Stone.UnitaryGroup.U_smooth (original line 11409)
+  The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.
 UEF.Stone.UnitaryGroup.dense_D (original line 11544)
+  The original constructs a smooth compactly supported approximate identity and uses its orbit integrals to approximate every Hilbert-space vector in norm.
 UEF.Stone.UnitaryGroup.ftc (original line 11345)
+  The orbit derivative must be integrated over a real interval using the vector-valued fundamental theorem of calculus.
 UEF.Stone.UnitaryGroup.hasDerivAt_integral (original line 11350)
+  The derivative at zero concerns a continuous vector integrand with variable upper endpoint in a complete Hilbert space.
 UEF.Stone.UnitaryGroup.integrable_smul (original line 11403)
+  Continuity and compact support must imply Bochner integrability of the weighted orbit with respect to Lebesgue measure.
 UEF.Stone.UnitaryGroup.mem_D_of_integral (original line 11357)
+  The orbit integral identity must give a norm limit of the difference quotient in the original generator domain.
 UEF.Stone.UnitaryGroup.norm_integral_U_le (original line 11329)
   The related bound concerns finite atomic integrals of real functions. The original uses the norm of a continuous Hilbert-space integral.
 UEF.Stone.UnitaryGroup.scaled_contDiff (original line 11472)
+  The original needs preservation of infinite differentiability under real dilation and scalar multiplication.
 UEF.Stone.UnitaryGroup.scaled_hasCompactSupport (original line 11475)
+  The original needs compactness of the inverse image of the support under a nonzero real dilation.
 UEF.Stone.UnitaryGroup.smooth_approx (original line 11498)
+  The norm approximation needs continuous orbit integrals against normalized dilated test functions and a change of variables for Lebesgue measure.
 UEF.Stone.UnitaryGroup.smooth_mem_D (original line 11419)
+  The original needs convergence of the shifted-test-function difference quotients under the continuous orbit integral.
 UEF.Stone.UnitaryGroup.stone (original line 11787)
+  The original needs the dense, closed, self-adjoint generator on a complete complex Hilbert space, uniqueness in both directions and reality of its spectrum.
 
 Entries with a documented difference in scope
 UEF.Ch25.quadratic_growth_step1
