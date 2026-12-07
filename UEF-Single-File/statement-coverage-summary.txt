@@ -14,7 +14,7 @@ Compared 1544 original statements against the Lean port.
 
 The TSV lists each original statement alongside the port and its Lean dependencies.
 Matching written statements records a source match. Translated statements need mathematical comparison.
-The squared Jarlskog interval, finite diagonal group uniqueness and K7 zero-energy equivalence have zero axiom dependencies.
+The A2 first-disturbance boundary, Fano pair incidence and the K7 zero-energy equivalence have zero axiom dependencies.
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)

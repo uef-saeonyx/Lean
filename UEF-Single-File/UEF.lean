@@ -372,6 +372,22 @@ def fanoLine : Fin 7 → List Point := v[
   [O, A, Ma], [O, B, Mb], [O, C, Mc],
   [A, B, Mc], [A, C, Mb], [B, C, Ma], [Ma, Mb, Mc]]
 
+section FanoMembership
+
+local instance (priority := high) exactListMem [DecidableEq α] (p : α) :
+    (xs : List α) → Decidable (p ∈ xs)
+  | [] => .isFalse (fun h => nomatch h)
+  | a :: tail =>
+    match decEq p a with
+    | .isTrue hp => .isTrue (hp.symm ▸ List.Mem.head tail)
+    | .isFalse hp =>
+      match exactListMem p tail with
+      | .isTrue ht => .isTrue (List.Mem.tail a ht)
+      | .isFalse ht => .isFalse fun h =>
+        match h with
+        | .head _ => hp rfl
+        | .tail _ h => ht h
+
 theorem fano_labels : ∀ k : Fin 8, (List.ofFn fanoLabel).count k = if k = 0 then 0 else 1 := by decide
 
 theorem fano_xor :
@@ -389,6 +405,8 @@ def edges : List (Point × Point) :=
     ((List.finRange 7).filter fun j => i < j).map fun j => (i, j)
 
 theorem edges_spec : ∀ i j : Point, (i, j) ∈ edges ↔ i < j := by decide
+end FanoMembership
+
 theorem edgeCount : edges.length = 21 := by decide
 
 def edgeDistances : List Int := edges.map fun (i, j) => squaredDistance i j
@@ -2101,7 +2119,7 @@ def labeledLines : List (List Nat) :=
 
 #guard labeledLines == [[1, 2, 3], [1, 4, 5], [1, 6, 7], [2, 4, 6], [2, 5, 7], [3, 4, 7], [3, 5, 6]]
 
-def incidence : Matrix 7 7 Int := fun p l => if p ∈ fanoLine l then 1 else 0
+def incidence : Matrix 7 7 Int := fun p l => if (fanoLine l).contains p then 1 else 0
 
 def incidenceGram : Matrix 7 7 Int :=
   fun p q => sum 7 fun l => incidence p l * incidence q l
@@ -2135,7 +2153,7 @@ def weightedDefect (w : Vector 7 Rat) (ξ : Vector 7 Rat) : Vector 7 Rat :=
 def weightedIncidenceInverse (w : Vector 7 Rat) : Matrix 7 7 Rat :=
   fun p l => incidenceInverse l p / w l
 
-private def rowExpansion [CommRing K] [DecidableEq K] (minor : Nat → K)
+private def rowExpansion [OfNat K 0] [Mul K] [Neg K] [Sub K] [DecidableEq K] (minor : Nat → K)
     (j : Nat) : List K → K
   | [] => 0
   | a :: xs =>
@@ -2150,7 +2168,8 @@ private theorem rowExpansion_cons (minor : Nat → Rat) (j : Nat) (a : Rat) (xs 
   · simp [rowExpansion, h]
 
 /-- Determinant by alternating expansion along the first row. -/
-def laplaceDet [CommRing K] [DecidableEq K] : Nat → List (List K) → K
+def laplaceDet [OfNat K 0] [OfNat K 1] [Mul K] [Neg K] [Sub K] [DecidableEq K] :
+    Nat → List (List K) → K
   | 0, _ => 1
   | _ + 1, [] => 0
   | n + 1, row :: rows => rowExpansion (fun j => laplaceDet n (rows.map (·.eraseIdx j))) 0 row
@@ -2158,7 +2177,8 @@ def laplaceDet [CommRing K] [DecidableEq K] : Nat → List (List K) → K
 def matrixRows (M : Matrix n n K) : List (List K) :=
   List.ofFn fun i => List.ofFn (M i)
 
-def determinant [CommRing K] [DecidableEq K] (M : Matrix n n K) : K :=
+def determinant [OfNat K 0] [OfNat K 1] [Mul K] [Neg K] [Sub K] [DecidableEq K]
+    (M : Matrix n n K) : K :=
   laplaceDet n (matrixRows M)
 
 private theorem rowExpansion_scale (f g : Nat → Rat) (a m : Rat)
@@ -11429,14 +11449,14 @@ def transportProduct (family : Fin 7 → IntegralTransport rank) : Nat :=
 private theorem product_nat_one (weights : List Nat) :
     product weights = 1 ↔ ∀ w ∈ weights, w = 1 := by
   induction weights with
-  | nil => simp [product]
+  | nil => exact ⟨(fun _ _ h => nomatch h), fun _ => rfl⟩
   | cons w ws ih =>
     change w * product ws = 1 ↔ ∀ x ∈ w :: ws, x = 1
     constructor
     · intro h x hx
-      rcases List.mem_cons.mp hx with hhead | htail
-      · exact hhead.trans (Nat.eq_one_of_mul_eq_one_right h)
-      · exact ih.mp (Nat.eq_one_of_mul_eq_one_left h) x htail
+      cases hx with
+      | head => exact Num.K7x.left_one h
+      | tail _ htail => exact ih.mp (Num.K7x.right_one h) x htail
     · intro h
       rw [h w List.mem_cons_self,
         ih.mpr (fun x hx => h x (List.mem_cons_of_mem w hx)), Nat.one_mul]
@@ -13816,6 +13836,33 @@ theorem A2 (history : Nat → TwoLevelState) (start : Same (history 0) P)
   let ⟨n, hn⟩ := realized
   let ⟨j, _, h, k⟩ := first_transition history start n (realized_ne hn)
   ⟨j, h, k⟩
+
+/-- S1's first difference has only the unrealized boundary before it. -/
+theorem A2_first_disturbance (history : Nat → TwoLevelState) (start : Same (history 0) P)
+    (realized : ∃ n, Q.eq (normSquared (history n)) Q.one) :
+    ∃ j, (∀ i, i ≤ j → Same (history i) P ∧ ¬ Q.eq (normSquared (history i)) Q.one) ∧
+      ¬ Same (history (j + 1)) P := by
+  have scan : ∀ n,
+      (∃ j, j < n ∧ (∀ i, i ≤ j → Same (history i) P) ∧ ¬ Same (history (j + 1)) P) ∨
+        (∀ i, i ≤ n → Same (history i) P) := by
+    intro n
+    induction n with
+    | zero =>
+      exact Or.inr fun i hi => (Nat.le_zero.mp hi).symm ▸ start
+    | succ n ih =>
+      obtain ⟨j, hj, atBoundary, changeAt⟩ | atBoundary := ih
+      · exact Or.inl ⟨j, Nat.lt_trans hj (Nat.lt_succ_self n), atBoundary, changeAt⟩
+      · by_cases h : Q.eq (normSquared (history (n + 1))) Q.zero
+        · apply Or.inr
+          intro i hi
+          by_cases he : i = n + 1
+          · exact he.symm ▸ (normSquared_zero_iff _).mp h
+          · exact atBoundary i (Nat.le_of_lt_succ (Nat.lt_of_le_of_ne hi he))
+        · exact Or.inl ⟨n, Nat.lt_succ_self n, atBoundary, fun hs => h ((normSquared_zero_iff _).mpr hs)⟩
+  obtain ⟨n, hn⟩ := realized
+  obtain ⟨j, _, atBoundary, changeAt⟩ | atBoundary := scan n
+  · exact ⟨j, fun i hi => ⟨atBoundary i hi, fun hr => realized_ne hr (atBoundary i hi)⟩, changeAt⟩
+  · exact (realized_ne hn (atBoundary n (Nat.le_refl n))).elim
 
 def Symmetry (g : TwoLevelState → TwoLevelState) : Prop := ∀ a, Q.eq (normSquared (g a)) (normSquared a)
 

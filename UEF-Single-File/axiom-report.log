@@ -1,55 +1,55 @@
-UEF.lean:5584:8: warning: unused variable `m`
+UEF.lean:5604:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5605:8: warning: unused variable `q`
+UEF.lean:5625:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5622:8: warning: unused variable `q`
+UEF.lean:5642:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5627:7: warning: unused variable `i`
+UEF.lean:5647:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5629:7: warning: unused variable `q`
+UEF.lean:5649:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8249:5: warning: unused variable `hR`
+UEF.lean:8269:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13417:11: warning: unused variable `f`
+UEF.lean:13437:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13419:11: warning: unused variable `f`
+UEF.lean:13439:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14356:40: warning: unused variable `μ`
+UEF.lean:14403:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14359:32: warning: unused variable `ρ`
+UEF.lean:14406:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14360:45: warning: unused variable `μ`
+UEF.lean:14407:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14363:52: warning: unused variable `μ`
+UEF.lean:14410:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15863:68: warning: unused variable `x`
+UEF.lean:15910:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16948:54: warning: unused variable `L`
+UEF.lean:16995:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23437:4: warning: unused variable `fuel`
+UEF.lean:23484:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23438:4: warning: unused variable `fuel`
+UEF.lean:23485:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23445:4: warning: unused variable `fuel`
+UEF.lean:23492:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23451:4: warning: unused variable `fuel`
+UEF.lean:23498:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7382,7 +7382,7 @@ theorem UEF.distanceSpectrum :
 'UEF.edgeCount' does not depend on any axioms
 theorem UEF.edgeCount :
   UEF.edges.length = 21
-'UEF.edges_spec' depends on axioms: [propext]
+'UEF.edges_spec' does not depend on any axioms
 theorem UEF.edges_spec :
   ∀ (i j : UEF.Point), (i, j) ∈ UEF.edges ↔ i < j
 'UEF.exactRatio_examples' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -7399,7 +7399,7 @@ theorem UEF.exactRatio_examples :
 theorem UEF.exact_normalizations :
   UEF.distanceMoment 1 = 105 ∧
     (UEF.sum 7 fun i => UEF.laplacian i i) = 210 ∧ UEF.Polynomial.degree UEF.seedGenerator = 26
-'UEF.fano_incidence' depends on axioms: [propext]
+'UEF.fano_incidence' does not depend on any axioms
 theorem UEF.fano_incidence :
   (∀ (l : Fin 7), (UEF.fanoLine l).length = 3 ∧ (UEF.fanoLine l).Nodup) ∧
     ∀ (i j : UEF.Point),
@@ -8912,7 +8912,7 @@ theorem UEF.MasterInvariant.generators_exact :
 theorem UEF.MasterInvariant.incidence_determinants :
   UEF.MasterInvariant.determinant UEF.MasterInvariant.labeledIncidence = -24 ∧
     UEF.MasterInvariant.determinant UEF.MasterInvariant.lineIncidence = -24
-'UEF.MasterInvariant.incidence_gram' depends on axioms: [propext]
+'UEF.MasterInvariant.incidence_gram' does not depend on any axioms
 theorem UEF.MasterInvariant.incidence_gram :
   ∀ (p q : UEF.Point), UEF.MasterInvariant.incidenceGram p q = (if p = q then 2 else 0) + 1
 'UEF.MasterInvariant.incidence_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -8923,7 +8923,7 @@ theorem UEF.MasterInvariant.incidence_inverse :
     ∀ (i j : Fin 7),
       (UEF.sum 7 fun p => UEF.MasterInvariant.incidenceInverse i p * ↑(UEF.MasterInvariant.incidence p j)) =
         if i = j then 1 else 0
-'UEF.MasterInvariant.lines_per_point' depends on axioms: [propext]
+'UEF.MasterInvariant.lines_per_point' does not depend on any axioms
 theorem UEF.MasterInvariant.lines_per_point :
   ∀ (p : UEF.Point), UEF.sum 7 (UEF.MasterInvariant.incidence p) = 3
 'UEF.MasterInvariant.master_quotient_products' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -9105,6 +9105,15 @@ theorem UEF.Riemann.spectral_bridge_conjugation :
 theorem UEF.Riemann.universal_critical_line_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (ξ : K → K),
     UEF.ZetaZerosOnCriticalLine c ξ ↔ ξ 0 ≠ 0 ∧ UEF.K7LockOnTheZeros c ξ
+'UEF.Roots.A2_first_disturbance' does not depend on any axioms
+theorem UEF.Roots.A2_first_disturbance :
+  ∀ (history : Nat → UEF.Roots.TwoLevelState),
+    UEF.Roots.Same (history 0) UEF.Roots.P →
+      (∃ n, (UEF.Roots.normSquared (history n)).eq UEF.Num.Q.one) →
+        ∃ j,
+          (∀ (i : Nat),
+              i ≤ j → UEF.Roots.Same (history i) UEF.Roots.P ∧ ¬(UEF.Roots.normSquared (history i)).eq UEF.Num.Q.one) ∧
+            ¬UEF.Roots.Same (history (j + 1)) UEF.Roots.P
 'UEF.Roots.binaryLog_bounds' does not depend on any axioms
 theorem UEF.Roots.binaryLog_bounds :
   ∀ (n : Nat), 0 < n → 2 ^ UEF.Roots.binaryLog n ≤ n ∧ n < 2 ^ (UEF.Roots.binaryLog n + 1)
@@ -9631,17 +9640,17 @@ theorem UEF.Transport.channel_field_round_trip :
 theorem UEF.Transport.coordinates_zero_iff :
   ∀ (x : UEF.Transport.IndexVector),
     (∀ (i : Fin 7), UEF.K7.coordinate x i = UEF.Transport.LogIndex.zero) ↔ x = UEF.Transport.zeroIndices
-'UEF.Transport.fano_weight' depends on axioms: [propext]
+'UEF.Transport.fano_weight' does not depend on any axioms
 theorem UEF.Transport.fano_weight :
   UEF.Transport.fanoTransport.weight = 24
 'UEF.Transport.field_channel_round_trip' does not depend on any axioms
 theorem UEF.Transport.field_channel_round_trip :
   ∀ (f : UEF.PrimitiveField), UEF.Transport.ofChannel (UEF.Transport.channel f) = f
-'UEF.Transport.fromFields_channel' depends on axioms: [propext]
+'UEF.Transport.fromFields_channel' does not depend on any axioms
 theorem UEF.Transport.fromFields_channel :
   ∀ {rank : Nat} (transports : UEF.PrimitiveField → UEF.Transport.IntegralTransport rank) (f : UEF.PrimitiveField),
     UEF.Transport.fromFields transports (UEF.Transport.channel f) = transports f
-'UEF.Transport.incidence_determinant' depends on axioms: [propext]
+'UEF.Transport.incidence_determinant' does not depend on any axioms
 theorem UEF.Transport.incidence_determinant :
   UEF.MasterInvariant.determinant UEF.MasterInvariant.incidence = -24
 'UEF.Transport.weightProduct_eq_index' does not depend on any axioms
@@ -9905,6 +9914,15 @@ theorem UEF.doubledQ.eq_1 :
 theorem UEF.edgeEnergy.eq_1 :
   ∀ (φ : UEF.Point → Rat) (e : UEF.Point × UEF.Point),
     UEF.edgeEnergy φ e = ↑(UEF.squaredDistance e.fst e.snd) * (φ e.fst - φ e.snd) ^ 2
+'UEF.exactListMem._proof_1' does not depend on any axioms
+theorem UEF.exactListMem._proof_1 :
+  ∀ {α : Type u_1} (p : α), p ∈ [] → False
+'UEF.exactListMem._proof_2' does not depend on any axioms
+theorem UEF.exactListMem._proof_2 :
+  ∀ {α : Type u_1} (p a : α) (tail : List α), p = a → p ∈ a :: tail
+'UEF.exactListMem._proof_3' does not depend on any axioms
+theorem UEF.exactListMem._proof_3 :
+  ∀ {α : Type u_1} (p a : α) (tail : List α), ¬p = a → ¬p ∈ tail → p ∈ a :: tail → False
 'UEF.exactRatio_examples._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.exactRatio_examples._proof_1_1 :
   UEF.ExactRatio.new 1 0 = none ∧
@@ -11733,7 +11751,7 @@ theorem _private.UEF.0.UEF.Synthesis.power_mod_period :
 '_private.UEF.0.UEF.Synthesis.power_mul_exponents' depends on axioms: [propext]
 theorem _private.UEF.0.UEF.Synthesis.power_mul_exponents :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
-'_private.UEF.0.UEF.Transport.product_nat_one' depends on axioms: [propext, Quot.sound]
+'_private.UEF.0.UEF.Transport.product_nat_one' does not depend on any axioms
 theorem _private.UEF.0.UEF.Transport.product_nat_one :
   ∀ (weights : List Nat), UEF.MasterInvariant.product weights = 1 ↔ ∀ (w : Nat), w ∈ weights → w = 1
 '_private.UEF.0.UEF.Tunneling.power_inverse' does not depend on any axioms
@@ -12946,9 +12964,6 @@ theorem UEF.MasterInvariant.difference_invariants._proof_1_1 :
           UEF.MasterInvariant.product UEF.MasterInvariant.positiveDifferences =
               2 ^ 22 * 3 ^ 10 * 5 ^ 6 * 7 ^ 3 * 11 ^ 2 * 13 * 17 ∧
             UEF.MasterInvariant.pairDifferences.sum = 928
-'UEF.MasterInvariant.incidence._proof_1' does not depend on any axioms
-theorem UEF.MasterInvariant.incidence._proof_1 :
-  LawfulBEq (Fin 7)
 'UEF.MasterInvariant.incidence_determinants._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.MasterInvariant.incidence_determinants._proof_1_1 :
   UEF.MasterInvariant.determinant UEF.MasterInvariant.labeledIncidence = -24 ∧
@@ -12969,15 +12984,16 @@ theorem UEF.MasterInvariant.instDecidableEqBridge._proof_2 :
   ∀ (x y : UEF.MasterInvariant.Bridge), ¬x.ctorIdx = y.ctorIdx → x = y → False
 'UEF.MasterInvariant.laplaceDet.eq_1' does not depend on any axioms
 theorem UEF.MasterInvariant.laplaceDet.eq_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] [inst_1 : DecidableEq K] (x : List (List K)),
-    UEF.MasterInvariant.laplaceDet 0 x = 1
+  ∀ {K : Type u_1} [inst : OfNat K 0] [inst_1 : OfNat K 1] [inst_2 : Mul K] [inst_3 : Neg K] [inst_4 : Sub K]
+    [inst_5 : DecidableEq K] (x : List (List K)), UEF.MasterInvariant.laplaceDet 0 x = 1
 'UEF.MasterInvariant.laplaceDet.eq_2' does not depend on any axioms
 theorem UEF.MasterInvariant.laplaceDet.eq_2 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] [inst_1 : DecidableEq K] (n : Nat),
-    UEF.MasterInvariant.laplaceDet n.succ [] = 0
+  ∀ {K : Type u_1} [inst : OfNat K 0] [inst_1 : OfNat K 1] [inst_2 : Mul K] [inst_3 : Neg K] [inst_4 : Sub K]
+    [inst_5 : DecidableEq K] (n : Nat), UEF.MasterInvariant.laplaceDet n.succ [] = 0
 'UEF.MasterInvariant.laplaceDet.eq_3' does not depend on any axioms
 theorem UEF.MasterInvariant.laplaceDet.eq_3 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] [inst_1 : DecidableEq K] (n : Nat) (row : List K) (rows : List (List K)),
+  ∀ {K : Type u_1} [inst : OfNat K 0] [inst_1 : OfNat K 1] [inst_2 : Mul K] [inst_3 : Neg K] [inst_4 : Sub K]
+    [inst_5 : DecidableEq K] (n : Nat) (row : List K) (rows : List (List K)),
     UEF.MasterInvariant.laplaceDet n.succ (row :: rows) =
       UEF.MasterInvariant.rowExpansion
         (fun j => UEF.MasterInvariant.laplaceDet n (List.map (fun x => x.eraseIdx j) rows)) 0 row
@@ -13019,9 +13035,9 @@ theorem UEF.MasterInvariant.unorderedPairs.eq_1 :
   ∀ {α : Type u_1}, UEF.MasterInvariant.unorderedPairs [] = []
 'UEF.MasterInvariant.unorderedPairs.eq_2' does not depend on any axioms
 theorem UEF.MasterInvariant.unorderedPairs.eq_2 :
-  ∀ {α : Type u_1} (a : α) (xs : List α),
-    UEF.MasterInvariant.unorderedPairs (a :: xs) =
-      List.map (fun b => (a, b)) xs ++ UEF.MasterInvariant.unorderedPairs xs
+  ∀ {α : Type u_1} (a : α) (tail : List α),
+    UEF.MasterInvariant.unorderedPairs (a :: tail) =
+      List.map (fun b => (a, b)) tail ++ UEF.MasterInvariant.unorderedPairs tail
 'UEF.MasterInvariant.weighted_incidence_inverse._simp_1_1' depends on axioms: [propext]
 theorem UEF.MasterInvariant.weighted_incidence_inverse._simp_1_1 :
   ∀ {α : Sort u_1} {a b : α}, (a = b) = (b = a)
@@ -14154,13 +14170,13 @@ theorem UEF.Topology.Space.whole :
 'UEF.Torus.predecessor._proof_1' does not depend on any axioms
 theorem UEF.Torus.predecessor._proof_1 :
   ∀ {n : Nat} (k : Nat), k + 1 < n + 1 → k < n + 1
-'UEF.Transport.IntegralTransport.defect_zero_iff' depends on axioms: [propext]
+'UEF.Transport.IntegralTransport.defect_zero_iff' does not depend on any axioms
 theorem UEF.Transport.IntegralTransport.defect_zero_iff :
   ∀ {rank : Nat} (t : UEF.Transport.IntegralTransport rank), t.defect = UEF.Transport.LogIndex.zero ↔ t.weight = 1
-'UEF.Transport.IntegralTransport.det_nonzero' depends on axioms: [propext]
+'UEF.Transport.IntegralTransport.det_nonzero' does not depend on any axioms
 theorem UEF.Transport.IntegralTransport.det_nonzero :
   ∀ {rank : Nat} (self : UEF.Transport.IntegralTransport rank), UEF.MasterInvariant.determinant self.delta ≠ 0
-'UEF.Transport.IntegralTransport.weight_positive' depends on axioms: [propext]
+'UEF.Transport.IntegralTransport.weight_positive' does not depend on any axioms
 theorem UEF.Transport.IntegralTransport.weight_positive :
   ∀ {rank : Nat} (t : UEF.Transport.IntegralTransport rank), 0 < t.weight
 'UEF.Transport.LogIndex.index_injective' does not depend on any axioms
@@ -14181,10 +14197,10 @@ theorem UEF.Transport.LogIndex.sum_zero_iff :
 'UEF.Transport.LogIndex.zero_iff' does not depend on any axioms
 theorem UEF.Transport.LogIndex.zero_iff :
   ∀ (a : UEF.Transport.LogIndex), a = UEF.Transport.LogIndex.zero ↔ a.index = 1
-'UEF.Transport.fanoTransport._proof_1' depends on axioms: [propext]
+'UEF.Transport.fanoTransport._proof_1' does not depend on any axioms
 theorem UEF.Transport.fanoTransport._proof_1 :
   UEF.MasterInvariant.determinant UEF.MasterInvariant.incidence ≠ 0
-'UEF.Transport.incidence_determinant._proof_1_1' depends on axioms: [propext]
+'UEF.Transport.incidence_determinant._proof_1_1' does not depend on any axioms
 theorem UEF.Transport.incidence_determinant._proof_1_1 :
   UEF.MasterInvariant.determinant UEF.MasterInvariant.incidence = -24
 'UEF.ZeroMode.FiberIntegral.add' does not depend on any axioms
@@ -14541,14 +14557,15 @@ theorem _private.UEF.0.UEF.MasterInvariant.ratio_nonzero._proof_1_2 :
   ∀ {a b : Nat}, b ≠ 0 → ↑a ≠ 0 → ↑b = 0 → False
 '_private.UEF.0.UEF.MasterInvariant.rowExpansion.eq_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.MasterInvariant.rowExpansion.eq_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] [inst_1 : DecidableEq K] (minor : Nat → K) (j : Nat),
-    UEF.MasterInvariant.rowExpansion minor j [] = 0
+  ∀ {K : Type u_1} [inst : OfNat K 0] [inst_1 : Mul K] [inst_2 : Neg K] [inst_3 : Sub K] [inst_4 : DecidableEq K]
+    (minor : Nat → K) (j : Nat), UEF.MasterInvariant.rowExpansion minor j [] = 0
 '_private.UEF.0.UEF.MasterInvariant.rowExpansion.eq_2' does not depend on any axioms
 theorem _private.UEF.0.UEF.MasterInvariant.rowExpansion.eq_2 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] [inst_1 : DecidableEq K] (minor : Nat → K) (j : Nat) (a : K) (xs : List K),
-    UEF.MasterInvariant.rowExpansion minor j (a :: xs) =
-      if a = 0 then -UEF.MasterInvariant.rowExpansion minor (j + 1) xs
-      else a * minor j - UEF.MasterInvariant.rowExpansion minor (j + 1) xs
+  ∀ {K : Type u_1} [inst : OfNat K 0] [inst_1 : Mul K] [inst_2 : Neg K] [inst_3 : Sub K] [inst_4 : DecidableEq K]
+    (minor : Nat → K) (j : Nat) (a : K) (tail : List K),
+    UEF.MasterInvariant.rowExpansion minor j (a :: tail) =
+      if a = 0 then -UEF.MasterInvariant.rowExpansion minor (j + 1) tail
+      else a * minor j - UEF.MasterInvariant.rowExpansion minor (j + 1) tail
 '_private.UEF.0.UEF.MasterInvariant.rowExpansion_cons._proof_1_4' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -14804,8 +14821,8 @@ theorem _private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_1 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K), UEF.Synthesis.evaluatePolynomial x [] = 0
 '_private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_2' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_2 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x a : K) (xs : List K),
-    UEF.Synthesis.evaluatePolynomial x (a :: xs) = a + x * UEF.Synthesis.evaluatePolynomial x xs
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x a : K) (tail : List K),
+    UEF.Synthesis.evaluatePolynomial x (a :: tail) = a + x * UEF.Synthesis.evaluatePolynomial x tail
 '_private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_10' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -14992,6 +15009,22 @@ theorem _private.UEF.0.UEF.ZeroMode.square_nonneg._proof_1_1 :
 '_private.UEF.0.UEF.ZeroMode.square_nonneg._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.ZeroMode.square_nonneg._proof_1_2 :
   ∀ (x : Rat), x * x = -x * -x
+'_private.UEF.0.UEF.exactListMem.match_9.eq_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.exactListMem.match_9.eq_1 :
+  ∀ {α : Type u_1} (motive : List α → Sort u_2) (h_1 : Unit → motive [])
+    (h_2 : (a : α) → (tail : List α) → motive (a :: tail)),
+    (match [] with
+      | [] => h_1 ()
+      | a :: tail => h_2 a tail) =
+      h_1 ()
+'_private.UEF.0.UEF.exactListMem.match_9.eq_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.exactListMem.match_9.eq_2 :
+  ∀ {α : Type u_1} (motive : List α → Sort u_2) (a : α) (tail : List α) (h_1 : Unit → motive [])
+    (h_2 : (a : α) → (tail : List α) → motive (a :: tail)),
+    (match a :: tail with
+      | [] => h_1 ()
+      | a :: tail => h_2 a tail) =
+      h_2 a tail
 '_private.UEF.0.UEF.fibonacci.match_1.eq_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.fibonacci.match_1.eq_1 :
   ∀ (motive : Nat → Sort u_1) (h_1 : Unit → motive 0) (h_2 : Unit → motive 1) (h_3 : (n : Nat) → motive n.succ.succ),
@@ -16436,7 +16469,7 @@ theorem UEF.Topology.Space.mk.sizeOf_spec :
     (intersection : ∀ {U V : UEF.Set α}, isOpen U → isOpen V → isOpen fun x => x ∈ U ∧ x ∈ V)
     (locally : ∀ {P : UEF.Set α}, (∀ (x : α), x ∈ P → ∃ U, isOpen U ∧ x ∈ U ∧ ∀ (y : α), y ∈ U → y ∈ P) → isOpen P),
     sizeOf { isOpen := isOpen, whole := whole, intersection := intersection, locally := locally } = 1 + sizeOf whole
-'UEF.Transport.IntegralTransport.mk.inj' depends on axioms: [propext]
+'UEF.Transport.IntegralTransport.mk.inj' does not depend on any axioms
 theorem UEF.Transport.IntegralTransport.mk.inj :
   ∀ {rank : Nat} {delta : UEF.Matrix rank rank Int} {det_nonzero : UEF.MasterInvariant.determinant delta ≠ 0}
     {delta_1 : UEF.Matrix rank rank Int} {det_nonzero_1 : UEF.MasterInvariant.determinant delta_1 ≠ 0},
@@ -16448,7 +16481,7 @@ theorem UEF.Transport.IntegralTransport.mk.injEq :
     (delta_1 : UEF.Matrix rank rank Int) (det_nonzero_1 : UEF.MasterInvariant.determinant delta_1 ≠ 0),
     ({ delta := delta, det_nonzero := det_nonzero } = { delta := delta_1, det_nonzero := det_nonzero_1 }) =
       (delta = delta_1)
-'UEF.Transport.IntegralTransport.mk.sizeOf_spec' depends on axioms: [propext]
+'UEF.Transport.IntegralTransport.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Transport.IntegralTransport.mk.sizeOf_spec :
   ∀ {rank : Nat} (delta : UEF.Matrix rank rank Int) (det_nonzero : UEF.MasterInvariant.determinant delta ≠ 0),
     sizeOf { delta := delta, det_nonzero := det_nonzero } = 1
@@ -16596,22 +16629,6 @@ theorem _private.UEF.0.UEF.MasterInvariant.laplaceDet.match_1.eq_3 :
       | n.succ, [] => h_2 n
       | n.succ, row :: rows => h_3 n row rows) =
       h_3 n row rows
-'_private.UEF.0.UEF.MasterInvariant.unorderedPairs.match_1.eq_1' does not depend on any axioms
-theorem _private.UEF.0.UEF.MasterInvariant.unorderedPairs.match_1.eq_1 :
-  ∀ {α : Type u_1} (motive : List α → Sort u_2) (h_1 : Unit → motive [])
-    (h_2 : (a : α) → (xs : List α) → motive (a :: xs)),
-    (match [] with
-      | [] => h_1 ()
-      | a :: xs => h_2 a xs) =
-      h_1 ()
-'_private.UEF.0.UEF.MasterInvariant.unorderedPairs.match_1.eq_2' does not depend on any axioms
-theorem _private.UEF.0.UEF.MasterInvariant.unorderedPairs.match_1.eq_2 :
-  ∀ {α : Type u_1} (motive : List α → Sort u_2) (a : α) (xs : List α) (h_1 : Unit → motive [])
-    (h_2 : (a : α) → (xs : List α) → motive (a :: xs)),
-    (match a :: xs with
-      | [] => h_1 ()
-      | a :: xs => h_2 a xs) =
-      h_2 a xs
 '_private.UEF.0.UEF.Num.R.TendsTo.mul_zero_right' does not depend on any axioms
 theorem _private.UEF.0.UEF.Num.R.TendsTo.mul_zero_right :
   ∀ {f g : Nat → UEF.Num.R} {b : UEF.Num.R},
@@ -17051,9 +17068,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3510
-Theorems with no axiom dependencies: 2921
-Theorems with axiom dependencies: 589
+Theorems audited: 3513
+Theorems with no axiom dependencies: 2939
+Theorems with axiom dependencies: 574
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544
