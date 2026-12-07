@@ -1,55 +1,55 @@
-UEF.lean:6137:8: warning: unused variable `m`
+UEF.lean:6156:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6158:8: warning: unused variable `q`
+UEF.lean:6177:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6175:8: warning: unused variable `q`
+UEF.lean:6194:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6180:7: warning: unused variable `i`
+UEF.lean:6199:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6182:7: warning: unused variable `q`
+UEF.lean:6201:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8804:5: warning: unused variable `hR`
+UEF.lean:8823:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13980:11: warning: unused variable `f`
+UEF.lean:13999:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13982:11: warning: unused variable `f`
+UEF.lean:14001:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14946:40: warning: unused variable `μ`
+UEF.lean:14965:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14949:32: warning: unused variable `ρ`
+UEF.lean:14968:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14950:45: warning: unused variable `μ`
+UEF.lean:14969:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14953:52: warning: unused variable `μ`
+UEF.lean:14972:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16453:68: warning: unused variable `x`
+UEF.lean:16472:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17538:54: warning: unused variable `L`
+UEF.lean:17557:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24027:4: warning: unused variable `fuel`
+UEF.lean:24046:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24028:4: warning: unused variable `fuel`
+UEF.lean:24047:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24035:4: warning: unused variable `fuel`
+UEF.lean:24054:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24041:4: warning: unused variable `fuel`
+UEF.lean:24060:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7555,7 +7555,7 @@ theorem UEF.mobius_realPart :
 'UEF.mobius_reciprocal' does not depend on any axioms
 theorem UEF.mobius_reciprocal :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), x ≠ 0 → x ≠ 1 → UEF.mobius x⁻¹ = 1 - UEF.mobius x
-'UEF.moment_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.moment_formula' does not depend on any axioms
 theorem UEF.moment_formula :
   ∀ (k : Nat), UEF.distanceMoment k = 3 * 1 ^ k + 9 * 3 ^ k + 3 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k
 'UEF.moment_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -9946,9 +9946,6 @@ theorem UEF.cyclotomic_divisor_products._proof_1_1 :
         (List.filterMap (fun d => if n % d = 0 then some (UEF.cyclotomic72 d) else none)
           (List.map (fun x => x + 1) (List.range n))) =
       UEF.Polynomial.add [-1] (UEF.Polynomial.monomial n)
-'UEF.distanceMoment.eq_1' does not depend on any axioms
-theorem UEF.distanceMoment.eq_1 :
-  ∀ (k : Nat), UEF.distanceMoment k = (List.map (fun x => x ^ k) UEF.edgeDistances).sum
 'UEF.distancePolynomial_expand._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.distancePolynomial_expand._proof_1_1 :
   ∀ (t : Int),
@@ -10102,25 +10099,6 @@ theorem UEF.medians_concur._proof_1_1 :
 'UEF.midpoint.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.midpoint.eq_1 :
   ∀ (a b : UEF.Coordinate), UEF.midpoint a b = ((a.fst + b.fst) / 2, (a.snd + b.snd) / 2)
-'UEF.moment_formula._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.moment_formula._proof_1_2 :
-  ∀ (k : Nat),
-    4 ^ k +
-        (4 ^ k +
-          (4 ^ k +
-            (1 ^ k +
-              (1 ^ k +
-                (1 ^ k +
-                  (12 ^ k +
-                    (12 ^ k +
-                      (9 ^ k +
-                        (3 ^ k +
-                          (3 ^ k +
-                            (12 ^ k +
-                              (3 ^ k +
-                                (9 ^ k +
-                                  (3 ^ k + (3 ^ k + (3 ^ k + (9 ^ k + (3 ^ k + (3 ^ k + (3 ^ k + 0)))))))))))))))))))) =
-      3 * 1 ^ k + 9 * 3 ^ k + 3 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k
 'UEF.moment_recurrence._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.moment_recurrence._proof_1_1 :
   ∀ (k : Nat),
@@ -16588,9 +16566,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3458
+Theorems audited: 3456
 Theorems with no axiom dependencies: 3031
-Theorems with axiom dependencies: 427
+Theorems with axiom dependencies: 425
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

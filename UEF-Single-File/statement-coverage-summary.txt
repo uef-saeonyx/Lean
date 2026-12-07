@@ -17,7 +17,7 @@ Matching written statements records a source match. Translated statements need m
 The A2 first-disturbance boundary, Fano pair incidence and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
 The 72nd-root grid, root-exponent multiplicities, ordinate identities and positive golden partition uniqueness have zero axiom dependencies.
-The radial and combined distance-moment formulas and the 16 subset complement equalities have zero axiom dependencies.
+The pairwise, radial, and combined distance-moment formulas and the 16 subset complement equalities have zero axiom dependencies.
 
 Open conclusions
 A2 to universal K7: the history in UEF.Roots.A2_first_disturbance carries two rational complex coordinates per state. The port still needs to construct the seven universal defect channels from the first disturbance and show that the resulting vector satisfies K7 closure. The conscious K7 case is separate.

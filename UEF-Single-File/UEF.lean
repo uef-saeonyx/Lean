@@ -417,12 +417,140 @@ theorem distanceSpectrum :
     ([1, 3, 4, 9, 12].map fun d => edgeDistances.count d) = [3, 9, 3, 3, 3] ∧
     edgeDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
 
+namespace Riemann
+
+private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
+    ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
+  | [], h => nomatch h
+  | b :: bs, h => by
+    cases hab : (a == b) with
+    | true =>
+      cases LawfulBEq.eq_of_beq hab
+      change (a :: bs).Perm (a :: (match a == a with
+        | true => bs
+        | false => a :: bs.erase a))
+      rw [hab]
+    | false =>
+      have htail : bs.contains a = true := by
+        change (match a == b with | true => true | false => bs.contains a) = true at h
+        rw [hab] at h
+        exact h
+      have hba : (b == a) = false := by
+        cases h' : (b == a) with
+        | false => rfl
+        | true =>
+          cases LawfulBEq.eq_of_beq h'
+          exact Bool.noConfusion (hab.symm.trans (ReflBEq.rfl : (a == a) = true))
+      change (b :: bs).Perm (a :: (match b == a with
+        | true => bs
+        | false => b :: bs.erase a))
+      rw [hba]
+      exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
+
+private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
+    ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
+  | [], [], _ => .nil
+  | [], _ :: _, h => nomatch h
+  | a :: xs, ys, h => by
+    change (ys.contains a && xs.isPerm (ys.erase a)) = true at h
+    cases hc : ys.contains a with
+    | false =>
+      rw [hc] at h
+      nomatch h
+    | true =>
+      rw [hc] at h
+      exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
+        (verified_erase_of_contains a ys hc).symm
+
+private theorem permutation_of_test [DecidableEq α] (xs ys : List α)
+    (h : @List.isPerm α ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
+  letI : BEq α := ⟨fun a b => decide (a = b)⟩
+  letI : LawfulBEq α :=
+    { rfl := decide_eq_true rfl
+      eq_of_beq := of_decide_eq_true }
+  exact verified_list_permutation xs ys h
+
+private theorem int_permutation_of_test (xs ys : List Int)
+    (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys :=
+  permutation_of_test xs ys h
+
+end Riemann
+
+namespace Synthesis
+
+private theorem moment_power_cast (d k : Nat) : Int.ofNat d ^ k = Int.ofNat (d ^ k) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Int.pow_succ, ih, Nat.pow_succ]
+    rfl
+
+private theorem moment_sum_cast (k : Nat) (ds : List Nat) :
+    ((ds.map Int.ofNat).map (· ^ k)).sum = Int.ofNat ((ds.map (· ^ k)).sum) := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    change (Int.ofNat d) ^ k + ((ds.map Int.ofNat).map (· ^ k)).sum =
+      Int.ofNat (d ^ k + (ds.map (· ^ k)).sum)
+    rw [moment_power_cast, ih]
+    rfl
+
+private theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
+    ((ds ++ es).map (· ^ k)).sum = (ds.map (· ^ k)).sum + (es.map (· ^ k)).sum := by
+  induction ds with
+  | nil => exact (Nat.zero_add _).symm
+  | cons d ds ih =>
+    change d ^ k + ((ds ++ es).map (· ^ k)).sum =
+      (d ^ k + (ds.map (· ^ k)).sum) + (es.map (· ^ k)).sum
+    rw [ih, Nat.add_assoc]
+
+private theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es) :
+    (ds.map (· ^ k)).sum = (es.map (· ^ k)).sum := by
+  induction h with
+  | nil => rfl
+  | cons d _ ih => exact congrArg (d ^ k + ·) ih
+  | swap d e ds =>
+    change e ^ k + (d ^ k + (ds.map (· ^ k)).sum) =
+      d ^ k + (e ^ k + (ds.map (· ^ k)).sum)
+    rw [← Nat.add_assoc (e ^ k), Nat.add_comm (e ^ k), Nat.add_assoc]
+  | trans _ _ ih ih' => exact ih.trans ih'
+
+private theorem nat_power_sum_replicate (k d m : Nat) :
+    ((List.replicate m d).map (· ^ k)).sum = m * d ^ k := by
+  induction m with
+  | zero => exact (Nat.zero_mul _).symm
+  | succ m ih =>
+    change d ^ k + ((List.replicate m d).map (· ^ k)).sum = (m + 1) * d ^ k
+    rw [ih, Nat.succ_mul, Nat.add_comm]
+
+private def pairNaturalDistances : List Nat :=
+  [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3, 12, 3, 9, 3, 3, 3, 9, 3, 3, 3]
+
+private theorem pair_distances_cast : edgeDistances = pairNaturalDistances.map Int.ofNat := by decide
+
+end Synthesis
+
 theorem moment_formula (k : Nat) :
     distanceMoment k = 3 * 1 ^ k + 9 * 3 ^ k + 3 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k := by
-  have h : edgeDistances = [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3,
-    12, 3, 9, 3, 3, 3, 9, 3, 3, 3] := by decide
-  simp only [distanceMoment, h, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-  grind only
+  let grouped := List.replicate 3 (1 : Nat) ++ List.replicate 9 3 ++ List.replicate 3 4 ++
+    List.replicate 3 9 ++ List.replicate 3 12
+  have hp : Synthesis.pairNaturalDistances.Perm grouped :=
+    Riemann.permutation_of_test _ _ (by decide)
+  unfold distanceMoment
+  rw [Synthesis.pair_distances_cast, Synthesis.moment_sum_cast, Synthesis.nat_power_sum_perm k hp]
+  change Int.ofNat (((List.replicate 3 1 ++ List.replicate 9 3 ++ List.replicate 3 4 ++
+    List.replicate 3 9 ++ List.replicate 3 12).map (· ^ k)).sum) = _
+  rw [Synthesis.nat_power_sum_append, Synthesis.nat_power_sum_append,
+    Synthesis.nat_power_sum_append, Synthesis.nat_power_sum_append,
+    Synthesis.nat_power_sum_replicate, Synthesis.nat_power_sum_replicate,
+    Synthesis.nat_power_sum_replicate, Synthesis.nat_power_sum_replicate,
+    Synthesis.nat_power_sum_replicate]
+  rw [show (1 : Int) = Int.ofNat 1 from rfl, show (3 : Int) = Int.ofNat 3 from rfl,
+    show (4 : Int) = Int.ofNat 4 from rfl, show (9 : Int) = Int.ofNat 9 from rfl,
+    show (12 : Int) = Int.ofNat 12 from rfl,
+    Synthesis.moment_power_cast, Synthesis.moment_power_cast, Synthesis.moment_power_cast,
+    Synthesis.moment_power_cast, Synthesis.moment_power_cast]
+  rfl
 
 theorem initial_moments :
     List.map distanceMoment [0, 1, 2, 3, 4, 5] = [21, 105, 807, 7809, 83391, 928905] := by decide
@@ -1050,65 +1178,6 @@ private theorem pow_add_exact [CommRing K] (x : K) (a b : Nat) :
   | zero => rw [Nat.add_zero, Semiring.pow_zero, Semiring.mul_one]
   | succ b ih =>
     rw [Nat.add_succ, Semiring.pow_succ x (a + b), ih, Semiring.mul_assoc, Semiring.pow_succ x b]
-
-namespace Riemann
-
-private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
-    ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
-  | [], h => nomatch h
-  | b :: bs, h => by
-    cases hab : (a == b) with
-    | true =>
-      cases LawfulBEq.eq_of_beq hab
-      change (a :: bs).Perm (a :: (match a == a with
-        | true => bs
-        | false => a :: bs.erase a))
-      rw [hab]
-    | false =>
-      have htail : bs.contains a = true := by
-        change (match a == b with | true => true | false => bs.contains a) = true at h
-        rw [hab] at h
-        exact h
-      have hba : (b == a) = false := by
-        cases h' : (b == a) with
-        | false => rfl
-        | true =>
-          cases LawfulBEq.eq_of_beq h'
-          exact Bool.noConfusion (hab.symm.trans (ReflBEq.rfl : (a == a) = true))
-      change (b :: bs).Perm (a :: (match b == a with
-        | true => bs
-        | false => b :: bs.erase a))
-      rw [hba]
-      exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
-
-private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
-    ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
-  | [], [], _ => .nil
-  | [], _ :: _, h => nomatch h
-  | a :: xs, ys, h => by
-    change (ys.contains a && xs.isPerm (ys.erase a)) = true at h
-    cases hc : ys.contains a with
-    | false =>
-      rw [hc] at h
-      nomatch h
-    | true =>
-      rw [hc] at h
-      exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
-        (verified_erase_of_contains a ys hc).symm
-
-private theorem permutation_of_test [DecidableEq α] (xs ys : List α)
-    (h : @List.isPerm α ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
-  letI : BEq α := ⟨fun a b => decide (a = b)⟩
-  letI : LawfulBEq α :=
-    { rfl := decide_eq_true rfl
-      eq_of_beq := of_decide_eq_true }
-  exact verified_list_permutation xs ys h
-
-private theorem int_permutation_of_test (xs ys : List Int)
-    (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys :=
-  permutation_of_test xs ys h
-
-end Riemann
 
 private theorem sum_map_append_exact [CommRing K] (f : α → K) (xs ys : List α) :
     ((xs ++ ys).map f).sum = (xs.map f).sum + (ys.map f).sum := by
@@ -2688,60 +2757,10 @@ theorem combined_spectrum :
     ([1, 3, 4, 9, 12].map fun d => combinedDistances.count d) = [6, 9, 6, 3, 3] ∧
     combinedDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
 
-private theorem moment_power_cast (d k : Nat) : Int.ofNat d ^ k = Int.ofNat (d ^ k) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Int.pow_succ, ih, Nat.pow_succ]
-    rfl
-
-private theorem moment_sum_cast (k : Nat) (ds : List Nat) :
-    ((ds.map Int.ofNat).map (· ^ k)).sum = Int.ofNat ((ds.map (· ^ k)).sum) := by
-  induction ds with
-  | nil => rfl
-  | cons d ds ih =>
-    change (Int.ofNat d) ^ k + ((ds.map Int.ofNat).map (· ^ k)).sum =
-      Int.ofNat (d ^ k + (ds.map (· ^ k)).sum)
-    rw [moment_power_cast, ih]
-    rfl
-
-private theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
-    ((ds ++ es).map (· ^ k)).sum = (ds.map (· ^ k)).sum + (es.map (· ^ k)).sum := by
-  induction ds with
-  | nil => exact (Nat.zero_add _).symm
-  | cons d ds ih =>
-    change d ^ k + ((ds ++ es).map (· ^ k)).sum =
-      (d ^ k + (ds.map (· ^ k)).sum) + (es.map (· ^ k)).sum
-    rw [ih, Nat.add_assoc]
-
-private theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es) :
-    (ds.map (· ^ k)).sum = (es.map (· ^ k)).sum := by
-  induction h with
-  | nil => rfl
-  | cons d _ ih => exact congrArg (d ^ k + ·) ih
-  | swap d e ds =>
-    change e ^ k + (d ^ k + (ds.map (· ^ k)).sum) =
-      d ^ k + (e ^ k + (ds.map (· ^ k)).sum)
-    rw [← Nat.add_assoc (e ^ k), Nat.add_comm (e ^ k), Nat.add_assoc]
-  | trans _ _ ih ih' => exact ih.trans ih'
-
-private theorem nat_power_sum_replicate (k d m : Nat) :
-    ((List.replicate m d).map (· ^ k)).sum = m * d ^ k := by
-  induction m with
-  | zero => exact (Nat.zero_mul _).symm
-  | succ m ih =>
-    change d ^ k + ((List.replicate m d).map (· ^ k)).sum = (m + 1) * d ^ k
-    rw [ih, Nat.succ_mul, Nat.add_comm]
-
 private def radialNaturalDistances : List Nat := [4, 4, 4, 1, 1, 1]
-
-private def pairNaturalDistances : List Nat :=
-  [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3, 12, 3, 9, 3, 3, 3, 9, 3, 3, 3]
 
 private theorem radial_distances_cast : radialDistances = radialNaturalDistances.map Int.ofNat :=
   radial_distances_exact
-
-private theorem pair_distances_cast : edgeDistances = pairNaturalDistances.map Int.ofNat := by decide
 
 theorem radial_moment_formula (k : Nat) : radialMoment k = 3 * 1 ^ k + 3 * 4 ^ k := by
   let grouped := List.replicate 3 (1 : Nat) ++ List.replicate 3 4
