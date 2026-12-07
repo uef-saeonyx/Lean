@@ -36,9 +36,10 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Check UEF.lean and print every theorem's axiom dependencies
+      - name: Check UEF.lean and print each theorem statement and its axiom dependencies
         env:
           UEF_AXIOM_REPORT_ONLY: '1'
+          UEF_AXIOM_REPORT_STATEMENTS: '1'
         run: lake env lean UEF.lean 2>&1 | tee "$RUNNER_TEMP/uef-single-file-build.log"
 
       - name: Upload the theorem and axiom report

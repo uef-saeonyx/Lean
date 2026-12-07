@@ -1,5 +1,8 @@
 import Lean
 
+local instance (priority := high) (n : Nat) : NeZero n.succ :=
+  ⟨fun h => Nat.noConfusion h⟩
+
 /-!
 # THE GEOMETRIC SEED, K7 CLOSURE, AND THE LOCK
 
@@ -1093,7 +1096,8 @@ private theorem one_div_mul [Field K] {x : K} (hx : x ≠ 0) : (1 / x) * x = 1 :
 
 theorem mobius_conj [Field K] (c : Conjugation K) (x : K) :
     c.apply (mobius x) = mobius (c.apply x) := by
-  simp only [mobius, c.div, c.sub, c.one]
+  unfold mobius
+  rw [c.div, c.sub, c.one]
 
 theorem mobius_critical [Field K] (c : Conjugation K) (x : K) (hx : x ≠ 1) :
     mobius x + c.apply (mobius x) = 1 ↔ x * c.apply x = 1 := by
@@ -1172,7 +1176,13 @@ theorem decideZetaOrbitLock_eq_true [Field K] [DecidableEq K]
     (c : Conjugation K) (ξ : K → K) (s : K) :
     decideZetaOrbitLock c ξ s = some true ↔
       (ξ s = 0 ∧ s ≠ 0 ∧ s ≠ 1) ∧ inverseMobius s * c.apply (inverseMobius s) = 1 := by
-  by_cases h : ξ s = 0 ∧ s ≠ 0 ∧ s ≠ 1 <;> simp [decideZetaOrbitLock, h]
+  unfold decideZetaOrbitLock
+  by_cases h : ξ s = 0 ∧ s ≠ 0 ∧ s ≠ 1
+  · rw [if_pos h]
+    exact ⟨fun hs => ⟨h, of_decide_eq_true (Option.some.inj hs)⟩,
+      fun hs => congrArg some (decide_eq_true hs.2)⟩
+  · rw [if_neg h]
+    exact ⟨(fun hs => nomatch hs), fun hs => (h hs.1).elim⟩
 
 /-- The two symmetries transport zeros to the other three points in the orbit. -/
 theorem zero_orbit_symmetries [Field K] (c : Conjugation K) (ξ : K → K)
@@ -1232,7 +1242,9 @@ theorem powers_multiply [CommRing K] (x y : K) (n : Nat) :
 theorem conjugation_preserves_power [Field K] (c : Conjugation K) (x : K) (n : Nat) :
     c.apply (x ^ n) = c.apply x ^ n := by
   induction n with
-  | zero => simp [Semiring.pow_zero, c.one]
+  | zero =>
+    exact (congrArg c.apply (Semiring.pow_zero x)).trans
+      (c.one.trans (Semiring.pow_zero (c.apply x)).symm)
   | succ n ih => rw [Semiring.pow_succ, Semiring.pow_succ (c.apply x), c.mul, ih]
 
 structure SquaredNorm (K R : Type) [Field K] [Field R] [LE R] (c : Conjugation K) where
@@ -8019,29 +8031,142 @@ structure Measure where
 def max7 (f : Fin 7 → Int) : Int :=
   max (f 0) (max (f 1) (max (f 2) (max (f 3) (max (f 4) (max (f 5) (f 6))))))
 
-theorem max7_le {f : Fin 7 → Int} {c : Int} : max7 f ≤ c ↔ ∀ i, f i ≤ c := by
-  simp only [max7, Int.max_le]
+private theorem sub_zero_iff_le {a b : Nat} : a - b = 0 ↔ a ≤ b := by
   constructor
-  · intro ⟨h0, h1, h2, h3, h4, h5, h6⟩ i
+  · intro zero
+    cases Nat.le_total a b with
+    | inl h => exact h
+    | inr h =>
+      obtain ⟨k, e⟩ := Nat.le.dest h
+      have hk : k = 0 := by
+        rw [← e, Nat.add_comm b k, Num.N.sub_cancel] at zero
+        exact zero
+      exact Nat.le_of_eq (e.symm.trans (congrArg (b + ·) hk))
+  · intro h
+    obtain ⟨k, e⟩ := Nat.le.dest h
+    have allOffsets (t : Nat) : a - (a + t) = 0 := by
+      induction t with
+      | zero =>
+        change a - a = 0
+        exact (congrArg (· - a) (Nat.zero_add a).symm).trans (Num.N.sub_cancel 0 a)
+      | succ t ih =>
+        rw [Nat.add_succ, Nat.sub_succ, ih]
+        rfl
+    exact e ▸ allOffsets k
+
+private theorem subNatNat_nonneg (a b : Nat) : Int.NonNeg (Int.subNatNat a b) ↔ b ≤ a := by
+  unfold Int.subNatNat
+  cases h : b - a with
+  | zero => exact ⟨fun _ => sub_zero_iff_le.mp h, fun _ => Int.NonNeg.mk _⟩
+  | succ n =>
+    exact ⟨(fun hp => nomatch hp), fun hh => Nat.noConfusion (h.symm.trans (sub_zero_iff_le.mpr hh))⟩
+
+private theorem le_ofNat_ofNat (a b : Nat) : Int.ofNat a ≤ Int.ofNat b ↔ a ≤ b := by
+  cases a with
+  | zero =>
+    exact ⟨fun _ => Nat.zero_le b, fun _ => by
+      cases b <;> exact Int.NonNeg.mk _⟩
+  | succ a => exact subNatNat_nonneg b a.succ
+
+private theorem le_negSucc_negSucc (a b : Nat) : Int.negSucc a ≤ Int.negSucc b ↔ b ≤ a :=
+  ⟨fun h => Nat.le_of_succ_le_succ ((subNatNat_nonneg a.succ b.succ).mp h),
+    fun h => (subNatNat_nonneg a.succ b.succ).mpr (Nat.succ_le_succ h)⟩
+
+private theorem not_ofNat_le_negSucc (a b : Nat) : ¬ Int.ofNat a ≤ Int.negSucc b := by
+  intro h
+  cases a with
+  | zero => nomatch h
+  | succ n => nomatch h
+
+private theorem negSucc_le_ofNat (a b : Nat) : Int.negSucc a ≤ Int.ofNat b :=
+  Int.NonNeg.mk _
+
+private theorem int_le_trans {a b c : Int} (hab : a ≤ b) (hbc : b ≤ c) : a ≤ c := by
+  cases a <;> cases b <;> cases c
+  all_goals first
+    | exact (le_ofNat_ofNat _ _).mpr (Nat.le_trans ((le_ofNat_ofNat _ _).mp hab) ((le_ofNat_ofNat _ _).mp hbc))
+    | exact (le_negSucc_negSucc _ _).mpr
+        (Nat.le_trans ((le_negSucc_negSucc _ _).mp hbc) ((le_negSucc_negSucc _ _).mp hab))
+    | exact negSucc_le_ofNat _ _
+    | exact (not_ofNat_le_negSucc _ _ hab).elim
+    | exact (not_ofNat_le_negSucc _ _ hbc).elim
+
+private theorem int_le_total (a b : Int) : a ≤ b ∨ b ≤ a := by
+  cases a with
+  | ofNat a =>
+    cases b with
+    | ofNat b =>
+      exact (Nat.le_total a b).elim
+        (fun h => Or.inl ((le_ofNat_ofNat a b).mpr h)) (fun h => Or.inr ((le_ofNat_ofNat b a).mpr h))
+    | negSucc b => exact Or.inr (negSucc_le_ofNat b a)
+  | negSucc a =>
+    cases b with
+    | ofNat b => exact Or.inl (negSucc_le_ofNat a b)
+    | negSucc b =>
+      exact (Nat.le_total b a).elim
+        (fun h => Or.inl ((le_negSucc_negSucc a b).mpr h)) (fun h => Or.inr ((le_negSucc_negSucc b a).mpr h))
+
+private theorem int_le_refl (a : Int) : a ≤ a :=
+  match a with
+  | .ofNat a => (le_ofNat_ofNat a a).mpr (Nat.le_refl a)
+  | .negSucc a => (le_negSucc_negSucc a a).mpr (Nat.le_refl a)
+
+private theorem int_le_antisymm {a b : Int} (h : a ≤ b) (g : b ≤ a) : a = b := by
+  cases a <;> cases b
+  all_goals first
+    | exact congrArg Int.ofNat (Nat.le_antisymm ((le_ofNat_ofNat _ _).mp h) ((le_ofNat_ofNat _ _).mp g))
+    | exact congrArg Int.negSucc (Nat.le_antisymm ((le_negSucc_negSucc _ _).mp g) ((le_negSucc_negSucc _ _).mp h))
+    | exact (not_ofNat_le_negSucc _ _ h).elim
+    | exact (not_ofNat_le_negSucc _ _ g).elim
+
+private theorem int_max_le {a b c : Int} : max a b ≤ c ↔ a ≤ c ∧ b ≤ c := by
+  change (if a ≤ b then b else a) ≤ c ↔ _
+  by_cases hab : a ≤ b
+  · rw [if_pos hab]
+    exact ⟨fun h => ⟨int_le_trans hab h, h⟩, And.right⟩
+  · rw [if_neg hab]
+    have hba := (int_le_total a b).resolve_left hab
+    exact ⟨fun h => ⟨h, int_le_trans hba h⟩, And.left⟩
+
+private theorem int_pos_of_nonneg_ne_zero {a : Int} (h : 0 ≤ a) (ne : a ≠ 0) : 0 < a := by
+  cases a with
+  | ofNat n =>
+    cases n with
+    | zero => exact (ne rfl).elim
+    | succ n => exact (le_ofNat_ofNat 1 n.succ).mpr (Nat.succ_le_succ (Nat.zero_le n))
+  | negSucc n => exact (not_ofNat_le_negSucc 0 n h).elim
+
+theorem max7_le {f : Fin 7 → Int} {c : Int} : max7 f ≤ c ↔ ∀ i, f i ≤ c := by
+  unfold max7
+  constructor
+  · intro h i
+    obtain ⟨h0, h⟩ := int_max_le.mp h
+    obtain ⟨h1, h⟩ := int_max_le.mp h
+    obtain ⟨h2, h⟩ := int_max_le.mp h
+    obtain ⟨h3, h⟩ := int_max_le.mp h
+    obtain ⟨h4, h⟩ := int_max_le.mp h
+    obtain ⟨h5, h6⟩ := int_max_le.mp h
     match i with
     | ⟨0, _⟩ => exact h0 | ⟨1, _⟩ => exact h1 | ⟨2, _⟩ => exact h2 | ⟨3, _⟩ => exact h3
     | ⟨4, _⟩ => exact h4 | ⟨5, _⟩ => exact h5 | ⟨6, _⟩ => exact h6
+    | ⟨k + 7, hk⟩ => exact (Nat.not_lt_of_ge (Nat.le_add_left 7 k) hk).elim
   · intro h
-    exact ⟨h 0, h 1, h 2, h 3, h 4, h 5, h 6⟩
+    exact int_max_le.mpr ⟨h 0, int_max_le.mpr ⟨h 1, int_max_le.mpr ⟨h 2, int_max_le.mpr
+      ⟨h 3, int_max_le.mpr ⟨h 4, int_max_le.mpr ⟨h 5, h 6⟩⟩⟩⟩⟩⟩
 
 theorem le_max7 (f : Fin 7 → Int) (i : Fin 7) : f i ≤ max7 f :=
-  (max7_le.mp (Int.le_refl _)) i
+  (max7_le.mp (int_le_refl _)) i
 
 /-- F* = max(F₁,…,F₇).   (§5.3) -/
 def Fstar (m : Measure) (Ξ : Defects) : Int := max7 (fun i => m.g i (Ξ i))
 
 theorem g_nonneg (m : Measure) {Ξ : Defects} (h : NonNeg Ξ) (i : Fin 7) : 0 ≤ m.g i (Ξ i) := by
   by_cases hz : Ξ i = 0
-  · have h0 := m.at_zero i; rw [hz]; omega
-  · have hlt : 0 < Ξ i := by have := h i; omega
-    have := m.strict i 0 (Ξ i) hlt
-    rw [m.at_zero] at this
-    exact Int.le_of_lt this
+  · rw [hz, m.at_zero]
+    exact int_le_refl 0
+  · have positive := m.strict i 0 (Ξ i) (int_pos_of_nonneg_ne_zero (h i) hz)
+    rw [m.at_zero] at positive
+    exact int_le_trans (by decide : (0 : Int) ≤ 1) positive
 
 /-- Lemma 5 — Zero-Max Equivalence. F* = 0 ⇔ Ξ = 0.   (§5.3)
     If F* = 0, then Fᵢ ≤ 0 for every i. Since Fᵢ ≥ 0, each Fᵢ = 0. Strict
@@ -8053,16 +8178,17 @@ theorem lemma5 (m : Measure) {Ξ : Defects} (h : NonNeg Ξ) : Fstar m Ξ = 0 ↔
     have hle : m.g i (Ξ i) ≤ 0 := hF ▸ le_max7 (fun i => m.g i (Ξ i)) i
     by_cases hz : Ξ i = 0
     · exact hz
-    · have hlt : 0 < Ξ i := by have := h i; omega
-      have := m.strict i 0 (Ξ i) hlt
-      rw [m.at_zero] at this
-      omega
+    · have positive := m.strict i 0 (Ξ i) (int_pos_of_nonneg_ne_zero (h i) hz)
+      rw [m.at_zero] at positive
+      exact ((by decide : ¬ (1 : Int) ≤ 0) (int_le_trans positive hle)).elim
   · intro hz
-    apply Int.le_antisymm
-    · exact max7_le.mpr fun i => by have h0 := m.at_zero i; rw [hz i]; omega
-    · have := le_max7 (fun i => m.g i (Ξ i)) 0
-      simp only [hz 0, m.at_zero] at this
-      exact this
+    have zeros (i : Fin 7) : m.g i (Ξ i) = 0 := (congrArg (m.g i) (hz i)).trans (m.at_zero i)
+    apply int_le_antisymm
+    · exact (max7_le (f := fun i => m.g i (Ξ i)) (c := 0)).mpr fun i =>
+        (zeros i).symm ▸ int_le_refl 0
+    · have h := le_max7 (fun i => m.g i (Ξ i)) 0
+      rw [zeros 0] at h
+      exact h
 
 /-- The flow of the defects: dξᵢ/dt = Gᵢ(ξ₁, …, ξ₇).   (evidence §8.3) -/
 abbrev Flow := Defects → Defects
@@ -8122,49 +8248,72 @@ theorem theorem6 (G : Flow) (Near : Defects → Prop) (hL : Locked G Near) (hR :
 theorem one_open_certifies_none (G : Flow) (Near : Defects → Prop) (hL : Locked G Near)
     (hR : AtRest G) (hN : Near (fun j => if j = 1 then 1 else 0)) (i : Fin 7) :
     ¬ Certifiable G i (fun j => if j = 1 then 1 else 0) := by
-  have h : NonNeg (fun j : Fin 7 => if j = 1 then (1 : Int) else 0) := by
-    intro j; by_cases hj : j = 1 <;> simp [hj]
-  rw [certifiable_iff G Near hL hR hN h i]
-  intro hz
-  have := hz 1
-  simp at this
+  clear hR
+  let Ξ : Defects := fun j => if j = 1 then 1 else 0
+  change Near Ξ at hN
+  change ¬ Certifiable G i Ξ
+  have nonnegative : NonNeg Ξ := by
+    intro j
+    unfold Ξ
+    by_cases h : j = 1
+    · rw [if_pos h]
+      decide
+    · rw [if_neg h]
+      decide
+  have open_at_one : Ξ 1 = 1 := if_pos rfl
+  have nonzero : ¬ Zero Ξ :=
+    fun h => (by decide : (1 : Int) ≠ 0) (open_at_one.symm.trans (h 1))
+  exact fun cert => hL Ξ hN nonnegative nonzero i cert.1 cert.2
 
 /-- VK(Ξ) = ΞᵀΞ = Σᵢ ξᵢ², every channel counted equally.   (evidence §8.6) -/
 def VK (Ξ : Defects) : Int :=
   Ξ 0 * Ξ 0 + Ξ 1 * Ξ 1 + Ξ 2 * Ξ 2 + Ξ 3 * Ξ 3 + Ξ 4 * Ξ 4 + Ξ 5 * Ξ 5 + Ξ 6 * Ξ 6
 
 theorem sq_nonneg (a : Int) : 0 ≤ a * a := by
-  cases Int.le_total 0 a with
-  | inl h => exact Int.mul_nonneg h h
-  | inr h => have := Int.mul_nonneg (Int.neg_nonneg_of_nonpos h) (Int.neg_nonneg_of_nonpos h)
-             rwa [Int.neg_mul_neg] at this
+  suffices ∀ n : Nat, (0 : Int) ≤ Int.ofNat n from
+    match a with
+    | .ofNat n => this (n * n)
+    | .negSucc n => this (n.succ * n.succ)
+  intro n
+  cases n <;> exact Int.NonNeg.mk _
 
 theorem sq_eq_zero {a : Int} (h : a * a = 0) : a = 0 := by
-  cases Int.mul_eq_zero.mp h with
-  | inl h => exact h
-  | inr h => exact h
+  cases a with
+  | ofNat n =>
+    cases n with
+    | zero => rfl
+    | succ n => cases h
+  | negSucc n => cases h
 
 /-- Proposition 8.6: V = ΞᵀΞ is zero exactly at Ξ = 0.   (evidence §8.6) -/
 theorem VK_zero_iff (Ξ : Defects) : VK Ξ = 0 ↔ Zero Ξ := by
-  have h0 := sq_nonneg (Ξ 0); have h1 := sq_nonneg (Ξ 1); have h2 := sq_nonneg (Ξ 2)
-  have h3 := sq_nonneg (Ξ 3); have h4 := sq_nonneg (Ξ 4); have h5 := sq_nonneg (Ξ 5)
-  have h6 := sq_nonneg (Ξ 6)
+  have square (a : Int) : a * a = Int.ofNat (a.natAbs * a.natAbs) := by
+    cases a <;> rfl
+  have cancel {x y : Nat} (h : x + y = 0) : x = 0 ∧ y = 0 :=
+    ⟨Nat.eq_zero_of_add_eq_zero_right h, Nat.eq_zero_of_add_eq_zero_left h⟩
+  have vanish (a : Int) (h : a.natAbs * a.natAbs = 0) : a = 0 :=
+    sq_eq_zero ((square a).trans (congrArg Int.ofNat h))
   constructor
   · intro hV
     unfold VK at hV
-    have z0 : Ξ 0 = 0 := sq_eq_zero (by omega)
-    have z1 : Ξ 1 = 0 := sq_eq_zero (by omega)
-    have z2 : Ξ 2 = 0 := sq_eq_zero (by omega)
-    have z3 : Ξ 3 = 0 := sq_eq_zero (by omega)
-    have z4 : Ξ 4 = 0 := sq_eq_zero (by omega)
-    have z5 : Ξ 5 = 0 := sq_eq_zero (by omega)
-    have z6 : Ξ 6 = 0 := sq_eq_zero (by omega)
+    rw [square (Ξ 0), square (Ξ 1), square (Ξ 2), square (Ξ 3),
+      square (Ξ 4), square (Ξ 5), square (Ξ 6)] at hV
+    have ⟨p5, z6⟩ := cancel (Int.ofNat.inj hV)
+    have ⟨p4, z5⟩ := cancel p5
+    have ⟨p3, z4⟩ := cancel p4
+    have ⟨p2, z3⟩ := cancel p3
+    have ⟨p1, z2⟩ := cancel p2
+    have ⟨z0, z1⟩ := cancel p1
     intro i
     match i with
-    | ⟨0, _⟩ => exact z0 | ⟨1, _⟩ => exact z1 | ⟨2, _⟩ => exact z2 | ⟨3, _⟩ => exact z3
-    | ⟨4, _⟩ => exact z4 | ⟨5, _⟩ => exact z5 | ⟨6, _⟩ => exact z6
+    | ⟨0, _⟩ => exact vanish _ z0 | ⟨1, _⟩ => exact vanish _ z1
+    | ⟨2, _⟩ => exact vanish _ z2 | ⟨3, _⟩ => exact vanish _ z3
+    | ⟨4, _⟩ => exact vanish _ z4 | ⟨5, _⟩ => exact vanish _ z5
+    | ⟨6, _⟩ => exact vanish _ z6
+    | ⟨k + 7, hk⟩ => exact (Nat.not_lt_of_ge (Nat.le_add_left 7 k) hk).elim
   · intro hz
-    simp [VK, hz 0, hz 1, hz 2, hz 3, hz 4, hz 5, hz 6]
+    rw [VK, hz 0, hz 1, hz 2, hz 3, hz 4, hz 5, hz 6]
+    rfl
 
 /-! ### The integrated transport form (§5.3) -/
 
@@ -8205,8 +8354,9 @@ theorem prod_eq_one_iff : ∀ (ws : List Nat), prod ws = 1 ↔ ∀ w, w ∈ ws �
     The product over ℰ is the index of the composed transport. -/
 theorem prod_append (a b : List Nat) : prod (a ++ b) = prod a * prod b := by
   induction a with
-  | nil => simp [prod]
-  | cons w ws ih => simp [prod, ih, Nat.mul_assoc]
+  | nil => exact (Nat.one_mul _).symm
+  | cons w ws ih =>
+    exact (congrArg (w * ·) ih).trans (Num.N.mul_assoc _ _ _).symm
 
 end K7
 
@@ -11183,9 +11333,13 @@ def IntegralTransport.weight (t : IntegralTransport rank) : Nat :=
 
 theorem IntegralTransport.weight_positive (t : IntegralTransport rank) :
     0 < t.weight := by
-  apply Nat.pos_of_ne_zero
-  intro h
-  exact t.det_nonzero (Int.natAbs_eq_zero.mp h)
+  unfold IntegralTransport.weight
+  cases h : determinant t.delta with
+  | ofNat n =>
+    cases n with
+    | zero => exact (t.det_nonzero h).elim
+    | succ n => exact Nat.succ_pos n
+  | negSucc n => exact Nat.succ_pos n
 
 /-- Exact representation of a logarithmic defect log(index). -/
 structure LogIndex where
@@ -28873,6 +29027,11 @@ run_cmd do
     (theorems.filter fun name => !originalNameSet.contains name.toString).toArray.qsort Name.lt
   let entries := originalEntries ++ otherEntries.map (fun name => (name.toString, some name, false))
   let standard := [`propext, `Classical.choice, `Quot.sound]
+  let includeStatements := (← IO.getEnv "UEF_AXIOM_REPORT_STATEMENTS") == some "1"
+  let theoremTypes := Std.HashMap.ofList (projectDecls.filterMap fun (name, info) =>
+    match info with
+    | .thmInfo theoremInfo => some (name, theoremInfo.type)
+    | _ => none)
   let mut missing := 0
   let mut originalClean := 0
   let mut originalWithAxioms := 0
@@ -28896,6 +29055,10 @@ run_cmd do
       for dependency in dependencies do
         unless standard.contains dependency || unexpected.contains dependency do
           unexpected := unexpected.push dependency
+    if includeStatements then
+      let some type := theoremTypes[name]? | throwError m!"Missing theorem type for {name}"
+      let statement ← liftTermElabM (Meta.ppExpr type)
+      logInfo m!"theorem {name} :{indentD statement}"
   logInfo m!"Theorems audited: {theorems.length}"
   logInfo m!"Theorems with no axiom dependencies: {theorems.length - withAxioms}"
   logInfo m!"Theorems with axiom dependencies: {withAxioms}"
