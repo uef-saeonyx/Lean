@@ -2925,18 +2925,20 @@ private theorem period_powers_injective [Field K] (z : K)
 
 private def periodPolynomial [CommRing K] : List K := (-1) :: (List.replicate 71 0 ++ [1])
 
+private theorem evaluate_monomial [CommRing K] (x : K) (n : Nat) :
+    evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ n := by
+  induction n with
+  | zero =>
+    change 1 + x * 0 = x ^ (0 : Nat)
+    rw [Semiring.mul_zero, Semiring.add_zero, Semiring.pow_zero]
+  | succ n ih =>
+    change 0 + x * evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ (n + 1)
+    rw [AddCommMonoid.zero_add, ih, Semiring.pow_succ, CommSemiring.mul_comm]
+
 private theorem evaluate_period_polynomial [CommRing K] (x : K) :
     evaluatePolynomial x (periodPolynomial : List K) = x ^ (72 : Nat) - 1 := by
-  have tail (n : Nat) : evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ n := by
-    induction n with
-    | zero =>
-      change 1 + x * 0 = x ^ (0 : Nat)
-      rw [Semiring.mul_zero, Semiring.add_zero, Semiring.pow_zero]
-    | succ n ih =>
-      change 0 + x * evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ (n + 1)
-      rw [AddCommMonoid.zero_add, ih, Semiring.pow_succ, CommSemiring.mul_comm]
   change -1 + x * evaluatePolynomial x (List.replicate 71 0 ++ [1]) = x ^ (72 : Nat) - 1
-  rw [tail, Semiring.pow_succ x 71, CommSemiring.mul_comm x, Ring.sub_eq_add_neg,
+  rw [evaluate_monomial, Semiring.pow_succ x 71, CommSemiring.mul_comm x, Ring.sub_eq_add_neg,
     Semiring.add_comm (-1 : K)]
 
 theorem period_grid_complete [Field K] (z x : K)
@@ -2977,15 +2979,50 @@ theorem seed_root_spectrum [Field K] (z x : K)
   · rintro ⟨j, hj, rfl⟩
     exact (seed_roots_on_period_grid z hperiod j).mpr hj
 
+private theorem evaluate_divided_binomial [CommRing K] (x a : K) (m : Nat) :
+    evaluatePolynomial x (divideByLinear x (a :: (List.replicate m 0 ++ [1]))) =
+      (OfNat.ofNat (m + 1) : K) * x ^ m := by
+  induction m generalizing a with
+  | zero =>
+    change (1 + x * 0) + x * 0 = 1 * x ^ (0 : Nat)
+    rw [Semiring.mul_zero, Semiring.add_zero, Semiring.add_zero, Semiring.pow_zero, Semiring.mul_one]
+  | succ m ih =>
+    change evaluatePolynomial x (List.replicate (m + 1) 0 ++ [1]) +
+      x * evaluatePolynomial x (divideByLinear x (0 :: (List.replicate m 0 ++ [1]))) = _
+    have shift :
+        x * ((OfNat.ofNat (m + 1) : K) * x ^ m) = (OfNat.ofNat (m + 1) : K) * x ^ (m + 1) := by
+      rw [CommSemiring.mul_comm x, Semiring.mul_assoc, Semiring.pow_succ]
+    rw [evaluate_monomial, ih, shift, Semiring.ofNat_succ (α := K) (m + 1),
+      Semiring.right_distrib, Semiring.one_mul, Semiring.add_comm (x ^ (m + 1))]
+
 /-- Synthetic division evaluated at a binomial root gives its nonzero formal derivative. -/
 theorem seed_binomials_simple [Field K] [IsCharP K 0] (x : K) (hx : x ≠ 0) :
     ∀ n ∈ ([1, 4, 9, 12] : List Nat),
       evaluatePolynomial x
         (divideByLinear x ((1 : K) :: (List.replicate (n - 1) 0 ++ [1]))) ≠ 0 := by
+  have nonzeroPower : ∀ m : Nat, x ^ m ≠ 0 := by
+    intro m
+    induction m with
+    | zero => rw [Semiring.pow_zero]; exact fun h => Field.zero_ne_one h.symm
+    | succ m ih => rw [Semiring.pow_succ]; exact field_mul_nonzero ih hx
   intro n hn
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-  rcases hn with h | h | h | h <;> subst n <;>
-    simp [List.replicate_succ, evaluatePolynomial, divideByLinear] <;> grind only
+  cases n with
+  | zero =>
+    have impossible : (0 : Nat) ∈ [1, 4, 9, 12] → False
+      | .tail _ (.tail _ (.tail _ (.tail _ h))) => nomatch h
+    exact False.elim (impossible hn)
+  | succ m =>
+    change evaluatePolynomial x (divideByLinear x ((1 : K) :: (List.replicate m 0 ++ [1]))) ≠ 0
+    rw [evaluate_divided_binomial]
+    have moduloZeroNonzero : ∀ {n : Nat}, n ∈ [1, 4, 9, 12] → n % 0 ≠ 0
+      | _, .head _ => by decide
+      | _, .tail _ (.head _) => by decide
+      | _, .tail _ (.tail _ (.head _)) => by decide
+      | _, .tail _ (.tail _ (.tail _ (.head _))) => by decide
+      | _, .tail _ (.tail _ (.tail _ (.tail _ h))) => nomatch h
+    have nonzeroCoefficient : (OfNat.ofNat (m + 1) : K) ≠ 0 := fun h =>
+      moduloZeroNonzero hn ((IsCharP.ofNat_ext_iff 0).mp h)
+    exact field_mul_nonzero nonzeroCoefficient (nonzeroPower m)
 
 /-- Cleared equations for the ordinate, with u = 2t and x = (u + i)/(u - i). -/
 theorem ordinate_polynomials [CommRing K] (u i : K) (hi : i ^ 2 = -1) :
@@ -3038,7 +3075,17 @@ private theorem clear_cyclotomic [CommRing K] (x p q : K) (h : x * q = p) :
     (x ^ 4 + 1) * q ^ 4 = p ^ 4 + q ^ 4 ∧
     (x ^ 6 - x ^ 3 + 1) * q ^ 6 = p ^ 6 - p ^ 3 * q ^ 3 + q ^ 6 ∧
     (x ^ 8 - x ^ 4 + 1) * q ^ 8 = p ^ 8 - p ^ 4 * q ^ 4 + q ^ 8 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [← h] <;> grind only
+  have mixed (n : Nat) : x ^ n * q ^ (n + n) = p ^ n * q ^ n := by
+    rw [pow_add_exact, ← Semiring.mul_assoc, ← powers_multiply, h]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [Semiring.right_distrib, h, Semiring.one_mul]
+  · rw [Semiring.right_distrib, sub_mul_exact, Semiring.one_mul, ← powers_multiply, h]
+    have midpoint := mixed 1
+    rw [Semiring.pow_one x, Semiring.pow_one p, Semiring.pow_one q] at midpoint
+    exact congrArg (fun w => p ^ 2 - w + q ^ 2) midpoint
+  · rw [Semiring.right_distrib, Semiring.one_mul, ← powers_multiply, h]
+  · rw [Semiring.right_distrib, sub_mul_exact, Semiring.one_mul, ← powers_multiply, h, mixed 3]
+  · rw [Semiring.right_distrib, sub_mul_exact, Semiring.one_mul, ← powers_multiply, h, mixed 4]
 
 theorem seed_root_ordinate [Field K] [IsCharP K 0] (x i : K)
     (hi : i ^ 2 = -1) (hx : F x = 0) :
