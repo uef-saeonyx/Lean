@@ -1,0 +1,47 @@
+name: Check UEF Single File
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'UEF-Single-File/**'
+      - '.github/workflows/uef-single-file.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'UEF-Single-File/**'
+      - '.github/workflows/uef-single-file.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-single-file:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: UEF-Single-File
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: /UEF-Single-File/
+          sparse-checkout-cone-mode: false
+
+      - name: Install Lean toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check UEF.lean and run the strict axiom audit
+        run: lake env lean UEF.lean 2>&1 | tee "$RUNNER_TEMP/uef-single-file-build.log"
+
+      - name: Upload the theorem and axiom report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: uef-single-file-axiom-report
+          path: ${{ runner.temp }}/uef-single-file-build.log
