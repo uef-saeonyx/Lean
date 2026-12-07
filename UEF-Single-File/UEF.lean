@@ -1001,11 +1001,100 @@ theorem F_expansion [CommRing K] (x : K) :
   unfold F
   grind only
 
+private theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [← Semiring.left_distrib, AddCommGroup.sub_add_cancel]
+
+private theorem sub_mul_exact [CommRing K] (a b c : K) : (a - b) * c = a * c - b * c := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [← Semiring.right_distrib, AddCommGroup.sub_add_cancel]
+
+private theorem sub_sub_exact [CommRing K] (a b c : K) : a - (b - c) = a - b + c := by
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [Semiring.add_assoc, Semiring.add_comm c (b - c), AddCommGroup.sub_add_cancel,
+    AddCommGroup.sub_add_cancel]
+
+private theorem sub_add_exact [CommRing K] (a b c : K) : (a - b) - c = a - (b + c) := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [Semiring.add_comm b c, ← Semiring.add_assoc, AddCommGroup.sub_add_cancel,
+    AddCommGroup.sub_add_cancel]
+
+private theorem sub_self_eq_zero [CommRing K] {a b : K} (h : a - b = a) : b = 0 := by
+  have h' : a = a + b := AddCommGroup.sub_eq_iff.mp h
+  have hs : a - a = (a + b) - a := congrArg (· - a) h'
+  rw [AddCommGroup.sub_self, Semiring.add_comm a b, AddCommGroup.add_sub_cancel] at hs
+  exact hs.symm
+
+private theorem mul_pair_swap [CommRing K] (a b c d : K) : (a * b) * (c * d) = (a * c) * (b * d) := by
+  rw [Semiring.mul_assoc, ← Semiring.mul_assoc b c d, CommSemiring.mul_comm b c,
+    Semiring.mul_assoc c b d, ← Semiring.mul_assoc]
+
+private theorem distance_from_one_product [CommRing K] (s t : K) :
+    (s - 1) * (t - 1) = s * t - (s + t - 1) := by
+  rw [mul_sub_exact, sub_mul_exact s 1 t, Semiring.one_mul, Semiring.mul_one,
+    sub_sub_exact, sub_add_exact, Semiring.add_comm t s, sub_sub_exact]
+
+private theorem add_one_cube [CommRing K] (a : K) :
+    (a + 1) * (a ^ 2 - a + 1) = a ^ 3 + 1 := by
+  calc
+    _ = (a + 1) * (a ^ 2 - a) + (a + 1) := by
+      rw [Semiring.left_distrib, Semiring.mul_one]
+    _ = (a ^ 3 + a ^ 2) - (a ^ 2 + a) + (a + 1) := by
+      rw [mul_sub_exact, Semiring.right_distrib, Semiring.right_distrib,
+        Semiring.one_mul, Semiring.one_mul, CommSemiring.mul_comm a (a ^ 2),
+        ← Semiring.pow_succ a 2, ← Semiring.pow_two]
+    _ = a ^ 3 + 1 := by
+      rw [← sub_add_exact, AddCommGroup.add_sub_cancel, ← Semiring.add_assoc (a ^ 3 - a),
+        AddCommGroup.sub_add_cancel]
+
+private theorem pow_add_exact [CommRing K] (x : K) (a b : Nat) :
+    x ^ (a + b) = x ^ a * x ^ b := by
+  induction b with
+  | zero => rw [Nat.add_zero, Semiring.pow_zero, Semiring.mul_one]
+  | succ b ih =>
+    rw [Nat.add_succ, Semiring.pow_succ x (a + b), ih, Semiring.mul_assoc, Semiring.pow_succ x b]
+
+private theorem mul_exponents_exact [CommRing K] (x : K) (a b : Nat) :
+    x ^ (a * b) = (x ^ a) ^ b := by
+  induction b with
+  | zero => rw [Nat.mul_zero, Semiring.pow_zero, Semiring.pow_zero]
+  | succ b ih => rw [Nat.mul_succ, pow_add_exact, ih, Semiring.pow_succ]
+
+private theorem align_factors [CommRing K] (a b c d e : K) :
+    a * b * (a * c * d) * (b * e) = (a * a) * (b * b) * c * d * e := by
+  have reorder : (b * c) * (d * (b * e)) = ((b * b) * c) * (d * e) := calc
+    _ = (b * c) * (b * (d * e)) := by
+      rw [← Semiring.mul_assoc d, CommSemiring.mul_comm d b, Semiring.mul_assoc b d]
+    _ = (b * b) * (c * (d * e)) := mul_pair_swap b c b (d * e)
+    _ = _ := (Semiring.mul_assoc _ _ _).symm
+  calc
+    _ = ((a * b) * (a * c)) * (d * (b * e)) := by
+      rw [← Semiring.mul_assoc (a * b) (a * c) d,
+        Semiring.mul_assoc ((a * b) * (a * c)) d (b * e)]
+    _ = (a * a) * ((b * c) * (d * (b * e))) := by
+      rw [mul_pair_swap a b a c, Semiring.mul_assoc]
+    _ = _ := by
+      rw [reorder, ← Semiring.mul_assoc (a * a), ← Semiring.mul_assoc (a * a),
+        ← Semiring.mul_assoc _ d e]
+
 theorem F_factorization [CommRing K] (x : K) :
     F x = (x + 1) ^ 2 * (x ^ 4 + 1) ^ 2 * (x ^ 2 - x + 1) *
       (x ^ 6 - x ^ 3 + 1) * (x ^ 8 - x ^ 4 + 1) := by
+  have h9 : 1 + x ^ 9 = (x + 1) * (x ^ 2 - x + 1) * (x ^ 6 - x ^ 3 + 1) := calc
+    _ = (x ^ 3) ^ 3 + 1 := by rw [← mul_exponents_exact, Semiring.add_comm 1]
+    _ = (x ^ 3 + 1) * ((x ^ 3) ^ 2 - x ^ 3 + 1) := (add_one_cube _).symm
+    _ = _ := by rw [← mul_exponents_exact, ← add_one_cube x]
+  have h12 : 1 + x ^ 12 = (x ^ 4 + 1) * (x ^ 8 - x ^ 4 + 1) := by
+    rw [show x ^ 8 = (x ^ 4) ^ 2 from mul_exponents_exact x 4 2,
+      add_one_cube, ← mul_exponents_exact x 4 3,
+      Semiring.add_comm 1]
   unfold F
-  grind only
+  rw [Semiring.add_comm 1 x, Semiring.add_comm 1 (x ^ 4), h9, h12,
+    Semiring.pow_two (x + 1), Semiring.pow_two (x ^ 4 + 1), align_factors]
+
 
 def Fprime [CommRing K] (x : K) : K :=
   (1 + x ^ 4) * (1 + x ^ 9) * (1 + x ^ 12) +
@@ -1069,11 +1158,7 @@ theorem logarithmic_derivative [Field K] (x : K) (h : F x ≠ 0) :
       1 (4 * x ^ 3) (9 * x ^ 8) (12 * x ^ 11) h
 
 private theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
-    x ^ (a * b) = (x ^ a) ^ b := by
-  induction b with
-  | zero => simp [Semiring.pow_zero]
-  | succ b ih =>
-    rw [Nat.mul_succ, Semiring.pow_add, Semiring.pow_succ, ih]
+    x ^ (a * b) = (x ^ a) ^ b := mul_exponents_exact x a b
 
 theorem seed_root_period [Field K] (x : K) (h : F x = 0) : x ^ 72 = 1 := by
   unfold F at h
@@ -1127,42 +1212,6 @@ private theorem sub_zero_iff_eq [CommRing K] {a b : K} : a - b = 0 ↔ a = b :=
 
 private theorem field_mul_nonzero [Field K] {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 :=
   fun h => ha (cancel_right hb (h.trans (Semiring.zero_mul b).symm))
-
-private theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
-  symm
-  apply AddCommGroup.sub_eq_iff.mpr
-  rw [← Semiring.left_distrib, AddCommGroup.sub_add_cancel]
-
-private theorem sub_mul_exact [CommRing K] (a b c : K) : (a - b) * c = a * c - b * c := by
-  symm
-  apply AddCommGroup.sub_eq_iff.mpr
-  rw [← Semiring.right_distrib, AddCommGroup.sub_add_cancel]
-
-private theorem sub_sub_exact [CommRing K] (a b c : K) : a - (b - c) = a - b + c := by
-  apply AddCommGroup.sub_eq_iff.mpr
-  rw [Semiring.add_assoc, Semiring.add_comm c (b - c), AddCommGroup.sub_add_cancel,
-    AddCommGroup.sub_add_cancel]
-
-private theorem sub_add_exact [CommRing K] (a b c : K) : (a - b) - c = a - (b + c) := by
-  symm
-  apply AddCommGroup.sub_eq_iff.mpr
-  rw [Semiring.add_comm b c, ← Semiring.add_assoc, AddCommGroup.sub_add_cancel,
-    AddCommGroup.sub_add_cancel]
-
-private theorem sub_self_eq_zero [CommRing K] {a b : K} (h : a - b = a) : b = 0 := by
-  have h' : a = a + b := AddCommGroup.sub_eq_iff.mp h
-  have hs : a - a = (a + b) - a := congrArg (· - a) h'
-  rw [AddCommGroup.sub_self, Semiring.add_comm a b, AddCommGroup.add_sub_cancel] at hs
-  exact hs.symm
-
-private theorem mul_pair_swap [CommRing K] (a b c d : K) : (a * b) * (c * d) = (a * c) * (b * d) := by
-  rw [Semiring.mul_assoc, ← Semiring.mul_assoc b c d, CommSemiring.mul_comm b c,
-    Semiring.mul_assoc c b d, ← Semiring.mul_assoc]
-
-private theorem distance_from_one_product [CommRing K] (s t : K) :
-    (s - 1) * (t - 1) = s * t - (s + t - 1) := by
-  rw [mul_sub_exact, sub_mul_exact s 1 t, Semiring.one_mul, Semiring.mul_one,
-    sub_sub_exact, sub_add_exact, Semiring.add_comm t s, sub_sub_exact]
 
 private theorem inv_unique [Field K] {a b : K} (ha : a ≠ 0) (h : b * a = 1) : b = a⁻¹ :=
   cancel_right ha (h.trans (Field.inv_mul_cancel ha).symm)
@@ -1961,6 +2010,7 @@ theorem subset_invariants :
     product subsetSums = 4174387176960000 ∧
     product subsetSums = 2 ^ 12 * 3 ^ 4 * 5 ^ 4 * 7 ^ 2 * 11 * 13 ^ 3 * 17 := by decide
 
+attribute [local instance high] exactListMem in
 theorem positive_difference_set :
     positiveDifferences.all (fun d => d < 26) = true ∧
     (∀ d : Fin 26, d.val ∈ positiveDifferences ↔
@@ -2492,10 +2542,7 @@ theorem root_exponent_multiplicities : ∀ j : Fin 72,
     seedRootExponents.count j.val = binomialRootMultiplicity j.val := by decide +kernel
 
 private theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
-    x ^ (a * b) = (x ^ a) ^ b := by
-  induction b with
-  | zero => simp [Semiring.pow_zero]
-  | succ b ih => rw [Nat.mul_succ, Semiring.pow_add, Semiring.pow_succ, ih]
+    x ^ (a * b) = (x ^ a) ^ b := mul_exponents_exact x a b
 
 private theorem pow_one_all [CommRing K] (n : Nat) : (1 : K) ^ n = 1 := by
   induction n with

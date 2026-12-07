@@ -1,55 +1,55 @@
-UEF.lean:5674:8: warning: unused variable `m`
+UEF.lean:5721:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5695:8: warning: unused variable `q`
+UEF.lean:5742:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5712:8: warning: unused variable `q`
+UEF.lean:5759:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5717:7: warning: unused variable `i`
+UEF.lean:5764:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5719:7: warning: unused variable `q`
+UEF.lean:5766:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8392:5: warning: unused variable `hR`
+UEF.lean:8439:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13568:11: warning: unused variable `f`
+UEF.lean:13615:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13570:11: warning: unused variable `f`
+UEF.lean:13617:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14534:40: warning: unused variable `μ`
+UEF.lean:14581:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14537:32: warning: unused variable `ρ`
+UEF.lean:14584:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14538:45: warning: unused variable `μ`
+UEF.lean:14585:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14541:52: warning: unused variable `μ`
+UEF.lean:14588:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16041:68: warning: unused variable `x`
+UEF.lean:16088:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17126:54: warning: unused variable `L`
+UEF.lean:17173:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23615:4: warning: unused variable `fuel`
+UEF.lean:23662:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23616:4: warning: unused variable `fuel`
+UEF.lean:23663:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23623:4: warning: unused variable `fuel`
+UEF.lean:23670:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23629:4: warning: unused variable `fuel`
+UEF.lean:23676:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7294,7 +7294,7 @@ theorem UEF.F_expansion :
             x ^ 4 +
           x +
         1
-'UEF.F_factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.F_factorization' does not depend on any axioms
 theorem UEF.F_factorization :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
     UEF.F x = (x + 1) ^ 2 * (x ^ 4 + 1) ^ 2 * (x ^ 2 - x + 1) * (x ^ 6 - x ^ 3 + 1) * (x ^ 8 - x ^ 4 + 1)
@@ -7755,6 +7755,13 @@ theorem UEF.zeros_on_reciprocal_orbit :
 '_private.UEF.0.UEF.add_fin_difference' does not depend on any axioms
 theorem _private.UEF.0.UEF.add_fin_difference :
   ∀ {a b : Nat}, a ≤ b → b - a + a = b
+'_private.UEF.0.UEF.add_one_cube' does not depend on any axioms
+theorem _private.UEF.0.UEF.add_one_cube :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a : K), (a + 1) * (a ^ 2 - a + 1) = a ^ 3 + 1
+'_private.UEF.0.UEF.align_factors' does not depend on any axioms
+theorem _private.UEF.0.UEF.align_factors :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c d e : K),
+    a * b * (a * c * d) * (b * e) = a * a * (b * b) * c * d * e
 '_private.UEF.0.UEF.bounded_find' does not depend on any axioms
 theorem _private.UEF.0.UEF.bounded_find :
   ∀ (f : Nat → Nat) (s n : Nat), (∃ i, i ≤ n ∧ f i = s) ∨ ∀ (i : Nat), i ≤ n → f i ≠ s
@@ -7815,6 +7822,9 @@ theorem _private.UEF.0.UEF.listSumNonneg :
 '_private.UEF.0.UEF.mobius_inverse_nonzero' does not depend on any axioms
 theorem _private.UEF.0.UEF.mobius_inverse_nonzero :
   ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), s ≠ 0 → UEF.mobius (UEF.inverseMobius s) = s
+'_private.UEF.0.UEF.mul_exponents_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.mul_exponents_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
 '_private.UEF.0.UEF.mul_pair_swap' does not depend on any axioms
 theorem _private.UEF.0.UEF.mul_pair_swap :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c d : K), a * b * (c * d) = a * c * (b * d)
@@ -7838,7 +7848,10 @@ theorem _private.UEF.0.UEF.pairAction_sub :
 '_private.UEF.0.UEF.pos_fin_difference' does not depend on any axioms
 theorem _private.UEF.0.UEF.pos_fin_difference :
   ∀ {a b : Nat}, a < b → 0 < b - a
-'_private.UEF.0.UEF.power_mul_exponents' depends on axioms: [propext]
+'_private.UEF.0.UEF.pow_add_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.pow_add_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a + b) = x ^ a * x ^ b
+'_private.UEF.0.UEF.power_mul_exponents' does not depend on any axioms
 theorem _private.UEF.0.UEF.power_mul_exponents :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
 '_private.UEF.0.UEF.product_fraction' does not depend on any axioms
@@ -8210,11 +8223,6 @@ theorem UEF.F_expansion._proof_1_1 :
             x ^ 4 +
           x +
         1
-'UEF.F_factorization._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.F_factorization._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
-    (1 + x) * (1 + x ^ 4) * (1 + x ^ 9) * (1 + x ^ 12) =
-      (x + 1) ^ 2 * (x ^ 4 + 1) ^ 2 * (x ^ 2 - x + 1) * (x ^ 6 - x ^ 3 + 1) * (x ^ 8 - x ^ 4 + 1)
 'UEF.FiniteEvolution.constant_of_adjacent' does not depend on any axioms
 theorem UEF.FiniteEvolution.constant_of_adjacent :
   ∀ (f : Nat → UEF.Num.R), (∀ (n : Nat), (f (n + 1)).eq (f n)) → ∀ (a b : Nat), (f a).eq (f b)
@@ -8986,7 +8994,7 @@ theorem UEF.MasterInvariant.pair_product_set :
 'UEF.MasterInvariant.point_pair_incidences' does not depend on any axioms
 theorem UEF.MasterInvariant.point_pair_incidences :
   7 * (3 * 2 / 2) = UEF.edges.length
-'UEF.MasterInvariant.positive_difference_set' depends on axioms: [propext, Quot.sound]
+'UEF.MasterInvariant.positive_difference_set' does not depend on any axioms
 theorem UEF.MasterInvariant.positive_difference_set :
   (UEF.MasterInvariant.positiveDifferences.all fun d => decide (d < 26)) = true ∧
     ∀ (d : Fin 26),
@@ -11669,7 +11677,7 @@ theorem _private.UEF.0.UEF.Synthesis.pow_one_all :
 '_private.UEF.0.UEF.Synthesis.power_mod_period' depends on axioms: [propext]
 theorem _private.UEF.0.UEF.Synthesis.power_mod_period :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (z : K), z ^ 72 = 1 → ∀ (k : Nat), z ^ k = z ^ (k % 72)
-'_private.UEF.0.UEF.Synthesis.power_mul_exponents' depends on axioms: [propext]
+'_private.UEF.0.UEF.Synthesis.power_mul_exponents' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.power_mul_exponents :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
 '_private.UEF.0.UEF.Transport.product_nat_one' does not depend on any axioms
@@ -12905,7 +12913,7 @@ theorem UEF.MasterInvariant.pair_product_invariants._proof_1_1 :
 theorem UEF.MasterInvariant.pair_product_set._proof_1_1 :
   UEF.MasterInvariant.distinctProducts.all UEF.MasterInvariant.expectedProducts.contains = true ∧
     UEF.MasterInvariant.expectedProducts.all UEF.MasterInvariant.distinctProducts.contains = true
-'UEF.MasterInvariant.positive_difference_set._proof_1_1' depends on axioms: [propext, Quot.sound]
+'UEF.MasterInvariant.positive_difference_set._proof_1_1' does not depend on any axioms
 theorem UEF.MasterInvariant.positive_difference_set._proof_1_1 :
   (UEF.MasterInvariant.positiveDifferences.all fun d => decide (d < 26)) = true ∧
     ∀ (d : Fin 26),
@@ -16881,9 +16889,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3488
-Theorems with no axiom dependencies: 2977
-Theorems with axiom dependencies: 511
+Theorems audited: 3491
+Theorems with no axiom dependencies: 2986
+Theorems with axiom dependencies: 505
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544
