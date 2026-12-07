@@ -224,8 +224,8 @@ theorem seed_vertices_nondegenerate :
 theorem rotation_turn_count : (3 : Nat) * 120 = 360 := by decide
 
 theorem squaredDistance_symm (i j : Point) : squaredDistance i j = squaredDistance j i := by
-  unfold squaredDistance
-  grind only
+  revert i j
+  decide
 
 theorem squaredDistance_pos : ∀ i j : Point, i ≠ j → 0 < squaredDistance i j := by decide
 
@@ -992,7 +992,8 @@ theorem seedGeneratorValue_eq [CommRing K] (x : K) : seedGeneratorValue x = F x 
   unfold seedGeneratorValue F
   rw [seedDistances_eq]
   change (1 + x ^ 12) * ((1 + x ^ 4) * ((1 + x ^ 1) * ((1 + x ^ 9) * 1))) = _
-  grind only
+  rw [Semiring.pow_one, Semiring.mul_one, CommSemiring.mul_comm (1 + x ^ 12),
+    ← Semiring.mul_assoc (1 + x ^ 4), CommSemiring.mul_comm (1 + x ^ 4) (1 + x)]
 
 theorem F_expansion [CommRing K] (x : K) :
     F x = x ^ 26 + x ^ 25 + x ^ 22 + x ^ 21 + x ^ 17 + x ^ 16 + x ^ 14 +
@@ -1035,25 +1036,28 @@ private theorem div_mul_factor [Field K] (u a v : K) (ha : a ≠ 0) :
 private theorem product_fraction [Field K] (a b c d u v w t : K) (h : a * b * c * d ≠ 0) :
     (u * b * c * d + a * v * c * d + a * b * w * d + a * b * c * t) /
         (a * b * c * d) = u / a + v / b + w / c + t / d := by
-  have ha : a ≠ 0 := by intro he; simp [he, Semiring.zero_mul] at h
-  have hb : b ≠ 0 := by intro he; simp [he, Semiring.mul_zero, Semiring.zero_mul] at h
-  have hc : c ≠ 0 := by intro he; simp [he, Semiring.mul_zero, Semiring.zero_mul] at h
-  have hd : d ≠ 0 := by intro he; simp [he, Semiring.mul_zero] at h
+  have ha : a ≠ 0 := fun e => h (by rw [e, Semiring.zero_mul, Semiring.zero_mul, Semiring.zero_mul])
+  have hb : b ≠ 0 := fun e => h (by rw [e, Semiring.mul_zero, Semiring.zero_mul, Semiring.zero_mul])
+  have hc : c ≠ 0 := fun e => h (by rw [e, Semiring.mul_zero, Semiring.zero_mul])
+  have hd : d ≠ 0 := fun e => h (by rw [e, Semiring.mul_zero])
   apply cancel_right h
-  rw [show ∀ x : K, x / (a * b * c * d) * (a * b * c * d) = x by
-      intro x
-      simpa only [Semiring.mul_one] using div_mul_factor x (a * b * c * d) 1 h]
-  rw [Semiring.right_distrib, Semiring.right_distrib, Semiring.right_distrib]
-  have h₁ : (u / a) * (a * b * c * d) = u * (b * c * d) := by
-    rw [show a * b * c * d = a * (b * c * d) by grind only, div_mul_factor u a _ ha]
-  have h₂ : (v / b) * (a * b * c * d) = v * (a * c * d) := by
-    rw [show a * b * c * d = b * (a * c * d) by grind only, div_mul_factor v b _ hb]
-  have h₃ : (w / c) * (a * b * c * d) = w * (a * b * d) := by
-    rw [show a * b * c * d = c * (a * b * d) by grind only, div_mul_factor w c _ hc]
-  have h₄ : (t / d) * (a * b * c * d) = t * (a * b * c) := by
-    rw [show a * b * c * d = d * (a * b * c) by grind only, div_mul_factor t d _ hd]
+  have clear (x : K) : x / (a * b * c * d) * (a * b * c * d) = x := by
+    simpa only [Semiring.mul_one] using div_mul_factor x (a * b * c * d) 1 h
+  rw [clear, Semiring.right_distrib, Semiring.right_distrib, Semiring.right_distrib]
+  have h₁ : u / a * (a * b * c * d) = u * b * c * d := by
+    rw [Semiring.mul_assoc a b c, Semiring.mul_assoc a (b * c) d,
+      div_mul_factor u a _ ha, ← Semiring.mul_assoc u, ← Semiring.mul_assoc u]
+  have h₂ : v / b * (a * b * c * d) = a * v * c * d := by
+    rw [CommSemiring.mul_comm a b, Semiring.mul_assoc b a c, Semiring.mul_assoc b (a * c) d,
+      div_mul_factor v b _ hb, ← Semiring.mul_assoc v, ← Semiring.mul_assoc v,
+      CommSemiring.mul_comm v a]
+  have h₃ : w / c * (a * b * c * d) = a * b * w * d := by
+    rw [CommSemiring.mul_comm (a * b) c, Semiring.mul_assoc c (a * b) d,
+      div_mul_factor w c _ hc, ← Semiring.mul_assoc w, CommSemiring.mul_comm w (a * b)]
+  have h₄ : t / d * (a * b * c * d) = a * b * c * t := by
+    rw [CommSemiring.mul_comm (a * b * c) d, div_mul_factor t d _ hd,
+      CommSemiring.mul_comm t (a * b * c)]
   rw [h₁, h₂, h₃, h₄]
-  grind only
 
 theorem logarithmic_derivative [Field K] (x : K) (h : F x ≠ 0) :
     Fprime x / F x =
@@ -1117,26 +1121,97 @@ theorem mobius_conj [Field K] (c : Conjugation K) (x : K) :
   unfold mobius
   rw [c.div, c.sub, c.one]
 
-theorem mobius_critical [Field K] (c : Conjugation K) (x : K) (hx : x ≠ 1) :
-    mobius x + c.apply (mobius x) = 1 ↔ x * c.apply x = 1 := by
-  have hcx : c.apply x ≠ 1 := by
-    intro he
-    have hi := congrArg c.apply he
-    rw [c.involution, c.one] at hi
-    exact hx hi
-  have ha := one_div_mul (x := 1 - x) (by grind only)
-  have hb := one_div_mul (x := 1 - c.apply x) (by grind only)
-  rw [mobius_conj]
-  unfold mobius
+private theorem sub_zero_iff_eq [CommRing K] {a b : K} : a - b = 0 ↔ a = b :=
+  ⟨fun h => (AddCommGroup.sub_eq_iff.mp h).trans (AddCommMonoid.zero_add _),
+    fun h => h ▸ AddCommGroup.sub_self a⟩
+
+private theorem field_mul_nonzero [Field K] {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 :=
+  fun h => ha (cancel_right hb (h.trans (Semiring.zero_mul b).symm))
+
+private theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [← Semiring.left_distrib, AddCommGroup.sub_add_cancel]
+
+private theorem sub_mul_exact [CommRing K] (a b c : K) : (a - b) * c = a * c - b * c := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [← Semiring.right_distrib, AddCommGroup.sub_add_cancel]
+
+private theorem sub_sub_exact [CommRing K] (a b c : K) : a - (b - c) = a - b + c := by
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [Semiring.add_assoc, Semiring.add_comm c (b - c), AddCommGroup.sub_add_cancel,
+    AddCommGroup.sub_add_cancel]
+
+private theorem sub_add_exact [CommRing K] (a b c : K) : (a - b) - c = a - (b + c) := by
+  symm
+  apply AddCommGroup.sub_eq_iff.mpr
+  rw [Semiring.add_comm b c, ← Semiring.add_assoc, AddCommGroup.sub_add_cancel,
+    AddCommGroup.sub_add_cancel]
+
+private theorem sub_self_eq_zero [CommRing K] {a b : K} (h : a - b = a) : b = 0 := by
+  have h' : a = a + b := AddCommGroup.sub_eq_iff.mp h
+  have hs : a - a = (a + b) - a := congrArg (· - a) h'
+  rw [AddCommGroup.sub_self, Semiring.add_comm a b, AddCommGroup.add_sub_cancel] at hs
+  exact hs.symm
+
+private theorem mul_pair_swap [CommRing K] (a b c d : K) : (a * b) * (c * d) = (a * c) * (b * d) := by
+  rw [Semiring.mul_assoc, ← Semiring.mul_assoc b c d, CommSemiring.mul_comm b c,
+    Semiring.mul_assoc c b d, ← Semiring.mul_assoc]
+
+private theorem distance_from_one_product [CommRing K] (s t : K) :
+    (s - 1) * (t - 1) = s * t - (s + t - 1) := by
+  rw [mul_sub_exact, sub_mul_exact s 1 t, Semiring.one_mul, Semiring.mul_one,
+    sub_sub_exact, sub_add_exact, Semiring.add_comm t s, sub_sub_exact]
+
+private theorem inv_unique [Field K] {a b : K} (ha : a ≠ 0) (h : b * a = 1) : b = a⁻¹ :=
+  cancel_right ha (h.trans (Field.inv_mul_cancel ha).symm)
+
+private theorem inv_inv_nonzero [Field K] {a : K} (ha : a ≠ 0) : a⁻¹⁻¹ = a := by
+  have hi : a⁻¹ ≠ 0 := fun h => Field.zero_ne_one ((Semiring.mul_zero a).symm.trans
+    ((congrArg (a * ·) h).symm.trans (Field.mul_inv_cancel ha)))
+  exact (inv_unique hi (Field.mul_inv_cancel ha)).symm
+
+private theorem reciprocal_sum_iff [Field K] (x y : K) (hx : x ≠ 1) (hy : y ≠ 1) :
+    1 / (1 - x) + 1 / (1 - y) = 1 ↔ x * y = 1 := by
+  let a := 1 - x
+  let b := 1 - y
+  have ha : a ≠ 0 := fun h => hx (sub_zero_iff_eq.mp h).symm
+  have hb : b ≠ 0 := fun h => hy (sub_zero_iff_eq.mp h).symm
+  have scaled : (1 / a + 1 / b) * (a * b) = a + b := by
+    rw [Semiring.right_distrib, div_mul_factor 1 a b ha,
+      CommSemiring.mul_comm a b, div_mul_factor 1 b a hb, Semiring.one_mul,
+      Semiring.one_mul, Semiring.add_comm b a]
+  have expanded : a * b = a - y + x * y := by
+    change a * (1 - y) = _
+    rw [mul_sub_exact, Semiring.mul_one]
+    change a - ((1 - x) * y) = _
+    rw [sub_mul_exact, Semiring.one_mul, sub_sub_exact]
+  have balance : a + b = a * b + (1 - x * y) := by
+    rw [expanded, Semiring.add_assoc, Semiring.add_comm (x * y), AddCommGroup.sub_add_cancel]
+    change a + (1 - y) = a - y + 1
+    rw [Ring.sub_eq_add_neg 1 y, ← Semiring.add_assoc, Semiring.add_comm a 1,
+      Semiring.add_assoc, ← Ring.sub_eq_add_neg, Semiring.add_comm 1 (a - y)]
+  change 1 / a + 1 / b = 1 ↔ x * y = 1
   constructor
   · intro h
-    have hp := congrArg (fun z => z * (1 - x) * (1 - c.apply x)) h
-    grind only
+    have hs : a + b = a * b := by rw [← scaled, h, Semiring.one_mul]
+    have hd : (a * b + (1 - x * y)) - a * b = a * b - a * b :=
+      congrArg (· - a * b) (balance.symm.trans hs)
+    rw [Semiring.add_comm (a * b) (1 - x * y), AddCommGroup.add_sub_cancel,
+      AddCommGroup.sub_self] at hd
+    exact (sub_zero_iff_eq.mp hd).symm
   · intro h
-    have hd : (1 - x) * (1 - c.apply x) ≠ 0 := by grind only
-    have hp : (1 / (1 - x) + 1 / (1 - c.apply x) - 1) *
-        ((1 - x) * (1 - c.apply x)) = 0 := by grind only
-    grind only
+    apply cancel_right (field_mul_nonzero ha hb)
+    rw [scaled, balance, h, AddCommGroup.sub_self, Semiring.add_zero, Semiring.one_mul]
+
+theorem mobius_critical [Field K] (c : Conjugation K) (x : K) (hx : x ≠ 1) :
+    mobius x + c.apply (mobius x) = 1 ↔ x * c.apply x = 1 := by
+  have hcx : c.apply x ≠ 1 := fun h => hx (by
+    have h' := congrArg c.apply h
+    rwa [c.involution, c.one] at h')
+  rw [mobius_conj]
+  exact reciprocal_sum_iff x (c.apply x) hx hcx
 
 theorem mobius_realPart [Field K] (c : Conjugation K) (x : K)
     (hx : x ≠ 1) (hu : x * c.apply x = 1) :
@@ -1148,9 +1223,7 @@ theorem reciprocal_conjugate [Field K] (c : Conjugation K) (x : K) (hx : x ≠ 0
     x * c.apply x = 1 ↔ c.apply x = x⁻¹ := by
   constructor
   · intro h
-    apply Field.eq_inv_of_mul_eq_one
-    rw [CommSemiring.mul_comm]
-    exact h
+    exact inv_unique hx ((CommSemiring.mul_comm _ _).trans h)
   · intro h
     rw [h]
     exact Field.mul_inv_cancel hx
@@ -1252,10 +1325,9 @@ theorem finite_seed_identities :
 theorem powers_multiply [CommRing K] (x y : K) (n : Nat) :
     (x * y) ^ n = x ^ n * y ^ n := by
   induction n with
-  | zero => simp [Semiring.pow_zero, Semiring.one_mul]
+  | zero => rw [Semiring.pow_zero, Semiring.pow_zero x, Semiring.pow_zero y, Semiring.one_mul]
   | succ n ih =>
-    rw [Semiring.pow_succ, Semiring.pow_succ x, Semiring.pow_succ y, ih]
-    grind only
+    rw [Semiring.pow_succ, Semiring.pow_succ x, Semiring.pow_succ y, ih, mul_pair_swap]
 
 theorem conjugation_preserves_power [Field K] (c : Conjugation K) (x : K) (n : Nat) :
     c.apply (x ^ n) = c.apply x ^ n := by
@@ -1380,28 +1452,41 @@ theorem areaFraction_unique [Field R] [LE R] [LT R] [IsLinearOrder R]
 theorem mobius_inverse [Field K] (s : K) :
     mobius (inverseMobius s) = s := by
   unfold mobius inverseMobius
-  rw [show 1 - (1 - 1 / s) = 1 / s by grind only]
+  rw [sub_sub_exact, AddCommGroup.sub_self, AddCommMonoid.zero_add]
   simp only [Field.div_eq_mul_inv, Semiring.one_mul, Field.inv_inv]
+
+private theorem inverseMobius_ne_one [Field K] (s : K) (hs : s ≠ 0) :
+    inverseMobius s ≠ 1 := by
+  intro h
+  have hh : (1 : K) = 1 + 1 / s := AddCommGroup.sub_eq_iff.mp h
+  have hz : (1 : K) - 1 = (1 + 1 / s) - 1 := congrArg (· - 1) hh
+  rw [AddCommGroup.sub_self, Semiring.add_comm 1, AddCommGroup.add_sub_cancel] at hz
+  exact Field.zero_ne_one ((Semiring.zero_mul s).symm.trans
+    ((congrArg (· * s) hz).trans (one_div_mul hs)))
+
+private theorem mobius_inverse_nonzero [Field K] (s : K) (hs : s ≠ 0) :
+    mobius (inverseMobius s) = s := by
+  unfold mobius inverseMobius
+  rw [sub_sub_exact, AddCommGroup.sub_self, AddCommMonoid.zero_add]
+  rw [Field.div_eq_mul_inv 1 s, Semiring.one_mul, Field.div_eq_mul_inv, Semiring.one_mul,
+    inv_inv_nonzero hs]
 
 theorem mobius_reciprocal [Field K] (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) :
     mobius x⁻¹ = 1 - mobius x := by
   have hx : x * x⁻¹ = 1 := Field.mul_inv_cancel h0
-  have h2 : x⁻¹ ≠ 1 := by intro he; rw [he, Semiring.mul_one] at hx; exact h1 hx
-  have ha := one_div_mul (x := 1 - x) (by grind only)
-  have hb := one_div_mul (x := 1 - x⁻¹) (by grind only)
-  unfold mobius
-  have hprod : (1 - x) * (1 - x⁻¹) ≠ 0 := by
-    intro hp
-    rcases field_mul_eq_zero hp with h | h <;> grind only
-  apply cancel_right hprod
-  grind only
+  have h2 : x⁻¹ ≠ 1 := fun he => h1 (by rwa [he, Semiring.mul_one] at hx)
+  have hsum := (reciprocal_sum_iff x x⁻¹ h1 h2).mpr hx
+  change mobius x + mobius x⁻¹ = 1 at hsum
+  have h : (mobius x + mobius x⁻¹) - mobius x = 1 - mobius x :=
+    congrArg (· - mobius x) hsum
+  rwa [Semiring.add_comm (mobius x), AddCommGroup.add_sub_cancel] at h
 
 theorem realPart_eq_half_iff [Field K] [IsCharP K 0] (c : Conjugation K) (s : K) :
     realPart c s = 1 / 2 ↔ s + c.apply s = 1 := by
   unfold realPart
   constructor
   · intro h
-    have h2 : (2 : K) ≠ 0 := by grind only
+    have h2 : (2 : K) ≠ 0 := fun h => (by decide : (2 : Nat) ≠ 0) (IsCharP.ofNat_ext_iff 0 |>.mp h)
     have ht (z : K) : (z / 2) * 2 = z := by
       simpa only [Semiring.mul_one] using div_mul_factor z 2 1 h2
     simpa only [ht] using congrArg (fun z : K => z * 2) h
@@ -1411,12 +1496,8 @@ theorem realPart_eq_half_iff [Field K] [IsCharP K 0] (c : Conjugation K) (s : K)
 theorem critical_line_iff_reciprocal [Field K] [IsCharP K 0] (c : Conjugation K)
     (s : K) (hs : s ≠ 0) :
     realPart c s = 1 / 2 ↔ inverseMobius s * c.apply (inverseMobius s) = 1 := by
-  have hs_inv := one_div_mul hs
-  have hx : inverseMobius s ≠ 1 := by
-    unfold inverseMobius
-    grind only
-  have h := mobius_critical c (inverseMobius s) hx
-  rw [mobius_inverse] at h
+  have h := mobius_critical c (inverseMobius s) (inverseMobius_ne_one s hs)
+  rw [mobius_inverse_nonzero s hs] at h
   exact (realPart_eq_half_iff c s).trans h
 
 theorem mobius_onto_critical_line [Field K] [IsCharP K 0] (c : Conjugation K) (s : K)
@@ -1431,33 +1512,26 @@ theorem mobius_onto_critical_line [Field K] [IsCharP K 0] (c : Conjugation K) (s
     intro he
     rw [he, hc0, Semiring.add_zero] at hsum
     exact Field.zero_ne_one hsum
-  have hs_inv := one_div_mul hs
-  have hx : inverseMobius s ≠ 1 := by
-    unfold inverseMobius
-    grind only
-  refine ⟨inverseMobius s, hx, (mobius_critical c _ hx).mp ?_, mobius_inverse s⟩
-  rw [mobius_inverse]
+  have hx := inverseMobius_ne_one s hs
+  refine ⟨inverseMobius s, hx, (mobius_critical c _ hx).mp ?_, mobius_inverse_nonzero s hs⟩
+  rw [mobius_inverse_nonzero s hs]
   exact hsum
 
 theorem conjugate_mobius_fraction [Field K] (c : Conjugation K) (x : K)
     (h1 : x ≠ 1) (hu : x * c.apply x = 1) :
     c.apply (mobius x) = x / (x - 1) := by
-  have h0 : x ≠ 0 := by
-    intro he
-    rw [he, Semiring.zero_mul] at hu
-    exact Field.zero_ne_one hu
+  have h0 : x ≠ 0 := fun e => Field.zero_ne_one (by rwa [e, Semiring.zero_mul] at hu)
   have hu' := Field.mul_inv_cancel h0
-  have hx' : x⁻¹ ≠ 1 := by
-    intro he
-    rw [he, Semiring.mul_one] at hu'
-    exact h1 hu'
-  have hn : 1 - x⁻¹ ≠ 0 := by grind only
-  have hd : x - 1 ≠ 0 := by grind only
+  have hx' : x⁻¹ ≠ 1 := fun e => h1 (by rwa [e, Semiring.mul_one] at hu')
+  have hn : 1 - x⁻¹ ≠ 0 := fun h => hx' (sub_zero_iff_eq.mp h).symm
+  have hd : x - 1 ≠ 0 := fun h => h1 (sub_zero_iff_eq.mp h)
   rw [mobius_conj, (reciprocal_conjugate c x h0).mp hu]
   unfold mobius
   apply cancel_right hn
   rw [one_div_mul hn]
-  rw [show 1 - x⁻¹ = (x - 1) * x⁻¹ by grind only, div_mul_factor x (x - 1) _ hd, hu']
+  have hden : 1 - x⁻¹ = (x - 1) * x⁻¹ := by
+    rw [sub_mul_exact, hu', Semiring.one_mul]
+  rw [hden, div_mul_factor x (x - 1) _ hd, hu']
 
 theorem seed_projects_to_critical_line [Field K] [IsCharP K 0]
     [Field R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R] [OrderedRing R]
@@ -1479,7 +1553,7 @@ theorem reciprocal_orbit_collapse [Field K] (c : Conjugation K) (x : K)
     exact Field.zero_ne_one h
   have hi := (reciprocal_conjugate c x h0).mp h
   unfold zeroOrbit
-  rw [show (c.apply x)⁻¹ = x by rw [hi, Field.inv_inv], ← hi]
+  rw [show (c.apply x)⁻¹ = x by rw [hi, inv_inv_nonzero h0], ← hi]
 
 theorem reciprocal_orbit_collapse_iff [Field K] (c : Conjugation K) (x : K)
     (hx : x ≠ 0) :
@@ -6874,8 +6948,11 @@ theorem centered_subset_negation :
 theorem equal_squared_distances_iff [Field K] [IsCharP K 0]
     (c : Conjugation K) (s : K) :
     (s - 1) * (c.apply s - 1) = s * c.apply s ↔ realPart c s = 1 / 2 := by
-  rw [realPart_eq_half_iff]
-  constructor <;> intro h <;> grind only
+  rw [distance_from_one_product]
+  refine Iff.trans ?_ (realPart_eq_half_iff c s).symm
+  exact ⟨fun h => sub_zero_iff_eq.mp (sub_self_eq_zero h), fun h => by
+    rw [h, AddCommGroup.sub_self]
+    exact AddCommGroup.sub_eq_iff.mpr (Semiring.add_zero _).symm⟩
 
 theorem reciprocal_defect_cleared [Field K] (c : Conjugation K) (s : K) (hs : s ≠ 0) :
     (inverseMobius s * c.apply (inverseMobius s) - 1) * (s * c.apply s) = 1 - s - c.apply s := by
@@ -6885,13 +6962,20 @@ theorem reciprocal_defect_cleared [Field K] (c : Conjugation K) (s : K) (hs : s 
     intro h
     apply hs
     rw [← c.involution s, h, hc0]
-  have hleft : s * (1 / s) = 1 := by
-    rw [Field.div_eq_mul_inv, Semiring.one_mul, Field.mul_inv_cancel hs]
-  have hright : c.apply s * (1 / c.apply s) = 1 := by
-    rw [Field.div_eq_mul_inv, Semiring.one_mul, Field.mul_inv_cancel hcs]
+  have multiply (a : K) (ha : a ≠ 0) : (1 - 1 / a) * a = a - 1 := by
+    rw [sub_mul_exact, Semiring.one_mul, one_div_mul ha]
   unfold inverseMobius
-  rw [c.sub, c.div, c.one]
-  grind only
+  rw [c.sub, c.div, c.one, sub_mul_exact, Semiring.one_mul,
+    mul_pair_swap, multiply s hs, multiply (c.apply s) hcs,
+    distance_from_one_product]
+  calc
+    _ = 0 - (s + c.apply s - 1) := by
+      rw [sub_add_exact, Semiring.add_comm (s + c.apply s - 1), ← sub_add_exact,
+        AddCommGroup.sub_self]
+    _ = 1 - (s + c.apply s) := by
+      rw [sub_sub_exact, Semiring.add_comm, Ring.sub_eq_add_neg 0, AddCommMonoid.zero_add,
+        ← Ring.sub_eq_add_neg]
+    _ = _ := (sub_add_exact 1 s (c.apply s)).symm
 
 theorem reciprocal_return [Field K] (c : Conjugation K) (x : K) (hu : x * c.apply x = 1) :
     inverseMobius (c.apply (mobius x)) = x⁻¹ ∧ c.apply (inverseMobius (c.apply (mobius x))) = x := by
@@ -11850,9 +11934,9 @@ theorem restricted_gradient_zero_iff [Field K] (ν : FiberIntegral T K) (e : U �
     (∀ x, ν.volume * e x = 0) ↔ ∀ x, e x = 0 := by
   constructor
   · intro h x
-    have hz := h x
-    have hn := ν.volume_nonzero
-    grind only
+    apply UEF.cancel_right ν.volume_nonzero
+    rw [Semiring.zero_mul, CommSemiring.mul_comm (e x)]
+    exact h x
   · intro h x
     rw [h, Semiring.mul_zero]
 
@@ -11876,20 +11960,28 @@ private theorem cancel_right [Field K] {a b c : K} (hc : c ≠ 0) (h : a * c = b
 theorem einstein_hilbert_coupling [Field K] (normalization volume G₈ G₄ : K)
     (hn : normalization ≠ 0) (hv : volume ≠ 0) (h₈ : G₈ ≠ 0) (h₄ : G₄ ≠ 0) :
     1 / (normalization * G₄) = volume / (normalization * G₈) ↔ G₄ = G₈ / volume := by
-  have hn₄ : normalization * G₄ ≠ 0 := by grind only
-  have hn₈ : normalization * G₈ ≠ 0 := by grind only
-  have hleft := divide_mul 1 (normalization * G₄) hn₄
-  have hright := divide_mul volume (normalization * G₈) hn₈
-  have hvol := divide_mul G₈ volume hv
+  let a := normalization * G₄
+  let b := normalization * G₈
+  have ha : a ≠ 0 := field_mul_nonzero hn h₄
+  have hb : b ≠ 0 := field_mul_nonzero hn h₈
+  have left : 1 / a * (a * b) = b := by rw [div_mul_factor 1 a b ha, Semiring.one_mul]
+  have right : volume / b * (a * b) = volume * a := by
+    rw [CommSemiring.mul_comm a b, div_mul_factor volume b a hb]
+  have order : volume * a = (G₄ * volume) * normalization := by
+    change volume * (normalization * G₄) = _
+    rw [CommSemiring.mul_comm normalization G₄, ← Semiring.mul_assoc,
+      CommSemiring.mul_comm volume G₄]
+  have b_order : b = G₈ * normalization := CommSemiring.mul_comm _ _
+  change 1 / a = volume / b ↔ G₄ = G₈ / volume
   constructor
-  · intro he
-    have hh := congrArg (fun z : K => z * (normalization * G₄) * (normalization * G₈)) he
-    have hc : G₄ * volume = (G₈ / volume) * volume := by grind only
-    exact cancel_right hv hc
-  · intro he
-    apply cancel_right hn₈
-    apply cancel_right hn₄
-    grind only
+  · intro h
+    have hscaled : b = volume * a := left.symm.trans ((congrArg (· * (a * b)) h).trans right)
+    rw [b_order, order] at hscaled
+    apply cancel_right hv
+    exact (cancel_right hn hscaled.symm).trans (divide_mul G₈ volume hv).symm
+  · intro h
+    apply cancel_right (field_mul_nonzero ha hb)
+    rw [left, right, order, b_order, h, divide_mul G₈ volume hv]
 
 theorem planck_power_coefficient [Field K] (normalization volume G₈ G₄ : K)
     (hn : normalization ≠ 0) (hv : volume ≠ 0) (h₈ : G₈ ≠ 0) (h₄ : G₄ ≠ 0)

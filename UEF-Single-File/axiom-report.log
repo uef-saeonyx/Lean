@@ -1,55 +1,55 @@
-UEF.lean:5604:8: warning: unused variable `m`
+UEF.lean:5678:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5625:8: warning: unused variable `q`
+UEF.lean:5699:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5642:8: warning: unused variable `q`
+UEF.lean:5716:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5647:7: warning: unused variable `i`
+UEF.lean:5721:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5649:7: warning: unused variable `q`
+UEF.lean:5723:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8269:5: warning: unused variable `hR`
+UEF.lean:8353:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13437:11: warning: unused variable `f`
+UEF.lean:13529:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13439:11: warning: unused variable `f`
+UEF.lean:13531:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14403:40: warning: unused variable `μ`
+UEF.lean:14495:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14406:32: warning: unused variable `ρ`
+UEF.lean:14498:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14407:45: warning: unused variable `μ`
+UEF.lean:14499:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14410:52: warning: unused variable `μ`
+UEF.lean:14502:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15910:68: warning: unused variable `x`
+UEF.lean:16002:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16995:54: warning: unused variable `L`
+UEF.lean:17087:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23484:4: warning: unused variable `fuel`
+UEF.lean:23576:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23485:4: warning: unused variable `fuel`
+UEF.lean:23577:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23492:4: warning: unused variable `fuel`
+UEF.lean:23584:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23498:4: warning: unused variable `fuel`
+UEF.lean:23590:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7339,14 +7339,14 @@ theorem UEF.characteristicMinorTable_7 :
 'UEF.common_period' depends on axioms: [propext]
 theorem UEF.common_period :
   Nat.lcm 2 (Nat.lcm 8 (Nat.lcm 6 (Nat.lcm 18 24))) = 72
-'UEF.conjugate_mobius_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.conjugate_mobius_fraction' does not depend on any axioms
 theorem UEF.conjugate_mobius_fraction :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     x ≠ 1 → x * c.apply x = 1 → c.apply (UEF.mobius x) = x / (x - 1)
 'UEF.conjugation_preserves_power' does not depend on any axioms
 theorem UEF.conjugation_preserves_power :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K) (n : Nat), c.apply (x ^ n) = c.apply x ^ n
-'UEF.critical_line_iff_reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.critical_line_iff_reciprocal' does not depend on any axioms
 theorem UEF.critical_line_iff_reciprocal :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
     s ≠ 0 → (UEF.realPart c s = 1 / 2 ↔ UEF.inverseMobius s * c.apply (UEF.inverseMobius s) = 1)
@@ -7495,7 +7495,7 @@ theorem UEF.laplacian_trace :
 theorem UEF.lifted_kernel :
   ∀ {d : Nat} (φ : Fin d → UEF.Point → Rat),
     (∀ (k : Fin d) (i : UEF.Point), UEF.liftedAction φ k i = 0) ↔ ∀ (k : Fin d) (i : UEF.Point), φ k i = φ k UEF.O
-'UEF.logarithmic_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.logarithmic_derivative' does not depend on any axioms
 theorem UEF.logarithmic_derivative :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x : K),
     UEF.F x ≠ 0 →
@@ -7537,22 +7537,22 @@ theorem UEF.midpoint_and_center :
 'UEF.mobius_conj' does not depend on any axioms
 theorem UEF.mobius_conj :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K), c.apply (UEF.mobius x) = UEF.mobius (c.apply x)
-'UEF.mobius_critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.mobius_critical' does not depend on any axioms
 theorem UEF.mobius_critical :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     x ≠ 1 → (UEF.mobius x + c.apply (UEF.mobius x) = 1 ↔ x * c.apply x = 1)
 'UEF.mobius_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.mobius_inverse :
   ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), UEF.mobius (UEF.inverseMobius s) = s
-'UEF.mobius_onto_critical_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.mobius_onto_critical_line' does not depend on any axioms
 theorem UEF.mobius_onto_critical_line :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
     UEF.realPart c s = 1 / 2 → ∃ x, x ≠ 1 ∧ x * c.apply x = 1 ∧ UEF.mobius x = s
-'UEF.mobius_realPart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.mobius_realPart' does not depend on any axioms
 theorem UEF.mobius_realPart :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     x ≠ 1 → x * c.apply x = 1 → UEF.realPart c (UEF.mobius x) = 1 / 2
-'UEF.mobius_reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.mobius_reciprocal' does not depend on any axioms
 theorem UEF.mobius_reciprocal :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), x ≠ 0 → x ≠ 1 → UEF.mobius x⁻¹ = 1 - UEF.mobius x
 'UEF.moment_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -7598,7 +7598,7 @@ theorem UEF.pairEnergy_nonneg :
 'UEF.pairEnergy_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.pairEnergy_zero_iff :
   ∀ (φ : UEF.Point → Rat), UEF.pairEnergy φ = 0 ↔ ∀ (i : UEF.Point), φ i = φ UEF.O
-'UEF.powers_multiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.powers_multiply' does not depend on any axioms
 theorem UEF.powers_multiply :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x y : K) (n : Nat), (x * y) ^ n = x ^ n * y ^ n
 'UEF.projectedPairEnergy_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -7627,18 +7627,18 @@ theorem UEF.radii :
 'UEF.rank_counts' does not depend on any axioms
 theorem UEF.rank_counts :
   7 - 1 = 6 ∧ 8 * (7 - 1) = 48 ∧ 8 * 7 - 48 = 8
-'UEF.realPart_eq_half_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.realPart_eq_half_iff' does not depend on any axioms
 theorem UEF.realPart_eq_half_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
     UEF.realPart c s = 1 / 2 ↔ s + c.apply s = 1
-'UEF.reciprocal_conjugate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.reciprocal_conjugate' does not depend on any axioms
 theorem UEF.reciprocal_conjugate :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K), x ≠ 0 → (x * c.apply x = 1 ↔ c.apply x = x⁻¹)
-'UEF.reciprocal_orbit_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.reciprocal_orbit_collapse' does not depend on any axioms
 theorem UEF.reciprocal_orbit_collapse :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     x * c.apply x = 1 → UEF.zeroOrbit c x = [x, c.apply x, c.apply x, x]
-'UEF.reciprocal_orbit_collapse_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.reciprocal_orbit_collapse_iff' does not depend on any axioms
 theorem UEF.reciprocal_orbit_collapse_iff :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     x ≠ 0 → (UEF.zeroOrbit c x = [x, c.apply x, c.apply x, x] ↔ x * c.apply x = 1)
@@ -7667,7 +7667,7 @@ theorem UEF.rotation_turn_count :
 'UEF.seedDistances_eq' does not depend on any axioms
 theorem UEF.seedDistances_eq :
   UEF.seedDistances = [12, 4, 1, 9]
-'UEF.seedGeneratorValue_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.seedGeneratorValue_eq' does not depend on any axioms
 theorem UEF.seedGeneratorValue_eq :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K), UEF.seedGeneratorValue x = UEF.F x
 'UEF.seedGenerator_cyclotomic' does not depend on any axioms
@@ -7726,7 +7726,7 @@ theorem UEF.squaredDistance_metric :
 'UEF.squaredDistance_pos' does not depend on any axioms
 theorem UEF.squaredDistance_pos :
   ∀ (i j : UEF.Point), i ≠ j → 0 < UEF.squaredDistance i j
-'UEF.squaredDistance_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.squaredDistance_symm' does not depend on any axioms
 theorem UEF.squaredDistance_symm :
   ∀ (i j : UEF.Point), UEF.squaredDistance i j = UEF.squaredDistance j i
 'UEF.true_propositions_equal_of_graph_existence' does not depend on any axioms
@@ -7745,7 +7745,7 @@ theorem UEF.zero_orbit_symmetries :
     (∀ (s : K), ξ (1 - s) = ξ s) →
       (∀ (s : K), ξ (c.apply s) = c.apply (ξ s)) →
         ∀ (s : K), ξ s = 0 → ξ (1 - s) = 0 ∧ ξ (c.apply s) = 0 ∧ ξ (1 - c.apply s) = 0
-'UEF.zeros_on_reciprocal_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.zeros_on_reciprocal_orbit' does not depend on any axioms
 theorem UEF.zeros_on_reciprocal_orbit :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (ξ : K → K),
     (∀ (s : K), ξ (1 - s) = ξ s) →
@@ -7767,6 +7767,9 @@ theorem _private.UEF.0.UEF.cancel_right :
 '_private.UEF.0.UEF.compress_injective' does not depend on any axioms
 theorem _private.UEF.0.UEF.compress_injective :
   ∀ {s x y : Nat}, x ≠ s → y ≠ s → UEF.compress s x = UEF.compress s y → x = y
+'_private.UEF.0.UEF.distance_from_one_product' does not depend on any axioms
+theorem _private.UEF.0.UEF.distance_from_one_product :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (s t : K), (s - 1) * (t - 1) = s * t - (s + t - 1)
 '_private.UEF.0.UEF.div_mul_factor' does not depend on any axioms
 theorem _private.UEF.0.UEF.div_mul_factor :
   ∀ {K : Type u_1} [inst : Grind.Field K] (u a v : K), a ≠ 0 → u / a * (a * v) = u * v
@@ -7776,6 +7779,9 @@ theorem _private.UEF.0.UEF.edgeEnergy_nonneg :
 '_private.UEF.0.UEF.field_mul_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.field_mul_eq_zero :
   ∀ {K : Type u_1} [inst : Grind.Field K] {a b : K}, a * b = 0 → a = 0 ∨ b = 0
+'_private.UEF.0.UEF.field_mul_nonzero' does not depend on any axioms
+theorem _private.UEF.0.UEF.field_mul_nonzero :
+  ∀ {K : Type u_1} [inst : Grind.Field K] {a b : K}, a ≠ 0 → b ≠ 0 → a * b ≠ 0
 '_private.UEF.0.UEF.finite_difference' does not depend on any axioms
 theorem _private.UEF.0.UEF.finite_difference :
   ∀ {a b : Nat}, a ≤ b → ∃ d, b = d + a
@@ -7787,6 +7793,15 @@ theorem _private.UEF.0.UEF.inner_re_of_energy :
       (∀ (x : UEF.FiniteSpectral.Coordinates), (UEF.FiniteSpectral.energy n (T x)).eq (UEF.FiniteSpectral.energy n x)) →
         ∀ (x y : UEF.FiniteSpectral.Coordinates),
           (UEF.FiniteSpectral.inner n (T x) (T y)).re.eq (UEF.FiniteSpectral.inner n x y).re
+'_private.UEF.0.UEF.inv_inv_nonzero' does not depend on any axioms
+theorem _private.UEF.0.UEF.inv_inv_nonzero :
+  ∀ {K : Type u_1} [inst : Grind.Field K] {a : K}, a ≠ 0 → a⁻¹⁻¹ = a
+'_private.UEF.0.UEF.inv_unique' does not depend on any axioms
+theorem _private.UEF.0.UEF.inv_unique :
+  ∀ {K : Type u_1} [inst : Grind.Field K] {a b : K}, a ≠ 0 → b * a = 1 → b = a⁻¹
+'_private.UEF.0.UEF.inverseMobius_ne_one' does not depend on any axioms
+theorem _private.UEF.0.UEF.inverseMobius_ne_one :
+  ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), s ≠ 0 → UEF.inverseMobius s ≠ 1
 '_private.UEF.0.UEF.k7_closed_distances' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.k7_closed_distances :
   ∀ (points : UEF.Point → UEF.Coordinate),
@@ -7797,6 +7812,15 @@ theorem _private.UEF.0.UEF.le_pred_of_lt :
 '_private.UEF.0.UEF.listSumNonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.listSumNonneg :
   ∀ {α : Type u_1} (f : α → Rat) (xs : List α), (∀ (e : α), e ∈ xs → 0 ≤ f e) → 0 ≤ (List.map f xs).sum
+'_private.UEF.0.UEF.mobius_inverse_nonzero' does not depend on any axioms
+theorem _private.UEF.0.UEF.mobius_inverse_nonzero :
+  ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), s ≠ 0 → UEF.mobius (UEF.inverseMobius s) = s
+'_private.UEF.0.UEF.mul_pair_swap' does not depend on any axioms
+theorem _private.UEF.0.UEF.mul_pair_swap :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c d : K), a * b * (c * d) = a * c * (b * d)
+'_private.UEF.0.UEF.mul_sub_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.mul_sub_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c : K), a * (b - c) = a * b - a * c
 '_private.UEF.0.UEF.nonnegative_power_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.nonnegative_power_injective :
   ∀ {R : Type u_1} [inst : Grind.Field R] [inst_1 : LE R] [inst_2 : LT R] [inst_3 : Std.IsLinearOrder R]
@@ -7817,7 +7841,7 @@ theorem _private.UEF.0.UEF.pos_fin_difference :
 '_private.UEF.0.UEF.power_mul_exponents' depends on axioms: [propext]
 theorem _private.UEF.0.UEF.power_mul_exponents :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
-'_private.UEF.0.UEF.product_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.product_fraction' does not depend on any axioms
 theorem _private.UEF.0.UEF.product_fraction :
   ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u v w t : K),
     a * b * c * d ≠ 0 →
@@ -7825,9 +7849,27 @@ theorem _private.UEF.0.UEF.product_fraction :
 '_private.UEF.0.UEF.rayBound_of_mem' does not depend on any axioms
 theorem _private.UEF.0.UEF.rayBound_of_mem :
   ∀ {x : UEF.Num.C} {xs : List UEF.Num.C}, x ∈ xs → x.re.kbound ≤ UEF.rayBound xs
+'_private.UEF.0.UEF.reciprocal_sum_iff' does not depend on any axioms
+theorem _private.UEF.0.UEF.reciprocal_sum_iff :
+  ∀ {K : Type u_1} [inst : Grind.Field K] (x y : K), x ≠ 1 → y ≠ 1 → (1 / (1 - x) + 1 / (1 - y) = 1 ↔ x * y = 1)
 '_private.UEF.0.UEF.square_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.square_nonneg :
   ∀ (x : Rat), 0 ≤ x ^ 2
+'_private.UEF.0.UEF.sub_add_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.sub_add_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c : K), a - b - c = a - (b + c)
+'_private.UEF.0.UEF.sub_mul_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.sub_mul_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c : K), (a - b) * c = a * c - b * c
+'_private.UEF.0.UEF.sub_self_eq_zero' does not depend on any axioms
+theorem _private.UEF.0.UEF.sub_self_eq_zero :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] {a b : K}, a - b = a → b = 0
+'_private.UEF.0.UEF.sub_sub_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.sub_sub_exact :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (a b c : K), a - (b - c) = a - b + c
+'_private.UEF.0.UEF.sub_zero_iff_eq' does not depend on any axioms
+theorem _private.UEF.0.UEF.sub_zero_iff_eq :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] {a b : K}, a - b = 0 ↔ a = b
 '_private.UEF.0.UEF.sum_seven' depends on axioms: [propext, Quot.sound]
 theorem _private.UEF.0.UEF.sum_seven :
   ∀ {R : Type u_1} [inst : Add R] [inst_1 : Zero R] (f : Fin 7 → R),
@@ -9059,7 +9101,7 @@ theorem UEF.Reals.sampledVK_change :
 theorem UEF.Riemann.centered_subset_negation :
   UEF.Synthesis.centeredSubsetSums.Perm [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] ∧
     (List.map (fun a => -a) UEF.Synthesis.centeredSubsetSums).Perm UEF.Synthesis.centeredSubsetSums
-'UEF.Riemann.equal_squared_distances_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Riemann.equal_squared_distances_iff' does not depend on any axioms
 theorem UEF.Riemann.equal_squared_distances_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
     (s - 1) * (c.apply s - 1) = s * c.apply s ↔ UEF.realPart c s = 1 / 2
@@ -9085,7 +9127,7 @@ theorem UEF.Riemann.finite_reciprocal_closure :
 theorem UEF.Riemann.gamma_conj_fixed_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (i : K),
     i * i = -1 → c.apply i = -i → ∀ (s : K), c.apply (-i * (s - 1 / 2)) = -i * (s - 1 / 2) ↔ UEF.realPart c s = 1 / 2
-'UEF.Riemann.reciprocal_defect_cleared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Riemann.reciprocal_defect_cleared' does not depend on any axioms
 theorem UEF.Riemann.reciprocal_defect_cleared :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (s : K),
     s ≠ 0 → (UEF.inverseMobius s * c.apply (UEF.inverseMobius s) - 1) * (s * c.apply s) = 1 - s - c.apply s
@@ -9587,12 +9629,12 @@ theorem UEF.Synthesis.subset_complement :
 'UEF.Synthesis.subset_polynomial_coefficients' does not depend on any axioms
 theorem UEF.Synthesis.subset_polynomial_coefficients :
   UEF.seedGenerator = List.map (fun n => ↑(List.count n UEF.Synthesis.allSubsetSums)) (List.range 27)
-'UEF.Synthesis.transformed_zero_lock_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.transformed_zero_lock_iff' does not depend on any axioms
 theorem UEF.Synthesis.transformed_zero_lock_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (ξ : K → K),
     (∀ (s : K), s ≠ 0 → ξ s = 0 → UEF.realPart c s = 1 / 2) ↔
       ∀ (s : K), s ≠ 0 → ξ s = 0 → UEF.inverseMobius s * c.apply (UEF.inverseMobius s) = 1
-'UEF.Synthesis.transformed_zero_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.transformed_zero_orbit' does not depend on any axioms
 theorem UEF.Synthesis.transformed_zero_orbit :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (ξ : K → K),
     (∀ (s : K), ξ (1 - s) = ξ s) →
@@ -9611,7 +9653,7 @@ theorem UEF.Synthesis.transformed_zeta_conjugate :
 theorem UEF.Synthesis.transformed_zeta_inverse :
   ∀ {K : Type u_1} [inst : Grind.Field K] (ξ : K → K) (s : K),
     UEF.Synthesis.transformedZeta ξ (UEF.inverseMobius s) = ξ s
-'UEF.Synthesis.transformed_zeta_reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.transformed_zeta_reciprocal' does not depend on any axioms
 theorem UEF.Synthesis.transformed_zeta_reciprocal :
   ∀ {K : Type u_1} [inst : Grind.Field K] (ξ : K → K),
     (∀ (s : K), ξ (1 - s) = ξ s) →
@@ -9693,7 +9735,7 @@ theorem UEF.ZeroMode.average_projection :
 theorem UEF.ZeroMode.constant_fourier_coefficient :
   ∀ {K T : Type} [inst : Grind.Field K] (data : UEF.ZeroMode.FourierPairing T K) (a : K) (m : UEF.ZeroMode.Mode),
     UEF.ZeroMode.coefficient data (fun x => a) m = if m = fun x => 0 then a else 0
-'UEF.ZeroMode.einstein_hilbert_coupling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.ZeroMode.einstein_hilbert_coupling' does not depend on any axioms
 theorem UEF.ZeroMode.einstein_hilbert_coupling :
   ∀ {K : Type u_1} [inst : Grind.Field K] (normalization volume G₈ G₄ : K),
     normalization ≠ 0 →
@@ -9751,7 +9793,7 @@ theorem UEF.ZeroMode.nonzero_euler_lagrange_mode :
     UEF.ZeroMode.TranslationEquivariant E →
       ∀ (φ : U → K) (x : U) (m : UEF.ZeroMode.Mode),
         (m ≠ fun x => 0) → UEF.ZeroMode.coefficient data (fun y => E (UEF.ZeroMode.lift φ) (x, y)) m = 0
-'UEF.ZeroMode.planck_power_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.ZeroMode.planck_power_coefficient' does not depend on any axioms
 theorem UEF.ZeroMode.planck_power_coefficient :
   ∀ {K : Type u_1} [inst : Grind.Field K] (normalization volume G₈ G₄ : K),
     normalization ≠ 0 →
@@ -9771,7 +9813,7 @@ theorem UEF.ZeroMode.restricted_first_variation_density :
       ∀ (φ variation : U → K) (x : U),
         (ν.integral fun y => E (UEF.ZeroMode.lift φ) (x, y) * variation x) =
           ν.volume * (UEF.ZeroMode.reducedEquations ν E φ x * variation x)
-'UEF.ZeroMode.restricted_gradient_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.ZeroMode.restricted_gradient_zero_iff' does not depend on any axioms
 theorem UEF.ZeroMode.restricted_gradient_zero_iff :
   ∀ {K T : Type} {U : Sort u_1} [inst : Grind.Field K] (ν : UEF.ZeroMode.FiberIntegral T K) (e : U → K),
     (∀ (x : U), ν.volume * e x = 0) ↔ ∀ (x : U), e x = 0
@@ -9873,18 +9915,6 @@ theorem UEF.characteristicMinorTable_6._proof_1_1 :
 'UEF.characteristicMinorTable_7._proof_1_1' depends on axioms: [propext]
 theorem UEF.characteristicMinorTable_7._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 7 (UEF.characteristicRow 0) UEF.minors6 = UEF.minors7
-'UEF.conjugate_mobius_fraction._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.conjugate_mobius_fraction._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] (x : K), x ≠ 1 → x ≠ 0 → 1 - x⁻¹ ≠ 0
-'UEF.conjugate_mobius_fraction._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.conjugate_mobius_fraction._proof_1_2 :
-  ∀ {K : Type} [inst : Grind.Field K] (x : K), x ≠ 1 → x - 1 ≠ 0
-'UEF.conjugate_mobius_fraction._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.conjugate_mobius_fraction._proof_1_3 :
-  ∀ {K : Type} [inst : Grind.Field K] (x : K), x ≠ 0 → 1 - x⁻¹ = (x - 1) * x⁻¹
-'UEF.critical_line_iff_reciprocal._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.critical_line_iff_reciprocal._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (s : K), 1 / s * s = 1 → 1 - 1 / s ≠ 1
 'UEF.cyclotomic_divisor_products._proof_1_1' does not depend on any axioms
 theorem UEF.cyclotomic_divisor_products._proof_1_1 :
   ∀ (i : Fin 12),
@@ -10070,74 +10100,6 @@ theorem UEF.medians_concur._proof_1_1 :
 'UEF.midpoint.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.midpoint.eq_1 :
   ∀ (a b : UEF.Coordinate), UEF.midpoint a b = ((a.fst + b.fst) / 2, (a.snd + b.snd) / 2)
-'UEF.mobius_critical._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] (x : K), x ≠ 1 → 1 - x ≠ 0
-'UEF.mobius_critical._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_2 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
-    c.apply x ≠ 1 → 1 / (1 - x) * (1 - x) = 1 → 1 - c.apply x ≠ 0
-'UEF.mobius_critical._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_3 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
-    1 / (1 - x) * (1 - x) = 1 →
-      1 / (1 - c.apply x) * (1 - c.apply x) = 1 →
-        1 / (1 - x) + 1 / (1 - c.apply x) = 1 →
-          (fun z => z * (1 - x) * (1 - c.apply x)) (1 / (1 - x) + 1 / (1 - c.apply x)) =
-              (fun z => z * (1 - x) * (1 - c.apply x)) 1 →
-            x * c.apply x = 1
-'UEF.mobius_critical._proof_1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_4 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
-    1 / (1 - x) * (1 - x) = 1 →
-      1 / (1 - c.apply x) * (1 - c.apply x) = 1 → x * c.apply x = 1 → (1 - x) * (1 - c.apply x) ≠ 0
-'UEF.mobius_critical._proof_1_5' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_5 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
-    1 / (1 - x) * (1 - x) = 1 →
-      1 / (1 - c.apply x) * (1 - c.apply x) = 1 →
-        x * c.apply x = 1 →
-          (1 - x) * (1 - c.apply x) ≠ 0 → (1 / (1 - x) + 1 / (1 - c.apply x) - 1) * ((1 - x) * (1 - c.apply x)) = 0
-'UEF.mobius_critical._proof_1_6' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_critical._proof_1_6 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
-    1 / (1 - x) * (1 - x) = 1 →
-      1 / (1 - c.apply x) * (1 - c.apply x) = 1 →
-        x * c.apply x = 1 →
-          (1 - x) * (1 - c.apply x) ≠ 0 →
-            (1 / (1 - x) + 1 / (1 - c.apply x) - 1) * ((1 - x) * (1 - c.apply x)) = 0 →
-              1 / (1 - x) + 1 / (1 - c.apply x) = 1
-'UEF.mobius_inverse._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_inverse._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), 1 - (1 - 1 / s) = 1 / s
-'UEF.mobius_onto_critical_line._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_onto_critical_line._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
-    UEF.realPart c s = 1 / 2 → s + c.apply s = 1 → c.apply 0 = 0 → s ≠ 0 → 1 / s * s = 1 → 1 - 1 / s ≠ 1
-'UEF.mobius_reciprocal._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_reciprocal._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), x ≠ 1 → 1 - x ≠ 0
-'UEF.mobius_reciprocal._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_reciprocal._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), x ≠ 1 → x * x⁻¹ = 1 → 1 / (1 - x) * (1 - x) = 1 → 1 - x⁻¹ ≠ 0
-'UEF.mobius_reciprocal._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_reciprocal._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x : K),
-    x ≠ 1 → 1 / (1 - x) * (1 - x) = 1 → 1 / (1 - x⁻¹) * (1 - x⁻¹) = 1 → (1 - x) * (1 - x⁻¹) = 0 → 1 - x = 0 → False
-'UEF.mobius_reciprocal._proof_1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_reciprocal._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x : K),
-    x ≠ 1 →
-      x * x⁻¹ = 1 →
-        1 / (1 - x) * (1 - x) = 1 → 1 / (1 - x⁻¹) * (1 - x⁻¹) = 1 → (1 - x) * (1 - x⁻¹) = 0 → 1 - x⁻¹ = 0 → False
-'UEF.mobius_reciprocal._proof_1_5' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.mobius_reciprocal._proof_1_5 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x : K),
-    x ≠ 1 →
-      x * x⁻¹ = 1 →
-        1 / (1 - x) * (1 - x) = 1 →
-          1 / (1 - x⁻¹) * (1 - x⁻¹) = 1 →
-            (1 - x) * (1 - x⁻¹) ≠ 0 → 1 / (1 - x⁻¹) * ((1 - x) * (1 - x⁻¹)) = (1 - 1 / (1 - x)) * ((1 - x) * (1 - x⁻¹))
 'UEF.moment_formula._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.moment_formula._proof_1_2 :
   ∀ (k : Nat),
@@ -10299,9 +10261,6 @@ theorem UEF.pairEnergy_zero_iff._proof_1_2 :
 theorem UEF.pairEnergy_zero_iff._proof_1_3 :
   ∀ (φ : UEF.Point → Rat) (e : UEF.Point × UEF.Point),
     ↑(UEF.squaredDistance e.fst e.snd) * (φ UEF.O - φ UEF.O) ^ 2 + 0 = 0
-'UEF.powers_multiply._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.powers_multiply._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x y : K) (n : Nat), x ^ n * y ^ n * (x * y) = x ^ n * x * (y ^ n * y)
 'UEF.projectedPairEnergy.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.projectedPairEnergy.eq_1 :
   ∀ (J : UEF.Matrix 8 4 Rat) (φ : Fin 4 → UEF.Point → Rat),
@@ -10336,10 +10295,6 @@ theorem UEF.rationalConjugation._proof_4 :
 'UEF.rationalConjugation._proof_5' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.rationalConjugation._proof_5 :
   ∀ (x x_1 : Rat), id (x * x_1) = id (x * x_1)
-'UEF.realPart_eq_half_iff._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.realPart_eq_half_iff._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
-    (s + c.apply s) / 2 = 1 / 2 → 2 ≠ 0
 'UEF.relativeCoordinates_rightInverse._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.relativeCoordinates_rightInverse._proof_1_1 :
   ∀ (c : Fin 6 → Rat) (i : Fin 6), c i - 0 = c i
@@ -10358,11 +10313,6 @@ theorem UEF.rotate120_metric._proof_1_1 :
 'UEF.rotate120_seed._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.rotate120_seed._proof_1_1 :
   ∀ (i : UEF.Point), UEF.rotate120 (UEF.coordinate i) = UEF.coordinate (UEF.rotatePoint i)
-'UEF.seedGeneratorValue_eq._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.seedGeneratorValue_eq._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
-    (1 + x ^ 12) * ((1 + x ^ 4) * ((1 + x ^ 1) * ((1 + x ^ 9) * 1))) =
-      (1 + x) * (1 + x ^ 4) * (1 + x ^ 9) * (1 + x ^ 12)
 'UEF.seedGenerator_cyclotomic._proof_1_1' does not depend on any axioms
 theorem UEF.seedGenerator_cyclotomic._proof_1_1 :
   UEF.seedGenerator = UEF.Polynomial.product (List.map UEF.cyclotomic72 [2, 2, 8, 8, 6, 18, 24])
@@ -10426,15 +10376,6 @@ theorem UEF.squaredDistance_metric._proof_1_1 :
         ((↑(UEF.doubledP i) / 2 - ↑(UEF.doubledP j) / 2) ^ 2 -
             (↑(UEF.doubledP i) / 2 - ↑(UEF.doubledP j) / 2) * (↑(UEF.doubledQ i) / 2 - ↑(UEF.doubledQ j) / 2) +
           (↑(UEF.doubledQ i) / 2 - ↑(UEF.doubledQ j) / 2) ^ 2)
-'UEF.squaredDistance_symm._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.squaredDistance_symm._proof_1_1 :
-  ∀ (i j : UEF.Point),
-    (have p := UEF.doubledP i - UEF.doubledP j;
-      have q := UEF.doubledQ i - UEF.doubledQ j;
-      p ^ 2 - p * q + q ^ 2) =
-      have p := UEF.doubledP j - UEF.doubledP i;
-      have q := UEF.doubledQ j - UEF.doubledQ i;
-      p ^ 2 - p * q + q ^ 2
 'UEF.sum.eq_1' does not depend on any axioms
 theorem UEF.sum.eq_1 :
   ∀ {R : Type u_1} (n : Nat) [inst : Add R] [inst_1 : Zero R] (f : Fin n → R), UEF.sum n f = (List.ofFn f).sum
@@ -11872,33 +11813,6 @@ theorem _private.UEF.0.UEF.pairAction_sub._proof_1_4 :
             (↑(UEF.laplacian i 2) * ψ 2 +
               (↑(UEF.laplacian i 3) * ψ 3 +
                 (↑(UEF.laplacian i 4) * ψ 4 + (↑(UEF.laplacian i 5) * ψ 5 + (↑(UEF.laplacian i 6) * ψ 6 + 0)))))))
-'_private.UEF.0.UEF.product_fraction._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.product_fraction._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d : K), a * b * c * d = a * (b * c * d)
-'_private.UEF.0.UEF.product_fraction._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.product_fraction._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u : K),
-    u / a * (a * b * c * d) = u * (b * c * d) → a * b * c * d = b * (a * c * d)
-'_private.UEF.0.UEF.product_fraction._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.product_fraction._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u v : K),
-    u / a * (a * b * c * d) = u * (b * c * d) →
-      v / b * (a * b * c * d) = v * (a * c * d) → a * b * c * d = c * (a * b * d)
-'_private.UEF.0.UEF.product_fraction._proof_1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.product_fraction._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u v w : K),
-    u / a * (a * b * c * d) = u * (b * c * d) →
-      v / b * (a * b * c * d) = v * (a * c * d) →
-        w / c * (a * b * c * d) = w * (a * b * d) → a * b * c * d = d * (a * b * c)
-'_private.UEF.0.UEF.product_fraction._proof_1_5' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.product_fraction._proof_1_5 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u v w t : K),
-    u / a * (a * b * c * d) = u * (b * c * d) →
-      v / b * (a * b * c * d) = v * (a * c * d) →
-        w / c * (a * b * c * d) = w * (a * b * d) →
-          t / d * (a * b * c * d) = t * (a * b * c) →
-            u * b * c * d + a * v * c * d + a * b * w * d + a * b * c * t =
-              u * (b * c * d) + v * (a * c * d) + w * (a * b * d) + t * (a * b * c)
 '_private.UEF.0.UEF.square_nonneg._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.square_nonneg._proof_1_1 :
   ∀ (x : Rat), x ≤ 0 → 0 ≤ -x
@@ -13440,14 +13354,6 @@ theorem UEF.Riemann.centered_subset_negation._proof_1_2 :
         (List.count a (List.map (fun a => -a) UEF.Synthesis.centeredSubsetSums) =
           List.count a UEF.Synthesis.centeredSubsetSums)) =
     true
-'UEF.Riemann.equal_squared_distances_iff._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.Riemann.equal_squared_distances_iff._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
-    (s - 1) * (c.apply s - 1) = s * c.apply s → s + c.apply s = 1
-'UEF.Riemann.equal_squared_distances_iff._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.Riemann.equal_squared_distances_iff._proof_1_2 :
-  ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
-    s + c.apply s = 1 → (s - 1) * (c.apply s - 1) = s * c.apply s
 'UEF.Riemann.gamma_conj_fixed_iff._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.Riemann.gamma_conj_fixed_iff._proof_1_1 :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K),
@@ -13475,11 +13381,6 @@ theorem UEF.Riemann.gamma_conj_fixed_iff._proof_1_5 :
 theorem UEF.Riemann.gamma_conj_fixed_iff._proof_1_6 :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (i s : K),
     c.apply (1 / 2) = 1 / 2 → 1 / 2 + 1 / 2 = 1 → s + c.apply s = 1 → - -i * (c.apply s - 1 / 2) = -i * (s - 1 / 2)
-'UEF.Riemann.reciprocal_defect_cleared._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.Riemann.reciprocal_defect_cleared._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (s : K),
-    s * (1 / s) = 1 →
-      c.apply s * (1 / c.apply s) = 1 → ((1 - 1 / s) * (1 - 1 / c.apply s) - 1) * (s * c.apply s) = 1 - s - c.apply s
 'UEF.Roots.MLTest.executable' does not depend on any axioms
 theorem UEF.Roots.MLTest.executable :
   ∀ (self : UEF.Roots.MLTest), UEF.Programs.Computable fun p => self.enumeration p.fst p.snd
@@ -14227,37 +14128,6 @@ theorem UEF.ZeroMode.FourierPairing.orthogonal :
 theorem UEF.ZeroMode.FourierPairing.zero_character :
   ∀ {T K : Type} [inst : Grind.Field K] (self : UEF.ZeroMode.FourierPairing T K) (y : UEF.ZeroMode.Internal T),
     self.character (fun x => 0) y = 1
-'UEF.ZeroMode.einstein_hilbert_coupling._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.ZeroMode.einstein_hilbert_coupling._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (normalization G₄ : K), normalization ≠ 0 → G₄ ≠ 0 → normalization * G₄ ≠ 0
-'UEF.ZeroMode.einstein_hilbert_coupling._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.ZeroMode.einstein_hilbert_coupling._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (normalization volume G₈ G₄ : K),
-    volume ≠ 0 →
-      G₄ ≠ 0 →
-        normalization * G₄ ≠ 0 →
-          normalization * G₈ ≠ 0 →
-            1 / (normalization * G₄) * (normalization * G₄) = 1 →
-              volume / (normalization * G₈) * (normalization * G₈) = volume →
-                G₈ / volume * volume = G₈ →
-                  1 / (normalization * G₄) = volume / (normalization * G₈) →
-                    (fun z => z * (normalization * G₄) * (normalization * G₈)) (1 / (normalization * G₄)) =
-                        (fun z => z * (normalization * G₄) * (normalization * G₈)) (volume / (normalization * G₈)) →
-                      G₄ * volume = G₈ / volume * volume
-'UEF.ZeroMode.einstein_hilbert_coupling._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.ZeroMode.einstein_hilbert_coupling._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (normalization volume G₈ G₄ : K),
-    volume ≠ 0 →
-      G₈ ≠ 0 →
-        G₄ ≠ 0 →
-          normalization * G₄ ≠ 0 →
-            normalization * G₈ ≠ 0 →
-              1 / (normalization * G₄) * (normalization * G₄) = 1 →
-                volume / (normalization * G₈) * (normalization * G₈) = volume →
-                  G₈ / volume * volume = G₈ →
-                    G₄ = G₈ / volume →
-                      1 / (normalization * G₄) * (normalization * G₈) * (normalization * G₄) =
-                        volume / (normalization * G₈) * (normalization * G₈) * (normalization * G₄)
 'UEF.ZeroMode.finiteCoefficient.eq_1' depends on axioms: [Quot.sound]
 theorem UEF.ZeroMode.finiteCoefficient.eq_1 :
   ∀ {K : Type u_1} [inst : Grind.Field K] (terms : List (UEF.ZeroMode.Mode × K)) (m : UEF.ZeroMode.Mode),
@@ -14294,10 +14164,6 @@ theorem UEF.ZeroMode.kk_mass_zero._proof_1_1 :
 'UEF.ZeroMode.kk_mass_zero._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.ZeroMode.kk_mass_zero._proof_1_2 :
   ∀ (radius : UEF.Vector 4 Rat) (i : Fin 4), (↑0 / radius i) ^ 2 = 0
-'UEF.ZeroMode.restricted_gradient_zero_iff._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.ZeroMode.restricted_gradient_zero_iff._proof_1_1 :
-  ∀ {K T : Type} {U : Sort u_1} [inst : Grind.Field K] (ν : UEF.ZeroMode.FiberIntegral T K) (e : U → K) (x : U),
-    ν.volume * e x = 0 → ν.volume ≠ 0 → e x = 0
 'UEF.ZeroMode.shift.eq_1' does not depend on any axioms
 theorem UEF.ZeroMode.shift.eq_1 :
   ∀ {T U V : Type} [inst : Add T] (t : UEF.ZeroMode.Internal T) (Φ : UEF.ZeroMode.FieldOn U T V) (x_1 : U)
@@ -17068,9 +16934,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3513
-Theorems with no axiom dependencies: 2939
-Theorems with axiom dependencies: 574
+Theorems audited: 3494
+Theorems with no axiom dependencies: 2977
+Theorems with axiom dependencies: 517
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544
