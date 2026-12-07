@@ -9674,7 +9674,7 @@ theorem UEF.Synthesis.seed_root_turns :
 theorem UEF.Synthesis.seed_roots_on_period_grid :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
     (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → ∀ (j : Fin 72), UEF.F (z ^ ↑j) = 0 ↔ ↑j ∈ UEF.Synthesis.seedRootExponents
-'UEF.Synthesis.subset_complement' depends on axioms: [propext]
+'UEF.Synthesis.subset_complement' does not depend on any axioms
 theorem UEF.Synthesis.subset_complement :
   ∀ (mask : Fin 16), UEF.Synthesis.binarySubsetSum (15 - mask) + UEF.Synthesis.binarySubsetSum mask = 26
 'UEF.Synthesis.subset_polynomial_coefficients' does not depend on any axioms
@@ -13920,6 +13920,9 @@ theorem UEF.Synthesis.seed_roots_on_period_grid._proof_1_1 :
 theorem UEF.Synthesis.seed_roots_on_period_grid._proof_1_2 :
   ∀ (j : Fin 72),
     ↑j ∈ UEF.Synthesis.seedRootExponents ↔ ↑j % 72 = 36 ∨ ↑j * 4 % 72 = 36 ∨ ↑j * 9 % 72 = 36 ∨ ↑j * 12 % 72 = 36
+'UEF.Synthesis.subset_complement._proof_1_1' does not depend on any axioms
+theorem UEF.Synthesis.subset_complement._proof_1_1 :
+  ∀ (mask : Fin 16), UEF.Synthesis.binarySubsetSum (15 - mask) + UEF.Synthesis.binarySubsetSum mask = 26
 'UEF.Synthesis.subset_polynomial_coefficients._proof_1_1' does not depend on any axioms
 theorem UEF.Synthesis.subset_polynomial_coefficients._proof_1_1 :
   UEF.seedGenerator = List.map (fun n => ↑(List.count n UEF.Synthesis.allSubsetSums)) (List.range 27)
@@ -16585,9 +16588,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3457
-Theorems with no axiom dependencies: 3029
-Theorems with axiom dependencies: 428
+Theorems audited: 3458
+Theorems with no axiom dependencies: 3031
+Theorems with axiom dependencies: 427
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

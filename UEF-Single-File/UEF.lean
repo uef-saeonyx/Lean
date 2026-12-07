@@ -2805,10 +2805,10 @@ def centeredSubsetSums : List Int := allSubsetSums.map fun (s : Nat) => (s : Int
 
 def binarySubsetSum (mask : Fin 16) : Int :=
   ((seedDistances.zipIdx).filterMap fun (d, bit) =>
-    if mask.val.testBit bit then some d else none).sum
+    if mask.val / 2 ^ bit % 2 = 1 then some d else none).sum
 
 theorem subset_complement :
-    ∀ mask : Fin 16, binarySubsetSum (15 - mask) + binarySubsetSum mask = 26 := by decide
+    ∀ mask : Fin 16, binarySubsetSum (15 - mask) + binarySubsetSum mask = 26 := by decide +kernel
 
 theorem centered_subset_spectrum :
     centeredSubsetSums.length = 16 ∧
