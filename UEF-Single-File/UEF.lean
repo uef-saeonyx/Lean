@@ -2688,22 +2688,103 @@ theorem combined_spectrum :
     ([1, 3, 4, 9, 12].map fun d => combinedDistances.count d) = [6, 9, 6, 3, 3] ∧
     combinedDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
 
+private theorem moment_power_cast (d k : Nat) : Int.ofNat d ^ k = Int.ofNat (d ^ k) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Int.pow_succ, ih, Nat.pow_succ]
+    rfl
+
+private theorem moment_sum_cast (k : Nat) (ds : List Nat) :
+    ((ds.map Int.ofNat).map (· ^ k)).sum = Int.ofNat ((ds.map (· ^ k)).sum) := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    change (Int.ofNat d) ^ k + ((ds.map Int.ofNat).map (· ^ k)).sum =
+      Int.ofNat (d ^ k + (ds.map (· ^ k)).sum)
+    rw [moment_power_cast, ih]
+    rfl
+
+private theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
+    ((ds ++ es).map (· ^ k)).sum = (ds.map (· ^ k)).sum + (es.map (· ^ k)).sum := by
+  induction ds with
+  | nil => exact (Nat.zero_add _).symm
+  | cons d ds ih =>
+    change d ^ k + ((ds ++ es).map (· ^ k)).sum =
+      (d ^ k + (ds.map (· ^ k)).sum) + (es.map (· ^ k)).sum
+    rw [ih, Nat.add_assoc]
+
+private theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es) :
+    (ds.map (· ^ k)).sum = (es.map (· ^ k)).sum := by
+  induction h with
+  | nil => rfl
+  | cons d _ ih => exact congrArg (d ^ k + ·) ih
+  | swap d e ds =>
+    change e ^ k + (d ^ k + (ds.map (· ^ k)).sum) =
+      d ^ k + (e ^ k + (ds.map (· ^ k)).sum)
+    rw [← Nat.add_assoc (e ^ k), Nat.add_comm (e ^ k), Nat.add_assoc]
+  | trans _ _ ih ih' => exact ih.trans ih'
+
+private theorem nat_power_sum_replicate (k d m : Nat) :
+    ((List.replicate m d).map (· ^ k)).sum = m * d ^ k := by
+  induction m with
+  | zero => exact (Nat.zero_mul _).symm
+  | succ m ih =>
+    change d ^ k + ((List.replicate m d).map (· ^ k)).sum = (m + 1) * d ^ k
+    rw [ih, Nat.succ_mul, Nat.add_comm]
+
+private def radialNaturalDistances : List Nat := [4, 4, 4, 1, 1, 1]
+
+private def pairNaturalDistances : List Nat :=
+  [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3, 12, 3, 9, 3, 3, 3, 9, 3, 3, 3]
+
+private theorem radial_distances_cast : radialDistances = radialNaturalDistances.map Int.ofNat :=
+  radial_distances_exact
+
+private theorem pair_distances_cast : edgeDistances = pairNaturalDistances.map Int.ofNat := by decide
+
 theorem radial_moment_formula (k : Nat) : radialMoment k = 3 * 1 ^ k + 3 * 4 ^ k := by
-  simp only [radialMoment, radial_distances_exact, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil]
-  grind only
+  let grouped := List.replicate 3 (1 : Nat) ++ List.replicate 3 4
+  have hp : radialNaturalDistances.Perm grouped :=
+    UEF.Riemann.permutation_of_test _ _ (by decide)
+  unfold radialMoment
+  rw [radial_distances_cast, moment_sum_cast, nat_power_sum_perm k hp]
+  change Int.ofNat (((List.replicate 3 1 ++ List.replicate 3 4).map (· ^ k)).sum) = _
+  rw [nat_power_sum_append, nat_power_sum_replicate, nat_power_sum_replicate]
+  rw [show (1 : Int) = Int.ofNat 1 from rfl, show (4 : Int) = Int.ofNat 4 from rfl,
+    moment_power_cast, moment_power_cast]
+  rfl
 
 theorem combined_moment_eq (k : Nat) : combinedMoment k = distanceMoment k + radialMoment k := by
-  have sum_append (xs ys : List Int) : (xs ++ ys).sum = xs.sum + ys.sum := by
-    induction xs with
-    | nil => simp
-    | cons x xs ih => simp [List.sum_cons, ih, Int.add_assoc]
-  simp only [combinedMoment, combinedDistances, List.map_append, sum_append, distanceMoment, radialMoment]
+  have cast_append (ds es : List Nat) :
+      (ds ++ es).map Int.ofNat = ds.map Int.ofNat ++ es.map Int.ofNat := by
+    induction ds with
+    | nil => rfl
+    | cons d ds ih => exact congrArg (Int.ofNat d :: ·) ih
+  unfold combinedMoment combinedDistances distanceMoment radialMoment
+  rw [pair_distances_cast, radial_distances_cast, ← cast_append, moment_sum_cast,
+    moment_sum_cast, moment_sum_cast, nat_power_sum_append]
+  rfl
 
 theorem combined_moment_formula (k : Nat) :
     combinedMoment k = 6 * 1 ^ k + 9 * 3 ^ k + 6 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k := by
-  rw [combined_moment_eq, moment_formula, radial_moment_formula]
-  grind only
+  let grouped := List.replicate 6 (1 : Nat) ++ List.replicate 9 3 ++ List.replicate 6 4 ++
+    List.replicate 3 9 ++ List.replicate 3 12
+  have hp : (pairNaturalDistances ++ radialNaturalDistances).Perm grouped :=
+    UEF.Riemann.permutation_of_test _ _ (by decide)
+  have cast : combinedDistances = (pairNaturalDistances ++ radialNaturalDistances).map Int.ofNat := by decide
+  unfold combinedMoment
+  rw [cast, moment_sum_cast, nat_power_sum_perm k hp]
+  change Int.ofNat (((List.replicate 6 1 ++ List.replicate 9 3 ++ List.replicate 6 4 ++
+    List.replicate 3 9 ++ List.replicate 3 12).map (· ^ k)).sum) = _
+  rw [nat_power_sum_append, nat_power_sum_append, nat_power_sum_append, nat_power_sum_append,
+    nat_power_sum_replicate, nat_power_sum_replicate, nat_power_sum_replicate,
+    nat_power_sum_replicate, nat_power_sum_replicate]
+  rw [show (1 : Int) = Int.ofNat 1 from rfl, show (3 : Int) = Int.ofNat 3 from rfl,
+    show (4 : Int) = Int.ofNat 4 from rfl, show (9 : Int) = Int.ofNat 9 from rfl,
+    show (12 : Int) = Int.ofNat 12 from rfl,
+    moment_power_cast, moment_power_cast, moment_power_cast, moment_power_cast, moment_power_cast]
+  rfl
 
 theorem combined_moment_recurrence (k : Nat) :
     combinedMoment (k + 5) =
