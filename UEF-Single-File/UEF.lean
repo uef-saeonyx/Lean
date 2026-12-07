@@ -1296,13 +1296,16 @@ attribute [local instance] Semiring.natCast in
 theorem golden_ladder [CommRing K] (φ : K) (h : φ ^ 2 = φ + 1) (n : Nat) :
     φ ^ (n + 1) = Nat.cast (fibonacci (n + 1)) * φ + Nat.cast (fibonacci n) := by
   induction n with
-  | zero => simp [fibonacci, Semiring.pow_one, Semiring.natCast_zero,
-      Semiring.natCast_one, Semiring.one_mul, Semiring.add_zero]
+  | zero =>
+    change φ ^ (1 : Nat) = Nat.cast 1 * φ + Nat.cast 0
+    rw [Semiring.pow_one, Semiring.natCast_one, Semiring.natCast_zero,
+      Semiring.one_mul, Semiring.add_zero]
   | succ n ih =>
-    change φ ^ (n + 1 + 1) = Nat.cast (fibonacci (n + 2)) * φ + Nat.cast (fibonacci (n + 1))
     rw [Semiring.pow_succ, ih, show fibonacci (n + 2) = fibonacci (n + 1) + fibonacci n from rfl,
-      Semiring.natCast_add]
-    grind only
+      Semiring.natCast_add, Semiring.right_distrib, Semiring.right_distrib,
+      Semiring.mul_assoc, ← Semiring.pow_two, h, Semiring.left_distrib, Semiring.mul_one]
+    rw [Semiring.add_assoc, Semiring.add_comm (Nat.cast (fibonacci (n + 1)) : K),
+      ← Semiring.add_assoc]
 
 theorem golden_partition [CommRing K] (φ : K) (h : φ ^ 2 = φ + 1) :
     (φ - 1) * φ = 1 ∧ (φ - 1) + (φ - 1) ^ 2 = 1 ∧
@@ -1419,28 +1422,21 @@ def areaEquilibrium [Field K] (x : K) : Prop := 1 / x = x / (1 - x)
 
 theorem areaEquilibrium_iff [Field K] (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) :
     areaEquilibrium x ↔ x ^ 2 + x - 1 = 0 := by
-  have hn : 1 - x ≠ 0 := by grind only
-  have ha := one_div_mul h0
-  have hb : (x / (1 - x)) * (1 - x) = x := by
-    simpa only [Semiring.mul_one] using div_mul_factor x (1 - x) 1 hn
+  have hn : 1 - x ≠ 0 := fun e => h1 (sub_zero_iff_eq.mp e).symm
+  have hl : 1 / x * (x * (1 - x)) = 1 - x := by
+    rw [div_mul_factor 1 x _ h0, Semiring.one_mul]
+  have hr : x / (1 - x) * (x * (1 - x)) = x * x := by
+    rw [CommSemiring.mul_comm x (1 - x), div_mul_factor x (1 - x) x hn]
   unfold areaEquilibrium
   constructor
   · intro h
-    have he := congrArg (fun k => k * x * (1 - x)) h
-    grind only
+    have ht : 1 - x = x ^ 2 := hl.symm.trans
+      ((congrArg (· * (x * (1 - x))) h).trans (hr.trans (Semiring.pow_two x).symm))
+    exact sub_zero_iff_eq.mpr (AddCommGroup.sub_eq_iff.mp ht).symm
   · intro h
-    have hprod : x * (1 - x) ≠ 0 := fun he =>
-      (field_mul_eq_zero he).elim h0 hn
-    apply cancel_right hprod
-    have hl : (1 / x) * (x * (1 - x)) = 1 - x := by
-      simpa only [Semiring.one_mul] using div_mul_factor 1 x (1 - x) h0
-    have hr : (x / (1 - x)) * (x * (1 - x)) = x * x := by
-      rw [CommSemiring.mul_comm x (1 - x), div_mul_factor x (1 - x) x hn]
+    apply cancel_right (field_mul_nonzero h0 hn)
     rw [hl, hr, ← Semiring.pow_two]
-    have he := AddCommGroup.sub_eq_zero_iff.mp h
-    calc
-      1 - x = (x ^ 2 + x) - x := congrArg (· - x) he.symm
-      _ = x ^ 2 := AddCommGroup.add_sub_cancel
+    exact AddCommGroup.sub_eq_iff.mpr (sub_zero_iff_eq.mp h).symm
 
 open Std in
 theorem areaFraction_unique [Field R] [LE R] [LT R] [IsLinearOrder R]
@@ -6930,19 +6926,62 @@ namespace UEF.Riemann
 
 open Lean.Grind
 
+private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
+    ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
+  | [], h => nomatch h
+  | b :: bs, h => by
+    cases hab : (a == b) with
+    | true =>
+      cases LawfulBEq.eq_of_beq hab
+      change (a :: bs).Perm (a :: (match a == a with
+        | true => bs
+        | false => a :: bs.erase a))
+      rw [hab]
+    | false =>
+      have htail : bs.contains a = true := by
+        change (match a == b with | true => true | false => bs.contains a) = true at h
+        rw [hab] at h
+        exact h
+      have hba : (b == a) = false := by
+        cases h' : (b == a) with
+        | false => rfl
+        | true =>
+          cases LawfulBEq.eq_of_beq h'
+          exact Bool.noConfusion (hab.symm.trans (ReflBEq.rfl : (a == a) = true))
+      change (b :: bs).Perm (a :: (match b == a with
+        | true => bs
+        | false => b :: bs.erase a))
+      rw [hba]
+      exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
+
+private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
+    ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
+  | [], [], _ => .nil
+  | [], _ :: _, h => nomatch h
+  | a :: xs, ys, h => by
+    change (ys.contains a && xs.isPerm (ys.erase a)) = true at h
+    cases hc : ys.contains a with
+    | false =>
+      rw [hc] at h
+      nomatch h
+    | true =>
+      rw [hc] at h
+      exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
+        (verified_erase_of_contains a ys hc).symm
+
+private theorem int_permutation_of_test (xs ys : List Int)
+    (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
+  letI : BEq Int := ⟨fun a b => decide (a = b)⟩
+  letI : LawfulBEq Int :=
+    { rfl := decide_eq_true rfl
+      eq_of_beq := of_decide_eq_true }
+  exact verified_list_permutation xs ys h
+
 theorem centered_subset_negation :
     Synthesis.centeredSubsetSums.Perm [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] ∧
     (Synthesis.centeredSubsetSums.map (fun a => -a)).Perm Synthesis.centeredSubsetSums := by
-  have compareCounts (xs ys : List Int)
-      (h : (xs ++ ys).all (fun a => decide (xs.count a = ys.count a)) = true) : xs.Perm ys := by
-    apply List.perm_iff_count.mpr
-    intro a
-    by_cases ha : a ∈ xs ++ ys
-    · exact of_decide_eq_true (List.all_eq_true.mp h a ha)
-    · have hx : a ∉ xs := fun hx => ha (List.mem_append.mpr (Or.inl hx))
-      have hy : a ∉ ys := fun hy => ha (List.mem_append.mpr (Or.inr hy))
-      rw [List.count_eq_zero_of_not_mem hx, List.count_eq_zero_of_not_mem hy]
-  exact ⟨compareCounts _ _ (by decide +kernel), compareCounts _ _ (by decide +kernel)⟩
+  exact ⟨int_permutation_of_test _ _ (by decide +kernel),
+    int_permutation_of_test _ _ (by decide +kernel)⟩
 
 /-- Equality of the squared distances from s to 1 and to 0. -/
 theorem equal_squared_distances_iff [Field K] [IsCharP K 0]
