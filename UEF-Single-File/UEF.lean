@@ -995,12 +995,6 @@ theorem seedGeneratorValue_eq [CommRing K] (x : K) : seedGeneratorValue x = F x 
   rw [Semiring.pow_one, Semiring.mul_one, CommSemiring.mul_comm (1 + x ^ 12),
     ← Semiring.mul_assoc (1 + x ^ 4), CommSemiring.mul_comm (1 + x ^ 4) (1 + x)]
 
-theorem F_expansion [CommRing K] (x : K) :
-    F x = x ^ 26 + x ^ 25 + x ^ 22 + x ^ 21 + x ^ 17 + x ^ 16 + x ^ 14 +
-      2 * x ^ 13 + x ^ 12 + x ^ 10 + x ^ 9 + x ^ 5 + x ^ 4 + x + 1 := by
-  unfold F
-  grind only
-
 private theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
   symm
   apply AddCommGroup.sub_eq_iff.mpr
@@ -1056,6 +1050,139 @@ private theorem pow_add_exact [CommRing K] (x : K) (a b : Nat) :
   | zero => rw [Nat.add_zero, Semiring.pow_zero, Semiring.mul_one]
   | succ b ih =>
     rw [Nat.add_succ, Semiring.pow_succ x (a + b), ih, Semiring.mul_assoc, Semiring.pow_succ x b]
+
+namespace Riemann
+
+private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
+    ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
+  | [], h => nomatch h
+  | b :: bs, h => by
+    cases hab : (a == b) with
+    | true =>
+      cases LawfulBEq.eq_of_beq hab
+      change (a :: bs).Perm (a :: (match a == a with
+        | true => bs
+        | false => a :: bs.erase a))
+      rw [hab]
+    | false =>
+      have htail : bs.contains a = true := by
+        change (match a == b with | true => true | false => bs.contains a) = true at h
+        rw [hab] at h
+        exact h
+      have hba : (b == a) = false := by
+        cases h' : (b == a) with
+        | false => rfl
+        | true =>
+          cases LawfulBEq.eq_of_beq h'
+          exact Bool.noConfusion (hab.symm.trans (ReflBEq.rfl : (a == a) = true))
+      change (b :: bs).Perm (a :: (match b == a with
+        | true => bs
+        | false => b :: bs.erase a))
+      rw [hba]
+      exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
+
+private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
+    ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
+  | [], [], _ => .nil
+  | [], _ :: _, h => nomatch h
+  | a :: xs, ys, h => by
+    change (ys.contains a && xs.isPerm (ys.erase a)) = true at h
+    cases hc : ys.contains a with
+    | false =>
+      rw [hc] at h
+      nomatch h
+    | true =>
+      rw [hc] at h
+      exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
+        (verified_erase_of_contains a ys hc).symm
+
+private theorem permutation_of_test [DecidableEq α] (xs ys : List α)
+    (h : @List.isPerm α ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
+  letI : BEq α := ⟨fun a b => decide (a = b)⟩
+  letI : LawfulBEq α :=
+    { rfl := decide_eq_true rfl
+      eq_of_beq := of_decide_eq_true }
+  exact verified_list_permutation xs ys h
+
+private theorem int_permutation_of_test (xs ys : List Int)
+    (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys :=
+  permutation_of_test xs ys h
+
+end Riemann
+
+private theorem sum_map_append_exact [CommRing K] (f : α → K) (xs ys : List α) :
+    ((xs ++ ys).map f).sum = (xs.map f).sum + (ys.map f).sum := by
+  induction xs with
+  | nil => exact (AddCommMonoid.zero_add _).symm
+  | cons a xs ih =>
+    change f a + ((xs ++ ys).map f).sum =
+      (f a + (xs.map f).sum) + (ys.map f).sum
+    rw [ih, Semiring.add_assoc]
+
+private theorem sum_map_permutation [CommRing K] (f : α → K) {xs ys : List α}
+    (h : xs.Perm ys) : (xs.map f).sum = (ys.map f).sum := by
+  induction h with
+  | nil => rfl
+  | cons a _ ih => exact congrArg (f a + ·) ih
+  | swap a b xs =>
+    change f b + (f a + (xs.map f).sum) = f a + (f b + (xs.map f).sum)
+    rw [← Semiring.add_assoc (f b), Semiring.add_comm (f b), Semiring.add_assoc]
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+private theorem sum_map_replicate_exact [CommRing K] (f : α → K) (a : α) (n : Nat) :
+    ((List.replicate n a).map f).sum = (OfNat.ofNat n : K) * f a := by
+  induction n with
+  | zero => exact (Semiring.zero_mul _).symm
+  | succ n ih =>
+    rw [List.replicate_succ, List.map_cons, List.sum_cons, ih, Semiring.ofNat_succ,
+      Semiring.right_distrib, Semiring.one_mul, Semiring.add_comm (f a)]
+
+private def subsetDegrees : List Nat → List Nat
+  | [] => [0]
+  | d :: ds =>
+    let rest := subsetDegrees ds
+    rest ++ rest.map (d + ·)
+
+private theorem power_sum_shift [CommRing K] (x : K) (d : Nat) (ns : List Nat) :
+    ((ns.map (d + ·)).map (fun n => x ^ n)).sum = x ^ d * (ns.map (fun n => x ^ n)).sum := by
+  induction ns with
+  | nil => exact (Semiring.mul_zero _).symm
+  | cons n ns ih =>
+    change x ^ (d + n) + ((ns.map (d + ·)).map (fun n => x ^ n)).sum =
+      x ^ d * (x ^ n + (ns.map (fun n => x ^ n)).sum)
+    rw [pow_add_exact, ih, Semiring.left_distrib]
+
+private theorem product_binomials_eq_sum [CommRing K] (x : K) (ds : List Nat) :
+    (ds.map (fun d => 1 + x ^ d)).foldr (· * ·) 1 =
+      ((subsetDegrees ds).map (fun n => x ^ n)).sum := by
+  induction ds with
+  | nil =>
+    change 1 = x ^ (0 : Nat) + 0
+    rw [Semiring.pow_zero, Semiring.add_zero]
+  | cons d ds ih =>
+    change (1 + x ^ d) * _ =
+      (((subsetDegrees ds) ++ (subsetDegrees ds).map (d + ·)).map (fun n => x ^ n)).sum
+    rw [ih, sum_map_append_exact, power_sum_shift, Semiring.right_distrib, Semiring.one_mul]
+
+theorem F_expansion [CommRing K] (x : K) :
+    F x = x ^ 26 + x ^ 25 + x ^ 22 + x ^ 21 + x ^ 17 + x ^ 16 + x ^ 14 +
+      2 * x ^ 13 + x ^ 12 + x ^ 10 + x ^ 9 + x ^ 5 + x ^ 4 + x + 1 := by
+  have h : F x = (([1, 4, 9, 12] : List Nat).map (fun d => 1 + x ^ d)).foldr (· * ·) 1 := by
+    unfold F
+    change _ = (1 + x ^ (1 : Nat)) * ((1 + x ^ 4) * ((1 + x ^ 9) * ((1 + x ^ 12) * 1)))
+    rw [Semiring.pow_one, Semiring.mul_one, Semiring.mul_assoc (1 + x) (1 + x ^ 4),
+      Semiring.mul_assoc (1 + x), Semiring.mul_assoc (1 + x ^ 4)]
+  rw [h, product_binomials_eq_sum]
+  have hp : (subsetDegrees [1, 4, 9, 12]).Perm
+      [26, 25, 22, 21, 17, 16, 14, 13, 13, 12, 10, 9, 5, 4, 1, 0] :=
+    UEF.Riemann.permutation_of_test _ _ (by decide +kernel)
+  rw [sum_map_permutation (fun n => x ^ n) hp]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+    Semiring.pow_one, Semiring.pow_zero, Semiring.add_zero, Semiring.add_assoc]
+  have twice : x ^ 13 + x ^ 13 = 2 * x ^ 13 := by
+    rw [show (2 : K) = 1 + 1 from Semiring.ofNat_succ 1,
+      Semiring.right_distrib, Semiring.one_mul]
+  rw [← Semiring.add_assoc (x ^ 13) (x ^ 13), twice]
 
 private theorem mul_exponents_exact [CommRing K] (x : K) (a b : Nat) :
     x ^ (a * b) = (x ^ a) ^ b := by
@@ -2480,10 +2607,14 @@ theorem metric_support :
 
 theorem distance_generating_formula [CommRing K] (x : K) :
     distanceGeneratingValue x = 3 * x + 9 * x ^ 3 + 3 * x ^ 4 + 3 * x ^ 9 + 3 * x ^ 12 := by
-  have h : edgeDistances = [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3,
-    12, 3, 9, 3, 3, 3, 9, 3, 3, 3] := by decide
-  simp only [distanceGeneratingValue, h, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-  grind only
+  let grouped := List.replicate 3 (1 : Int) ++ List.replicate 9 3 ++ List.replicate 3 4 ++
+    List.replicate 3 9 ++ List.replicate 3 12
+  have hp : edgeDistances.Perm grouped := UEF.Riemann.permutation_of_test _ _ (by decide +kernel)
+  unfold distanceGeneratingValue
+  rw [sum_map_permutation (fun d => x ^ d.toNat) hp]
+  simp only [grouped, sum_map_append_exact, sum_map_replicate_exact]
+  change 3 * x ^ (1 : Nat) + 9 * x ^ 3 + 3 * x ^ 4 + 3 * x ^ 9 + 3 * x ^ 12 = _
+  rw [Semiring.pow_one]
 
 theorem combined_spectrum :
     combinedDistances.length = 27 ∧
@@ -2601,16 +2732,17 @@ private theorem power_mod_period [CommRing K] (z : K) (h : z ^ (72 : Nat) = 1) (
 private theorem half_period_power [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) :
     z ^ (36 : Nat) = -1 := by
-  have hp : z ^ (72 : Nat) = 1 := (hperiod 72).mpr (by decide)
-  have hs : (z ^ (36 : Nat)) ^ (2 : Nat) = 1 := by
-    rw [← power_mul_exponents]
-    exact hp
-  have hn : z ^ (36 : Nat) ≠ 1 := by
-    intro h
-    have he := (hperiod 36).mp h
-    omega
-  have hz : (z ^ (36 : Nat) - 1) * (z ^ (36 : Nat) + 1) = 0 := by grind only
-  rcases field_product_zero hz with h | h <;> grind only
+  let u := z ^ (36 : Nat)
+  have hs : u ^ (2 : Nat) = 1 :=
+    (power_mul_exponents z 36 2).symm.trans ((hperiod 72).mpr (by decide))
+  have hn : u - 1 ≠ 0 := fun hu =>
+    (by decide : 36 % 72 ≠ 0) ((hperiod 36).mp (sub_zero_iff_eq.mp hu))
+  have hp : (u + 1) * (u - 1) = 0 := by
+    rw [mul_sub_exact, Semiring.right_distrib, Semiring.one_mul, Semiring.mul_one,
+      ← Semiring.pow_two, hs, Semiring.add_comm 1 u, AddCommGroup.sub_self]
+  have hz : u + 1 = 0 := cancel_right hn (hp.trans (Semiring.zero_mul _).symm)
+  exact (AddCommGroup.sub_eq_iff.mpr hz.symm).symm.trans
+    (by rw [Ring.sub_eq_add_neg, AddCommMonoid.zero_add])
 
 theorem primitive72_imaginary_unit [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) :
@@ -2676,21 +2808,38 @@ private theorem divided_length [CommRing K] (r : K) (p : List K) :
   | cons a p ih =>
     cases p with
     | nil => rfl
-    | cons b p =>
-      simp only [divideByLinear, List.length_cons] at *
-      omega
+    | cons b p => exact congrArg Nat.succ ih
 
 private theorem evaluate_difference [CommRing K] (r x : K) (p : List K) :
     evaluatePolynomial x p - evaluatePolynomial r p =
       (x - r) * evaluatePolynomial x (divideByLinear r p) := by
   induction p with
-  | nil => simp only [evaluatePolynomial, divideByLinear]; grind only
+  | nil =>
+    change (0 : K) - 0 = (x - r) * 0
+    rw [AddCommGroup.sub_self, Semiring.mul_zero]
   | cons a p ih =>
     cases p with
-    | nil => simp only [evaluatePolynomial, divideByLinear]; grind only
+    | nil =>
+      change (a + x * 0) - (a + r * 0) = (x - r) * 0
+      rw [Semiring.mul_zero, Semiring.mul_zero, Semiring.mul_zero,
+        Semiring.add_zero, AddCommGroup.sub_self]
     | cons b p =>
-      simp only [divideByLinear, evaluatePolynomial] at ih ⊢
-      grind only
+      let vx := evaluatePolynomial x (b :: p)
+      let vr := evaluatePolynomial r (b :: p)
+      let q := evaluatePolynomial x (divideByLinear r (b :: p))
+      change vx - vr = (x - r) * q at ih
+      change (a + x * vx) - (a + r * vr) = (x - r) * (vr + x * q)
+      have cancel : (a + x * vx) - (a + r * vr) = x * vx - r * vr := by
+        apply AddCommGroup.sub_eq_iff.mpr
+        rw [Semiring.add_comm (x * vx - r * vr), Semiring.add_assoc a,
+          Semiring.add_comm (r * vr), AddCommGroup.sub_add_cancel]
+      have comm : (x - r) * (x * q) = x * ((x - r) * q) := by
+        rw [← Semiring.mul_assoc, CommSemiring.mul_comm (x - r) x, Semiring.mul_assoc]
+      rw [cancel, Semiring.left_distrib, comm, ← ih, sub_mul_exact, mul_sub_exact]
+      apply AddCommGroup.sub_eq_iff.mpr
+      rw [Semiring.add_assoc (x * vr - r * vr), Semiring.add_comm (x * vx - x * vr),
+        ← Semiring.add_assoc (x * vr - r * vr), AddCommGroup.sub_add_cancel,
+        Semiring.add_comm (x * vr), AddCommGroup.sub_add_cancel]
 
 private theorem polynomial_root_bound [Field K] (p : List K) (x₀ : K)
     (hnz : evaluatePolynomial x₀ p ≠ 0) (roots : List K) (hnd : roots.Nodup)
@@ -2699,33 +2848,33 @@ private theorem polynomial_root_bound [Field K] (p : List K) (x₀ : K)
   | nil =>
     cases p with
     | nil => exact False.elim (hnz rfl)
-    | cons a p => simp
+    | cons a p => exact Nat.zero_lt_succ _
   | cons r roots ih =>
     let q := divideByLinear r p
-    have hroot := hr r List.mem_cons_self
+    have hroot := hr r (.head _)
     have hnq : evaluatePolynomial x₀ q ≠ 0 := by
       intro hz
       have he := evaluate_difference r x₀ p
       change evaluatePolynomial x₀ p - evaluatePolynomial r p =
         (x₀ - r) * evaluatePolynomial x₀ q at he
       rw [hz, hroot, Semiring.mul_zero] at he
-      apply hnz
-      grind only
-    have hn := List.nodup_cons.mp hnd
-    have hremaining (x : K) (hx : x ∈ roots) : evaluatePolynomial x q = 0 := by
-      have he := evaluate_difference r x p
-      change evaluatePolynomial x p - evaluatePolynomial r p =
-        (x - r) * evaluatePolynomial x q at he
-      rw [hr x (List.mem_cons_of_mem r hx), hroot] at he
-      have hp : (x - r) * evaluatePolynomial x q = 0 := by grind only
-      rcases field_product_zero hp with he | he
-      · have heq : x = r := by grind only
-        exact False.elim (hn.1 (heq ▸ hx))
-      · exact he
-    have hl := ih q hnq hn.2 hremaining
-    have hq : q.length = p.length - 1 := divided_length r p
-    simp only [List.length_cons]
-    omega
+      exact hnz (sub_zero_iff_eq.mp he)
+    cases hnd with
+    | cons hn htail =>
+      have hremaining (x : K) (hx : x ∈ roots) : evaluatePolynomial x q = 0 := by
+        have he := evaluate_difference r x p
+        change evaluatePolynomial x p - evaluatePolynomial r p =
+          (x - r) * evaluatePolynomial x q at he
+        rw [hr x (.tail _ hx), hroot, AddCommGroup.sub_self] at he
+        have hd : x - r ≠ 0 := fun hz => hn x hx (sub_zero_iff_eq.mp hz).symm
+        exact cancel_right hd ((CommSemiring.mul_comm _ _).trans
+          (he.symm.trans (Semiring.zero_mul _).symm))
+      have hl := ih q hnq htail hremaining
+      have hq : q.length = p.length - 1 := divided_length r p
+      rw [hq] at hl
+      cases p with
+      | nil => exact False.elim (hnz rfl)
+      | cons a p => exact Nat.succ_lt_succ hl
 
 private theorem ofFn_nodup_of_inj (f : Fin n → α)
     (hf : ∀ i j, f i = f j → i = j) : (List.ofFn f).Nodup := by
@@ -2748,25 +2897,27 @@ private theorem period_powers_injective [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0)
     (a b : Fin 72) (h : z ^ a.val = z ^ b.val) : a = b := by
   have hp := (hperiod 72).mpr (by decide)
+  have differences : ∀ i j : Fin 72, i.val < j.val →
+      i.val + (j.val - i.val) = j.val ∧ i.val + (72 - i.val) = 72 ∧
+      (j.val - i.val) % 72 ≠ 0 := by decide +kernel
   have distinct (i j : Fin 72) (hij : i.val < j.val) (he : z ^ i.val = z ^ j.val) :
       False := by
+    obtain ⟨hsub, hfull, hmod⟩ := differences i j hij
     have hfac : z ^ i.val * z ^ (j.val - i.val) = z ^ i.val := by
-      rw [← Semiring.pow_add, show i.val + (j.val - i.val) = j.val by omega]
+      rw [← pow_add_exact, hsub]
       exact he.symm
     have hn : z ^ i.val ≠ 0 := by
       intro hz
       have hh : z ^ i.val * z ^ (72 - i.val) = 1 := by
-        rw [← Semiring.pow_add, show i.val + (72 - i.val) = 72 by omega]
+        rw [← pow_add_exact, hfull]
         exact hp
       rw [hz, Semiring.zero_mul] at hh
       exact Field.zero_ne_one hh
-    have hzero : z ^ i.val * (z ^ (j.val - i.val) - 1) = 0 := by grind only
     have hone : z ^ (j.val - i.val) = 1 := by
-      rcases field_product_zero hzero with hz | hz
-      · exact False.elim (hn hz)
-      · grind only
-    have hm := (hperiod (j.val - i.val)).mp hone
-    omega
+      apply cancel_right hn
+      rw [CommSemiring.mul_comm _ (z ^ i.val), Semiring.one_mul]
+      exact hfac
+    exact hmod ((hperiod _).mp hone)
   rcases Nat.lt_trichotomy a.val b.val with hab | hab | hab
   · exact False.elim (distinct a b hab h)
   · exact Fin.eq_of_val_eq hab
@@ -2778,13 +2929,15 @@ private theorem evaluate_period_polynomial [CommRing K] (x : K) :
     evaluatePolynomial x (periodPolynomial : List K) = x ^ (72 : Nat) - 1 := by
   have tail (n : Nat) : evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ n := by
     induction n with
-    | zero => simp only [List.replicate_zero, List.nil_append, evaluatePolynomial]; grind only
+    | zero =>
+      change 1 + x * 0 = x ^ (0 : Nat)
+      rw [Semiring.mul_zero, Semiring.add_zero, Semiring.pow_zero]
     | succ n ih =>
-      simp only [List.replicate_succ, List.cons_append, evaluatePolynomial, ih, Semiring.pow_succ]
-      grind only
-  simp only [periodPolynomial, evaluatePolynomial, tail]
-  rw [Semiring.pow_succ]
-  grind only
+      change 0 + x * evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ (n + 1)
+      rw [AddCommMonoid.zero_add, ih, Semiring.pow_succ, CommSemiring.mul_comm]
+  change -1 + x * evaluatePolynomial x (List.replicate 71 0 ++ [1]) = x ^ (72 : Nat) - 1
+  rw [tail, Semiring.pow_succ x 71, CommSemiring.mul_comm x, Ring.sub_eq_add_neg,
+    Semiring.add_comm (-1 : K)]
 
 theorem period_grid_complete [Field K] (z x : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) (hx : x ^ (72 : Nat) = 1) :
@@ -7004,57 +7157,6 @@ section RiemannSource
 namespace UEF.Riemann
 
 open Lean.Grind
-
-private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
-    ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
-  | [], h => nomatch h
-  | b :: bs, h => by
-    cases hab : (a == b) with
-    | true =>
-      cases LawfulBEq.eq_of_beq hab
-      change (a :: bs).Perm (a :: (match a == a with
-        | true => bs
-        | false => a :: bs.erase a))
-      rw [hab]
-    | false =>
-      have htail : bs.contains a = true := by
-        change (match a == b with | true => true | false => bs.contains a) = true at h
-        rw [hab] at h
-        exact h
-      have hba : (b == a) = false := by
-        cases h' : (b == a) with
-        | false => rfl
-        | true =>
-          cases LawfulBEq.eq_of_beq h'
-          exact Bool.noConfusion (hab.symm.trans (ReflBEq.rfl : (a == a) = true))
-      change (b :: bs).Perm (a :: (match b == a with
-        | true => bs
-        | false => b :: bs.erase a))
-      rw [hba]
-      exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
-
-private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
-    ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
-  | [], [], _ => .nil
-  | [], _ :: _, h => nomatch h
-  | a :: xs, ys, h => by
-    change (ys.contains a && xs.isPerm (ys.erase a)) = true at h
-    cases hc : ys.contains a with
-    | false =>
-      rw [hc] at h
-      nomatch h
-    | true =>
-      rw [hc] at h
-      exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
-        (verified_erase_of_contains a ys hc).symm
-
-private theorem int_permutation_of_test (xs ys : List Int)
-    (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
-  letI : BEq Int := ⟨fun a b => decide (a = b)⟩
-  letI : LawfulBEq Int :=
-    { rfl := decide_eq_true rfl
-      eq_of_beq := of_decide_eq_true }
-  exact verified_list_permutation xs ys h
 
 theorem centered_subset_negation :
     Synthesis.centeredSubsetSums.Perm [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] ∧

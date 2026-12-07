@@ -1,55 +1,55 @@
-UEF.lean:5753:8: warning: unused variable `m`
+UEF.lean:5906:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5774:8: warning: unused variable `q`
+UEF.lean:5927:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5791:8: warning: unused variable `q`
+UEF.lean:5944:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5796:7: warning: unused variable `i`
+UEF.lean:5949:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:5798:7: warning: unused variable `q`
+UEF.lean:5951:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8471:5: warning: unused variable `hR`
+UEF.lean:8573:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13647:11: warning: unused variable `f`
+UEF.lean:13749:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13649:11: warning: unused variable `f`
+UEF.lean:13751:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14613:40: warning: unused variable `μ`
+UEF.lean:14715:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14616:32: warning: unused variable `ρ`
+UEF.lean:14718:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14617:45: warning: unused variable `μ`
+UEF.lean:14719:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14620:52: warning: unused variable `μ`
+UEF.lean:14722:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16120:68: warning: unused variable `x`
+UEF.lean:16222:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17205:54: warning: unused variable `L`
+UEF.lean:17307:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23694:4: warning: unused variable `fuel`
+UEF.lean:23796:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23695:4: warning: unused variable `fuel`
+UEF.lean:23797:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23702:4: warning: unused variable `fuel`
+UEF.lean:23804:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:23708:4: warning: unused variable `fuel`
+UEF.lean:23810:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7286,7 +7286,7 @@ theorem UEF.unique_reciprocal :
 'instNeZeroNatSucc_uEF' does not depend on any axioms
 theorem instNeZeroNatSucc_uEF :
   ∀ (n : Nat), NeZero n.succ
-'UEF.F_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.F_expansion' does not depend on any axioms
 theorem UEF.F_expansion :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
     UEF.F x =
@@ -7854,6 +7854,15 @@ theorem _private.UEF.0.UEF.pow_add_exact :
 '_private.UEF.0.UEF.power_mul_exponents' does not depend on any axioms
 theorem _private.UEF.0.UEF.power_mul_exponents :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (a b : Nat), x ^ (a * b) = (x ^ a) ^ b
+'_private.UEF.0.UEF.power_sum_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.power_sum_shift :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (d : Nat) (ns : List Nat),
+    (List.map (fun n => x ^ n) (List.map (fun x => d + x) ns)).sum = x ^ d * (List.map (fun n => x ^ n) ns).sum
+'_private.UEF.0.UEF.product_binomials_eq_sum' does not depend on any axioms
+theorem _private.UEF.0.UEF.product_binomials_eq_sum :
+  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (ds : List Nat),
+    List.foldr (fun x1 x2 => x1 * x2) 1 (List.map (fun d => 1 + x ^ d) ds) =
+      (List.map (fun n => x ^ n) (UEF.subsetDegrees ds)).sum
 '_private.UEF.0.UEF.product_fraction' does not depend on any axioms
 theorem _private.UEF.0.UEF.product_fraction :
   ∀ {K : Type u_1} [inst : Grind.Field K] (a b c d u v w t : K),
@@ -7883,6 +7892,18 @@ theorem _private.UEF.0.UEF.sub_sub_exact :
 '_private.UEF.0.UEF.sub_zero_iff_eq' does not depend on any axioms
 theorem _private.UEF.0.UEF.sub_zero_iff_eq :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] {a b : K}, a - b = 0 ↔ a = b
+'_private.UEF.0.UEF.sum_map_append_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.sum_map_append_exact :
+  ∀ {K : Type u_1} {α : Type u_2} [inst : Grind.CommRing K] (f : α → K) (xs ys : List α),
+    (List.map f (xs ++ ys)).sum = (List.map f xs).sum + (List.map f ys).sum
+'_private.UEF.0.UEF.sum_map_permutation' does not depend on any axioms
+theorem _private.UEF.0.UEF.sum_map_permutation :
+  ∀ {K : Type u_1} {α : Type u_2} [inst : Grind.CommRing K] (f : α → K) {xs ys : List α},
+    xs.Perm ys → (List.map f xs).sum = (List.map f ys).sum
+'_private.UEF.0.UEF.sum_map_replicate_exact' does not depend on any axioms
+theorem _private.UEF.0.UEF.sum_map_replicate_exact :
+  ∀ {K : Type u_1} {α : Type u_2} [inst : Grind.CommRing K] (f : α → K) (a : α) (n : Nat),
+    (List.map f (List.replicate n a)).sum = OfNat.ofNat n * f a
 '_private.UEF.0.UEF.sum_seven' depends on axioms: [propext, Quot.sound]
 theorem _private.UEF.0.UEF.sum_seven :
   ∀ {R : Type u_1} [inst : Add R] [inst_1 : Zero R] (f : Fin 7 → R),
@@ -8215,14 +8236,9 @@ theorem UEF.ExistsUnique.unique :
 'UEF.ExistsUnique.witness' does not depend on any axioms
 theorem UEF.ExistsUnique.witness :
   ∀ {α : Sort u_1} {p : α → Prop}, UEF.ExistsUnique p → ∃ x, p x
-'UEF.F_expansion._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.F_expansion._proof_1_1' does not depend on any axioms
 theorem UEF.F_expansion._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
-    (1 + x) * (1 + x ^ 4) * (1 + x ^ 9) * (1 + x ^ 12) =
-      x ^ 26 + x ^ 25 + x ^ 22 + x ^ 21 + x ^ 17 + x ^ 16 + x ^ 14 + 2 * x ^ 13 + x ^ 12 + x ^ 10 + x ^ 9 + x ^ 5 +
-            x ^ 4 +
-          x +
-        1
+  (UEF.subsetDegrees [1, 4, 9, 12]).isPerm [26, 25, 22, 21, 17, 16, 14, 13, 13, 12, 10, 9, 5, 4, 1, 0] = true
 'UEF.FiniteEvolution.constant_of_adjacent' does not depend on any axioms
 theorem UEF.FiniteEvolution.constant_of_adjacent :
   ∀ (f : Nat → UEF.Num.R), (∀ (n : Nat), (f (n + 1)).eq (f n)) → ∀ (a b : Nat), (f a).eq (f b)
@@ -9521,7 +9537,7 @@ theorem UEF.Synthesis.combined_spectrum :
 'UEF.Synthesis.defect_vector_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.Synthesis.defect_vector_zero_iff :
   ∀ (channels : UEF.ChannelData), (UEF.Synthesis.defectVector channels = fun x => 0) ↔ ∀ (i : Fin 7), channels.ξ i = 0
-'UEF.Synthesis.distance_generating_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.distance_generating_formula' does not depend on any axioms
 theorem UEF.Synthesis.distance_generating_formula :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
     UEF.Synthesis.distanceGeneratingValue x = 3 * x + 9 * x ^ 3 + 3 * x ^ 4 + 3 * x ^ 9 + 3 * x ^ 12
@@ -9571,7 +9587,7 @@ theorem UEF.Synthesis.ordinate_polynomials :
 theorem UEF.Synthesis.period_grid_complete :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z x : K),
     (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → x ^ 72 = 1 → ∃ j, z ^ ↑j = x
-'UEF.Synthesis.primitive72_imaginary_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.primitive72_imaginary_unit' does not depend on any axioms
 theorem UEF.Synthesis.primitive72_imaginary_unit :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K), (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → (z ^ 18) ^ 2 = -1
 'UEF.Synthesis.radial_distances_exact' does not depend on any axioms
@@ -11496,6 +11512,9 @@ theorem _private.UEF.0.UEF.Riemann.norm_mul :
 '_private.UEF.0.UEF.Riemann.norm_sub_one' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.norm_sub_one :
   ∀ (s : UEF.Num.C), ((s.sub UEF.Num.C.one).normSq.sub s.normSq).eq (UEF.Num.R.one.sub (s.re.add s.re))
+'_private.UEF.0.UEF.Riemann.permutation_of_test' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.permutation_of_test :
+  ∀ {α : Type u_1} [inst : DecidableEq α] (xs ys : List α), xs.isPerm ys = true → xs.Perm ys
 '_private.UEF.0.UEF.Riemann.verified_erase_of_contains' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.verified_erase_of_contains :
   ∀ {α : Type u_1} [inst : BEq α] [LawfulBEq α] (a : α) (xs : List α), xs.contains a = true → xs.Perm (a :: xs.erase a)
@@ -11631,23 +11650,23 @@ theorem _private.UEF.0.UEF.Synthesis.clear_cyclotomic :
           (x ^ 4 + 1) * q ^ 4 = p ^ 4 + q ^ 4 ∧
             (x ^ 6 - x ^ 3 + 1) * q ^ 6 = p ^ 6 - p ^ 3 * q ^ 3 + q ^ 6 ∧
               (x ^ 8 - x ^ 4 + 1) * q ^ 8 = p ^ 8 - p ^ 4 * q ^ 4 + q ^ 8
-'_private.UEF.0.UEF.Synthesis.divided_length' depends on axioms: [propext, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.divided_length' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.divided_length :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (r : K) (p : List K),
     (UEF.Synthesis.divideByLinear r p).length = p.length - 1
-'_private.UEF.0.UEF.Synthesis.evaluate_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.evaluate_difference' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.evaluate_difference :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (r x : K) (p : List K),
     UEF.Synthesis.evaluatePolynomial x p - UEF.Synthesis.evaluatePolynomial r p =
       (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r p)
-'_private.UEF.0.UEF.Synthesis.evaluate_period_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.evaluate_period_polynomial' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.evaluate_period_polynomial :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
     UEF.Synthesis.evaluatePolynomial x UEF.Synthesis.periodPolynomial = x ^ 72 - 1
 '_private.UEF.0.UEF.Synthesis.field_product_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.Synthesis.field_product_zero :
   ∀ {K : Type u_1} [inst : Grind.Field K] {a b : K}, a * b = 0 → a = 0 ∨ b = 0
-'_private.UEF.0.UEF.Synthesis.half_period_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.half_period_power' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.half_period_power :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K), (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → z ^ 36 = -1
 '_private.UEF.0.UEF.Synthesis.neg_one_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -11657,11 +11676,11 @@ theorem _private.UEF.0.UEF.Synthesis.neg_one_exponent :
 '_private.UEF.0.UEF.Synthesis.ofFn_nodup_of_inj' depends on axioms: [propext, Quot.sound]
 theorem _private.UEF.0.UEF.Synthesis.ofFn_nodup_of_inj :
   ∀ {n : Nat} {α : Type u_1} (f : Fin n → α), (∀ (i j : Fin n), f i = f j → i = j) → (List.ofFn f).Nodup
-'_private.UEF.0.UEF.Synthesis.period_powers_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.period_powers_injective' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.period_powers_injective :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
     (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → ∀ (a b : Fin 72), z ^ ↑a = z ^ ↑b → a = b
-'_private.UEF.0.UEF.Synthesis.polynomial_root_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.polynomial_root_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.polynomial_root_bound :
   ∀ {K : Type u_1} [inst : Grind.Field K] (p : List K) (x₀ : K),
     UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
@@ -13529,34 +13548,11 @@ theorem UEF.Synthesis.combined_moment_recurrence._proof_1_1 :
             (6 * (1 ^ k * 1 ^ 1) + 9 * (3 ^ k * 3 ^ 1) + 6 * (4 ^ k * 4 ^ 1) + 3 * (9 ^ k * 9 ^ 1) +
               3 * (12 ^ k * 12 ^ 1)) +
         1296 * (6 * 1 ^ k + 9 * 3 ^ k + 6 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k)
-'UEF.Synthesis.distanceGeneratingValue.eq_1' does not depend on any axioms
-theorem UEF.Synthesis.distanceGeneratingValue.eq_1 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
-    UEF.Synthesis.distanceGeneratingValue x = (List.map (fun d => x ^ d.toNat) UEF.edgeDistances).sum
-'UEF.Synthesis.distance_generating_formula._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.Synthesis.distance_generating_formula._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K),
-    x ^ Int.toNat 4 +
-        (x ^ Int.toNat 4 +
-          (x ^ Int.toNat 4 +
-            (x ^ Int.toNat 1 +
-              (x ^ Int.toNat 1 +
-                (x ^ Int.toNat 1 +
-                  (x ^ Int.toNat 12 +
-                    (x ^ Int.toNat 12 +
-                      (x ^ Int.toNat 9 +
-                        (x ^ Int.toNat 3 +
-                          (x ^ Int.toNat 3 +
-                            (x ^ Int.toNat 12 +
-                              (x ^ Int.toNat 3 +
-                                (x ^ Int.toNat 9 +
-                                  (x ^ Int.toNat 3 +
-                                    (x ^ Int.toNat 3 +
-                                      (x ^ Int.toNat 3 +
-                                        (x ^ Int.toNat 9 +
-                                          (x ^ Int.toNat 3 +
-                                            (x ^ Int.toNat 3 + (x ^ Int.toNat 3 + 0)))))))))))))))))))) =
-      3 * x + 9 * x ^ 3 + 3 * x ^ 4 + 3 * x ^ 9 + 3 * x ^ 12
+'UEF.Synthesis.distance_generating_formula._proof_1_1' does not depend on any axioms
+theorem UEF.Synthesis.distance_generating_formula._proof_1_1 :
+  UEF.edgeDistances.isPerm
+      (List.replicate 3 1 ++ List.replicate 9 3 ++ List.replicate 3 4 ++ List.replicate 3 9 ++ List.replicate 3 12) =
+    true
 'UEF.Synthesis.doubled_ordinate_fixed._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.Synthesis.doubled_ordinate_fixed._proof_1_1 :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (s : K),
@@ -14653,11 +14649,6 @@ theorem _private.UEF.0.UEF.Synthesis.divideByLinear.eq_3 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (r head b : K) (rest : List K),
     UEF.Synthesis.divideByLinear r (head :: b :: rest) =
       UEF.Synthesis.evaluatePolynomial r (b :: rest) :: UEF.Synthesis.divideByLinear r (b :: rest)
-'_private.UEF.0.UEF.Synthesis.divided_length._proof_1_5' depends on axioms: [propext, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.divided_length._proof_1_5 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (r b : K) (p : List K),
-    (UEF.Synthesis.divideByLinear r (b :: p)).length = p.length + 1 - 1 →
-      ¬(UEF.Synthesis.divideByLinear r (b :: p)).length + 1 = p.length + 1 + 1 - 1 → False
 '_private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_1 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K), UEF.Synthesis.evaluatePolynomial x [] = 0
@@ -14665,56 +14656,6 @@ theorem _private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_1 :
 theorem _private.UEF.0.UEF.Synthesis.evaluatePolynomial.eq_2 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (x a : K) (tail : List K),
     UEF.Synthesis.evaluatePolynomial x (a :: tail) = a + x * UEF.Synthesis.evaluatePolynomial x tail
-'_private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_10' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_10 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (r x a b : K) (p : List K),
-    b + x * UEF.Synthesis.evaluatePolynomial x p - (b + r * UEF.Synthesis.evaluatePolynomial r p) =
-        (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r (b :: p)) →
-      a + x * (b + x * UEF.Synthesis.evaluatePolynomial x p) -
-          (a + r * (b + r * UEF.Synthesis.evaluatePolynomial r p)) =
-        (x - r) *
-          (b + r * UEF.Synthesis.evaluatePolynomial r p +
-            x * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r (b :: p)))
-'_private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_8' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_8 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (r x : K), 0 - 0 = (x - r) * 0
-'_private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_9' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_difference._proof_1_9 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (r x a : K), a + x * 0 - (a + r * 0) = (x - r) * 0
-'_private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_4' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K), 1 + x * 0 = x ^ 0
-'_private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_5' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_5 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K) (n : Nat), 0 + x * x ^ n = x ^ n * x
-'_private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_7' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.evaluate_period_polynomial._proof_1_7 :
-  ∀ {K : Type u_1} [inst : Grind.CommRing K] (x : K), -1 + x * (x ^ 70 * x) = x ^ 72 - 1
-'_private.UEF.0.UEF.Synthesis.half_period_power._proof_1_1' depends on axioms: [propext, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.half_period_power._proof_1_1 :
-  36 % 72 = 0 → False
-'_private.UEF.0.UEF.Synthesis.half_period_power._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.half_period_power._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
-    (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → z ^ 72 = 1 → (z ^ 36) ^ 2 = 1 → z ^ 36 ≠ 1 → (z ^ 36 - 1) * (z ^ 36 + 1) = 0
-'_private.UEF.0.UEF.Synthesis.half_period_power._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.half_period_power._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
-    (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) →
-      z ^ 72 = 1 → (z ^ 36) ^ 2 = 1 → z ^ 36 ≠ 1 → (z ^ 36 - 1) * (z ^ 36 + 1) = 0 → z ^ 36 - 1 = 0 → z ^ 36 = -1
-'_private.UEF.0.UEF.Synthesis.half_period_power._proof_1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.half_period_power._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
-    (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) →
-      z ^ 72 = 1 → (z ^ 36) ^ 2 = 1 → z ^ 36 ≠ 1 → (z ^ 36 - 1) * (z ^ 36 + 1) = 0 → z ^ 36 + 1 = 0 → z ^ 36 = -1
 '_private.UEF.0.UEF.Synthesis.neg_one_exponent._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.Synthesis.neg_one_exponent._proof_1_1 :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
@@ -14728,100 +14669,9 @@ theorem _private.UEF.0.UEF.Synthesis.ofFn_nodup_of_inj._proof_1_1 :
 '_private.UEF.0.UEF.Synthesis.periodPolynomial.eq_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.periodPolynomial.eq_1 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K], UEF.Synthesis.periodPolynomial = -1 :: (List.replicate 71 0 ++ [1])
-'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_1' depends on axioms: [propext, Quot.sound]
+'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_1 :
-  ∀ (i j : Fin 72), ↑i < ↑j → ¬↑i + (↑j - ↑i) = ↑j → False
-'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_2' depends on axioms: [propext, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_2 :
-  ∀ (i j : Fin 72), ¬↑i + (72 - ↑i) = 72 → False
-'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_3' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
-    (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) →
-      ∀ (a b : Fin 72),
-        z ^ ↑a = z ^ ↑b →
-          z ^ 72 = 1 →
-            ∀ (i j : Fin 72),
-              ↑i < ↑j →
-                z ^ ↑i = z ^ ↑j → z ^ ↑i * z ^ (↑j - ↑i) = z ^ ↑i → z ^ ↑i ≠ 0 → z ^ ↑i * (z ^ (↑j - ↑i) - 1) = 0
-'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_4' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
-    (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) →
-      ∀ (a b : Fin 72),
-        z ^ ↑a = z ^ ↑b →
-          z ^ 72 = 1 →
-            ∀ (i j : Fin 72),
-              ↑i < ↑j →
-                z ^ ↑i = z ^ ↑j →
-                  z ^ ↑i * z ^ (↑j - ↑i) = z ^ ↑i →
-                    z ^ ↑i ≠ 0 → z ^ ↑i * (z ^ (↑j - ↑i) - 1) = 0 → z ^ (↑j - ↑i) - 1 = 0 → z ^ (↑j - ↑i) = 1
-'_private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_5' depends on axioms: [propext, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.period_powers_injective._proof_1_5 :
-  ∀ (i j : Fin 72), ↑i < ↑j → (↑j - ↑i) % 72 = 0 → False
-'_private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_1' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x₀ r : K) (roots : List K),
-    (∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          roots.Nodup → (∀ (x : K), x ∈ roots → UEF.Synthesis.evaluatePolynomial x p = 0) → roots.length < p.length) →
-      ∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          (r :: roots).Nodup →
-            (∀ (x : K), x ∈ r :: roots → UEF.Synthesis.evaluatePolynomial x p = 0) →
-              UEF.Synthesis.evaluatePolynomial r p = 0 →
-                UEF.Synthesis.evaluatePolynomial x₀ (UEF.Synthesis.divideByLinear r p) = 0 →
-                  UEF.Synthesis.evaluatePolynomial x₀ p - 0 = 0 → UEF.Synthesis.evaluatePolynomial x₀ p = 0
-'_private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_2' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_2 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x₀ r : K) (roots : List K),
-    (∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          roots.Nodup → (∀ (x : K), x ∈ roots → UEF.Synthesis.evaluatePolynomial x p = 0) → roots.length < p.length) →
-      ∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          (r :: roots).Nodup →
-            (∀ (x : K), x ∈ r :: roots → UEF.Synthesis.evaluatePolynomial x p = 0) →
-              UEF.Synthesis.evaluatePolynomial r p = 0 →
-                UEF.Synthesis.evaluatePolynomial x₀ (UEF.Synthesis.divideByLinear r p) ≠ 0 →
-                  ¬r ∈ roots ∧ roots.Nodup →
-                    ∀ (x : K),
-                      x ∈ roots →
-                        0 - 0 = (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r p) →
-                          (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r p) = 0
-'_private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_3' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_3 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (x₀ r : K) (roots : List K),
-    (∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          roots.Nodup → (∀ (x : K), x ∈ roots → UEF.Synthesis.evaluatePolynomial x p = 0) → roots.length < p.length) →
-      ∀ (p : List K),
-        UEF.Synthesis.evaluatePolynomial x₀ p ≠ 0 →
-          (r :: roots).Nodup →
-            (∀ (x : K), x ∈ r :: roots → UEF.Synthesis.evaluatePolynomial x p = 0) →
-              UEF.Synthesis.evaluatePolynomial r p = 0 →
-                UEF.Synthesis.evaluatePolynomial x₀ (UEF.Synthesis.divideByLinear r p) ≠ 0 →
-                  ¬r ∈ roots ∧ roots.Nodup →
-                    ∀ (x : K),
-                      x ∈ roots →
-                        0 - 0 = (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r p) →
-                          (x - r) * UEF.Synthesis.evaluatePolynomial x (UEF.Synthesis.divideByLinear r p) = 0 →
-                            x - r = 0 → x = r
-'_private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_4' depends on axioms: [propext, Quot.sound]
-theorem _private.UEF.0.UEF.Synthesis.polynomial_root_bound._proof_1_4 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (r : K) (roots p : List K),
-    roots.length < (UEF.Synthesis.divideByLinear r p).length →
-      (UEF.Synthesis.divideByLinear r p).length = p.length - 1 → ¬roots.length + 1 < p.length → False
+  ∀ (i j : Fin 72), ↑i < ↑j → ↑i + (↑j - ↑i) = ↑j ∧ ↑i + (72 - ↑i) = 72 ∧ (↑j - ↑i) % 72 ≠ 0
 '_private.UEF.0.UEF.ZeroMode.nonnegative_sum._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.ZeroMode.nonnegative_sum._proof_1_2 :
   ∀ (n : Nat),
@@ -16885,9 +16735,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3490
-Theorems with no axiom dependencies: 2987
-Theorems with axiom dependencies: 503
+Theorems audited: 3476
+Theorems with no axiom dependencies: 3004
+Theorems with axiom dependencies: 472
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544
