@@ -1650,8 +1650,28 @@ open Std in
 theorem areaFraction_unique [Field R] [LE R] [LT R] [IsLinearOrder R]
     [LawfulOrderLT R] [OrderedRing R] {x y : R} (hx : 0 < x) (hy : 0 < y)
     (h₁ : x ^ 2 + x - 1 = 0) (h₂ : y ^ 2 + y - 1 = 0) : x = y := by
-  have h : (x - y) * (x + y + 1) = 0 := by grind only
-  rcases field_mul_eq_zero h with he | he <;> grind only
+  have hsum : x ^ 2 + x = y ^ 2 + y :=
+    (sub_zero_iff_eq.mp h₁).trans (sub_zero_iff_eq.mp h₂).symm
+  have hxprod : x * (x + y + 1) = (x ^ 2 + x) + x * y := by
+    rw [Semiring.left_distrib, Semiring.left_distrib, Semiring.mul_one,
+      ← Semiring.pow_two, Semiring.add_assoc, Semiring.add_comm (x * y) x,
+      ← Semiring.add_assoc]
+  have hyprod : y * (x + y + 1) = (y ^ 2 + y) + x * y := by
+    rw [Semiring.left_distrib, Semiring.left_distrib, Semiring.mul_one,
+      Semiring.add_comm (y * x) (y * y), ← Semiring.pow_two, Semiring.add_assoc,
+      Semiring.add_comm (y * x) y, ← Semiring.add_assoc, CommSemiring.mul_comm y x]
+  have hxy : 0 ≤ x + y := by
+    have h : (0 : R) + y ≤ x + y := (OrderedAdd.add_le_left_iff y).mp
+      (Preorder.le_of_lt hx)
+    rw [AddCommMonoid.zero_add] at h
+    exact IsPreorder.le_trans _ _ _ (Preorder.le_of_lt hy) h
+  have hpos : (1 : R) ≤ x + y + 1 := by
+    have h : (0 : R) + 1 ≤ x + y + 1 := (OrderedAdd.add_le_left_iff 1).mp hxy
+    rw [AddCommMonoid.zero_add] at h
+    exact h
+  have hn : x + y + 1 ≠ 0 := fun hz =>
+    ((LawfulOrderLT.lt_iff (0 : R) 1).mp (OrderedRing.zero_lt_one (R := R))).2 (hz ▸ hpos)
+  exact cancel_right hn (hxprod.trans ((congrArg (· + x * y) hsum).trans hyprod.symm))
 
 theorem mobius_inverse [Field K] (s : K) :
     mobius (inverseMobius s) = s := by
@@ -1684,6 +1704,53 @@ theorem mobius_reciprocal [Field K] (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) :
   have h : (mobius x + mobius x⁻¹) - mobius x = 1 - mobius x :=
     congrArg (· - mobius x) hsum
   rwa [Semiring.add_comm (mobius x), AddCommGroup.add_sub_cancel] at h
+
+private theorem zero_sub_exact [CommRing K] (a : K) : 0 - a = -a := by
+  rw [Ring.sub_eq_add_neg, AddCommMonoid.zero_add]
+
+private theorem neg_neg_exact [CommRing K] (a : K) : -(-a) = a :=
+  (zero_sub_exact (-a)).symm.trans
+    (AddCommGroup.sub_eq_iff.mpr (AddCommGroup.add_neg_cancel a).symm)
+
+private theorem sub_zero_exact [CommRing K] (a : K) : a - 0 = a :=
+  AddCommGroup.sub_eq_iff.mpr (Semiring.add_zero a).symm
+
+private theorem mul_neg_exact [CommRing K] (a b : K) : a * (-b) = -(a * b) := by
+  rw [← zero_sub_exact b, mul_sub_exact, Semiring.mul_zero, zero_sub_exact]
+
+private theorem neg_mul_exact [CommRing K] (a b : K) : (-a) * b = -(a * b) := by
+  rw [CommSemiring.mul_comm (-a) b, mul_neg_exact, CommSemiring.mul_comm b a]
+
+private theorem neg_sub_exact [CommRing K] (a b : K) : -(a - b) = b - a := by
+  rw [← zero_sub_exact (a - b), sub_sub_exact, zero_sub_exact,
+    Semiring.add_comm (-a) b, ← Ring.sub_eq_add_neg]
+
+private theorem conjugation_neg_exact [Field K] (c : Conjugation K) (a : K) :
+    c.apply (-a) = -c.apply a := by
+  have hzero : c.apply 0 = 0 := by
+    have h := c.sub 1 1
+    rw [c.one, AddCommGroup.sub_self] at h
+    exact h
+  have h := c.sub 0 a
+  rw [hzero, zero_sub_exact, zero_sub_exact] at h
+  exact h
+
+private theorem conjugation_two_exact [Field K] (c : Conjugation K) :
+    c.apply (2 : K) = 2 := by
+  have two : (1 : K) - (-1) = 2 := by
+    rw [Ring.sub_eq_add_neg, neg_neg_exact, ← Semiring.ofNat_succ (α := K) 1]
+  calc
+    c.apply 2 = c.apply (1 - (-1)) := congrArg c.apply two.symm
+    _ = 2 := by rw [c.sub, conjugation_neg_exact, c.one, two]
+
+private theorem difference_eq_reversed_iff [CommRing K] (a b h : K) :
+    b - h = h - a ↔ a + b = h + h := by
+  have rearrange : h - a + h = (h + h) - a := by
+    rw [Ring.sub_eq_add_neg h, Semiring.add_assoc h, Semiring.add_comm (-a) h,
+      ← Semiring.add_assoc h, ← Ring.sub_eq_add_neg]
+  exact AddCommGroup.sub_eq_iff.trans (rearrange ▸
+    ⟨fun he => (Semiring.add_comm a b).trans (AddCommGroup.sub_eq_iff.mp he.symm).symm,
+      fun he => (AddCommGroup.sub_eq_iff.mpr (he.symm.trans (Semiring.add_comm a b))).symm⟩)
 
 theorem realPart_eq_half_iff [Field K] [IsCharP K 0] (c : Conjugation K) (s : K) :
     realPart c s = 1 / 2 ↔ s + c.apply s = 1 := by
@@ -2685,8 +2752,13 @@ theorem four_step_loop [Field K] (c : Conjugation K) (x : K) :
 /-- In a field with a primitive 72nd root, the listed exponents are fractions of one turn. -/
 def cyclotomicMultiplicities : List (Nat × Nat) := [(2, 2), (6, 1), (8, 2), (18, 1), (24, 1)]
 
+private def turnGcd : Nat → Nat → Nat → Nat
+  | 0, _, b => b
+  | _ + 1, 0, b => b
+  | fuel + 1, a + 1, b => turnGcd fuel (b % (a + 1)) (a + 1)
+
 def primitiveTurnExponents (n : Nat) : List Nat :=
-  ((List.range n).filter fun j => j.gcd n == 1).map fun j => j * (72 / n)
+  ((List.range n).filter fun j => turnGcd j j n == 1).map fun j => j * (72 / n)
 
 def seedRootExponents : List Nat :=
   cyclotomicMultiplicities.flatMap fun (n, mult) =>
@@ -2762,34 +2834,59 @@ private theorem neg_one_exponent [Field K] (z : K)
   · intro h
     rw [power_mod_period z ((hperiod 72).mpr (by decide)), h, h36]
 
+attribute [local instance high] exactListMem in
 theorem seed_roots_on_period_grid [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) (j : Fin 72) :
     F (z ^ j.val) = 0 ↔ j.val ∈ seedRootExponents := by
-  have hm (k : Nat) : 1 + (z ^ j.val) ^ k = 0 ↔ (j.val * k) % 72 = 36 := by
+  have h36 := half_period_power z hperiod
+  have h72 := (hperiod 72).mpr (by decide)
+  have finite_remainders : ∀ (j : Fin 72) (k : Fin 13),
+      ((j.val * k.val + 36) % 72 = 0 → (j.val * k.val) % 72 = 36) ∧
+      ((j.val * k.val) % 72 = 36 → j.val * k.val = 36 + 72 * ((j.val * k.val) / 72)) :=
+    by decide +kernel
+  have hm (k : Fin 13) :
+      1 + (z ^ j.val) ^ k.val = 0 ↔ (j.val * k.val) % 72 = 36 := by
     rw [← power_mul_exponents]
-    exact (show 1 + z ^ (j.val * k) = 0 ↔ z ^ (j.val * k) = -1 by grind only).trans
-      (neg_one_exponent z hperiod _)
+    have hneg : 1 + z ^ (j.val * k.val) = 0 ↔ z ^ (j.val * k.val) = -1 :=
+      ⟨fun h => (AddCommGroup.sub_eq_iff.mpr ((Semiring.add_comm _ _).trans h).symm).symm.trans
+          (zero_sub_exact 1),
+        fun h => h.symm ▸ AddCommGroup.add_neg_cancel 1⟩
+    refine hneg.trans ⟨?_, ?_⟩
+    · intro h
+      apply (finite_remainders j k).1
+      apply (hperiod _).mp
+      rw [pow_add_exact, h, h36, neg_mul_exact, Semiring.one_mul, neg_neg_exact]
+    · intro h
+      rw [(finite_remainders j k).2 h, pow_add_exact, power_mul_exponents, h72, pow_one_all,
+        Semiring.mul_one, h36]
   have hm1 : 1 + z ^ j.val = 0 ↔ j.val % 72 = 36 := by
-    simpa only [Semiring.pow_one, Nat.mul_one] using hm 1
+    have h := hm 1
+    change 1 + (z ^ j.val) ^ (1 : Nat) = 0 ↔ (j.val * 1) % 72 = 36 at h
+    rw [Semiring.pow_one, Nat.mul_one] at h
+    exact h
+  have hm4 : 1 + (z ^ j.val) ^ (4 : Nat) = 0 ↔ (j.val * 4) % 72 = 36 := hm 4
+  have hm9 : 1 + (z ^ j.val) ^ (9 : Nat) = 0 ↔ (j.val * 9) % 72 = 36 := hm 9
+  have hm12 : 1 + (z ^ j.val) ^ (12 : Nat) = 0 ↔ (j.val * 12) % 72 = 36 := hm 12
   have he : ∀ j : Fin 72, j.val ∈ seedRootExponents ↔
       j.val % 72 = 36 ∨ (j.val * 4) % 72 = 36 ∨
         (j.val * 9) % 72 = 36 ∨ (j.val * 12) % 72 = 36 := by decide +kernel
-  rw [he j]
+  refine Iff.trans ?_ (he j).symm
   unfold F
   constructor
-  · intro h
-    rcases field_product_zero h with h | h
-    · rcases field_product_zero h with h | h
-      · rcases field_product_zero h with h | h
-        · exact Or.inl (hm1.mp h)
-        · exact Or.inr (Or.inl ((hm 4).mp h))
-      · exact Or.inr (Or.inr (Or.inl ((hm 9).mp h)))
-    · exact Or.inr (Or.inr (Or.inr ((hm 12).mp h)))
+  · intro hz
+    by_cases h : j.val % 72 = 36 ∨ (j.val * 4) % 72 = 36 ∨
+        (j.val * 9) % 72 = 36 ∨ (j.val * 12) % 72 = 36
+    · exact h
+    · have hn1 : 1 + z ^ j.val ≠ 0 := fun w => h (.inl (hm1.mp w))
+      have hn4 : 1 + (z ^ j.val) ^ (4 : Nat) ≠ 0 := fun w => h (.inr (.inl (hm4.mp w)))
+      have hn9 : 1 + (z ^ j.val) ^ (9 : Nat) ≠ 0 := fun w => h (.inr (.inr (.inl (hm9.mp w))))
+      have hn12 : 1 + (z ^ j.val) ^ (12 : Nat) ≠ 0 := fun w => h (.inr (.inr (.inr (hm12.mp w))))
+      exact False.elim (field_mul_nonzero (field_mul_nonzero (field_mul_nonzero hn1 hn4) hn9) hn12 hz)
   · rintro (h | h | h | h)
     · rw [hm1.mpr h, Semiring.zero_mul, Semiring.zero_mul, Semiring.zero_mul]
-    · rw [(hm 4).mpr h, Semiring.mul_zero, Semiring.zero_mul, Semiring.zero_mul]
-    · rw [(hm 9).mpr h, Semiring.mul_zero, Semiring.zero_mul]
-    · rw [(hm 12).mpr h, Semiring.mul_zero]
+    · rw [hm4.mpr h, Semiring.mul_zero, Semiring.zero_mul, Semiring.zero_mul]
+    · rw [hm9.mpr h, Semiring.mul_zero, Semiring.zero_mul]
+    · rw [hm12.mpr h, Semiring.mul_zero]
 
 private def evaluatePolynomial [CommRing K] (x : K) : List K → K
   | [] => 0
@@ -3041,33 +3138,39 @@ def doubledOrdinate [CommRing K] (i s : K) : K := -i * (2 * s - 1)
 theorem doubled_ordinate_fixed [Field K] [IsCharP K 0] (c : Conjugation K)
     (i s : K) (hi : c.apply i = -i) (hs : realPart c s = 1 / 2) :
     c.apply (doubledOrdinate i s) = doubledOrdinate i s := by
-  have h0 : c.apply 0 = 0 := by
-    have he := c.sub 1 1
-    rw [c.one] at he
-    simpa only [AddCommGroup.sub_self] using he
-  have hneg (z : K) : c.apply (-z) = -c.apply z := by
-    have he := c.sub 0 z
-    rw [h0] at he
-    have hz (t : K) : 0 - t = -t := by grind only
-    simpa only [hz] using he
-  have h2 : c.apply 2 = 2 := by
-    calc
-      c.apply 2 = c.apply (1 - (-1)) := congrArg c.apply (by grind only)
-      _ = 2 := by rw [c.sub, c.one, hneg, c.one]; grind only
   have hsum := (realPart_eq_half_iff c s).mp hs
+  have hbalanced : 2 * s + 2 * c.apply s = 1 + 1 := by
+    rw [← Semiring.left_distrib, hsum, Semiring.mul_one, ← Semiring.ofNat_succ (α := K) 1]
   unfold doubledOrdinate
-  rw [c.mul, hneg, hi, c.sub, c.mul, h2, c.one]
-  grind only
+  rw [c.mul, conjugation_neg_exact, hi, neg_neg_exact, c.sub, c.mul, conjugation_two_exact, c.one,
+    neg_mul_exact, ← mul_neg_exact, neg_sub_exact]
+  exact congrArg (i * ·) ((difference_eq_reversed_iff _ _ _).mpr hbalanced)
 
 theorem ordinate_cayley [Field K] (x i : K) (hx : x ≠ 1) :
     let u := doubledOrdinate i (mobius x)
     x * (u - i) = u + i := by
-  have hn : 1 - x ≠ 0 := by grind only
-  have hs : mobius x * (1 - x) = 1 := by
-    unfold mobius
-    rw [Field.div_eq_mul_inv, Semiring.one_mul, Field.inv_mul_cancel hn]
-  unfold doubledOrdinate
-  grind only
+  let s := mobius x
+  change x * (doubledOrdinate i s - i) = doubledOrdinate i s + i
+  have hs : s * (1 - x) = 1 :=
+    one_div_mul (fun he => hx (sub_zero_iff_eq.mp he).symm)
+  rw [mul_sub_exact, Semiring.mul_one] at hs
+  have hxs : x * s = s - 1 := by
+    apply Eq.symm
+    exact AddCommGroup.sub_eq_iff.mpr
+      ((AddCommGroup.sub_eq_iff.mp hs).trans
+        ((congrArg (1 + ·) (CommSemiring.mul_comm s x)).trans (Semiring.add_comm 1 (x * s))))
+  have hleft : doubledOrdinate i s - i = -i * (2 * s) := by
+    rw [doubledOrdinate, mul_sub_exact, Semiring.mul_one, sub_add_exact, AddCommGroup.neg_add_cancel,
+      sub_zero_exact]
+  have hright : doubledOrdinate i s + i = -i * (2 * (s - 1)) := by
+    have twice : (-i) * 2 = -i + -i := by
+      rw [Semiring.ofNat_succ (α := K) 1, Semiring.left_distrib, Semiring.mul_one]
+    rw [doubledOrdinate, mul_sub_exact, Semiring.mul_one, mul_sub_exact 2 s 1, Semiring.mul_one 2,
+      mul_sub_exact, twice, ← sub_add_exact, Ring.sub_eq_add_neg (-i * (2 * s) - -i),
+      neg_neg_exact]
+  rw [hleft, hright, ← Semiring.mul_assoc, CommSemiring.mul_comm x (-i),
+    Semiring.mul_assoc (-i) x, ← Semiring.mul_assoc x, CommSemiring.mul_comm x 2,
+    Semiring.mul_assoc 2 x, hxs]
 
 private theorem clear_cyclotomic [CommRing K] (x p q : K) (h : x * q = p) :
     (x + 1) * q = p + q ∧
@@ -7292,29 +7395,29 @@ theorem universal_critical_line_iff [Field K] [IsCharP K 0]
 theorem gamma_conj_fixed_iff [Field K] [IsCharP K 0] (c : Conjugation K)
     (i : K) (hi : i * i = -1) (hci : c.apply i = -i) (s : K) :
     c.apply (-i * (s - 1 / 2)) = -i * (s - 1 / 2) ↔ realPart c s = 1 / 2 := by
-  have hc0 : c.apply 0 = 0 := by
-    simpa only [c.one, AddCommGroup.sub_self] using c.sub 1 1
-  have hcneg (x : K) : c.apply (-x) = -c.apply x := by
-    have h := c.sub 0 x
-    grind only
-  have hc2 : c.apply (2 : K) = 2 := by
-    have h := c.sub 1 (-1)
-    rw [hcneg, c.one] at h
-    grind only
-  have hhalf : c.apply (1 / 2 : K) = 1 / 2 := by rw [c.div, c.one, hc2]
-  have htwo : (1 / 2 : K) + 1 / 2 = 1 := by
-    have hn : (2 : K) ≠ 0 := by grind only
-    have h := Field.mul_inv_cancel hn
-    rw [Field.div_eq_mul_inv, Semiring.one_mul]
-    grind only
-  rw [realPart_eq_half_iff]
-  rw [c.mul, hcneg, hci, c.sub, hhalf]
-  constructor
-  · intro h
-    have he := congrArg (i * ·) h
-    grind only
-  · intro h
-    grind only
+  have h2 : (2 : K) ≠ 0 := fun h =>
+    (by decide : (2 : Nat) ≠ 0) ((IsCharP.ofNat_ext_iff 0).mp h)
+  have hhalf : c.apply (1 / 2 : K) = 1 / 2 := by
+    rw [c.div, c.one, conjugation_two_exact]
+  have hsum : (1 / 2 : K) + 1 / 2 = 1 := by
+    rw [Field.div_eq_mul_inv, ← Semiring.right_distrib,
+      ← Semiring.ofNat_succ (α := K) 1, Field.mul_inv_cancel h2]
+  have hi0 : i ≠ 0 := by
+    intro hz
+    have he := hi
+    rw [hz, Semiring.zero_mul] at he
+    have he' := congrArg (· + (1 : K)) he
+    change (0 : K) + 1 = (-1) + 1 at he'
+    rw [AddCommMonoid.zero_add, AddCommGroup.neg_add_cancel] at he'
+    exact Field.zero_ne_one he'.symm
+  refine Iff.trans ?_ (realPart_eq_half_iff c s).symm
+  rw [c.mul, conjugation_neg_exact, hci, neg_neg_exact, c.sub, hhalf, neg_mul_exact,
+    ← mul_neg_exact, neg_sub_exact]
+  have hd := difference_eq_reversed_iff s (c.apply s) (1 / 2)
+  rw [hsum] at hd
+  exact ⟨fun h => hd.mp (cancel_right hi0 ((CommSemiring.mul_comm _ i).trans
+      (h.trans (CommSemiring.mul_comm i _)))),
+    fun h => congrArg (i * ·) (hd.mpr h)⟩
 
 /-- Chapter 28's spectral conclusion stated in the exact conjugation coordinates. -/
 theorem spectral_bridge_conjugation [Field K] [IsCharP K 0] (c : Conjugation K)
