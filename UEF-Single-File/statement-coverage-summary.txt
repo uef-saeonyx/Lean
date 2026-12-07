@@ -1,11 +1,11 @@
 UEF original statement coverage
 
 Compared 1544 original statements against the Lean port.
-  27  missing proof
+  26  missing proof
  506  preserved arithmetic
    6  related proof needs comparison
  306  same written statement
-  12  scope differs
+  13  scope differs
  687  translated statement needs comparison
    1  matched proofs depend on axioms
  732  original statements still need a proof or statement comparison
@@ -14,7 +14,7 @@ Compared 1544 original statements against the Lean port.
 
 The TSV lists each original statement alongside the port and its Lean dependencies.
 Matching written statements records a source match. Translated statements need mathematical comparison.
-The squared Jarlskog interval has zero axiom dependencies.
+The squared Jarlskog interval and finite diagonal group uniqueness have zero axiom dependencies.
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
@@ -47,7 +47,6 @@ UEF.Riemann.unitarity (original line 10508)
 UEF.Stone.UnitaryGroup.U_smooth (original line 11409)
 UEF.Stone.UnitaryGroup.dense_D (original line 11544)
 UEF.Stone.UnitaryGroup.ftc (original line 11345)
-UEF.Stone.UnitaryGroup.group_unique (original line 11724)
 UEF.Stone.UnitaryGroup.hasDerivAt_integral (original line 11350)
 UEF.Stone.UnitaryGroup.integrable_smul (original line 11403)
 UEF.Stone.UnitaryGroup.mem_D_of_integral (original line 11357)
@@ -74,6 +73,8 @@ UEF.Moral.energy_slope
   The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.
 UEF.Predictions.F10_jarlskog
   The numerical interval is squared. The phase is nonnegative and is represented by the exact alternating factorial series at 1147/1000.
+UEF.Stone.UnitaryGroup.group_unique
+  Uniqueness for the finite diagonal representation follows from a shared phase derivative at zero. The original quantifies over general strongly continuous unitary groups on Hilbert spaces.
 UEF.Stone.UnitaryGroup.integral_U_sub
   The subtraction law covers finite atomic integrals. The original involves the continuous Hilbert-space integral.
 UEF.Stone.UnitaryGroup.integral_abs_scaled

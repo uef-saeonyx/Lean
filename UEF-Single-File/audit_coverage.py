@@ -20,7 +20,7 @@ COMMAND = re.compile(
 TOKEN = re.compile(r'''"(?:[^"\\]|\\.)*"|\w[\w'.]*|:=|[^\s]''', re.UNICODE)
 AXIOM_ROW = re.compile(
     r"^(?:info: [^\n]+?:\d+:\d+: )?'(.+?)' "
-    r"(does not depend on any axioms|depends on axioms: \[[^\n]*\])$",
+    r"(does not depend on any axioms|depends on axioms: \[[^\]]*\])$",
     re.MULTILINE,
 )
 EQUATION_ROW = re.compile(r"[ \t]*\|[ \t]+.*=>.*")
@@ -34,6 +34,7 @@ SCOPE_DIFFERENCES = {
     'UEF.Collapse.dimensional_access': 'The product law holds for stored rational exponents. The original is about the real logarithm on all positive inputs.',
     'UEF.Moral.energy_slope': 'The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.',
     'UEF.Predictions.F10_jarlskog': 'The numerical interval is squared. The phase is nonnegative and is represented by the exact alternating factorial series at 1147/1000.',
+    'UEF.Stone.UnitaryGroup.group_unique': 'Uniqueness for the finite diagonal representation follows from a shared phase derivative at zero. The original quantifies over general strongly continuous unitary groups on Hilbert spaces.',
     'UEF.Stone.UnitaryGroup.integral_U_sub': 'The subtraction law covers finite atomic integrals. The original involves the continuous Hilbert-space integral.',
     'UEF.Stone.UnitaryGroup.integral_abs_scaled': 'The absolute-value scaling law covers finite atomic integrals. The original uses Lebesgue measure on the real line.',
     'UEF.Stone.UnitaryGroup.integral_scaled': 'The scaling law covers finite atomic integrals. The original uses Lebesgue measure on the real line.',
@@ -184,7 +185,7 @@ def declarations(source, private_prefix=''):
 
 
 def axiom_results(report):
-    return {name: '[]' if outcome.startswith('does not') else outcome.removeprefix('depends on axioms: ')
+    return {name: '[]' if outcome.startswith('does not') else ' '.join(outcome.removeprefix('depends on axioms: ').split())
             for name, outcome in AXIOM_ROW.findall(report)}
 
 

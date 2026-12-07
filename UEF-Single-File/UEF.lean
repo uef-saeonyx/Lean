@@ -28496,6 +28496,230 @@ end UEF.Predictions
 
 end ExactJarlskogSource
 
+
+section ExactUnitaryUniquenessSource
+
+namespace UEF.Stone.UnitaryGroup
+
+open Num FiniteSpectral
+
+local infixl:65 " +ᶜ " => C.add
+local infixl:65 " -ᶜ " => C.sub
+local infixl:70 " *ᶜ " => C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem normSq_congr {x y : Num.C} (h : C.eq x y) : R.eq (C.normSq x) (C.normSq y) :=
+  R.add_congr (R.mul_congr h.1 h.1) (R.mul_congr h.2 h.2)
+
+private theorem phase_normSq (G : UnitaryGroup n) (t : R) (i : Nat) :
+    R.eq (C.normSq (G.phase t i)) R.one :=
+  (C.eq_trans (C.eq_symm (C.mul_conj (G.phase t i)))
+    (C.eq_trans (C.mul_comm _ _) (G.phase_unit t i))).1
+
+private theorem double_phase_gap (G G' : UnitaryGroup n) (t : R) (i : Nat) :
+    R.le (C.normSq (G.phase (t +ᵣ t) i -ᶜ G'.phase (t +ᵣ t) i))
+      (R.ofQ (Q.over 4 0) *ᵣ C.normSq (G.phase t i -ᶜ G'.phase t i)) := by
+  let a := G.phase t i
+  let b := G'.phase t i
+  let p := C.normSq (a +ᶜ b)
+  let q := C.normSq (a -ᶜ b)
+  let two := R.ofQ (Q.over 2 0)
+  let four := R.ofQ (Q.over 4 0)
+  have parallelogram : R.eq (p +ᵣ q) (two *ᵣ (C.normSq a +ᵣ C.normSq b)) :=
+    Alg.proveR [a.re, a.im, b.re, b.im]
+      ((Alg.e 0 + Alg.e 2) * (Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3) * (Alg.e 1 + Alg.e 3) +
+        ((Alg.e 0 - Alg.e 2) * (Alg.e 0 - Alg.e 2) + (Alg.e 1 - Alg.e 3) * (Alg.e 1 - Alg.e 3)))
+      (2 * ((Alg.e 0 * Alg.e 0 + Alg.e 1 * Alg.e 1) + (Alg.e 2 * Alg.e 2 + Alg.e 3 * Alg.e 3))) rfl
+  have hsum : R.eq (p +ᵣ q) four := R.eq_trans parallelogram
+    (R.eq_trans (R.mul_congr (R.eq_refl _) (R.add_congr (phase_normSq G t i) (phase_normSq G' t i)))
+      (Alg.proveR [] (2 * (1 + 1)) 4 rfl))
+  have hp : R.le p four := R.le_congr (R.add_zero p) hsum
+    (R.add_le_add (R.le_refl p) (normSq_nonneg (a -ᶜ b)))
+  have hgap : C.eq (G.phase (t +ᵣ t) i -ᶜ G'.phase (t +ᵣ t) i) ((a -ᶜ b) *ᶜ (a +ᶜ b)) :=
+    C.eq_trans (C.add_congr (G.at_add t t i) (C.neg_congr (G'.at_add t t i)))
+      (Alg.proveComplex [a,b] (Alg.e 0 * Alg.e 0 - Alg.e 1 * Alg.e 1)
+        ((Alg.e 0 - Alg.e 1) * (Alg.e 0 + Alg.e 1)) rfl)
+  exact R.le_congr (R.eq_symm (R.eq_trans (normSq_congr hgap) (normSq_mul _ _)))
+    (R.mul_comm _ _) (R.mul_le_mul_left (normSq_nonneg (a -ᶜ b)) hp)
+
+private theorem dyadic_phase_gap (G G' : UnitaryGroup n) (i : Nat) (h e : R)
+    (bound : R.le (C.normSq (G.phase h i -ᶜ G'.phase h i)) (e *ᵣ e)) (k : Nat) :
+    let scale := R.ofQ (Q.over (2 ^ k) 0)
+    R.le (C.normSq (G.phase (scale *ᵣ h) i -ᶜ G'.phase (scale *ᵣ h) i))
+      ((scale *ᵣ e) *ᵣ (scale *ᵣ e)) := by
+  induction k with
+  | zero =>
+    have ht : R.eq (R.ofQ (Q.over (2 ^ 0) 0) *ᵣ h) h := Alg.one_mul Alg.RR h
+    have he : R.eq (R.ofQ (Q.over (2 ^ 0) 0) *ᵣ e) e := Alg.one_mul Alg.RR e
+    exact R.le_congr (R.eq_symm (normSq_congr (C.add_congr (G.time_congr ht i)
+      (C.neg_congr (G'.time_congr ht i))))) (R.mul_congr (R.eq_symm he) (R.eq_symm he)) bound
+  | succ k ih =>
+    let scale := R.ofQ (Q.over (2 ^ k) 0)
+    let next := R.ofQ (Q.over (2 ^ (k + 1)) 0)
+    let four := R.ofQ (Q.over 4 0)
+    have hscale : R.eq next (scale +ᵣ scale) := by
+      unfold next scale
+      rw [Nat.pow_succ, Nat.mul_two]
+      exact R.eq_of_seq fun _ => Q.eq_symm (Q.over_add _ _ 0)
+    have distribute (x : R) : R.eq (next *ᵣ x) ((scale *ᵣ x) +ᵣ (scale *ᵣ x)) :=
+      R.eq_trans (R.mul_congr hscale (R.eq_refl _)) (Alg.right_distrib Alg.RR scale scale x)
+    have hgap := double_phase_gap G G' (scale *ᵣ h) i
+    have hfour : R.le R.zero four := R.ofQ_le_ofQ (by decide)
+    have step := R.le_trans hgap (R.mul_le_mul_left hfour ih)
+    have he : R.eq (four *ᵣ ((scale *ᵣ e) *ᵣ (scale *ᵣ e))) ((next *ᵣ e) *ᵣ (next *ᵣ e)) :=
+      R.eq_trans (Alg.proveR [scale *ᵣ e] (4 * (Alg.e 0 * Alg.e 0))
+        ((Alg.e 0 + Alg.e 0) * (Alg.e 0 + Alg.e 0)) rfl)
+        (R.mul_congr (R.eq_symm (distribute e)) (R.eq_symm (distribute e)))
+    exact R.le_congr (R.eq_symm (normSq_congr (C.add_congr (G.time_congr (distribute h) i)
+      (C.neg_congr (G'.time_congr (distribute h) i))))) he step
+
+private theorem component_gap_near {f g : R → R} {d : R}
+    (f_congr : ∀ {x y}, R.eq x y → R.eq (f x) (f y))
+    (g_congr : ∀ {x y}, R.eq x y → R.eq (g x) (g y))
+    (at_zero : R.eq (f R.zero) (g R.zero))
+    (df : R.HasDerivAt f d R.zero) (dg : R.HasDerivAt g d R.zero)
+    (ε : R) (positive : R.Pos ε) :
+    ∃ δ, Nonempty (R.Pos δ) ∧ ∀ h, R.le (R.abs h) δ →
+      R.le (R.abs (R.sub (f h) (g h))) (ε *ᵣ R.abs h) := by
+  have derivative := ((df.add_rule dg.neg_rule).congr_slope (R.add_neg d))
+  obtain ⟨δ, hδ, local_bound⟩ := derivative ε positive
+  refine ⟨δ, hδ, fun h hh => ?_⟩
+  have zero_time : R.eq (R.zero +ᵣ h) h := Alg.zero_add Alg.RR h
+  have zero_value : R.eq (R.sub (f R.zero) (g R.zero)) R.zero :=
+    R.eq_trans (R.add_congr at_zero (R.eq_refl _)) (R.add_neg _)
+  have cancel (x y : R) : R.eq (R.sub (R.sub (R.sub x y) (R.sub (f R.zero) (g R.zero)))
+      (R.zero *ᵣ h)) (R.sub x y) :=
+    R.eq_trans (R.add_congr (R.add_congr (R.eq_refl _) (R.neg_congr zero_value))
+      (R.neg_congr (Alg.zero_mul Alg.RR h)))
+      (R.eq_trans (R.sub_zero _) (R.sub_zero _))
+  apply R.le_congr ?_ (R.eq_refl _) (local_bound h hh)
+  exact R.abs_congr (R.eq_trans (cancel _ _) (R.add_congr (f_congr zero_time) (R.neg_congr (g_congr zero_time))))
+
+private theorem local_phase_gap (G G' : UnitaryGroup n) (i : Nat) (d : Num.C)
+    (dg : R.HasDerivAt (fun t => (G.phase t i).re) d.re R.zero ∧
+      R.HasDerivAt (fun t => (G.phase t i).im) d.im R.zero)
+    (dg' : R.HasDerivAt (fun t => (G'.phase t i).re) d.re R.zero ∧
+      R.HasDerivAt (fun t => (G'.phase t i).im) d.im R.zero)
+    (ε : R) (positive : R.Pos ε) :
+    ∃ δ, Nonempty (R.Pos δ) ∧ ∀ h, R.le (R.abs h) δ →
+      R.le (C.normSq (G.phase h i -ᶜ G'.phase h i)) ((ε *ᵣ R.abs h) *ᵣ (ε *ᵣ R.abs h)) := by
+  let half := R.ofQ (Q.inv 1)
+  let η := half *ᵣ ε
+  have hη : R.Pos η := (R.positive_inv 1).mul positive
+  have zero_eq := C.eq_trans (G.at_zero i) (C.eq_symm (G'.at_zero i))
+  obtain ⟨δr, ⟨pr⟩, br⟩ := component_gap_near (fun h => (G.time_congr h i).1)
+    (fun h => (G'.time_congr h i).1) zero_eq.1 dg.1 dg'.1 η hη
+  obtain ⟨δi, ⟨pi⟩, bi⟩ := component_gap_near (fun h => (G.time_congr h i).2)
+    (fun h => (G'.time_congr h i).2) zero_eq.2 dg.2 dg'.2 η hη
+  let δ := R.ofQ (Q.inv (pr.N + pi.N))
+  refine ⟨δ, ⟨R.positive_inv _⟩, fun h hh => ?_⟩
+  have hr := br h (R.le_trans hh (R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_right _ _))) pr.lower))
+  have hi := bi h (R.le_trans hh (R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_left _ _))) pi.lower))
+  let B := η *ᵣ R.abs h
+  have square (x : R) (hx : R.le (R.abs x) B) : R.le (x *ᵣ x) (B *ᵣ B) :=
+    R.le_congr (R.square_abs x) (R.eq_refl _) (R.mul_mono hx hx (R.abs_nonneg _)
+      (R.mul_nonneg hη.nonneg (R.abs_nonneg _)))
+  let a := G.phase h i -ᶜ G'.phase h i
+  have both : R.le (C.normSq a) ((B *ᵣ B) +ᵣ (B *ᵣ B)) :=
+    R.add_le_add (square a.re hr) (square a.im hi)
+  let e := ε *ᵣ R.abs h
+  have hb : R.eq ((B *ᵣ B) +ᵣ (B *ᵣ B)) (half *ᵣ (e *ᵣ e)) :=
+    Alg.proveR [ε, R.abs h]
+      ((Alg.k (Q.inv 1) * Alg.e 0 * Alg.e 1) * (Alg.k (Q.inv 1) * Alg.e 0 * Alg.e 1) +
+       (Alg.k (Q.inv 1) * Alg.e 0 * Alg.e 1) * (Alg.k (Q.inv 1) * Alg.e 0 * Alg.e 1))
+      (Alg.k (Q.inv 1) * ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1))) rfl
+  have half_le_one : R.le half R.one := R.ofQ_le_ofQ (by decide)
+  exact R.le_trans both (R.le_congr (R.eq_symm hb) (Alg.one_mul Alg.RR _)
+    (R.mul_le_mul_right (R.sq_nonneg e) half_le_one))
+
+private theorem dyadic_ge : ∀ k : Nat, k + 1 ≤ 2 ^ k
+  | 0 => Nat.le_refl _
+  | k + 1 => by
+    rw [Nat.pow_succ, Nat.mul_two]
+    exact Nat.add_le_add (dyadic_ge k) (Nat.le_trans (Nat.succ_pos k) (dyadic_ge k))
+
+private theorem global_phase_gap (G G' : UnitaryGroup n) (i : Nat) (t ε : R)
+    (local_bound : ∃ δ, Nonempty (R.Pos δ) ∧ ∀ h, R.le (R.abs h) δ →
+      R.le (C.normSq (G.phase h i -ᶜ G'.phase h i)) ((ε *ᵣ R.abs h) *ᵣ (ε *ᵣ R.abs h))) :
+    R.le (C.normSq (G.phase t i -ᶜ G'.phase t i)) ((ε *ᵣ R.abs t) *ᵣ (ε *ᵣ R.abs t)) := by
+  obtain ⟨δ, ⟨positive⟩, local_bound⟩ := local_bound
+  let K := R.kbound t
+  let k := (positive.N + 1) * K
+  let den := 2 ^ k
+  let scale := R.ofQ (Q.over den 0)
+  let q := R.ofQ (Q.inv (den - 1))
+  let h := t *ᵣ q
+  have den_positive : 1 ≤ den := Nat.le_trans (Nat.succ_pos k) (dyadic_ge k)
+  have k_le : k ≤ den - 1 := Nat.sub_le_sub_right (dyadic_ge k) 1
+  have hq : R.Pos q := R.positive_inv _
+  have q_le : R.le q (R.ofQ (Q.inv k)) := R.ofQ_le_ofQ (Q.inv_le k_le)
+  have bound_rational : Q.le (Q.mul (Q.over K 0) (Q.inv k)) (Q.inv positive.N) := by
+    have bound := Q.scaled_sq K positive.N 0
+    rw [Nat.add_zero] at bound
+    exact bound
+  have bound_scale : R.le (R.ofQ (Q.over K 0) *ᵣ R.ofQ (Q.inv k)) (R.ofQ (Q.inv positive.N)) :=
+    R.le_congr (R.eq_of_seq fun _ => Q.eq_refl _) (R.eq_refl _) (R.ofQ_le_ofQ bound_rational)
+  have abs_h : R.eq (R.abs h) (R.abs t *ᵣ q) := R.abs_mul_pos t q hq
+  have hsmall : R.le (R.abs h) δ :=
+    R.le_trans (R.le_congr (R.eq_symm abs_h) (R.eq_refl _)
+      (R.mul_mono (R.abs_le_natBound t) q_le hq.nonneg (R.ofQ_le_ofQ (Q.over_nonneg K 0))))
+      (R.le_trans bound_scale positive.lower)
+  have cancel_rational : Q.eq (Q.mul (Q.inv (den - 1)) (Q.over den 0)) Q.one := by
+    have e := Q.inv_mul_over (den - 1)
+    rw [NaturalArithmetic.sub_add den_positive] at e
+    exact e
+  have cancel : R.eq (q *ᵣ scale) R.one := R.eq_of_seq fun _ => cancel_rational
+  have time_eq : R.eq (scale *ᵣ h) t :=
+    R.eq_trans (Alg.proveR [t,q,scale] (Alg.e 2 * (Alg.e 0 * Alg.e 1))
+      ((Alg.e 1 * Alg.e 2) * Alg.e 0) rfl)
+      (R.eq_trans (R.mul_congr cancel (R.eq_refl _)) (Alg.one_mul Alg.RR t))
+  have error_eq : R.eq (scale *ᵣ (ε *ᵣ R.abs h)) (ε *ᵣ R.abs t) :=
+    R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _) abs_h))
+      (R.eq_trans (Alg.proveR [ε,R.abs t,q,scale] (Alg.e 3 * (Alg.e 0 * (Alg.e 1 * Alg.e 2)))
+        ((Alg.e 2 * Alg.e 3) * (Alg.e 0 * Alg.e 1)) rfl)
+        (R.eq_trans (R.mul_congr cancel (R.eq_refl _)) (Alg.one_mul Alg.RR _)))
+  exact R.le_congr (normSq_congr (C.add_congr (G.time_congr time_eq i)
+    (C.neg_congr (G'.time_congr time_eq i)))) (R.mul_congr error_eq error_eq)
+    (dyadic_phase_gap G G' i h (ε *ᵣ R.abs h) (local_bound h hsmall) k)
+
+/-- A shared generator at zero determines the action of a finite diagonal unitary group. -/
+theorem group_unique (G G' : UnitaryGroup n) (generator : Nat → Num.C)
+    (dg : ∀ i, i < n → R.HasDerivAt (fun t => (G.phase t i).re) (generator i).re R.zero ∧
+      R.HasDerivAt (fun t => (G.phase t i).im) (generator i).im R.zero)
+    (dg' : ∀ i, i < n → R.HasDerivAt (fun t => (G'.phase t i).re) (generator i).re R.zero ∧
+      R.HasDerivAt (fun t => (G'.phase t i).im) (generator i).im R.zero)
+    (t : R) (x : Coordinates) : Same n (G.U t x) (G'.U t x) := by
+  intro i hi
+  let z := G.phase t i -ᶜ G'.phase t i
+  have vanish (u : R) (square_le : R.le (u *ᵣ u) (C.normSq z)) : R.eq u R.zero := by
+    apply (R.abs_eq_zero_iff u).mp
+    refine R.le_antisymm (R.le_zero_of_forall_positive fun η positive => ?_) (R.abs_nonneg u)
+    let K := R.kbound t
+    let q := R.ofQ (Q.inv K)
+    let ε := η *ᵣ q
+    have pε : R.Pos ε := positive.mul (R.positive_inv K)
+    have bound := global_phase_gap G G' i t ε (local_phase_gap G G' i (generator i) (dg i hi) (dg' i hi) ε pε)
+    have abs_le : R.le (R.abs u) (ε *ᵣ R.abs t) := R.le_of_square_le_square (R.abs_nonneg _)
+      (R.mul_nonneg pε.nonneg (R.abs_nonneg _))
+      (R.le_congr (R.eq_symm (R.square_abs u)) (R.eq_refl _) (R.le_trans square_le bound))
+    have abs_time : R.le (R.abs t) (R.ofQ (Q.over (K + 1) 0)) :=
+      R.le_trans (R.abs_le_natBound t) (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ K)))
+    have cancel : R.eq (q *ᵣ R.ofQ (Q.over (K + 1) 0)) R.one := R.eq_of_seq fun _ => Q.inv_mul_over K
+    have he : R.eq (ε *ᵣ R.ofQ (Q.over (K + 1) 0)) η :=
+      R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) cancel) (R.mul_one η))
+    exact R.le_trans abs_le (R.le_congr (R.eq_refl _) he (R.mul_le_mul_left pε.nonneg abs_time))
+  have re_sq : R.le (z.re *ᵣ z.re) (C.normSq z) :=
+    R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.sq_nonneg z.im))
+  have im_sq : R.le (z.im *ᵣ z.im) (C.normSq z) :=
+    R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _) (R.add_le_add (R.sq_nonneg z.re) (R.le_refl _))
+  exact C.mul_congr ⟨Alg.eq_of_sub Alg.RR (vanish z.re re_sq), Alg.eq_of_sub Alg.RR (vanish z.im im_sq)⟩
+    (C.eq_refl _)
+
+end UEF.Stone.UnitaryGroup
+
+end ExactUnitaryUniquenessSource
+
 section AxiomAudit
 
 open Lean Elab Command
