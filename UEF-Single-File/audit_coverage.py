@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Compare the supplied UEF statements with the single-file Lean port and its axiom report."""
+
+import argparse
+import csv
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+
+COMMAND = re.compile(
+    r"^(?:(?:noncomputable +)?(?:namespace|section|end)\b[^\n]*|"
+    r"(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma)\s+[^\s({\[:]+|"
+    r"instance\b(?:[ \t]+[^\s({\[:]+)?)",
+    re.MULTILINE,
+)
+TOKEN = re.compile(r'''"(?:[^"\\]|\\.)*"|\w[\w'.]*|:=|[^\s]''', re.UNICODE)
+AXIOM_ROW = re.compile(
+    r"^(?:info: [^\n]+?:\d+:\d+: )?'(.+?)' "
+    r"(does not depend on any axioms|depends on axioms: \[[^\n]*\])$",
+    re.MULTILINE,
+)
+EQUATION_ROW = re.compile(r"[ \t]*\|[ \t]+.*=>.*")
+STANDARD_TYPE_SPELLINGS = {'ℕ': 'Nat', 'ℤ': 'Int'}
+
+SCOPE_DIFFERENCES = {
+    'UEF.Ch25.quadratic_growth_step1': 'The amplitude is specified by its square. The theorem transfers the uniform derivative model in all perturbation directions, with constructive separation of the energy gap from zero.',
+    'UEF.Ch28.step3_stone': 'Integer modes in a finite diagonal model. The original quantifies over complete complex Hilbert spaces and strongly continuous unitary groups.',
+    'UEF.Ch28.ζc_eq': 'The pole cancellation holds for a supplied regular part. Its identification with the completed Riemann zeta function is open.',
+    'UEF.Ch28.ζc_zero_one': 'The normalization gives the endpoints for a supplied regular part. The original endpoints are for the completed Riemann zeta function.',
+    'UEF.Collapse.dimensional_access': 'The product law holds for stored rational exponents. The original is about the real logarithm on all positive inputs.',
+    'UEF.Moral.energy_slope': 'The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.',
+    'UEF.Predictions.F10_jarlskog': 'The numerical interval is squared. The phase is nonnegative and is represented by the exact alternating factorial series at 1147/1000.',
+    'UEF.Stone.UnitaryGroup.integral_U_sub': 'The subtraction law covers finite atomic integrals. The original involves the continuous Hilbert-space integral.',
+    'UEF.Stone.UnitaryGroup.integral_abs_scaled': 'The absolute-value scaling law covers finite atomic integrals. The original uses Lebesgue measure on the real line.',
+    'UEF.Stone.UnitaryGroup.integral_scaled': 'The scaling law covers finite atomic integrals. The original uses Lebesgue measure on the real line.',
+    'UEF.Tunneling.eigenmode': 'The circle chart uses natural-number frequencies. The original allows arbitrary real frequencies and angles.',
+    'UEF.Tunneling.lock_stable': 'The derivative uses the circle chart and its exact speed. The original is stated for the real sine function.',
+}
+
+RELATED_PROOFS = {
+    'UEF.Ch24.B1_i': ('UEF.Erdos.eulerSieve_enclosure',),
+    'UEF.Ch25.quadratic_growth_step1': ('UEF.Ch25.quadratic_growth_step1_positive',
+                                        'UEF.Num.R.HasDerivAt.of_square_positive_part'),
+    'UEF.Ch28.theorem_xi4_4_1': ('UEF.Erdos.eulerSieve_enclosure',),
+    'UEF.Ch28.ζc_entire_symm': ('UEF.Ch28.ζc_entire_symm_of_regular',),
+    'UEF.Riemann.transport_determinant': ('UEF.Erdos.eulerSieve_enclosure',),
+    'UEF.Stone.UnitaryGroup.norm_integral_U_le': ('UEF.FiniteMeasure.integral_bounded',),
+}
+
+OPEN_FORMULAS = {
+    'UEF.Ch24.B1_i': 'The original proof uses UEF.Riemann.transport_determinant.',
+    'UEF.Ch28.theorem_xi4_4_1': 'The original proof uses UEF.Riemann.transport_determinant.',
+    'UEF.Ch28.continuation': 'The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.',
+    'UEF.Ch28.unitarity_line': 'The original proof uses UEF.Riemann.unitarity.',
+    'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
+    'UEF.Cycle.tortoise': 'The related theorem proves a rational identity for the target derivative. The original differentiates a function containing a real logarithm.',
+    'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
+    'UEF.Riemann.transport_determinant': 'The related proof covers integer exponents. The original equates the complex exponential of the trace series to zeta throughout Re(s) > 1.',
+    'UEF.Stone.UnitaryGroup.norm_integral_U_le': 'The related bound concerns finite atomic integrals of real functions. The original uses the norm of a continuous Hilbert-space integral.',
+}
+
+
+@dataclass(frozen=True)
+class Declaration:
+    name: str
+    line: int
+    signature: str
+    tokens: tuple[str, ...]
+
+
+def without_comments(source):
+    """Mask nested Lean comments while preserving source positions and strings."""
+    chars = list(source)
+    depth = 0
+    index = 0
+    while index < len(source):
+        pair = source[index:index + 2]
+        if pair == '/-':
+            depth += 1
+            chars[index:index + 2] = '  '
+            index += 2
+        elif depth:
+            if pair == '-/':
+                depth -= 1
+                chars[index:index + 2] = '  '
+                index += 2
+            else:
+                if source[index] != '\n':
+                    chars[index] = ' '
+                index += 1
+        elif pair == '--':
+            end = source.find('\n', index)
+            if end == -1:
+                end = len(source)
+            chars[index:end] = ' ' * (end - index)
+            index = end
+        elif source[index] == '"':
+            index += 1
+            while index < len(source):
+                char = source[index]
+                index += 1
+                if char == '"':
+                    break
+                if char == '\\':
+                    index += 1
+        else:
+            index += 1
+    if depth:
+        raise ValueError('unterminated Lean block comment')
+    return ''.join(chars)
+
+
+def proof_start(text):
+    brackets = 0
+    lets = 0
+    for token in TOKEN.finditer(text):
+        value = token.group()
+        if value in {'(', '{', '[', '⟨'}:
+            brackets += 1
+        elif value in {')', '}', ']', '⟩'}:
+            brackets -= 1
+        elif not brackets:
+            if value == 'let':
+                lets += 1
+            elif value == ':=':
+                if not lets:
+                    return token.start()
+                lets -= 1
+            elif value == 'where':
+                return token.start()
+            elif value == '|':
+                line_start = text.rfind('\n', 0, token.start()) + 1
+                line_end = text.find('\n', token.start())
+                line = text[line_start:line_end if line_end != -1 else len(text)]
+                if EQUATION_ROW.fullmatch(line):
+                    return token.start()
+    return len(text)
+
+
+def declarations(source, private_prefix=''):
+    masked = without_comments(source)
+    commands = list(COMMAND.finditer(masked))
+    stack = []
+    result = {}
+    for index, command in enumerate(commands):
+        words = command.group().split()
+        if words[0] == 'noncomputable':
+            words = words[1:]
+        command_kind = words[0]
+        if command_kind in {'namespace', 'section'}:
+            stack.append((command_kind, words[1] if len(words) > 1 else ''))
+        elif command_kind == 'end':
+            if not stack:
+                raise ValueError(f'unmatched {command.group()}')
+            _, label = stack.pop()
+            if len(words) > 1 and words[1] != label:
+                raise ValueError(f'{command.group()} closes {label}')
+        elif 'private' not in words or private_prefix:
+            qualifier = '.'.join(name for kind, name in stack if kind == 'namespace')
+            end = commands[index + 1].start() if index + 1 < len(commands) else len(masked)
+            text = masked[command.end():end]
+            header = text[:proof_start(text)]
+            signature = ' '.join(header.split())
+            leaf = words[-1]
+            if words == ['instance']:
+                instance_type = re.search(r': Nonempty \(([\w.]+)\b', signature)
+                if not instance_type:
+                    continue
+                leaf = 'instNonempty' + instance_type[1].rsplit('.', 1)[-1]
+            if leaf.startswith('_root_.'):
+                name = leaf.removeprefix('_root_.')
+            else:
+                name = '.'.join(filter(None, [qualifier, leaf]))
+            if 'private' in words:
+                name = f'{private_prefix}.{name}'
+            line = source.count('\n', 0, command.start()) + 1
+            tokens = tuple(STANDARD_TYPE_SPELLINGS.get(token, token) for token in TOKEN.findall(header))
+            result[name] = Declaration(name, line, signature, tokens)
+    return result
+
+
+def axiom_results(report):
+    return {name: '[]' if outcome.startswith('does not') else outcome.removeprefix('depends on axioms: ')
+            for name, outcome in AXIOM_ROW.findall(report)}
+
+
+def original_axiom_results(path):
+    if path.suffix == '.zip':
+        with zipfile.ZipFile(path) as archive:
+            report = archive.read('check/5_Check every theorem.txt').decode('utf-8-sig')
+    else:
+        report = path.read_text(encoding='utf-8-sig')
+    untimed = re.sub(r'^\d{4}-\d\d-\d\dT\S+ ', '', report, flags=re.MULTILINE)
+    return axiom_results(untimed)
+
+
+def original_arithmetic(source):
+    marker = 'section M_Num\n'
+    return marker + source.split(marker, 1)[1].split('\nend M_Num\n', 1)[0] + '\nend M_Num\n'
+
+
+def compare(original, port, axioms, names, preserved_lines):
+    by_statement = defaultdict(list)
+    by_leaf = defaultdict(list)
+    for item in port.values():
+        if item.name in axioms:
+            by_statement[item.tokens].append(item)
+            by_leaf[item.name.rsplit('.', 1)[-1]].append(item)
+    for name in names:
+        before = original[name]
+        after = port.get(name)
+        equivalents = [item for item in by_statement[before.tokens] if item.name != name]
+        same_scope = [item for item in equivalents
+                      if item.name.removeprefix('_private.UEF.0.').rpartition('.')[0] == name.rpartition('.')[0]]
+        related = [item for item in by_leaf[name.rsplit('.', 1)[-1]] if item.name != name]
+        reviewed = [port[match] for match in RELATED_PROOFS.get(name, ()) if match in port and match in axioms]
+        candidates = list(dict.fromkeys(equivalents + related + reviewed))
+        proof = name if after and name in axioms else ''
+        note = OPEN_FORMULAS.get(name, '')
+        same_named_statement = proof and before.tokens == after.tokens
+        alternate = min(same_scope, key=lambda item: (axioms[item.name] != '[]', item.name), default=None)
+        if alternate and (not same_named_statement or (axioms[proof] != '[]' and axioms[alternate.name] == '[]')):
+            status = 'same written statement under another name'
+            after = alternate
+            proof = alternate.name
+        elif proof:
+            if before.line in preserved_lines and before.tokens == after.tokens:
+                status = 'preserved arithmetic'
+            elif before.tokens == after.tokens:
+                status = 'same written statement'
+            elif name in SCOPE_DIFFERENCES:
+                status = 'scope differs'
+                note = SCOPE_DIFFERENCES[name]
+            else:
+                status = 'translated statement needs comparison'
+        elif equivalents:
+            status = 'same written statement in a different namespace needs comparison'
+        elif candidates:
+            status = 'related proof needs comparison'
+        else:
+            status = 'missing proof'
+        yield (name, before.line, before.signature, status, note, proof, axioms.get(proof, ''),
+               after.line if after else '', after.signature if after else '',
+               '\n'.join(f'{item.name}:{item.line} {axioms[item.name]} {item.signature}' for item in candidates))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    root = Path(__file__).resolve().parent
+    bundle = root / 'UEF-Single-File' if (root / 'UEF-Single-File').is_dir() else root
+    parser.add_argument('--original', type=Path, default=root / 'UEF-Original/UEF.lean')
+    parser.add_argument('--port', type=Path, default=bundle / 'UEF.lean')
+    parser.add_argument('--axioms', type=Path, default=bundle / 'axiom-report.log')
+    parser.add_argument('--names', type=Path, default=root / 'OriginalAuditNames.txt')
+    parser.add_argument('--output', type=Path, default=bundle / 'statement-coverage.tsv')
+    source_audit = root / 'UEF-Original/logs_127014060655.zip'
+    parser.add_argument('--original-audit', type=Path,
+                        default=source_audit if source_audit.is_file() else None)
+    args = parser.parse_args()
+    original_source = args.original.read_text()
+    port_source = args.port.read_text()
+    original = declarations(original_source)
+    port = declarations(port_source, private_prefix='_private.UEF.0')
+    axioms = axiom_results(args.axioms.read_text())
+    names = args.names.read_text().splitlines()
+    if not names or len(set(names)) != len(names) or not axioms:
+        parser.error('the original manifest and Lean axiom report must be nonempty and valid')
+    if set(names) != original.keys():
+        unindexed = sorted(set(names) - original.keys())
+        unlisted = sorted(original.keys() - set(names))
+        parser.error(f'original index differs from the original manifest. Missing {unindexed}. Unlisted {unlisted}.')
+    original_axioms = original_axiom_results(args.original_audit) if args.original_audit else {}
+    if args.original_audit:
+        unreported = sorted(set(names) - original_axioms.keys())
+        if unreported:
+            parser.error(f'original axiom report has no dependency result for {unreported}')
+    preserved_lines = range(0)
+    arithmetic = original_arithmetic(original_source)
+    if arithmetic == original_arithmetic(port_source):
+        start = original_source[:original_source.index(arithmetic)].count('\n') + 1
+        preserved_lines = range(start, start + arithmetic.count('\n'))
+    rows = [(*row, original_axioms.get(row[0], ''))
+            for row in compare(original, port, axioms, names, preserved_lines)]
+    with args.output.open('w', newline='', encoding='utf-8') as out:
+        writer = csv.writer(out, delimiter='\t', lineterminator='\n')
+        writer.writerow(('Original theorem', 'Original line', 'Original statement', 'Content status',
+                         'Scope note', 'Port theorem', 'Lean axiom dependencies', 'Port line',
+                         'Port statement', 'Other proof candidates', 'Original Lean axiom dependencies'))
+        writer.writerows(rows)
+    totals = Counter(row[3] for row in rows)
+    print(f'Compared {len(rows)} original statements against the Lean port.')
+    for status, count in sorted(totals.items()):
+        print(f'{count:4}  {status}')
+    print(f'{sum(bool(row[6]) and row[6] != "[]" for row in rows):4}  matched proofs depend on axioms')
+    matched = {'preserved arithmetic', 'same written statement', 'same written statement under another name'}
+    pending = sum(row[3] not in matched or row[6] != '[]' for row in rows)
+    print(f'{pending:4}  original statements still need a proof or statement comparison')
+    if original_axioms:
+        originally_clean = {name for name in names if original_axioms[name] == '[]'}
+        retained = sum(axioms.get(name) == '[]' for name in originally_clean)
+        print(f'{retained:4}/{len(originally_clean)}  originally axiom-free names still axiom-free')
+        print(f'{len(names) - len(originally_clean):4}  original names with axiom dependencies in the supplied report')
+    return int(pending != 0)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

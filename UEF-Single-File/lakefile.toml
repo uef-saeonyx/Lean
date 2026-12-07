@@ -1,0 +1,5 @@
+name = "uef"
+defaultTargets = ["UEF"]
+
+[[lean_lib]]
+name = "UEF"
