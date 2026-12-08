@@ -61,6 +61,11 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Ch28.laplace_cos': (
+        'a0561a862a81c0dfabb13bf4af005aab7932fc18e636963db7230b3c4508255e',
+        '5a9f34a351beeb2b87817f0bfe9ec0e41edcb75065515c3389fc722dc1dcba36',
+        'The original integral is over the positive half-line for every positive a and every real t. The exact real kernel is the decaying exponential times the real coordinate of the imaginary-axis exponential. The port proves its finite-interval Riemann sums, the cofinal improper limit, and an integrable rational envelope for the same continuous kernel. The value a/(a²+t²) and its full input domain are preserved.',
+    ),
     'UEF.Erdos.power_law': (
         'd998cd89ad1805cb4c07cda9a45f0d9be767ab5aca44b59bc5d9968ec457775a',
         'e09dfc7fbcc0805b4d880693b63ec11d048e33ed76151535cf9871baf3165fbd',
@@ -223,7 +228,6 @@ OPEN_FORMULAS = {
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
     'UEF.Ch26.sobolev_R3': 'The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.',
     'UEF.Ch28.continuation': 'The paired exact series converges on Re(s) > 0, and the quotient agrees with the Dirichlet series on Re(s) > 1. The original needs analytic continuation and the identity theorem for the actual zeta function on the punctured complex plane.',
-    'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
     'UEF.Containment.feasible_later': 'The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.',
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',

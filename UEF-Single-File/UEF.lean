@@ -36903,6 +36903,498 @@ theorem power_law (μ : Nat → R) (hpos : ∀ n, R.Pos (μ n))
 
 end UEF.Erdos
 
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private def laplaceRate (a t : R) : Num.C :=
+  ⟨R.neg a,t⟩
+
+/-- The real part of the complex kernel is the damped real part of
+    the imaginary-axis exponential. -/
+theorem laplaceExp_real_factor (a t x : R) :
+    R.eq (complexExp (laplaceRate a t *ᶜ Num.C.ofR x)).re
+      (expReal (R.neg a *ᵣ x) *ᵣ (complexExp (⟨R.zero,t *ᵣ x⟩ : Num.C)).re) := by
+  let f := R.neg a *ᵣ x
+  let g : Num.C := ⟨R.zero,t *ᵣ x⟩
+  let v := complexExp (Num.C.ofR f)
+  let w := complexExp g
+  have phase : laplaceRate a t *ᶜ Num.C.ofR x ≃ᶜ Num.C.ofR f +ᶜ g :=
+    ⟨Alg.proveR [a,t,x] ((-Alg.e 0)*Alg.e 2-Alg.e 1*0)
+      ((-Alg.e 0)*Alg.e 2+0) rfl,
+     Alg.proveR [a,t,x] ((-Alg.e 0)*0+Alg.e 1*Alg.e 2) (0+Alg.e 1*Alg.e 2) rfl⟩
+  have expAdd : complexExp (laplaceRate a t *ᶜ Num.C.ofR x) ≃ᶜ v *ᶜ w :=
+    Num.C.eq_trans (complexExp_congr phase) (complexExp_add _ _)
+  exact R.eq_trans expAdd.1 (R.eq_trans
+    (R.add_congr (R.eq_refl _) (R.neg_congr (R.mul_congr (complexExp_ofR_real f) (R.eq_refl _))))
+    (Alg.proveR [v.re,w.re,w.im] (Alg.e 0*Alg.e 1-0*Alg.e 2) (Alg.e 0*Alg.e 1) rfl))
+
+private theorem laplaceRate_normSq (a t : R) :
+    R.eq (Num.C.normSq (laplaceRate a t)) (a *ᵣ a +ᵣ t *ᵣ t) :=
+  Alg.proveR [a,t] ((-Alg.e 0)*(-Alg.e 0)+Alg.e 1*Alg.e 1)
+    (Alg.e 0*Alg.e 0+Alg.e 1*Alg.e 1) rfl
+
+private def laplaceDen_pos (a t : R) (ha : R.Pos a) :
+    R.Pos (a *ᵣ a +ᵣ t *ᵣ t) :=
+  (ha.mul ha).add_nonneg (R.sq_nonneg t)
+
+private def laplaceRate_apart (a t : R) (ha : R.Pos a) :
+    Num.C.Apart (laplaceRate a t) :=
+  (laplaceDen_pos a t ha).of_le (R.le_of_eq (R.eq_symm (laplaceRate_normSq a t)))
+
+private theorem laplaceExp_gap (a t : R) (ha : R.Pos a) :
+    Nonempty (R.Pos (R.one -ᵣ Num.C.normSq (complexExp (laplaceRate a t)))) := by
+  let c := laplaceRate a t
+  let x := a +ᵣ a
+  have same : R.eq (Num.C.normSq (complexExp c)) (expReal (R.neg x)) :=
+    R.eq_trans (complexExp_normSq c) (expReal_congr
+      (Alg.proveR [a] (-Alg.e 0+-Alg.e 0) (-(Alg.e 0+Alg.e 0)) rfl))
+  have pos : R.Pos x := ha.add_nonneg ha.nonneg
+  exact ⟨(expReal_neg_gap pos).of_le
+    (R.le_of_eq (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_symm same))))⟩
+
+private theorem exp_at_natural_times (c : Num.C) : ∀ n,
+    complexExp (c *ᶜ CyclicModes.count n) ≃ᶜ CyclicModes.power (complexExp c) n
+  | 0 =>
+    Num.C.eq_trans (complexExp_congr (Alg.proveComplex [c] (Alg.e 0*0) 0 rfl)) complexExp_zero
+  | n+1 => by
+    let count := CyclicModes.count n
+    let w := complexExp c
+    have successor : CyclicModes.count (n+1) ≃ᶜ count +ᶜ Num.C.one :=
+      Num.C.eq_trans (Alg.ComplexRing.ofQ_congr (Q.eq_symm (Q.over_add n 1 0)))
+        (Alg.ComplexRing.ofQ_add _ _)
+    have adv : c *ᶜ CyclicModes.count (n+1) ≃ᶜ (c *ᶜ count) +ᶜ c :=
+      Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) successor)
+        (Alg.proveComplex [c,count] (Alg.e 0*(Alg.e 1+1)) (Alg.e 0*Alg.e 1+Alg.e 0) rfl)
+    exact Num.C.eq_trans (complexExp_congr adv)
+      (Num.C.eq_trans (complexExp_add _ _) (Num.C.mul_congr (exp_at_natural_times c n) (Num.C.eq_refl w)))
+
+private theorem laplaceExp_tendsZero (a t : R) (ha : R.Pos a) :
+    Num.C.SequenceLimit (fun n => complexExp (laplaceRate a t *ᶜ CyclicModes.count n)) Num.C.zero := by
+  obtain ⟨gap⟩ := laplaceExp_gap a t ha
+  exact (power_tends_zero _ gap).congr
+    (fun n => Num.C.eq_symm (exp_at_natural_times (laplaceRate a t) n)) (Num.C.eq_refl _)
+
+/-- The normalized complex primitive for the exponential kernel on
+    the positive real axis. Its real coordinate is the cosine primitive. -/
+def laplacePrimitive (a t : R) (ha : R.Pos a) (x : R) : Num.C :=
+  let c := laplaceRate a t
+  Num.C.recip c (laplaceRate_apart a t ha) *ᶜ
+    (complexExp (c *ᶜ Num.C.ofR x) -ᶜ Num.C.one)
+
+private theorem laplacePrimitive_real_at_infinity (a t : R) (ha : R.Pos a) :
+    R.eq (Num.C.neg (Num.C.recip (laplaceRate a t) (laplaceRate_apart a t ha))).re
+      (a *ᵣ R.recipPos (a *ᵣ a +ᵣ t *ᵣ t) (laplaceDen_pos a t ha)) := by
+  let c := laplaceRate a t
+  let d := a *ᵣ a +ᵣ t *ᵣ t
+  let hp := laplaceDen_pos a t ha
+  let i := R.recipPos (Num.C.normSq c) (laplaceRate_apart a t ha)
+  let j := R.recipPos d hp
+  have iUnit : R.eq (i *ᵣ d) R.one :=
+    R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_symm (laplaceRate_normSq a t)))
+      (R.eq_trans (R.mul_comm _ _) (R.mul_recipPos _ _))
+  have ij : R.eq i j := reciprocals_unique d i hp iUnit
+  exact R.eq_trans (Alg.proveR [a,t,i] (-(Alg.e 2*(-Alg.e 0)-0*(-Alg.e 1)))
+    (Alg.e 0*Alg.e 2) rfl) (R.mul_congr (R.eq_refl _) ij)
+
+/-- The exact real part of the normalized primitive at natural cutoffs
+    tends to a/(a²+t²) for every positive a. -/
+theorem laplacePrimitive_real_limit (a t : R) (ha : R.Pos a) :
+    R.TendsTo (fun n => (laplacePrimitive a t ha (natReal n)).re)
+      (a *ᵣ R.recipPos (a *ᵣ a +ᵣ t *ᵣ t) (laplaceDen_pos a t ha)) := by
+  let c := laplaceRate a t
+  let j := Num.C.recip c (laplaceRate_apart a t ha)
+  have limit := ((laplaceExp_tendsZero a t ha).sub (Num.C.SequenceLimit.constant Num.C.one)).const_mul j
+  have e : j *ᶜ (Num.C.zero -ᶜ Num.C.one) ≃ᶜ Num.C.neg j :=
+    Alg.proveComplex [j] (Alg.e 0*(0-1)) (-Alg.e 0) rfl
+  exact limit.1.congr (fun _ => R.eq_refl _)
+    (R.eq_trans e.1 (laplacePrimitive_real_at_infinity a t ha))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem coordinateNorm_ofReal (h : R) :
+    R.eq (Num.C.coordinateNorm (Num.C.ofR h)) (R.abs h) :=
+  R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+
+private theorem dampedExp_norm_le_two (a t x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+    R.le (Num.C.coordinateNorm (complexExp (laplaceRate a t *ᶜ Num.C.ofR x))) (natReal 2) := by
+  let c := laplaceRate a t *ᶜ Num.C.ofR x
+  let u := complexExp c
+  have arg : R.eq (c.re +ᵣ c.re) (R.neg ((a *ᵣ x) +ᵣ (a *ᵣ x))) :=
+    Alg.proveR [a,t,x] (((-Alg.e 0)*Alg.e 2-Alg.e 1*0)+((-Alg.e 0)*Alg.e 2-Alg.e 1*0))
+      (-(Alg.e 0*Alg.e 2+Alg.e 0*Alg.e 2)) rfl
+  have nonpos : R.le (R.neg ((a *ᵣ x) +ᵣ (a *ᵣ x))) R.zero :=
+    R.le_congr (R.eq_refl _) R.neg_zero
+      (R.neg_le_neg (R.add_nonneg (R.mul_nonneg ha hx) (R.mul_nonneg ha hx)))
+  have s : R.le (Num.C.normSq u) R.one :=
+    R.le_congr (R.eq_symm (R.eq_trans (complexExp_normSq c) (expReal_congr arg)))
+      complexExp_zero.1 (complexExp_ofR_mono nonpos)
+  have component (v : R) (hv : R.le (v *ᵣ v) (Num.C.normSq u)) :
+      R.le (R.abs v) R.one :=
+    R.le_of_square_le_square (R.abs_nonneg _) (R.positive_inv 0).nonneg
+      (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_symm (R.mul_one _)) (R.le_trans hv s))
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [] (1+1) 2 rfl)
+    (R.add_le_add (component u.re (re_square_le_normSq u)) (component u.im (im_square_le_normSq u)))
+
+private theorem laplace_primitive_step_algebra (c : Num.C) (hc : Num.C.Apart c) (x h : R) :
+    let j := Num.C.recip c hc
+    let e := complexExp (c *ᶜ Num.C.ofR x)
+    let v := c *ᶜ Num.C.ofR h
+    j *ᶜ (complexExp (c *ᶜ Num.C.ofR (x +ᵣ h)) -ᶜ Num.C.one) -ᶜ
+      j *ᶜ (e -ᶜ Num.C.one) -ᶜ Num.C.ofR h *ᶜ e
+      ≃ᶜ (j *ᶜ e) *ᶜ (complexExp v -ᶜ (Num.C.one +ᶜ v)) := by
+  let j := Num.C.recip c hc
+  let u := c *ᶜ Num.C.ofR x
+  let v := c *ᶜ Num.C.ofR h
+  let e := complexExp u
+  let w := complexExp v
+  let z := Num.C.ofR h
+  have phases : c *ᶜ Num.C.ofR (x +ᵣ h) ≃ᶜ u +ᶜ v :=
+    Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _)
+      ⟨R.eq_refl _, Alg.proveR [] 0 (0+0) rfl⟩)
+      (Alg.proveComplex [c,Num.C.ofR x,z] (Alg.e 0*(Alg.e 1+Alg.e 2))
+        (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 2) rfl)
+  have expPlus : complexExp (c *ᶜ Num.C.ofR (x +ᵣ h)) ≃ᶜ e *ᶜ w :=
+    Num.C.eq_trans (complexExp_congr phases) (complexExp_add u v)
+  have linear : (j *ᶜ e) *ᶜ v ≃ᶜ z *ᶜ e :=
+    Num.C.eq_trans (Alg.proveComplex [j,e,c,z] ((Alg.e 0*Alg.e 1)*(Alg.e 2*Alg.e 3))
+      ((Alg.e 2*Alg.e 0)*(Alg.e 3*Alg.e 1)) rfl)
+      (Num.C.eq_trans (Num.C.mul_congr (Num.C.mul_recip _ _) (Num.C.eq_refl _))
+        (Alg.proveComplex [z*ᶜe] (1*Alg.e 0) (Alg.e 0) rfl))
+  have move : j *ᶜ (complexExp (c *ᶜ Num.C.ofR (x +ᵣ h)) -ᶜ Num.C.one) -ᶜ
+      j *ᶜ (e -ᶜ Num.C.one) -ᶜ z *ᶜ e
+      ≃ᶜ j *ᶜ (e *ᶜ w -ᶜ Num.C.one) -ᶜ j *ᶜ (e -ᶜ Num.C.one) -ᶜ (j *ᶜ e) *ᶜ v :=
+    Num.C.add_congr (Num.C.add_congr
+      (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.add_congr expPlus (Num.C.eq_refl _))) (Num.C.eq_refl _))
+      (Num.C.neg_congr (Num.C.eq_symm linear))
+  exact Num.C.eq_trans move
+    (Alg.proveComplex [j,e,w,v]
+      (((Alg.e 0*(Alg.e 1*Alg.e 2-1))-(Alg.e 0*(Alg.e 1-1)))-(Alg.e 0*Alg.e 1)*Alg.e 3)
+      ((Alg.e 0*Alg.e 1)*(Alg.e 2-(1+Alg.e 3))) rfl)
+
+/-- The finite complex primitive has the exact kernel as its derivative.
+    The remainder bound is uniform over nonnegative starting points. -/
+theorem laplacePrimitive_quadratic_remainder (a t : R) (ha : R.Pos a) (x h : R)
+    (hx : R.le R.zero x)
+    (small : R.le (Num.C.coordinateNorm (laplaceRate a t *ᶜ Num.C.ofR h)) traceHalf) :
+    let c := laplaceRate a t
+    let j := Num.C.recip c (laplaceRate_apart a t ha)
+    let u := complexExp (c *ᶜ Num.C.ofR x)
+    R.le (Num.C.coordinateNorm (laplacePrimitive a t ha (x +ᵣ h) -ᶜ laplacePrimitive a t ha x -ᶜ Num.C.ofR h *ᶜ u))
+      ((natReal 4 *ᵣ Num.C.coordinateNorm j) *ᵣ
+        ((Num.C.coordinateNorm c *ᵣ R.abs h) *ᵣ (Num.C.coordinateNorm c *ᵣ R.abs h))) := by
+  intro c j u
+  let w := c *ᶜ Num.C.ofR h
+  let N := Num.C.coordinateNorm
+  let Q := N c *ᵣ R.abs h
+  let e := complexExp w -ᶜ (Num.C.one +ᶜ w)
+  have wbound : R.le (N w) Q :=
+    R.le_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _) (coordinateNorm_ofReal h))
+      (Num.C.coordinateNorm_mul_le _ _)
+  have tangent : R.le (N e) ((Q *ᵣ Q) *ᵣ natReal 2) :=
+    R.le_trans (complexExp_tangent_error w small)
+      (R.mul_le_mul_right (naturalReal_nonneg 2)
+        (R.mul_mono wbound wbound (Num.C.coordinateNorm_nonneg w)
+          (R.mul_nonneg (Num.C.coordinateNorm_nonneg c) (R.abs_nonneg _))))
+  have bounded : R.le (N (j *ᶜ u)) (N j *ᵣ natReal 2) :=
+    R.le_trans (Num.C.coordinateNorm_mul_le _ _)
+      (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg j) (dampedExp_norm_le_two a t x ha.nonneg hx))
+  have prod : R.le (N ((j *ᶜ u) *ᶜ e)) ((N j *ᵣ natReal 2) *ᵣ ((Q *ᵣ Q) *ᵣ natReal 2)) :=
+    R.le_trans (Num.C.coordinateNorm_mul_le _ _)
+      (R.mul_mono bounded tangent (Num.C.coordinateNorm_nonneg e)
+        (R.mul_nonneg (Num.C.coordinateNorm_nonneg j) (naturalReal_nonneg 2)))
+  exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr
+    (laplace_primitive_step_algebra c (laplaceRate_apart a t ha) x h)))
+    (Alg.proveR [N j,Q] ((Alg.e 0*2)*((Alg.e 1*Alg.e 1)*2)) ((4*Alg.e 0)*(Alg.e 1*Alg.e 1)) rfl) prod
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem cumulativeSum_error (u term : Nat → Num.C) (D : R)
+    (start : u 0 ≃ᶜ Num.C.zero)
+    (step : ∀ k, R.le (Num.C.coordinateNorm (u (k+1) -ᶜ u k -ᶜ term k)) D) :
+    ∀ n, R.le (Num.C.coordinateNorm (u n -ᶜ CyclicModes.sum term n)) (natReal n *ᵣ D)
+  | 0 => by
+    have clear : u 0 -ᶜ CyclicModes.sum term 0 ≃ᶜ Num.C.zero :=
+      Num.C.eq_trans (Num.C.add_congr start (Num.C.eq_refl _)) (Alg.proveComplex [] (0-0) 0 rfl)
+    have nn : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+      R.eq_trans (coordinateNorm_ofReal R.zero) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))
+    exact R.le_of_eq (R.eq_trans (Num.C.coordinateNorm_congr clear)
+      (R.eq_trans nn (R.eq_symm (Alg.zero_mul Alg.RR D))))
+  | n+1 => by
+    let b := CyclicModes.sum term n
+    let d := u n -ᶜ b
+    let v := u (n+1) -ᶜ u n -ᶜ term n
+    have split : u (n+1) -ᶜ CyclicModes.sum term (n+1) ≃ᶜ d +ᶜ v :=
+      Alg.proveComplex [u (n+1),u n,b,term n] (Alg.e 0-(Alg.e 2+Alg.e 3))
+        ((Alg.e 1-Alg.e 2)+(Alg.e 0-Alg.e 1-Alg.e 3)) rfl
+    have limit : R.le (Num.C.coordinateNorm d +ᵣ Num.C.coordinateNorm v)
+        (natReal n *ᵣ D +ᵣ D) :=
+      R.add_le_add (cumulativeSum_error u term D start step n) (step n)
+    have square : R.eq (natReal n *ᵣ D +ᵣ D) (natReal (n+1) *ᵣ D) :=
+      R.eq_trans (Alg.proveR [natReal n,D] (Alg.e 0*Alg.e 1+Alg.e 1)
+        ((Alg.e 0+1)*Alg.e 1) rfl)
+        (R.mul_congr (R.eq_symm (ofNatural_add n 1)) (R.eq_refl _))
+    exact R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
+      (Num.C.coordinateNorm_add_le _ _)) (R.le_congr (R.eq_refl _) square limit)
+
+private abbrev laplaceMesh (T : R) (n : Nat) : R := T *ᵣ R.ofQ (Q.inv n)
+
+private def laplaceTerm (a t : R) (T : R) (n j : Nat) : Num.C :=
+  let h := laplaceMesh T n
+  Num.C.ofR h *ᶜ complexExp (laplaceRate a t *ᶜ Num.C.ofR (natReal j *ᵣ h))
+
+/-- The complex left Riemann sum over n+1 equal subintervals of [0,T]. -/
+def laplaceRiemannSum (a t T : R) (n : Nat) : Num.C :=
+  CyclicModes.sum (laplaceTerm a t T n) (n+1)
+
+private def laplaceRealTerm (a t T : R) (n j : Nat) : R :=
+  let h := laplaceMesh T n
+  let x := natReal j *ᵣ h
+  h *ᵣ (expReal (R.neg a *ᵣ x) *ᵣ (complexExp (⟨R.zero,t *ᵣ x⟩ : Num.C)).re)
+
+/-- The real Riemann sum for the damped cosine kernel, using the
+    real coordinate of the imaginary-axis exponential. -/
+def laplaceRealRiemannSum (a t T : R) (n : Nat) : R :=
+  FiniteSpectral.sumReal (laplaceRealTerm a t T n) (n+1)
+
+private theorem laplaceTerm_re (a t T : R) (n j : Nat) :
+    R.eq (laplaceTerm a t T n j).re (laplaceRealTerm a t T n j) := by
+  let h := laplaceMesh T n
+  let x := natReal j *ᵣ h
+  let u := complexExp (laplaceRate a t *ᶜ Num.C.ofR x)
+  have term : R.eq (Num.C.ofR h *ᶜ u).re (h *ᵣ u.re) :=
+    Alg.proveR [h,u.re,u.im] (Alg.e 0*Alg.e 1-0*Alg.e 2) (Alg.e 0*Alg.e 1) rfl
+  exact R.eq_trans term (R.mul_congr (R.eq_refl _) (laplaceExp_real_factor a t x))
+
+private theorem laplaceRiemannSum_re (a t T : R) (n : Nat) :
+    R.eq (laplaceRiemannSum a t T n).re (laplaceRealRiemannSum a t T n) := by
+  have atCount (k : Nat) : R.eq (CyclicModes.sum (laplaceTerm a t T n) k).re
+      (FiniteSpectral.sumReal (laplaceRealTerm a t T n) k) := by
+    induction k with
+    | zero => exact R.eq_refl _
+    | succ k ih => exact R.add_congr ih (laplaceTerm_re a t T n k)
+  exact atCount (n+1)
+
+private theorem laplacePrimitive_zero (a t : R) (ha : R.Pos a) :
+    laplacePrimitive a t ha R.zero ≃ᶜ Num.C.zero := by
+  let c := laplaceRate a t
+  let j := Num.C.recip c (laplaceRate_apart a t ha)
+  have q : complexExp (c *ᶜ Num.C.zero) ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (complexExp_congr (Alg.proveComplex [c] (Alg.e 0*0) 0 rfl)) complexExp_zero
+  exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl j) (Num.C.add_congr q (Num.C.eq_refl _)))
+    (Alg.proveComplex [j] (Alg.e 0*(1-1)) 0 rfl)
+
+private theorem laplacePrimitive_congr (a t : R) (ha : R.Pos a) {x y : R} (h : R.eq x y) :
+    laplacePrimitive a t ha x ≃ᶜ laplacePrimitive a t ha y :=
+  Num.C.mul_congr (Num.C.eq_refl _) (Num.C.add_congr
+    (complexExp_congr (Num.C.mul_congr (Num.C.eq_refl _) ⟨h,R.eq_refl _⟩)) (Num.C.eq_refl _))
+
+private theorem laplaceMesh_endpoint (T : R) (n : Nat) :
+    R.eq (natReal (n+1) *ᵣ laplaceMesh T n) T :=
+  R.eq_trans (Alg.proveR [natReal (n+1),T,R.ofQ (Q.inv n)]
+    (Alg.e 0*(Alg.e 1*Alg.e 2)) (Alg.e 1*(Alg.e 2*Alg.e 0)) rfl)
+    (R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over n)))) (R.mul_one _))
+
+private theorem laplaceMesh_error (a t T : R) (ha : R.Pos a) (hT : R.le R.zero T)
+    (n : Nat)
+    (small : R.le (Num.C.coordinateNorm (laplaceRate a t *ᶜ Num.C.ofR (laplaceMesh T n))) traceHalf) :
+    let c := laplaceRate a t
+    let N := Num.C.coordinateNorm
+    let j := Num.C.recip c (laplaceRate_apart a t ha)
+    let M := N c *ᵣ T
+    R.le (N (laplacePrimitive a t ha T -ᶜ laplaceRiemannSum a t T n))
+      (((natReal 4 *ᵣ N j) *ᵣ (M *ᵣ M)) *ᵣ R.ofQ (Q.inv n)) := by
+  intro c N j M
+  let h := laplaceMesh T n
+  let q := R.ofQ (Q.inv n)
+  let u := fun k => laplacePrimitive a t ha (natReal k *ᵣ h)
+  let D := (natReal 4 *ᵣ N j) *ᵣ ((N c *ᵣ R.abs h) *ᵣ (N c *ᵣ R.abs h))
+  let term := laplaceTerm a t T n
+  have h0 : R.le R.zero h := R.mul_nonneg hT (R.positive_inv _).nonneg
+  have step (k : Nat) : R.le (N (u (k+1) -ᶜ u k -ᶜ term k)) D := by
+    let x := natReal k *ᵣ h
+    have next : R.eq (natReal (k+1) *ᵣ h) (x +ᵣ h) :=
+      R.eq_trans (R.mul_congr (ofNatural_add k 1) (R.eq_refl _))
+        (Alg.proveR [natReal k,h] ((Alg.e 0+1)*Alg.e 1) (Alg.e 0*Alg.e 1+Alg.e 1) rfl)
+    have move : u (k+1) -ᶜ u k -ᶜ term k ≃ᶜ
+        laplacePrimitive a t ha (x +ᵣ h) -ᶜ laplacePrimitive a t ha x -ᶜ term k :=
+      Num.C.add_congr (Num.C.add_congr (laplacePrimitive_congr a t ha next) (Num.C.eq_refl _)) (Num.C.eq_refl _)
+    exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr move)) (R.eq_refl _)
+      (laplacePrimitive_quadratic_remainder a t ha x h (R.mul_nonneg (naturalReal_nonneg k) h0) small)
+  have start : u 0 ≃ᶜ Num.C.zero :=
+    Num.C.eq_trans (laplacePrimitive_congr a t ha (Alg.zero_mul Alg.RR h)) (laplacePrimitive_zero a t ha)
+  have bound := cumulativeSum_error u term D start step (n+1)
+  have last := laplacePrimitive_congr a t ha (laplaceMesh_endpoint T n)
+  have meshAbs : R.eq (R.abs h) h := R.abs_of_nonneg h0
+  let K := natReal (n+1)
+  let A := natReal 4 *ᵣ N j
+  have unit : R.eq (K *ᵣ q) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over n)))
+  have reshape : R.eq (K *ᵣ D) ((A *ᵣ (M *ᵣ M)) *ᵣ q) :=
+    R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _)
+      (R.mul_congr (R.mul_congr (R.eq_refl _) meshAbs) (R.mul_congr (R.eq_refl _) meshAbs))))
+      (R.eq_trans (Alg.proveR [K,A,N c,T,q]
+        (Alg.e 0*(Alg.e 1*((Alg.e 2*(Alg.e 3*Alg.e 4))*(Alg.e 2*(Alg.e 3*Alg.e 4)))))
+        ((Alg.e 0*Alg.e 4)*((Alg.e 1*((Alg.e 2*Alg.e 3)*(Alg.e 2*Alg.e 3)))*Alg.e 4)) rfl)
+        (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR _)))
+  exact R.le_congr (Num.C.coordinateNorm_congr (Num.C.add_congr last (Num.C.eq_refl _))) reshape bound
+
+/-- The uniform exact Riemann sums on every finite interval converge
+    to the normalized primitive. No transcendental approximation is
+    used in the modulus of convergence. -/
+theorem laplaceRiemannSum_limit (a t T : R) (ha : R.Pos a) (hT : R.le R.zero T) :
+    Num.C.SequenceLimit (laplaceRiemannSum a t T) (laplacePrimitive a t ha T) := by
+  let c := laplaceRate a t
+  let j := Num.C.recip c (laplaceRate_apart a t ha)
+  let M := Num.C.coordinateNorm c *ᵣ T
+  let C := (natReal 4 *ᵣ Num.C.coordinateNorm j) *ᵣ (M *ᵣ M)
+  let g := laplaceRiemannSum a t T
+  let f := laplacePrimitive a t ha T
+  have qSmall : R.TendsTo (fun n => M *ᵣ R.ofQ (Q.inv n)) R.zero := reciprocal_tends_zero.const_mul_zero M
+  have err := reciprocal_tends_zero.const_mul_zero C
+  have finalBound (ε : R) (he : R.Pos ε) :
+      ∃ k, ∀ n, k ≤ n → R.le (Num.C.coordinateNorm (f -ᶜ g n)) ε := by
+    obtain ⟨B, hB⟩ := (R.TendsTo.zero_iff _).mp qSmall traceHalf (R.positive_inv 1)
+    obtain ⟨E, hE⟩ := (R.TendsTo.zero_iff _).mp err ε he
+    refine ⟨B+E, fun n h => ?_⟩
+    let q := R.ofQ (Q.inv n)
+    have absMesh : R.eq (Num.C.coordinateNorm (Num.C.ofR (laplaceMesh T n))) (T *ᵣ q) :=
+      R.eq_trans (coordinateNorm_ofReal _) (R.abs_of_nonneg (R.mul_nonneg hT (R.positive_inv _).nonneg))
+    have phase : R.le (Num.C.coordinateNorm (c *ᶜ Num.C.ofR (laplaceMesh T n))) (M *ᵣ q) :=
+      R.le_congr (R.eq_refl _) (R.eq_symm (R.mul_assoc _ _ _))
+        (R.le_trans (Num.C.coordinateNorm_mul_le _ _)
+          (R.le_of_eq (R.mul_congr (R.eq_refl _) absMesh)))
+    have small : R.le (Num.C.coordinateNorm (c *ᶜ Num.C.ofR (laplaceMesh T n))) traceHalf :=
+      R.le_trans phase (R.le_trans (R.le_abs _) (hB n (Nat.le_trans (Nat.le_add_right _ _) h)))
+    exact R.le_trans (laplaceMesh_error a t T ha hT n small)
+      (R.le_trans (R.le_abs _) (hE n (Nat.le_trans (Nat.le_add_left _ _) h)))
+  have reverse (n : Nat) : g n -ᶜ f ≃ᶜ Num.C.neg (f -ᶜ g n) :=
+    Alg.proveComplex [g n, f] (Alg.e 0-Alg.e 1) (-(Alg.e 1-Alg.e 0)) rfl
+  constructor
+  · intro ε he
+    obtain ⟨N, H⟩ := finalBound ε he
+    refine ⟨N, fun n hn => ?_⟩
+    let v := f -ᶜ g n
+    have re : R.le (R.abs v.re) (Num.C.coordinateNorm v) :=
+      R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
+    exact R.le_trans (R.le_congr (R.eq_symm (R.eq_trans (R.abs_congr (reverse n).1)
+      (R.abs_neg _))) (R.eq_refl _) re) (H n hn)
+  · intro ε he
+    obtain ⟨N, H⟩ := finalBound ε he
+    refine ⟨N, fun n hn => ?_⟩
+    let v := f -ᶜ g n
+    have im : R.le (R.abs v.im) (Num.C.coordinateNorm v) :=
+      R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _) (R.add_le_add (R.abs_nonneg _) (R.le_refl _))
+    exact R.le_trans (R.le_congr (R.eq_symm (R.eq_trans (R.abs_congr (reverse n).2)
+      (R.abs_neg _))) (R.eq_refl _) im) (H n hn)
+
+end UEF.Riemann
+
+namespace UEF.Ch28
+
+open Num Riemann
+
+/-- The real cosine kernel has the stated improper integral. Its inner
+    integral is the limit of exact Riemann sums on each finite interval.
+    The outer limit is the real primitive at unbounded positive cutoffs. -/
+theorem laplace_cos (a t : R) (ha : R.Pos a) :
+    (∀ T, R.le R.zero T →
+      R.TendsTo (laplaceRealRiemannSum a t T) (laplacePrimitive a t ha T).re) ∧
+    R.TendsTo (fun n => (laplacePrimitive a t ha (natReal n)).re)
+      (R.mul a (R.recipPos (R.add (R.mul a a) (R.mul t t)) (laplaceDen_pos a t ha))) :=
+  ⟨fun T hT => (laplaceRiemannSum_limit a t T ha hT).1.congr
+      (laplaceRiemannSum_re a t T) (R.eq_refl _), laplacePrimitive_real_limit a t ha⟩
+
+end UEF.Ch28
+
+namespace UEF.Riemann
+
+open Num
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem dampedExp_abs_real (a t x : R) :
+    R.le (R.abs (complexExp (laplaceRate a t *ᶜ Num.C.ofR x)).re)
+      (expReal (R.neg (a *ᵣ x))) := by
+  let c := laplaceRate a t *ᶜ Num.C.ofR x
+  let u := complexExp c
+  let v := R.neg (a *ᵣ x)
+  let E := expReal v
+  have args : R.eq (c.re +ᵣ c.re) (v +ᵣ v) :=
+    Alg.proveR [a,t,x] (((-Alg.e 0)*Alg.e 2-Alg.e 1*0)+((-Alg.e 0)*Alg.e 2-Alg.e 1*0))
+      (-(Alg.e 0*Alg.e 2)+-(Alg.e 0*Alg.e 2)) rfl
+  have square : R.eq (Num.C.normSq u) (E *ᵣ E) :=
+    R.eq_trans (complexExp_normSq c) (R.eq_trans (expReal_congr args) (expReal_add v v))
+  exact R.le_of_square_le_square (R.abs_nonneg _) (complexExp_ofR_nonneg v)
+    (R.le_congr (R.eq_symm (R.square_abs _)) square (re_square_le_normSq u))
+
+private def positiveLaplaceEnvelopeDen (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+    R.Pos (R.one +ᵣ traceHalf *ᵣ (a *ᵣ x)) :=
+  (R.positive_inv 0).add_nonneg (R.mul_nonneg (R.positive_inv 1).nonneg (R.mul_nonneg ha hx))
+
+private theorem expNeg_halfSquare_bound (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+    let d := R.one +ᵣ traceHalf *ᵣ (a *ᵣ x)
+    let v := R.recipPos d (positiveLaplaceEnvelopeDen a x ha hx)
+    R.le (expReal (R.neg (a *ᵣ x))) (v *ᵣ v) := by
+  intro d v
+  let p := a *ᵣ x
+  let h := traceHalf *ᵣ p
+  let e := expReal h
+  let he := expReal_positive h
+  let i := R.recipPos e he
+  let u := expReal (R.neg h)
+  have eqn : R.eq u i := reciprocals_unique e u he (expReal_neg_mul h)
+  have order : R.le d e := expReal_add_one_le h
+  have bound : R.le u v :=
+    R.le_congr (R.eq_symm eqn) (R.eq_refl _)
+      (R.recip_le_recip (positiveLaplaceEnvelopeDen a x ha hx) he order)
+  have both : R.eq (expReal (R.neg p)) (u *ᵣ u) :=
+    R.eq_trans (expReal_congr (Alg.proveR [p] (-Alg.e 0)
+      (-(Alg.k (Q.inv 1)*Alg.e 0)+-(Alg.k (Q.inv 1)*Alg.e 0)) rfl))
+      (expReal_add _ _)
+  exact R.le_congr (R.eq_symm both) (R.eq_refl _)
+    (R.mul_mono bound bound (complexExp_ofR_nonneg _) (positiveLaplaceEnvelopeDen a x ha hx).recip_nonneg)
+
+/-- The absolute real kernel is dominated by the integrable rational
+    envelope 1/(1+ax/2)^2 on the positive half-line. -/
+theorem laplaceKernel_abs_envelope (a t x : R) (ha : R.Pos a) (hx : R.le R.zero x) :
+    let d := R.one +ᵣ traceHalf *ᵣ (a *ᵣ x)
+    let v := R.recipPos d (positiveLaplaceEnvelopeDen a x ha.nonneg hx)
+    R.le (R.abs (complexExp (laplaceRate a t *ᶜ Num.C.ofR x)).re) (v *ᵣ v) :=
+  R.le_trans (dampedExp_abs_real a t x) (expNeg_halfSquare_bound a x ha.nonneg hx)
+
+end UEF.Riemann
+
 section AxiomAudit
 
 open Lean Elab Command

@@ -1235,7 +1235,14 @@ theorem UEF.Ch28.gram_eq_normSq :
 'UEF.Ch28.index_eq_natAbs_det' does not depend on any axioms
 theorem UEF.Ch28.index_eq_natAbs_det :
   ∀ (T : UEF.IntegralPlane.Transport), UEF.IntegralPlane.CosetIndex T.val (UEF.IntegralPlane.weight T.val)
-'UEF.Ch28.laplace_cos' missing from the original theorem pool
+'UEF.Ch28.laplace_cos' does not depend on any axioms
+theorem UEF.Ch28.laplace_cos :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos),
+    (∀ (T : UEF.Num.R),
+        UEF.Num.R.zero.le T →
+          UEF.Num.R.TendsTo (UEF.Riemann.laplaceRealRiemannSum a t T) (UEF.Riemann.laplacePrimitive a t ha T).re) ∧
+      UEF.Num.R.TendsTo (fun n => (UEF.Riemann.laplacePrimitive a t ha (UEF.Riemann.natReal n)).re)
+        (a.mul (((a.mul a).add (t.mul t)).recipPos (UEF.Riemann.laplaceDen_pos a t ha)))
 'UEF.Ch28.lemma_1_1' does not depend on any axioms
 theorem UEF.Ch28.lemma_1_1 :
   ∀ (A B : UEF.IntegralPlane.Transport),
@@ -9502,6 +9509,39 @@ theorem UEF.Riemann.finite_reciprocal_closure :
 theorem UEF.Riemann.gamma_conj_fixed_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (i : K),
     i * i = -1 → c.apply i = -i → ∀ (s : K), c.apply (-i * (s - 1 / 2)) = -i * (s - 1 / 2) ↔ UEF.realPart c s = 1 / 2
+'UEF.Riemann.laplaceExp_real_factor' does not depend on any axioms
+theorem UEF.Riemann.laplaceExp_real_factor :
+  ∀ (a t x : UEF.Num.R),
+    (UEF.Riemann.complexExp ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR x))).re.eq
+      ((UEF.Riemann.expReal (a.neg.mul x)).mul (UEF.Riemann.complexExp { re := UEF.Num.R.zero, im := t.mul x }).re)
+'UEF.Riemann.laplaceKernel_abs_envelope' does not depend on any axioms
+theorem UEF.Riemann.laplaceKernel_abs_envelope :
+  ∀ (a t x : UEF.Num.R) (ha : a.Pos) (hx : UEF.Num.R.zero.le x),
+    let d := UEF.Num.R.one.add (UEF.Riemann.traceHalf.mul (a.mul x));
+    have v := d.recipPos (UEF.Riemann.positiveLaplaceEnvelopeDen a x ⋯ hx);
+    (UEF.Riemann.complexExp ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR x))).re.abs.le (v.mul v)
+'UEF.Riemann.laplacePrimitive_quadratic_remainder' does not depend on any axioms
+theorem UEF.Riemann.laplacePrimitive_quadratic_remainder :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos) (x h : UEF.Num.R),
+    UEF.Num.R.zero.le x →
+      ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR h)).coordinateNorm.le UEF.Riemann.traceHalf →
+        let c := UEF.Riemann.laplaceRate a t;
+        have j := c.recip (UEF.Riemann.laplaceRate_apart a t ha);
+        have u := UEF.Riemann.complexExp (c.mul (UEF.Num.C.ofR x));
+        (((UEF.Riemann.laplacePrimitive a t ha (x.add h)).sub (UEF.Riemann.laplacePrimitive a t ha x)).sub
+                ((UEF.Num.C.ofR h).mul u)).coordinateNorm.le
+          (((UEF.Riemann.natReal 4).mul j.coordinateNorm).mul
+            ((c.coordinateNorm.mul h.abs).mul (c.coordinateNorm.mul h.abs)))
+'UEF.Riemann.laplacePrimitive_real_limit' does not depend on any axioms
+theorem UEF.Riemann.laplacePrimitive_real_limit :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos),
+    UEF.Num.R.TendsTo (fun n => (UEF.Riemann.laplacePrimitive a t ha (UEF.Riemann.natReal n)).re)
+      (a.mul (((a.mul a).add (t.mul t)).recipPos (UEF.Riemann.laplaceDen_pos a t ha)))
+'UEF.Riemann.laplaceRiemannSum_limit' does not depend on any axioms
+theorem UEF.Riemann.laplaceRiemannSum_limit :
+  ∀ (a t T : UEF.Num.R) (ha : a.Pos),
+    UEF.Num.R.zero.le T →
+      UEF.Num.C.SequenceLimit (UEF.Riemann.laplaceRiemannSum a t T) (UEF.Riemann.laplacePrimitive a t ha T)
 'UEF.Riemann.localTraceSlope_norm_le_four' does not depend on any axioms
 theorem UEF.Riemann.localTraceSlope_norm_le_four :
   ∀ (z : UEF.Num.C) (hz : UEF.Riemann.traceDisk z),
@@ -12311,6 +12351,9 @@ theorem _private.UEF.0.UEF.Riemann.coordinateNorm_complexSize :
 '_private.UEF.0.UEF.Riemann.coordinateNorm_neg_eq' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.coordinateNorm_neg_eq :
   ∀ (x : UEF.Num.C), x.neg.coordinateNorm.eq x.coordinateNorm
+'_private.UEF.0.UEF.Riemann.coordinateNorm_ofReal' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.coordinateNorm_ofReal :
+  ∀ (h : UEF.Num.R), (UEF.Num.C.ofR h).coordinateNorm.eq h.abs
 '_private.UEF.0.UEF.Riemann.coordinateNorm_sub_one_le_two' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.coordinateNorm_sub_one_le_two :
   ∀ (z : UEF.Num.C), UEF.Riemann.traceDisk z → (UEF.Num.C.one.sub z).coordinateNorm.le (UEF.Riemann.naturalReal 2)
@@ -12324,6 +12367,24 @@ theorem _private.UEF.0.UEF.Riemann.count_add :
 '_private.UEF.0.UEF.Riemann.count_real_sum_one' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.count_real_sum_one :
   ∀ (n : Nat), (UEF.FiniteSpectral.sumReal (fun x => UEF.Num.R.one) n).eq (UEF.Num.R.ofQ (UEF.Num.Q.over n 0))
+'_private.UEF.0.UEF.Riemann.cumulativeSum_error' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.cumulativeSum_error :
+  ∀ (u term : Nat → UEF.Num.C) (D : UEF.Num.R),
+    (u 0).eq UEF.Num.C.zero →
+      (∀ (k : Nat), (((u (k + 1)).sub (u k)).sub (term k)).coordinateNorm.le D) →
+        ∀ (n : Nat), ((u n).sub (UEF.CyclicModes.sum term n)).coordinateNorm.le ((UEF.Riemann.natReal n).mul D)
+'_private.UEF.0.UEF.Riemann.dampedExp_abs_real' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.dampedExp_abs_real :
+  ∀ (a t x : UEF.Num.R),
+    (UEF.Riemann.complexExp ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR x))).re.abs.le
+      (UEF.Riemann.expReal (a.mul x).neg)
+'_private.UEF.0.UEF.Riemann.dampedExp_norm_le_two' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.dampedExp_norm_le_two :
+  ∀ (a t x : UEF.Num.R),
+    UEF.Num.R.zero.le a →
+      UEF.Num.R.zero.le x →
+        (UEF.Riemann.complexExp ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR x))).coordinateNorm.le
+          (UEF.Riemann.natReal 2)
 '_private.UEF.0.UEF.Riemann.derivative_of_scaled_argument' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.derivative_of_scaled_argument :
   ∀ (d z : UEF.Num.C), UEF.Num.C.HasDerivAt (fun x => x.mul d) d z
@@ -12519,6 +12580,12 @@ theorem _private.UEF.0.UEF.Riemann.expIncrement_halfPower :
   ∀ (x : UEF.Num.R) (n : Nat),
     ((UEF.Riemann.expReal ((UEF.Riemann.traceHalf.pow n).mul x)).sub UEF.Num.R.one).le
       ((UEF.Riemann.traceHalf.pow n).mul ((UEF.Riemann.expReal x).sub UEF.Num.R.one))
+'_private.UEF.0.UEF.Riemann.expNeg_halfSquare_bound' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expNeg_halfSquare_bound :
+  ∀ (a x : UEF.Num.R) (ha : UEF.Num.R.zero.le a) (hx : UEF.Num.R.zero.le x),
+    let d := UEF.Num.R.one.add (UEF.Riemann.traceHalf.mul (a.mul x));
+    have v := d.recipPos (UEF.Riemann.positiveLaplaceEnvelopeDen a x ha hx);
+    (UEF.Riemann.expReal (a.mul x).neg).le (v.mul v)
 '_private.UEF.0.UEF.Riemann.expReal_add' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.expReal_add :
   ∀ (x y : UEF.Num.R), (UEF.Riemann.expReal (x.add y)).eq ((UEF.Riemann.expReal x).mul (UEF.Riemann.expReal y))
@@ -12554,6 +12621,10 @@ theorem _private.UEF.0.UEF.Riemann.expTrace_adjacentMass :
     (b.sub a).eq d →
       ∀ (hw : UEF.Riemann.traceDisk (UEF.Num.C.ofR (d.mul (b.recipPos hb)))),
         ((UEF.Riemann.expReal (UEF.Riemann.localTrace (UEF.Num.C.ofR (d.mul (b.recipPos hb))) hw).re).mul a).eq b
+'_private.UEF.0.UEF.Riemann.exp_at_natural_times' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.exp_at_natural_times :
+  ∀ (c : UEF.Num.C) (n : Nat),
+    (UEF.Riemann.complexExp (c.mul (UEF.CyclicModes.count n))).eq (UEF.CyclicModes.power (UEF.Riemann.complexExp c) n)
 '_private.UEF.0.UEF.Riemann.exp_logGridPrefix' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.exp_logGridPrefix :
   ∀ (x : UEF.Num.R) (hx : x.Pos) (j : Nat),
@@ -12757,6 +12828,63 @@ theorem _private.UEF.0.UEF.Riemann.int_permutation_of_test :
 '_private.UEF.0.UEF.Riemann.inv_step_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.inv_step_bound :
   ∀ (n : Nat), ((UEF.Num.Q.inv 1).mul (UEF.Num.Q.inv n)).le (UEF.Num.Q.inv (n + 1))
+'_private.UEF.0.UEF.Riemann.laplaceExp_gap' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceExp_gap :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos),
+    Nonempty (UEF.Num.R.one.sub (UEF.Riemann.complexExp (UEF.Riemann.laplaceRate a t)).normSq).Pos
+'_private.UEF.0.UEF.Riemann.laplaceExp_tendsZero' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceExp_tendsZero :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos),
+    UEF.Num.C.SequenceLimit
+      (fun n => UEF.Riemann.complexExp ((UEF.Riemann.laplaceRate a t).mul (UEF.CyclicModes.count n))) UEF.Num.C.zero
+'_private.UEF.0.UEF.Riemann.laplaceMesh_endpoint' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceMesh_endpoint :
+  ∀ (T : UEF.Num.R) (n : Nat), ((UEF.Riemann.natReal (n + 1)).mul (UEF.Riemann.laplaceMesh T n)).eq T
+'_private.UEF.0.UEF.Riemann.laplaceMesh_error' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceMesh_error :
+  ∀ (a t T : UEF.Num.R) (ha : a.Pos),
+    UEF.Num.R.zero.le T →
+      ∀ (n : Nat),
+        ((UEF.Riemann.laplaceRate a t).mul (UEF.Num.C.ofR (UEF.Riemann.laplaceMesh T n))).coordinateNorm.le
+            UEF.Riemann.traceHalf →
+          let c := UEF.Riemann.laplaceRate a t;
+          have N := UEF.Num.C.coordinateNorm;
+          have j := c.recip (UEF.Riemann.laplaceRate_apart a t ha);
+          have M := (N c).mul T;
+          (N ((UEF.Riemann.laplacePrimitive a t ha T).sub (UEF.Riemann.laplaceRiemannSum a t T n))).le
+            ((((UEF.Riemann.natReal 4).mul (N j)).mul (M.mul M)).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n)))
+'_private.UEF.0.UEF.Riemann.laplacePrimitive_congr' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplacePrimitive_congr :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos) {x y : UEF.Num.R},
+    x.eq y → (UEF.Riemann.laplacePrimitive a t ha x).eq (UEF.Riemann.laplacePrimitive a t ha y)
+'_private.UEF.0.UEF.Riemann.laplacePrimitive_real_at_infinity' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplacePrimitive_real_at_infinity :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos),
+    ((UEF.Riemann.laplaceRate a t).recip (UEF.Riemann.laplaceRate_apart a t ha)).neg.re.eq
+      (a.mul (((a.mul a).add (t.mul t)).recipPos (UEF.Riemann.laplaceDen_pos a t ha)))
+'_private.UEF.0.UEF.Riemann.laplacePrimitive_zero' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplacePrimitive_zero :
+  ∀ (a t : UEF.Num.R) (ha : a.Pos), (UEF.Riemann.laplacePrimitive a t ha UEF.Num.R.zero).eq UEF.Num.C.zero
+'_private.UEF.0.UEF.Riemann.laplaceRate_normSq' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceRate_normSq :
+  ∀ (a t : UEF.Num.R), (UEF.Riemann.laplaceRate a t).normSq.eq ((a.mul a).add (t.mul t))
+'_private.UEF.0.UEF.Riemann.laplaceRiemannSum_re' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceRiemannSum_re :
+  ∀ (a t T : UEF.Num.R) (n : Nat),
+    (UEF.Riemann.laplaceRiemannSum a t T n).re.eq (UEF.Riemann.laplaceRealRiemannSum a t T n)
+'_private.UEF.0.UEF.Riemann.laplaceTerm_re' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceTerm_re :
+  ∀ (a t T : UEF.Num.R) (n j : Nat), (UEF.Riemann.laplaceTerm a t T n j).re.eq (UEF.Riemann.laplaceRealTerm a t T n j)
+'_private.UEF.0.UEF.Riemann.laplace_primitive_step_algebra' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplace_primitive_step_algebra :
+  ∀ (c : UEF.Num.C) (hc : c.Apart) (x h : UEF.Num.R),
+    have j := c.recip hc;
+    have e := UEF.Riemann.complexExp (c.mul (UEF.Num.C.ofR x));
+    have v := c.mul (UEF.Num.C.ofR h);
+    (((j.mul ((UEF.Riemann.complexExp (c.mul (UEF.Num.C.ofR (x.add h)))).sub UEF.Num.C.one)).sub
+              (j.mul (e.sub UEF.Num.C.one))).sub
+          ((UEF.Num.C.ofR h).mul e)).eq
+      ((j.mul e).mul ((UEF.Riemann.complexExp v).sub (UEF.Num.C.one.add v)))
 '_private.UEF.0.UEF.Riemann.localEulerProduct_congr' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.localEulerProduct_congr :
   ∀ {x y : UEF.Num.C} (hx : UEF.Riemann.traceDisk x) (hy : UEF.Riemann.traceDisk y),
@@ -16516,6 +16644,9 @@ theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_5 :
               (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound))).eq
           (UEF.Riemann.expReal x) →
         (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound)).le (UEF.Riemann.expReal x)
+'_private.UEF.0.UEF.Riemann.laplaceRate_apart._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.laplaceRate_apart._proof_1 :
+  ∀ (a t : UEF.Num.R), ((a.mul a).add (t.mul t)).le (UEF.Riemann.laplaceRate a t).normSq
 '_private.UEF.0.UEF.Riemann.logGridMass_positive._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.logGridMass_positive._proof_1 :
   ∀ (x : UEF.Num.R) (hx : x.Pos) {j : Nat},
@@ -16577,6 +16708,10 @@ theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_6 :
             (((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).mul
                   (UEF.Num.R.ofQ (UEF.Num.Q.inv (z.conj.add UEF.Num.C.one).normSq.kbound))).le
               (UEF.Num.C.one.sub z).normSq
+'_private.UEF.0.UEF.Riemann.positiveLaplaceEnvelopeDen._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.positiveLaplaceEnvelopeDen._proof_1 :
+  ∀ (a x : UEF.Num.R),
+    UEF.Num.R.zero.le a → UEF.Num.R.zero.le x → UEF.Num.R.zero.le (UEF.Riemann.traceHalf.mul (a.mul x))
 '_private.UEF.0.UEF.Riemann.positiveNaturalReal._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.positiveNaturalReal._proof_1 :
   ∀ (m : Nat), 0 < m → (UEF.Num.R.ofQ (UEF.Num.Q.inv 0)).le (UEF.Num.R.ofQ (UEF.Num.Q.over m 0))
@@ -18809,12 +18944,12 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3920
-Theorems with no axiom dependencies: 3527
+Theorems audited: 3945
+Theorems with no axiom dependencies: 3552
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
-Original audit names present: 1523/1544
-Original pool axiom-free: 1522
+Original audit names present: 1524/1544
+Original pool axiom-free: 1523
 Original pool with axiom dependencies: 1
-Original pool missing: 21
+Original pool missing: 20
