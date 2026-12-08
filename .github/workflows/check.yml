@@ -1,84 +1,103 @@
-name: Check the UEF in Lean
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Lean
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Mathlib
-        run: lake exe cache get
-      - name: Check every theorem
-        run: |
-          set -o pipefail
-          lake build 2>&1 | tee build.log
-          lake env lean Axioms.lean 2>&1 | tee -a build.log
-
-          
-     name: Check UEF Single File
+name: Check the UEF in Lean (both Leans)
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'UEF-Single-File/**'
-      - '.github/workflows/uef-single-file.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'UEF-Single-File/**'
-      - '.github/workflows/uef-single-file.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  check-single-file:
+  mathlib-lean:
+    name: UEF.lean (Lean 4.15 + Mathlib)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Lean version (from lean-toolchain)
+        run: lean --version 2>&1 | tee mathlib-lean.log
+
+      - name: Mathlib cache
+        run: lake exe cache get 2>&1 | tail -n 5 | tee -a mathlib-lean.log
+
+      - name: Build UEF.lean and print every axiom dependency
+        run: |
+          lake build 2>&1 | tee -a mathlib-lean.log
+          lake env lean Axioms.lean 2>&1 | tee -a mathlib-lean.log
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathlib-lean-log
+          path: mathlib-lean.log
+
+  single-file-lean:
+    name: UEF-Single-File/UEF.lean (Lean 4.24, no Mathlib)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
         working-directory: UEF-Single-File
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: /UEF-Single-File/
-          sparse-checkout-cone-mode: false
 
-      - name: Install Lean toolchain
+      - name: Install elan
         run: |
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Lean version (from lean-toolchain)
+        run: lean --version 2>&1 | tee single-file-lean.log
 
       - name: Check UEF.lean and print each theorem statement and its axiom dependencies
         env:
           UEF_AXIOM_REPORT_ONLY: '1'
           UEF_AXIOM_REPORT_STATEMENTS: '1'
-        run: lake env lean UEF.lean 2>&1 | tee "$RUNNER_TEMP/uef-single-file-build.log"
+        run: lake env lean UEF.lean 2>&1 | tee -a single-file-lean.log
 
-      - name: Upload the theorem and axiom report
-        if: ${{ !cancelled() }}
+      - name: Upload log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uef-single-file-axiom-report
-          path: ${{ runner.temp }}/uef-single-file-build.log
-      - name: Keep the log
-        if: always()
+          name: single-file-lean-log
+          path: UEF-Single-File/single-file-lean.log
+
+  logs:
+    name: Keep both logs on check-log
+    needs: [mathlib-lean, single-file-lean]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download both logs
+        uses: actions/download-artifact@v4
+        with:
+          path: logs
+          merge-multiple: true
+
+      - name: Push both logs to the check-log branch
         run: |
-          mkdir -p /tmp/log && cp build.log /tmp/log/ 2>/dev/null || echo "no build log" > /tmp/log/build.log
-          cd /tmp/log && git init -q && git checkout -q -b check-log
+          mkdir -p logs && cd logs
+          {
+            echo "Run ${{ github.run_id }} on ${{ github.sha }}"
+            echo "UEF.lean (Lean 4.15 + Mathlib): ${{ needs.mathlib-lean.result }}"
+            echo "UEF-Single-File/UEF.lean (Lean 4.24): ${{ needs.single-file-lean.result }}"
+          } > summary.txt
+          git init -q && git checkout -q -b check-log
           git config user.name "UEF check" && git config user.email "actions@github.com"
-          git add build.log && git commit -q -m "Check log ${GITHUB_RUN_ID}"
+          git add -A && git commit -q -m "Check log ${{ github.run_id }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check-log
