@@ -40325,6 +40325,40 @@ theorem zero_stays_zero (tstar t : Nat) (_ : tstar ≤ t)
     ∀ i : Point, Q.eq (geometricChannel (lockedSeven t) i) Q.zero :=
   fun i => seven_channels_are_zero i
 
+/-- The Equation of Seven. The seven problems are seven failure modes of one locked stability
+    condition, Ξ = 0: all seven close together or none do. From three equidistant points come
+    the seven loci, the same seven at every level. All seven channels are zero at the first
+    disturbance and at every event after. For each problem its bridge holds: its ξ at zero gives
+    that problem's classical statement (ξ₁ consistency, ξ₂ continuity, ξ₃ causality,
+    ξ₄ boundedness, ξ₅ non-divergence, ξ₆ Hodge, ξ₇ Poincaré). -/
+theorem equation_of_seven :
+    -- one locked condition: all seven close together or none do
+    (type_of% @TriangleFirst.max_defect_zero_iff) ∧
+    (type_of% @Ch24.complete_projection_closure.{0}) ∧
+    -- three equidistant points give the seven loci, the same seven at every level
+    (type_of% @TriangleFirst.seven_is_the_level) ∧
+    (type_of% @TriangleFirst.every_level_is_the_same_seven) ∧
+    (type_of% @TriangleFirst.nest_balanced) ∧
+    -- all seven channels at zero, at the first disturbance and at every event after
+    (type_of% @seven_channels_are_zero) ∧
+    (type_of% @seven_channels_zero_at_every_event) ∧
+    (type_of% @seven_channels_start_at_zero_and_stay_zero) ∧
+    (type_of% @zero_stays_zero) ∧
+    -- the seven bridges: each ξ at zero gives its problem's classical statement
+    (type_of% @Channels.xi1_poly) ∧
+    (type_of% @Channels.xi2_all_time) ∧
+    (type_of% @Bridges.B2) ∧
+    (type_of% @Riemann.theorem_xi4_5) ∧
+    (type_of% @Ch24.B4.{0}) ∧
+    (type_of% @Ch24.B5) ∧
+    (type_of% @Channels.xi7sum_eq_zero_iff.{0}) :=
+  ⟨@TriangleFirst.max_defect_zero_iff, @Ch24.complete_projection_closure.{0},
+    @TriangleFirst.seven_is_the_level, @TriangleFirst.every_level_is_the_same_seven,
+    @TriangleFirst.nest_balanced, @seven_channels_are_zero, @seven_channels_zero_at_every_event,
+    @seven_channels_start_at_zero_and_stay_zero, @zero_stays_zero, @Channels.xi1_poly,
+    @Channels.xi2_all_time, @Bridges.B2, @Riemann.theorem_xi4_5, @Ch24.B4.{0}, @Ch24.B5,
+    @Channels.xi7sum_eq_zero_iff.{0}⟩
+
 end UEF
 
 
