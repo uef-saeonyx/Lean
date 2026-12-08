@@ -29080,6 +29080,350 @@ theorem coordinateNorm_le_three_quarters (z : C)
 
 end UEF.Num.C
 
+namespace UEF.Riemann
+
+open Num
+
+private abbrev traceRadius : R := R.ofQ (Q.over 3 3)
+
+private theorem traceRadius_nonneg : R.le R.zero traceRadius :=
+  R.ofQ_le_ofQ (Q.over_nonneg _ _)
+
+private theorem traceRadius_power_nonneg : ∀ n, R.le R.zero (R.pow traceRadius n)
+  | 0 => (R.positive_inv 0).nonneg
+  | n+1 => R.mul_nonneg traceRadius_nonneg (traceRadius_power_nonneg n)
+
+private theorem power_coordinate_norm_bound (z : Num.C) (hz : R.le (Num.C.coordinateNorm z) traceRadius) :
+    ∀ n, R.le (Num.C.coordinateNorm (CyclicModes.power z n)) (R.pow traceRadius n)
+  | 0 => by
+    have hone : R.eq (Num.C.coordinateNorm Num.C.one) R.one :=
+      R.eq_trans (R.add_congr (R.abs_of_nonneg (R.positive_inv 0).nonneg)
+        ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+    exact R.le_of_eq hone
+  | n+1 =>
+    R.le_trans (Num.C.coordinateNorm_mul_le _ _)
+      (R.le_congr (R.eq_refl _) (R.mul_comm _ _)
+        (R.mul_mono (power_coordinate_norm_bound z hz n) hz
+          (Num.C.coordinateNorm_nonneg _) (traceRadius_power_nonneg n)))
+
+private abbrev weightedNorm (z : Num.C) (n : Nat) : R :=
+  Num.C.coordinateNorm (Num.C.mul z (Num.C.ofQ (Q.inv n)))
+
+private theorem weightedNorm_formula (z : Num.C) (n : Nat) :
+    R.eq (weightedNorm z n) (R.mul (Num.C.coordinateNorm z) (R.ofQ (Q.inv n))) := by
+  let d := R.ofQ (Q.inv n)
+  have hre : R.eq (Num.C.mul z (Num.C.ofQ (Q.inv n))).re (R.mul z.re d) :=
+    Alg.proveR [z.re,z.im,d] (Alg.e 0 * Alg.e 2 - Alg.e 1 * 0) (Alg.e 0 * Alg.e 2) rfl
+  have him : R.eq (Num.C.mul z (Num.C.ofQ (Q.inv n))).im (R.mul z.im d) :=
+    Alg.proveR [z.re,z.im,d] (Alg.e 0 * 0 + Alg.e 1 * Alg.e 2) (Alg.e 1 * Alg.e 2) rfl
+  exact R.eq_trans (R.add_congr (R.eq_trans (R.abs_congr hre) (R.abs_mul_pos _ _ (R.positive_inv n)))
+    (R.eq_trans (R.abs_congr him) (R.abs_mul_pos _ _ (R.positive_inv n))))
+    (Alg.proveR [R.abs z.re,R.abs z.im,d] (Alg.e 0 * Alg.e 2 + Alg.e 1 * Alg.e 2)
+      ((Alg.e 0 + Alg.e 1) * Alg.e 2) rfl)
+
+private theorem weightedNorm_step (z : Num.C) (n : Nat) : R.le (weightedNorm z (n+1)) (weightedNorm z n) :=
+  R.le_congr (R.eq_symm (weightedNorm_formula z _)) (R.eq_symm (weightedNorm_formula z _))
+    (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (R.ofQ_le_ofQ (Q.inv_le (Nat.le_succ _))))
+
+private theorem weighted_power_diagonal (z : Num.C) (n : Nat) :
+    Num.C.eq (Num.C.mul (powerDifferenceQuotient z z (n+1)) (Num.C.ofQ (Q.inv n))) (CyclicModes.power z n) := by
+  let a := CyclicModes.count (n+1)
+  let b := CyclicModes.power z n
+  let c := Num.C.ofQ (Q.inv n)
+  exact Num.C.eq_trans (Num.C.mul_congr (power_difference_diagonal z n) (Num.C.eq_refl _))
+    (Num.C.eq_trans (Alg.proveComplex [a,b,c] (Alg.e 0 * Alg.e 1 * Alg.e 2)
+      ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)
+      (Num.C.eq_trans (Num.C.mul_congr (factorial_multiplier n) (Num.C.eq_refl _))
+        (Alg.proveComplex [b] (1 * Alg.e 0) (Alg.e 0) rfl)))
+
+private theorem residual_step_bound (x y : Num.C)
+    (hx : R.le (Num.C.coordinateNorm x) traceRadius) (hy : R.le (Num.C.coordinateNorm y) traceRadius) (j : Nat) :
+    R.le (weightedNorm (powerDifferenceResidual x y (j+2)) (j+1))
+      (R.add (R.mul traceRadius (weightedNorm (powerDifferenceResidual x y (j+1)) j)) (R.pow traceRadius j)) := by
+  let h := powerDifferenceResidual x y (j+1)
+  let d := powerDifferenceQuotient y y (j+1)
+  let r := Num.C.ofQ (Q.inv (j+1))
+  have split : Num.C.eq (Num.C.mul (powerDifferenceResidual x y (j+2)) r)
+      (Num.C.add (Num.C.mul (Num.C.mul h r) x) (Num.C.mul d r)) :=
+    Alg.proveComplex [h,x,d,r] ((Alg.e 0 * Alg.e 1 + Alg.e 2) * Alg.e 3)
+      ((Alg.e 0 * Alg.e 3) * Alg.e 1 + Alg.e 2 * Alg.e 3) rfl
+  have left : R.le (Num.C.coordinateNorm (Num.C.mul (Num.C.mul h r) x))
+        (R.mul traceRadius (weightedNorm h j)) :=
+    R.le_trans (Num.C.coordinateNorm_mul_le _ _) (R.le_congr (R.eq_refl _) (R.mul_comm _ _)
+      (R.mul_mono (weightedNorm_step h j) hx (Num.C.coordinateNorm_nonneg _) (Num.C.coordinateNorm_nonneg _)))
+  have right : R.le (weightedNorm d (j+1)) (R.pow traceRadius j) :=
+    R.le_trans (weightedNorm_step d j)
+      (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr (weighted_power_diagonal y j))) (R.eq_refl _)
+        (power_coordinate_norm_bound y hy j))
+  exact R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
+    (Num.C.coordinateNorm_add_le _ _)) (R.add_le_add left right)
+
+private theorem sumReal_shift (f : Nat → R) (n : Nat) :
+    R.eq (FiniteSpectral.sumReal f (n+1))
+      (R.add (f 0) (FiniteSpectral.sumReal (fun j => f (j+1)) n)) := by
+  induction n with
+  | zero =>
+    exact R.eq_trans (Alg.zero_add Alg.RR _) (R.eq_symm (R.add_zero _))
+  | succ n ih =>
+    exact R.eq_trans (R.add_congr ih (R.eq_refl _)) (R.add_assoc _ _ _)
+
+private theorem radius_sum_bound (n : Nat) :
+    R.le (FiniteSpectral.sumReal (R.pow traceRadius) n) (R.ofQ (Q.over 4 0)) := by
+  induction n with
+  | zero => exact R.ofQ_le_ofQ (Q.over_nonneg _ _)
+  | succ n ih =>
+    have eqn : R.eq (FiniteSpectral.sumReal (R.pow traceRadius) (n+1))
+        (R.add R.one (R.mul traceRadius (FiniteSpectral.sumReal (R.pow traceRadius) n))) :=
+      R.eq_trans (sumReal_shift _ _) (R.add_congr (R.eq_refl _) (FiniteSpectral.sumReal_scale _ _ _))
+    have upper := R.add_le_add (R.le_refl R.one) (R.mul_le_mul_left traceRadius_nonneg ih)
+    exact R.le_congr (R.eq_symm eqn)
+      (Alg.proveR [] (1 + Alg.k (Q.over 3 3) * 4) 4 rfl) upper
+
+private theorem residual_sum_bound (x y : Num.C)
+    (hx : R.le (Num.C.coordinateNorm x) traceRadius) (hy : R.le (Num.C.coordinateNorm y) traceRadius) (n : Nat) :
+    R.le (FiniteSpectral.sumReal (fun j => weightedNorm (powerDifferenceResidual x y (j+1)) j) n)
+      (R.ofQ (Q.over 16 0)) := by
+  let a := fun j : Nat => weightedNorm (powerDifferenceResidual x y (j+1)) j
+  have zero : R.eq (a 0) R.zero := by
+    have e : Num.C.eq (Num.C.mul (powerDifferenceResidual x y 1) (Num.C.ofQ (Q.inv 0))) Num.C.zero :=
+      Alg.proveComplex [x] ((0 * Alg.e 0 + 0) * 1) 0 rfl
+    exact R.eq_trans (Num.C.coordinateNorm_congr e)
+      (R.eq_trans (R.add_congr ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))
+        ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _))
+  induction n with
+  | zero => exact R.ofQ_le_ofQ (Q.over_nonneg _ _)
+  | succ n ih =>
+    have shift : R.eq (FiniteSpectral.sumReal a (n+1))
+        (FiniteSpectral.sumReal (fun j => a (j+1)) n) :=
+      R.eq_trans (R.eq_trans (sumReal_shift _ _) (R.add_congr zero (R.eq_refl _))) (Alg.zero_add Alg.RR _)
+    have majorant := FiniteSpectral.sumReal_le n
+      (fun j _ => residual_step_bound x y hx hy j)
+    have distribute : R.eq
+        (FiniteSpectral.sumReal (fun j => R.add (R.mul traceRadius (a j)) (R.pow traceRadius j)) n)
+        (R.add (R.mul traceRadius (FiniteSpectral.sumReal a n)) (FiniteSpectral.sumReal (R.pow traceRadius) n)) :=
+      R.eq_trans (FiniteSpectral.sumReal_add n _ _)
+        (R.add_congr (FiniteSpectral.sumReal_scale n _ _) (R.eq_refl _))
+    have upper := R.add_le_add (R.mul_le_mul_left traceRadius_nonneg ih) (radius_sum_bound n)
+    exact R.le_trans (R.le_congr (R.eq_symm shift) distribute majorant)
+      (R.le_congr (R.eq_refl _) (Alg.proveR [] (Alg.k (Q.over 3 3) * 16 + 4) 16 rfl) upper)
+
+private theorem coordinateNorm_sum_le (f : Nat → Num.C) (n : Nat) :
+    R.le (Num.C.coordinateNorm (CyclicModes.sum f n))
+      (FiniteSpectral.sumReal (fun j => Num.C.coordinateNorm (f j)) n) := by
+  induction n with
+  | zero =>
+    exact R.le_of_eq (R.eq_trans (R.add_congr ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))
+      ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _))
+  | succ n ih => exact R.le_trans (Num.C.coordinateNorm_add_le _ _) (R.add_le_add ih (R.le_refl _))
+
+/-- The quadratic remainder of the finite trace has a uniform bound in
+    regular complex coordinates over the closed half-unit disk. -/
+theorem localTrace_residual_uniform_bound (x y : Num.C)
+    (hx : R.le (Num.C.normSq x) (R.ofQ (Q.inv 3)))
+    (hy : R.le (Num.C.normSq y) (R.ofQ (Q.inv 3))) (n : Nat) :
+    R.le (Num.C.coordinateNorm (localTraceResidual x y n)) (R.ofQ (Q.over 16 0)) :=
+  R.le_trans (coordinateNorm_sum_le _ n) (residual_sum_bound x y
+    (Num.C.coordinateNorm_le_three_quarters x hx) (Num.C.coordinateNorm_le_three_quarters y hy) n)
+
+end UEF.Riemann
+
+namespace UEF.Num.R
+
+private theorem abs_difference_le (x y : R) :
+    le (abs (sub (abs x) (abs y))) (abs (sub x y)) := by
+  have oneSide (a b : R) : le (sub (abs a) (abs b)) (abs (sub a b)) := by
+    have hsum : le (abs a) (add (abs (sub a b)) (abs b)) :=
+      le_congr (abs_congr (Alg.proveR [a,b] ((Alg.e 0 - Alg.e 1) + Alg.e 1) (Alg.e 0) rfl))
+        (eq_refl _) (abs_add_le (sub a b) b)
+    exact le_congr (eq_refl _)
+      (Alg.proveR [abs (sub a b),abs b] (Alg.e 0 + Alg.e 1 - Alg.e 1) (Alg.e 0) rfl)
+      (add_le_add hsum (le_refl _))
+  apply max_le (oneSide x y)
+  exact le_congr (Alg.proveR [abs x,abs y] (Alg.e 1 - Alg.e 0) (-(Alg.e 0 - Alg.e 1)) rfl)
+    (eq_trans (abs_congr (Alg.proveR [x,y] (Alg.e 1 - Alg.e 0) (-(Alg.e 0 - Alg.e 1)) rfl))
+      (abs_neg _)) (oneSide y x)
+
+/-- Absolute value preserves limits of regular real sequences. -/
+theorem TendsTo.abs {f : Nat → R} {a : R} (h : TendsTo f a) :
+    TendsTo (fun n => abs (f n)) (abs a) := by
+  intro ε hε
+  obtain ⟨N, hn⟩ := h ε hε
+  exact ⟨N, fun n hN => le_trans (abs_difference_le _ _) (hn n hN)⟩
+
+end UEF.Num.R
+
+namespace UEF.Num.C
+
+theorem SequenceLimit.sub {f g : Nat → C} {a b : C}
+    (hf : SequenceLimit f a) (hg : SequenceLimit g b) :
+    SequenceLimit (fun n => sub (f n) (g n)) (sub a b) :=
+  (hf.add (hg.const_mul (neg one))).congr
+    (fun n => Alg.proveComplex [f n,g n] (Alg.e 0 + (-1) * Alg.e 1) (Alg.e 0 - Alg.e 1) rfl)
+    (Alg.proveComplex [a,b] (Alg.e 0 + (-1) * Alg.e 1) (Alg.e 0 - Alg.e 1) rfl)
+
+theorem SequenceLimit.coordinateNorm {f : Nat → C} {a : C} (h : SequenceLimit f a) :
+    R.TendsTo (fun n => coordinateNorm (f n)) (coordinateNorm a) :=
+  h.1.abs.add h.2.abs
+
+end UEF.Num.C
+
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
+  trans := Num.C.eq_trans
+
+private theorem trace_half_square :
+    R.eq (R.mul traceHalf traceHalf) (R.ofQ (Q.inv 3)) :=
+  Alg.proveR [] (Alg.k (Q.inv 1) * Alg.k (Q.inv 1)) (Alg.k (Q.inv 3)) rfl
+
+private def trace_gap (z : Num.C)
+    (hz : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    R.Pos (R.sub R.one (Num.C.normSq z)) := by
+  let q := R.ofQ (Q.inv 3)
+  have small : R.le (Num.C.normSq z) q := R.le_congr (R.eq_refl _) trace_half_square hz
+  have h : R.le traceHalf (R.sub R.one q) :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [] (Alg.k (Q.over 3 3)) (1 - Alg.k (Q.inv 3)) rfl)
+      (R.ofQ_le_ofQ (by decide : Q.le (Q.inv 1) (Q.over 3 3)))
+  exact (R.positive_inv 1).of_le (R.le_trans h (R.add_le_add (R.le_refl _) (R.neg_le_neg small)))
+
+/-- The geometric derivative at an admissible argument of the local trace. -/
+def localTraceSlope (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) : Num.C :=
+  Num.C.recip (Num.C.one -ᶜ z) (geometric_denominator_apart z (trace_gap z bound))
+
+/-- For any nonzero admissible increment, the divided difference of the
+    complete trace differs from the geometric factor by at most sixteen
+    times the coordinate norm of the increment. -/
+theorem localTrace_divided_difference_error (z h : Num.C) (away : Num.C.Apart h)
+    (base : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf))
+    (next : R.le (Num.C.normSq (z +ᶜ h)) (R.mul traceHalf traceHalf)) :
+    R.le (Num.C.coordinateNorm (((localTrace (z +ᶜ h) next -ᶜ localTrace z base) *ᶜ Num.C.recip h away)
+      -ᶜ localTraceSlope z base)) (R.mul (Num.C.coordinateNorm h) (R.ofQ (Q.over 16 0))) := by
+  let x := z +ᶜ h
+  let inv := Num.C.recip h away
+  let slope := localTraceSlope z base
+  let limit := ((localTrace x next -ᶜ localTrace z base) *ᶜ inv) -ᶜ slope
+  let remainder := fun n => ((localTracePartial x n -ᶜ localTracePartial z n) *ᶜ inv) -ᶜ
+    CyclicModes.sum (CyclicModes.power z) n
+  have hsub : x -ᶜ z ≃ᶜ h :=
+    Alg.proveComplex [z,h] ((Alg.e 0 + Alg.e 1) - Alg.e 0) (Alg.e 1) rfl
+  have quotient (n : Nat) :
+      (localTracePartial x n -ᶜ localTracePartial z n) *ᶜ inv ≃ᶜ localTraceDifferenceQuotient x z n := by
+    let d := localTraceDifferenceQuotient x z n
+    have factor := Num.C.eq_trans (localTrace_difference_factor x z n) (Num.C.mul_congr hsub (Num.C.eq_refl _))
+    calc
+      _ ≃ᶜ (h *ᶜ d) *ᶜ inv := Num.C.mul_congr factor (Num.C.eq_refl _)
+      _ ≃ᶜ (h *ᶜ inv) *ᶜ d :=
+        Alg.proveComplex [h,d,inv] ((Alg.e 0 * Alg.e 1) * Alg.e 2) ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl
+      _ ≃ᶜ Num.C.one *ᶜ d := Num.C.mul_congr (Num.C.mul_recip h away) (Num.C.eq_refl _)
+      _ ≃ᶜ d := Alg.proveComplex [d] (1 * Alg.e 0) (Alg.e 0) rfl
+  have error_eq (n : Nat) : remainder n ≃ᶜ h *ᶜ localTraceResidual x z n :=
+    Num.C.eq_trans
+      (Num.C.add_congr (quotient n) (Num.C.neg_congr (Num.C.eq_symm (localTrace_difference_diagonal z n))))
+      (Num.C.eq_trans (localTrace_difference_residual x z n) (Num.C.mul_congr hsub (Num.C.eq_refl _)))
+  have norm_bound (n : Nat) : R.le (Num.C.coordinateNorm (remainder n))
+      (R.mul (Num.C.coordinateNorm h) (R.ofQ (Q.over 16 0))) :=
+    R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr (error_eq n))) (R.eq_refl _)
+      (Num.C.coordinateNorm_mul_le _ _))
+      (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _)
+        (localTrace_residual_uniform_bound x z (R.le_congr (R.eq_refl _) trace_half_square next)
+          (R.le_congr (R.eq_refl _) trace_half_square base) n))
+  have difference := (localTrace_limit x next).sub (localTrace_limit z base)
+  have scaled := difference.mul (Num.C.SequenceLimit.constant inv)
+  have limitProof : Num.C.SequenceLimit remainder limit := scaled.sub (euler_factor_geometric_series z (trace_gap z base))
+  exact limitProof.coordinateNorm.lower_of_le norm_bound
+
+/-- The local trace differentiates to the geometric factor along every
+    convergent sequence of nonzero increments staying in its disk. -/
+theorem localTrace_derivative_along (z : Num.C)
+    (base : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (h : Nat → Num.C)
+    (away : ∀ n, Num.C.Apart (h n)) (small : Num.C.SequenceLimit h Num.C.zero)
+    (next : ∀ n, R.le (Num.C.normSq (z +ᶜ h n)) (R.mul traceHalf traceHalf)) :
+    Num.C.SequenceLimit
+      (fun n => (localTrace (z +ᶜ h n) (next n) -ᶜ localTrace z base) *ᶜ Num.C.recip (h n) (away n))
+      (localTraceSlope z base) := by
+  let d := localTraceSlope z base
+  let f := fun n => (localTrace (z +ᶜ h n) (next n) -ᶜ localTrace z base) *ᶜ Num.C.recip (h n) (away n)
+  let g := fun n => R.mul (Num.C.coordinateNorm (h n)) (R.ofQ (Q.over 16 0))
+  have zeroNorm : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+    R.eq_trans (R.add_congr ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))
+      ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+  have g0 : R.TendsTo g R.zero :=
+    (small.coordinateNorm.const_mul (R.ofQ (Q.over 16 0))).congr (fun _ => R.mul_comm _ _)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) zeroNorm)
+        (R.eq_trans (R.mul_comm _ _) (Alg.zero_mul Alg.RR _)))
+  have each (n : Nat) : R.le (Num.C.coordinateNorm (f n -ᶜ d)) (g n) :=
+    localTrace_divided_difference_error z (h n) (away n) base (next n)
+  have re (n : Nat) : R.le (R.abs (R.sub (f n).re d.re)) (g n) :=
+    R.le_trans (R.le_congr (R.add_zero _) (R.eq_refl _)
+      (R.add_le_add (R.le_refl _) (R.abs_nonneg (f n -ᶜ d).im))) (each n)
+  have im (n : Nat) : R.le (R.abs (R.sub (f n).im d.im)) (g n) :=
+    R.le_trans (R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
+      (R.add_le_add (R.abs_nonneg (f n -ᶜ d).re) (R.le_refl _))) (each n)
+  exact ⟨(R.TendsTo.zero_iff _).mp (g0.of_abs_le re), (R.TendsTo.zero_iff _).mp (g0.of_abs_le im)⟩
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+private theorem power_eq_of_eq {x y : Num.C} (h : Num.C.eq x y) (n : Nat) :
+    Num.C.eq (CyclicModes.power x n) (CyclicModes.power y n) := by
+  induction n with
+  | zero => exact Num.C.eq_refl _
+  | succ n ih => exact Num.C.mul_congr ih h
+
+theorem complexExp_congr {x y : Num.C} (h : Num.C.eq x y) : Num.C.eq (complexExp x) (complexExp y) := by
+  have each (n : Nat) : Num.C.eq (CyclicModes.sum (exponentialTerm x) n)
+      (CyclicModes.sum (exponentialTerm y) n) :=
+    CyclicModes.sum_congr n (fun j _ => Num.C.mul_congr (power_eq_of_eq h j) (Num.C.eq_refl _))
+  exact ((complexExp_series x).congr each (Num.C.eq_refl _)).unique (complexExp_series y)
+
+private theorem adjacent_trace_bound (k : Nat) :
+    R.le (Num.C.normSq (Num.C.ofQ (Q.inv (k+1)))) (R.mul traceHalf traceHalf) := by
+  let q := R.ofQ (Q.inv (k+1))
+  have nonneg : R.le R.zero q := (R.positive_inv (k+1)).nonneg
+  have bound : R.le q traceHalf := R.ofQ_le_ofQ (Q.inv_le (Nat.succ_le_succ (Nat.zero_le k)))
+  exact R.le_congr (Alg.proveR [q] (Alg.e 0 * Alg.e 0) (Alg.e 0 * Alg.e 0 + 0 * 0) rfl) (R.eq_refl _)
+    (R.mul_mono bound bound nonneg (R.positive_inv 1).nonneg)
+
+/-- The exact increment from the logarithm of `k+1` to the logarithm of `k+2`.
+    It is the real trace series at the weight `1/(k+2)`. -/
+def adjacentNaturalLog (k : Nat) : R :=
+  (localTrace (Num.C.ofQ (Q.inv (k+1))) (adjacent_trace_bound k)).re
+
+/-- The logarithm of the positive integer `n+1`, obtained by summing
+    the series for adjacent integer ratios. -/
+def logNatSucc (n : Nat) : R :=
+  FiniteSpectral.sumReal adjacentNaturalLog n
+
+theorem logNatSucc_zero : R.eq (logNatSucc 0) R.zero := R.eq_refl _
+
+theorem logNatSucc_step (n : Nat) :
+    R.eq (logNatSucc (n+1)) (R.add (logNatSucc n) (adjacentNaturalLog n)) := R.eq_refl _
+
+/-- The complex prime weight `p^(-s)` formed from the exact exponential
+    and the logarithm for positive natural bases. -/
+def primeWeight (s : Num.C) (p : {p : Nat // IntegralPlane.Prime p}) : Num.C :=
+  complexExp (Num.C.mul (Num.C.neg s) (Num.C.ofR (logNatSucc (p.val-1))))
+
+theorem primeWeight_zero (p : {p : Nat // IntegralPlane.Prime p}) :
+    Num.C.eq (primeWeight Num.C.zero p) Num.C.one := by
+  have exponent : Num.C.eq (Num.C.mul (Num.C.neg Num.C.zero) (Num.C.ofR (logNatSucc (p.val-1))))
+      Num.C.zero :=
+    Alg.proveComplex [Num.C.ofR (logNatSucc (p.val-1))] ((-0) * Alg.e 0) 0 rfl
+  exact Num.C.eq_trans (complexExp_congr exponent) complexExp_zero
+
+end UEF.Riemann
+
 end EulerTraceSource
 
 

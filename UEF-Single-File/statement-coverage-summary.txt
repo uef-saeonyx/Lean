@@ -26,6 +26,7 @@ The local trace is constructed as a regular complex sequence and its convergence
 The local trace has coordinate bounds in terms of the prime weight. The trace coefficient series evaluates to the geometric Euler factor. Uniform rectangular error bounds yield equality of the two ordered limits. These results have zero axiom dependencies.
 The complex exponential is constructed as the regular limit of its factorial series. The series convergence, zero value, and conjugation law have zero axiom dependencies.
 The finite exponential and trace partial sums have exact derivatives. The finite trace remainder factors by the squared increment, with a rational coordinate norm bound on the disk. These results have zero axiom dependencies.
+The complete local trace has the geometric derivative along admissible sequences, with an explicit divided-difference error bound. Prime weights are formed from the exact exponential and adjacent-ratio logarithm series. The derivative, logarithm increment, and zero-argument prime-weight identity have zero axiom dependencies.
 
 Open conclusions
 A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.
@@ -33,7 +34,7 @@ Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equi
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
-  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact complex exponential is available through the convergent factorial series, and the trace converges for a single weight of squared norm at most 1/4. The original scope still requires construction of the complex prime powers, absolute convergence and interchange across all primes and trace indices, and the exponential identity with the actual zeta Euler product.
+  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The original scope still requires proving agreement with the standard complex prime powers and their modulus bounds, the exponential identity for each Euler factor, and absolute convergence and interchange of the full prime-trace series.
 UEF.Ch25.descent_lemma (original line 12506)
   The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
@@ -69,7 +70,7 @@ UEF.E33 (original line 3841)
 UEF.Erdos.power_law (original line 14380)
   The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.
 UEF.Riemann.transport_determinant (original line 10431)
-  The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the complex weights p^(−s), the double-series interchange, and the complex exponential–Euler product identity.
+  The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the agreement and modulus estimate for the constructed prime weights, the double-series interchange, and the complex exponential–Euler product identity.
 UEF.Riemann.unitarity (original line 10508)
   The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.
 UEF.Stone.UnitaryGroup.U_smooth (original line 11409)

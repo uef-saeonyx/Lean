@@ -52,6 +52,9 @@ SCOPE_DIFFERENCES = {
 RELATED_PROOFS = {
     'UEF.Ch24.B1_i': ('UEF.Riemann.complexExp_series',
                      'UEF.Riemann.localTrace_limit',
+                     'UEF.Riemann.localTrace_derivative_along',
+                     'UEF.Riemann.logNatSucc_step',
+                     'UEF.Riemann.primeWeight_zero',
                      'UEF.Riemann.localTrace_coordinate_bounds',
                      'UEF.Riemann.trace_coefficient_series_euler_factor',
                      'UEF.Num.C.SequenceLimit.rectangular_interchange',
@@ -67,7 +70,7 @@ RELATED_PROOFS = {
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact complex exponential is available through the convergent factorial series, and the trace converges for a single weight of squared norm at most 1/4. The original scope still requires construction of the complex prime powers, absolute convergence and interchange across all primes and trace indices, and the exponential identity with the actual zeta Euler product.',
+    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The original scope still requires proving agreement with the standard complex prime powers and their modulus bounds, the exponential identity for each Euler factor, and absolute convergence and interchange of the full prime-trace series.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
@@ -86,7 +89,7 @@ OPEN_FORMULAS = {
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',
     'UEF.Erdos.power_law': 'The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.',
     'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
-    'UEF.Riemann.transport_determinant': 'The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the complex weights p^(−s), the double-series interchange, and the complex exponential–Euler product identity.',
+    'UEF.Riemann.transport_determinant': 'The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the agreement and modulus estimate for the constructed prime weights, the double-series interchange, and the complex exponential–Euler product identity.',
     'UEF.Riemann.unitarity': 'The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.',
     'UEF.Stone.UnitaryGroup.U_smooth': 'The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.',
     'UEF.Stone.UnitaryGroup.dense_D': 'The original constructs a smooth compactly supported approximate identity and uses its orbit integrals to approximate every Hilbert-space vector in norm.',
