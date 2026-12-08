@@ -16686,15 +16686,15 @@ private theorem geometric_factor (c : R) (hc : le zero c) (δ : R) (gap : eq δ 
     have step := mul_le_mul_right (pow_nonneg_of_nonneg hc n) hle
     exact le_trans (le_congr (mul_assoc _ _ p) (eq_refl _) step) (geometric_factor c hc δ gap n)
 
-/-- Geometric decay with a positive gap below one. The proof uses a rational bound for the tail. -/
-theorem tends_pow_mul_zero (c d : R) (hc : le zero c) (gap : Pos (sub one c)) :
-    TendsTo (fun n => mul (pow c n) d) zero := (TendsTo.zero_iff _).mpr fun ε hε => by
+/-- An explicit natural cutoff for geometric decay with a positive gap below one. -/
+theorem pow_mul_bound_at (c d : R) (hc : le zero c) (gap : Pos (sub one c))
+    (ε : R) (hε : Pos ε) (n : Nat) (hn : ((gap.N + 1) * (hε.N + 1)) * kbound d ≤ n) :
+    le (abs (mul (pow c n) d)) ε := by
   let δ := sub one c
   let K := kbound d
   let a := gap.N
   let b := hε.N
   let N := ((a + 1) * (b + 1)) * K
-  refine ⟨N, fun n hn => ?_⟩
   have rational_cancel : Q.eq (Q.mul (Q.mul (Q.inv b) (Q.inv a)) (Q.over N 0)) (Q.over K 0) :=
     Q.eq_trans (Q.mul_congr (Q.eq_refl _) (Q.eq_symm
       (Q.eq_trans (Q.mul_congr (Q.over_mul (a + 1) (b + 1)) (Q.eq_refl _)) (Q.over_mul _ K))))
@@ -16729,6 +16729,11 @@ theorem tends_pow_mul_zero (c d : R) (hc : le zero c) (gap : Pos (sub one c)) :
     Alg.proveR [ε, f, p] (Alg.e 2 * (Alg.e 0 * Alg.e 1)) (Alg.e 0 * (Alg.e 1 * Alg.e 2)) rfl
   exact le_trans habs (le_trans (mul_le_mul_left hp hfe)
     (le_congr (eq_symm hreorder) (mul_one ε) (mul_le_mul_left hε.nonneg hfactor)))
+
+/-- Geometric decay with a positive gap below one. The proof uses a rational bound for the tail. -/
+theorem tends_pow_mul_zero (c d : R) (hc : le zero c) (gap : Pos (sub one c)) :
+    TendsTo (fun n => mul (pow c n) d) zero := (TendsTo.zero_iff _).mpr fun ε hε =>
+  ⟨((gap.N+1)*(hε.N+1))*kbound d, fun n hn => pow_mul_bound_at c d hc gap ε hε n hn⟩
 
 theorem TendsTo.const_mul_zero {x : Nat → R} (h : TendsTo x zero) (c : R) :
     TendsTo (fun n => mul c (x n)) zero := (TendsTo.zero_iff _).mpr fun ε hε => by
@@ -30096,11 +30101,15 @@ theorem complexExp_normSq (z : Num.C) :
     (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.eq_symm (complexExp_conj z)))
       (Num.C.eq_trans (Num.C.eq_symm (complexExp_add _ _)) (complexExp_congr h)))).1
 
+/-- The exact Dirichlet term with positive integer base `n+1`. -/
+def dirichletWeight (s : Num.C) (n : Nat) : Num.C :=
+  complexExp (Num.C.mul (Num.C.neg s) (Num.C.ofR (logNatSucc n)))
+
 set_option maxHeartbeats 1200000 in
-theorem primeWeight_normSq (s : Num.C) (p : {p : Nat // IntegralPlane.Prime p}) :
-    R.eq (Num.C.normSq (primeWeight s p))
-      (complexExp (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) (logNatSucc (p.val-1))))).re := by
-  let L : R := logNatSucc (p.val-1)
+theorem dirichletWeight_normSq (s : Num.C) (n : Nat) :
+    R.eq (Num.C.normSq (dirichletWeight s n))
+      (complexExp (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) (logNatSucc n)))).re := by
+  let L : R := logNatSucc n
   let z := Num.C.neg s *ᶜ Num.C.ofR L
   have hz : R.eq z.re (R.mul (R.neg s.re) L) :=
     Alg.proveR [s.re,s.im,L] ((-Alg.e 0) * Alg.e 2 - (-Alg.e 1) * 0) ((-Alg.e 0) * Alg.e 2) rfl
@@ -30110,6 +30119,12 @@ theorem primeWeight_normSq (s : Num.C) (p : {p : Nat // IntegralPlane.Prime p}) 
   have same : Num.C.eq (Num.C.ofR (R.add z.re z.re))
       (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) L)) := ⟨sum, R.eq_refl _⟩
   exact R.eq_trans (complexExp_normSq z) (complexExp_congr same).1
+
+set_option maxHeartbeats 1200000 in
+theorem primeWeight_normSq (s : Num.C) (p : {p : Nat // IntegralPlane.Prime p}) :
+    R.eq (Num.C.normSq (primeWeight s p))
+      (complexExp (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) (logNatSucc (p.val-1))))).re :=
+  dirichletWeight_normSq s (p.val-1)
 
 end UEF.Riemann
 
@@ -31093,6 +31108,590 @@ theorem strong_continuity_limit :
     (R.le_trans (kernelDisplacement_bound s (R.le_trans margin done)) doubled)
 
 end UEF.Ch28
+
+namespace UEF.Riemann
+
+open Num
+
+private theorem adjacent_block_inverse (m : Nat) :
+    Q.eq (Q.mul (Q.over (m+1) 0) (Q.inv (m+m+1))) (Q.inv 1) := by
+  unfold Q.eq
+  rw [Q.d_mul]
+  change Z.eq (Z.scale (Z.mul (Z.ofNat (m+1)) Z.one) 2)
+    (Z.scale Z.one (1 * ((m+m+1)+1)))
+  apply Z.eq_of_parts
+  · change ((m+1) * 1 + 0 * 0) * 2 = 1 * (1 * ((m+m+1)+1))
+    rw [Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.one_mul, Nat.one_mul, Nat.mul_two]
+    exact (Nat.add_assoc (m+1) m 1).symm.trans (congrArg (·+1) (Nat.add_right_comm m 1 m))
+  · change ((m+1)*0 + 0*1)*2 = 0*(1*((m+m+1)+1))
+    rw [Nat.mul_zero, Nat.zero_mul, Nat.zero_mul]
+
+private theorem count_real_sum_one (n : Nat) :
+    R.eq (FiniteSpectral.sumReal (fun _ => R.one) n) (R.ofQ (Q.over n 0)) := by
+  induction n with
+  | zero => exact R.eq_refl _
+  | succ n ih =>
+    exact R.eq_trans (R.add_congr ih (R.eq_refl _))
+      (R.eq_trans (R.eq_symm (Alg.RR.ofQ_add _ _)) (R.ofQ_congr (Q.over_add n 1 0)))
+
+theorem logNatSucc_mono {m n : Nat} (h : m ≤ n) : R.le (logNatSucc m) (logNatSucc n) := by
+  obtain ⟨k, hk⟩ := Nat.le.dest h
+  have aux (j : Nat) : R.le (logNatSucc m) (logNatSucc (m+j)) := by
+    induction j with
+    | zero => exact R.le_refl _
+    | succ j ih =>
+      exact R.le_trans ih (R.le_congr (R.add_zero _) (R.eq_refl _)
+        (R.add_le_add (R.le_refl _) (R.le_trans (R.positive_inv (m+j+1)).nonneg
+          (adjacentNaturalLog_lower (m+j)))))
+  exact hk ▸ aux k
+
+/-- Doubling a positive integer adds at least one half to the exact
+    logarithm. This is a finite sum of adjacent reciprocal lower bounds. -/
+theorem logNatSucc_doubling_lower (m : Nat) :
+    R.le (R.add (logNatSucc m) traceHalf) (logNatSucc (m+(m+1))) := by
+  let q := R.ofQ (Q.inv (m+m+1))
+  let a := fun j => adjacentNaturalLog (m+j)
+  have each (j : Nat) (h : j < m+1) : R.le (R.mul q R.one) (a j) := by
+    have index : m+j+1 ≤ m+m+1 := Nat.add_le_add_right
+      (Nat.add_le_add_left (Nat.le_of_lt_succ h) m) 1
+    exact R.le_congr (R.eq_symm (R.mul_one _)) (R.eq_refl _)
+      (R.le_trans (R.ofQ_le_ofQ (Q.inv_le index)) (adjacentNaturalLog_lower (m+j)))
+  have mass : R.le (FiniteSpectral.sumReal (fun _ => R.mul q R.one) (m+1))
+      (FiniteSpectral.sumReal a (m+1)) :=
+    FiniteSpectral.sumReal_le (m+1) each
+  have value : R.eq (FiniteSpectral.sumReal (fun _ => R.mul q R.one) (m+1)) traceHalf :=
+    R.eq_trans (FiniteSpectral.sumReal_scale (m+1) q _)
+      (R.eq_trans (R.mul_congr (R.eq_refl q) (count_real_sum_one (m+1)))
+        (R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+          (R.ofQ_congr (adjacent_block_inverse m)))))
+  exact R.le_congr (R.eq_refl _) (R.eq_symm (sumReal_splice adjacentNaturalLog m (m+1)))
+    (R.add_le_add (R.le_refl _) (R.le_congr value (R.eq_refl _) mass))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+private def dyadicIndex : Nat → Nat
+  | 0 => 0
+  | k+1 => dyadicIndex k + (dyadicIndex k + 1)
+
+private theorem dyadicIndex_plus_one : ∀ k, dyadicIndex k + 1 = 2^k
+  | 0 => rfl
+  | k+1 => by
+    let m := dyadicIndex k
+    change m+(m+1)+1 = 2^k*2
+    rw [Nat.mul_two, ← dyadicIndex_plus_one k]
+    exact Nat.add_right_comm m (m+1) 1
+
+private theorem log_dyadicIndex_lower : ∀ k,
+    R.le (R.mul (R.ofQ (Q.over k 0)) traceHalf) (logNatSucc (dyadicIndex k))
+  | 0 => R.le_of_eq (Alg.proveR [] (0*Alg.k (Q.inv 1)) 0 rfl)
+  | k+1 => by
+    have plus : R.eq (R.add (R.mul (R.ofQ (Q.over k 0)) traceHalf) traceHalf)
+        (R.mul (R.ofQ (Q.over (k+1) 0)) traceHalf) :=
+      R.eq_trans (Alg.proveR [R.ofQ (Q.over k 0),traceHalf] (Alg.e 0*Alg.e 1+Alg.e 1)
+        ((Alg.e 0+1)*Alg.e 1) rfl)
+        (R.mul_congr (R.eq_trans (R.eq_symm (Alg.RR.ofQ_add _ _))
+          (R.ofQ_congr (Q.over_add k 1 0))) (R.eq_refl _))
+    exact R.le_trans (R.le_congr plus (R.eq_refl _) (R.add_le_add (log_dyadicIndex_lower k) (R.le_refl _)))
+      (logNatSucc_doubling_lower (dyadicIndex k))
+
+theorem logNatSucc_dyadic_lower {m k : Nat} (h : 2^k ≤ m+1) :
+    R.le (R.mul (R.ofQ (Q.over k 0)) traceHalf) (logNatSucc m) := by
+  have order : dyadicIndex k+1 ≤ m+1 := by
+    rw [dyadicIndex_plus_one k]
+    exact h
+  exact R.le_trans (log_dyadicIndex_lower k) (logNatSucc_mono (Nat.le_of_succ_le_succ order))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+private def expReal (x : R) : R := (complexExp (Num.C.ofR x)).re
+
+private theorem expReal_add (x y : R) :
+    R.eq (expReal (R.add x y)) (R.mul (expReal x) (expReal y)) := by
+  let a := expReal x
+  let b := expReal y
+  have arg : Num.C.eq (Num.C.ofR (R.add x y)) (Num.C.add (Num.C.ofR x) (Num.C.ofR y)) :=
+    ⟨R.eq_refl _, Alg.proveR [] 0 (0 + 0) rfl⟩
+  have h := Num.C.eq_trans (complexExp_congr arg) (complexExp_add (Num.C.ofR x) (Num.C.ofR y))
+  exact R.eq_trans h.1
+    (R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr
+      (R.mul_congr (complexExp_ofR_real x) (complexExp_ofR_real y))))
+      (Alg.proveR [a,b] (Alg.e 0 * Alg.e 1-0*0) (Alg.e 0*Alg.e 1) rfl))
+
+private theorem expReal_one_add_le {x : R} (hx : R.le R.zero x) :
+    R.le (R.add R.one x) (expReal x) := by
+  let a := exponentialTerm (Num.C.ofR x)
+  have prefixes (n : Nat) : R.le (R.add R.one x) (CyclicModes.sum a (2+n)).re := by
+    induction n with
+    | zero => exact R.le_of_eq (R.eq_symm (exponential_partial_two (Num.C.ofR x)).1)
+    | succ k ih =>
+      exact R.le_congr (R.add_zero _) (R.eq_refl _)
+        (R.add_le_add ih (exponential_real_term_nonneg x hx (2+k)))
+  exact (((complexExp_series (Num.C.ofR x)).1).reindex (fun n => 2+n)
+    (fun n => Nat.le_add_left _ _)).upper_of_le prefixes
+
+set_option maxHeartbeats 1200000 in
+private theorem expReal_neg_mul (x : R) :
+    R.eq (R.mul (expReal (R.neg x)) (expReal x)) R.one := by
+  have h := expReal_add (R.neg x) x
+  have sum : R.eq (R.add (R.neg x) x) R.zero :=
+    R.eq_trans (R.add_comm _ _) (R.add_neg x)
+  have arg : Num.C.eq (Num.C.ofR (R.add (R.neg x) x)) Num.C.zero := ⟨sum,R.eq_refl _⟩
+  have e : R.eq (expReal (R.add (R.neg x) x)) R.one :=
+    (Num.C.eq_trans (complexExp_congr arg) complexExp_zero).1
+  exact R.eq_trans (R.eq_symm h) e
+
+set_option maxHeartbeats 1200000 in
+/-- The exponential of a strictly negative real has a positive gap below one. -/
+def expReal_neg_gap {x : R} (hx : R.Pos x) :
+    R.Pos (R.sub R.one (expReal (R.neg x))) := by
+  let M := expReal x
+  let q := expReal (R.neg x)
+  let g := R.sub R.one q
+  let n := R.kbound M
+  let K := R.ofQ (Q.over (n+1) 0)
+  let inv := R.ofQ (Q.inv n)
+  have invPos : R.Pos inv := R.positive_inv n
+  have Mle : R.le M K :=
+    R.le_trans (R.le_abs _) (R.le_trans (R.abs_le_natBound M)
+      (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ n))))
+  have neg : R.le (R.neg x) R.zero :=
+    R.le_congr (R.eq_refl _) R.neg_zero (R.neg_le_neg hx.nonneg)
+  have qle : R.le q R.one := R.le_congr (R.eq_refl _) complexExp_zero.1 (complexExp_ofR_mono neg)
+  have g0 : R.le R.zero g := (R.le_iff_sub_nonneg _ _).mp qle
+  have productGap : R.eq (R.mul g M) (R.sub M R.one) :=
+    R.eq_trans (Alg.proveR [q,M] ((1-Alg.e 0)*Alg.e 1) (Alg.e 1-Alg.e 0*Alg.e 1) rfl)
+      (R.add_congr (R.eq_refl _) (R.neg_congr (expReal_neg_mul x)))
+  have margin : R.le x (R.mul g M) :=
+    R.le_congr (Alg.proveR [x] (1+Alg.e 0-1) (Alg.e 0) rfl) (R.eq_symm productGap)
+      (R.add_le_add (expReal_one_add_le hx.nonneg) (R.le_refl (R.neg R.one)))
+  have grow : R.le x (R.mul g K) :=
+    R.le_trans margin (R.mul_le_mul_left g0 Mle)
+  have unit : R.eq (R.mul K inv) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over n)))
+  have undo : R.eq (R.mul (R.mul g K) inv) g :=
+    R.eq_trans (R.mul_assoc _ _ _)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) unit) (R.mul_one _))
+  exact (hx.mul invPos).of_le (R.le_congr (R.eq_refl _) undo
+    (R.mul_le_mul_right invPos.nonneg grow))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private abbrev natReal (n : Nat) : R := R.ofQ (Q.over n 0)
+
+private theorem expReal_congr {x y : R} (h : R.eq x y) :
+    R.eq (expReal x) (expReal y) := by
+  have z : Num.C.eq (Num.C.ofR x) (Num.C.ofR y) := ⟨h, R.eq_refl R.zero⟩
+  exact (complexExp_congr z).1
+
+private theorem expReal_nat_mul (x : R) (n : Nat) :
+    R.eq (expReal (natReal n *ᵣ x)) (R.pow (expReal x) n) := by
+  induction n with
+  | zero =>
+    have z : R.eq (natReal 0 *ᵣ x) R.zero := Alg.zero_mul Alg.RR x
+    have h := expReal_congr z
+    exact R.eq_trans h complexExp_zero.1
+  | succ n ih =>
+    have ns : R.eq (natReal n +ᵣ R.one) (natReal (n+1)) :=
+      R.eq_trans (R.eq_symm (Alg.RR.ofQ_add (Q.over n 0) Q.one))
+        (R.ofQ_congr (Q.over_add n 1 0))
+    have signed : R.eq (natReal (n+1) *ᵣ x) (x +ᵣ natReal n *ᵣ x) :=
+      R.eq_trans (R.mul_congr (R.eq_symm ns) (R.eq_refl x))
+        (Alg.proveR [natReal n,x] ((Alg.e 0+1)*Alg.e 1) (Alg.e 1+Alg.e 0*Alg.e 1) rfl)
+    have h : R.eq (expReal (natReal (n+1) *ᵣ x)) (expReal (x +ᵣ natReal n *ᵣ x)) :=
+      expReal_congr signed
+    have ih' : R.eq (expReal x *ᵣ expReal (natReal n *ᵣ x)) (R.pow (expReal x) (n+1)) :=
+      R.mul_congr (R.eq_refl (expReal x)) ih
+    exact R.eq_trans h (R.eq_trans (expReal_add x (natReal n *ᵣ x)) ih')
+
+set_option maxHeartbeats 1500000 in
+/-- A term of the Dirichlet series is bounded by its reciprocal base times
+    the corresponding power of a single geometric ratio. -/
+theorem dirichletWeight_dyadic_coordinate_bound (s : Num.C)
+    (hs : R.le R.one s.re) (n k : Nat) (hk : 2^k ≤ n+1) :
+    R.le (Num.C.coordinateNorm (dirichletWeight s n))
+      (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n)))
+        (R.pow (expReal (R.neg (R.mul (R.sub s.re R.one) traceHalf))) k)) := by
+  let L := logNatSucc n
+  let d := s.re -ᵣ R.one
+  let v := expReal (R.neg L)
+  let dL := R.neg (d *ᵣ L)
+  let w := expReal dL
+  let qarg := R.neg (d *ᵣ traceHalf)
+  let q := expReal qarg
+  let z := dirichletWeight s n
+  let m := v *ᵣ w
+  let a := R.neg (R.add s.re s.re) *ᵣ L
+  have d0 : R.le R.zero d := (R.le_iff_sub_nonneg _ _).mp hs
+  have normReal : R.eq (Num.C.normSq z) (expReal a) := dirichletWeight_normSq s n
+  have arg : R.eq a (R.add (R.add (R.neg L) dL) (R.add (R.neg L) dL)) :=
+    Alg.proveR [s.re,L] ((-(Alg.e 0+Alg.e 0))*Alg.e 1)
+      ((-Alg.e 1 + -((Alg.e 0-1)*Alg.e 1)) + (-Alg.e 1 + -((Alg.e 0-1)*Alg.e 1))) rfl
+  let u := R.neg L +ᵣ dL
+  have expand : R.eq (expReal u) m := expReal_add (R.neg L) dL
+  have expSquare : R.eq (expReal (u +ᵣ u)) (m *ᵣ m) :=
+    R.eq_trans (expReal_add u u) (R.mul_congr expand expand)
+  have z2 : R.eq (Num.C.normSq z) (m *ᵣ m) :=
+    R.eq_trans normReal (R.eq_trans (expReal_congr arg) expSquare)
+  have m0 : R.le R.zero m :=
+    R.mul_nonneg (complexExp_ofR_nonneg (R.neg L)) (complexExp_ofR_nonneg dL)
+  have coord {u : R} (hu : R.le (R.mul u u) (Num.C.normSq z)) : R.le (R.abs u) m :=
+    R.le_of_square_le_square (R.abs_nonneg _) m0
+      (R.le_congr (R.eq_symm (R.square_abs _)) z2 hu)
+  have sum : R.le (Num.C.coordinateNorm z) (R.mul (natReal 2) m) :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [m] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl)
+      (R.add_le_add (coord (re_square_le_normSq z)) (coord (im_square_le_normSq z)))
+  have order : R.le dL (R.mul (natReal k) qarg) :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [d,natReal k,traceHalf]
+      (-(Alg.e 0 * (Alg.e 1 * Alg.e 2))) (Alg.e 1 * -(Alg.e 0*Alg.e 2)) rfl)
+      (R.neg_le_neg (R.mul_le_mul_left d0 (logNatSucc_dyadic_lower hk)))
+  have wle : R.le w (R.pow q k) :=
+    R.le_congr (R.eq_refl w) (expReal_nat_mul qarg k) (complexExp_ofR_mono order)
+  have vEq : R.eq v (R.ofQ (Q.inv n)) := (complexExp_neg_logNatSucc n).1
+  have bound : R.le m (R.mul (R.ofQ (Q.inv n)) (R.pow q k)) :=
+    R.le_congr (R.eq_symm (R.mul_congr vEq (R.eq_refl _))) (R.eq_refl _)
+      (R.mul_le_mul_left (R.positive_inv n).nonneg wle)
+  exact R.le_trans sum (R.le_congr (R.eq_refl _) (R.eq_symm (R.mul_assoc _ _ _))
+    (R.mul_le_mul_left (R.ofQ_le_ofQ (Q.over_nonneg _ _)) bound))
+
+/-- The exact prime weight is the Dirichlet term at that prime. -/
+theorem primeWeight_dyadic_coordinate_bound (s : Num.C)
+    (hs : R.le R.one s.re) (p : {p : Nat // IntegralPlane.Prime p})
+    (k : Nat) (hk : 2^k ≤ (p.val-1)+1) :
+    R.le (Num.C.coordinateNorm (primeWeight s p))
+      (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv (p.val-1))))
+        (R.pow (expReal (R.neg (R.mul (R.sub s.re R.one) traceHalf))) k)) :=
+  dirichletWeight_dyadic_coordinate_bound s hs (p.val-1) k hk
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem mass_of_bounded_block (f : Nat → Num.C) (n : Nat) (B : R)
+    (bound : ∀ j, j < n → R.le (Num.C.coordinateNorm (f j)) B) :
+    R.le (normMass f n) (natReal n *ᵣ B) := by
+  have h : R.le (normMass f n) (FiniteSpectral.sumReal (fun _ => B) n) :=
+    FiniteSpectral.sumReal_le n bound
+  have effect : R.eq (FiniteSpectral.sumReal (fun _ => B) n) (natReal n *ᵣ B) := by
+    have eqn : R.eq (FiniteSpectral.sumReal (fun _ => B *ᵣ R.one) n)
+        (FiniteSpectral.sumReal (fun _ => B) n) :=
+      R.le_antisymm
+        (FiniteSpectral.sumReal_le n fun _ _ => R.le_of_eq (R.mul_one B))
+        (FiniteSpectral.sumReal_le n fun _ _ => R.le_of_eq (R.eq_symm (R.mul_one B)))
+    exact R.eq_trans (R.eq_symm eqn) (R.eq_trans (FiniteSpectral.sumReal_scale n B _)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (count_real_sum_one n)) (R.mul_comm _ _)))
+  exact R.le_congr (R.eq_refl _) effect h
+
+private theorem reciprocal_block_total (n : Nat) (B : R) :
+    R.eq (natReal (n+1) *ᵣ ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ B)) (natReal 2 *ᵣ B) := by
+  let q := R.ofQ (Q.inv n)
+  let len := natReal (n+1)
+  have unit : R.eq (len *ᵣ q) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over n)))
+  exact R.eq_trans
+    (Alg.proveR [len,q,B] (Alg.e 0*((2*Alg.e 1)*Alg.e 2)) ((Alg.e 0*Alg.e 1)*(2*Alg.e 2)) rfl)
+    (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR _))
+
+/-- Each dyadic block of an absolute series uses at most twice the
+    corresponding geometric power when terms carry a reciprocal index. -/
+theorem dyadic_block_mass (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k)) (k : Nat) :
+    R.le (normMass (fun j => a (dyadicIndex k+j)) (dyadicIndex k+1)) (natReal 2 *ᵣ R.pow q k) := by
+  let n := dyadicIndex k
+  let p := R.pow q k
+  have p0 : R.le R.zero p := real_power_nonneg q hq k
+  have two0 : R.le R.zero (natReal 2) := R.ofQ_le_ofQ (Q.over_nonneg _ _)
+  have each (j : Nat) (_ : j < n+1) :
+      R.le (Num.C.coordinateNorm (a (n+j))) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ p) := by
+    have le : n ≤ n+j := Nat.le_add_right _ _
+    have idx : 2^k ≤ (n+j)+1 := by
+      rw [← dyadicIndex_plus_one k]
+      exact Nat.add_le_add_right le 1
+    exact R.le_trans (bound (n+j) k idx) (R.mul_le_mul_right p0
+      (R.mul_le_mul_left two0 (R.ofQ_le_ofQ (Q.inv_le le))))
+  exact R.le_congr (R.eq_refl _) (reciprocal_block_total n p)
+    (mass_of_bounded_block (fun j => a (n+j)) (n+1) _ each)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private def dyadicSpan (k : Nat) : Nat → Nat
+  | 0 => 0
+  | j+1 => (dyadicIndex k + 1) + dyadicSpan (k+1) j
+
+private theorem dyadicSpan_end (k j : Nat) :
+    dyadicIndex k + dyadicSpan k j = dyadicIndex (k+j) := by
+  induction j generalizing k with
+  | zero => rfl
+  | succ j ih =>
+    change dyadicIndex k + ((dyadicIndex k + 1) + dyadicSpan (k+1) j) = dyadicIndex (k + (j+1))
+    rw [← Nat.add_assoc, ← show dyadicIndex (k+1) = dyadicIndex k + (dyadicIndex k + 1) from rfl,
+      ih (k+1), Nat.succ_add]
+    rfl
+
+private theorem dyadicIndex_ge_index (k : Nat) : k ≤ dyadicIndex k := by
+  induction k with
+  | zero => exact Nat.zero_le _
+  | succ k ih =>
+    change k+1 ≤ dyadicIndex k + (dyadicIndex k+1)
+    exact Nat.le_trans (Nat.succ_le_succ ih) (Nat.le_add_left _ _)
+
+private theorem geometric_block_step (p q i : R) (cancel : R.eq ((R.one -ᵣ q) *ᵣ i) R.one) :
+    R.eq ((natReal 2 *ᵣ p) +ᵣ ((natReal 2 *ᵣ (q *ᵣ p)) *ᵣ i))
+      ((natReal 2 *ᵣ p) *ᵣ i) := by
+  have expand : R.eq ((natReal 2 *ᵣ p) +ᵣ ((natReal 2 *ᵣ (q *ᵣ p)) *ᵣ i))
+      ((natReal 2 *ᵣ p) *ᵣ (R.one +ᵣ q *ᵣ i)) :=
+    Alg.proveR [p,q,i] (2 * Alg.e 0 + (2 * (Alg.e 1 * Alg.e 0)) * Alg.e 2)
+      ((2 * Alg.e 0) * (1 + Alg.e 1 * Alg.e 2)) rfl
+  have restore : R.eq (((R.one -ᵣ q) *ᵣ i) +ᵣ q *ᵣ i) i :=
+    Alg.proveR [q,i] ((1-Alg.e 0)*Alg.e 1 + Alg.e 0*Alg.e 1) (Alg.e 1) rfl
+  exact R.eq_trans expand (R.mul_congr (R.eq_refl _)
+    (R.eq_trans (R.add_congr (R.eq_symm cancel) (R.eq_refl _)) restore))
+
+private theorem dyadic_span_mass (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.sub R.one q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (k j : Nat) :
+    R.le (normMass (fun t => a (dyadicIndex k+t)) (dyadicSpan k j))
+      ((natReal 2 *ᵣ R.pow q k) *ᵣ R.recipPos (R.sub R.one q) gap) := by
+  let i := R.recipPos (R.sub R.one q) gap
+  induction j generalizing k with
+  | zero =>
+    exact R.mul_nonneg (R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg _ _))
+      (real_power_nonneg q hq k)) gap.recip_nonneg
+  | succ j ih =>
+    let m := dyadicIndex k
+    let l := m+1
+    let t := dyadicSpan (k+1) j
+    let f := fun n => a (m+n)
+    let tail := fun n => a (dyadicIndex (k+1)+n)
+    have left := dyadic_block_mass a q hq bound k
+    have right := ih (k+1)
+    have tailEq : R.eq (normMass (fun n => f (l+n)) t) (normMass tail t) := by
+      apply R.le_antisymm
+      · apply FiniteSpectral.sumReal_le
+        intro n _
+        change R.le (Num.C.coordinateNorm (a (m+(l+n))))
+          (Num.C.coordinateNorm (a ((m+l)+n)))
+        exact (Nat.add_assoc m l n).symm ▸ R.le_refl (Num.C.coordinateNorm (a (m+(l+n))))
+      · apply FiniteSpectral.sumReal_le
+        intro n _
+        change R.le (Num.C.coordinateNorm (a ((m+l)+n)))
+          (Num.C.coordinateNorm (a (m+(l+n))))
+        exact (Nat.add_assoc m l n) ▸ R.le_refl (Num.C.coordinateNorm (a ((m+l)+n)))
+    have split : R.eq (normMass f (l+t)) (normMass f l +ᵣ normMass tail t) :=
+      R.eq_trans (sumReal_splice (fun n => Num.C.coordinateNorm (f n)) l t)
+        (R.add_congr (R.eq_refl _) tailEq)
+    exact R.le_congr (R.eq_symm split)
+      (geometric_block_step (R.pow q k) q i (R.mul_recipPos _ gap))
+      (R.add_le_add left right)
+
+/-- A tail beginning at a dyadic boundary is bounded uniformly in its length. -/
+theorem dyadic_tail_mass (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.sub R.one q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (k n : Nat) :
+    R.le (normMass (fun j => a (dyadicIndex k+j)) n)
+      ((natReal 2 *ᵣ R.pow q k) *ᵣ R.recipPos (R.sub R.one q) gap) := by
+  have endLe : dyadicIndex k + n ≤ dyadicIndex (k+(dyadicIndex k+n)) :=
+    Nat.le_trans (Nat.le_add_left _ _) (dyadicIndex_ge_index _)
+  let m := dyadicIndex k
+  let j := m+n
+  let len := dyadicSpan k j
+  have le : m+n ≤ m+len := (dyadicSpan_end k j).symm ▸ endLe
+  have commuted : n+m ≤ len+m := by
+    rw [Nat.add_comm n m, Nat.add_comm len m]
+    exact le
+  have spanLe : n ≤ len := N.le_of_add_le_add_right commuted
+  exact R.le_trans (normMass_mono _ spanLe)
+    (dyadic_span_mass a q hq gap bound k (dyadicIndex k+n))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem dyadicIndex_mono {m n : Nat} (h : m ≤ n) : dyadicIndex m ≤ dyadicIndex n := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step _ ih => exact Nat.le_trans ih (Nat.le_add_right _ _)
+
+private abbrev dyadicScale (q : R) (gap : R.Pos (R.one -ᵣ q)) : R :=
+  natReal 2 *ᵣ R.recipPos (R.one -ᵣ q) gap
+
+private def dyadicSeriesCut (q : R) (gap : R.Pos (R.one -ᵣ q)) (m : Nat) : Nat :=
+  dyadicIndex (((gap.N+1)*(3*(m+1)+1)) * R.kbound (dyadicScale q gap))
+
+private theorem dyadicSeriesCut_mono (q : R) (gap : R.Pos (R.one -ᵣ q))
+    (m n : Nat) (h : m ≤ n) : dyadicSeriesCut q gap m ≤ dyadicSeriesCut q gap n :=
+  dyadicIndex_mono (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.succ_le_succ
+    (Nat.mul_le_mul_left _ (Nat.succ_le_succ h)))))
+
+private theorem dyadic_tail_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (m n : Nat) :
+    R.le (normMass (fun j => a (dyadicSeriesCut q gap m+j)) n) (R.ofQ (Q.inv m)) := by
+  let D := dyadicScale q gap
+  let k := ((gap.N+1)*(3*(m+1)+1))*R.kbound D
+  let B := R.ofQ (Q.inv m)
+  have cutoff : ((gap.N+1)*((R.positive_inv m).N+1))*R.kbound D ≤ k := Nat.le_refl _
+  have decays : R.le (R.abs (R.pow q k *ᵣ D)) B :=
+    R.pow_mul_bound_at q D hq gap B (R.positive_inv m) k cutoff
+  have move : R.eq ((natReal 2 *ᵣ R.pow q k) *ᵣ R.recipPos (R.one -ᵣ q) gap)
+      (R.pow q k *ᵣ D) :=
+    Alg.proveR [R.pow q k,R.recipPos (R.one -ᵣ q) gap]
+      ((2*Alg.e 0)*Alg.e 1) (Alg.e 0*(2*Alg.e 1)) rfl
+  exact R.le_trans (R.le_congr (R.eq_refl _) move (dyadic_tail_mass a q hq gap bound k n))
+    (R.le_trans (R.le_abs _) decays)
+
+private theorem dyadic_sample_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (m n : Nat) (cut : dyadicSeriesCut q gap m ≤ n) :
+    R.le (Num.C.coordinateNorm (Num.C.sub (CyclicModes.sum a n)
+      (CyclicModes.sum a (dyadicSeriesCut q gap m)))) (R.ofQ (Q.inv m)) := by
+  let start := dyadicSeriesCut q gap m
+  obtain ⟨d, e⟩ := Nat.le.dest cut
+  let T := CyclicModes.sum (fun j => a (start+j)) d
+  let S := CyclicModes.sum a start
+  have split : Num.C.eq (CyclicModes.sum a n) (Num.C.add S T) :=
+    e ▸ sum_range_splice a start d
+  have move : Num.C.eq (Num.C.sub (CyclicModes.sum a n) S) T :=
+    Num.C.eq_trans (Num.C.add_congr split (Num.C.eq_refl _))
+      (Alg.proveComplex [S,T] (Alg.e 0+Alg.e 1-Alg.e 0) (Alg.e 1) rfl)
+  exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr move)) (R.eq_refl _)
+    (R.le_trans (coordinateNorm_sum_le (fun j => a (start+j)) d)
+      (dyadic_tail_error a q hq gap bound m d))
+
+private theorem dyadic_sample_re (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (m n : Nat) (cut : dyadicSeriesCut q gap m ≤ n) :
+    R.le (R.abs ((CyclicModes.sum a n).re -ᵣ (CyclicModes.sum a (dyadicSeriesCut q gap m)).re))
+      (R.ofQ (Q.inv m)) :=
+  let t := Num.C.sub (CyclicModes.sum a n) (CyclicModes.sum a (dyadicSeriesCut q gap m))
+  have h : R.le (R.abs t.re) (Num.C.coordinateNorm t) :=
+    R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
+  R.le_trans h (dyadic_sample_error a q hq gap bound m n cut)
+
+private theorem dyadic_sample_im (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
+    (m n : Nat) (cut : dyadicSeriesCut q gap m ≤ n) :
+    R.le (R.abs ((CyclicModes.sum a n).im -ᵣ (CyclicModes.sum a (dyadicSeriesCut q gap m)).im))
+      (R.ofQ (Q.inv m)) :=
+  let t := Num.C.sub (CyclicModes.sum a n) (CyclicModes.sum a (dyadicSeriesCut q gap m))
+  have h : R.le (R.abs t.im) (Num.C.coordinateNorm t) :=
+    R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _) (R.add_le_add (R.abs_nonneg _) (R.le_refl _))
+  R.le_trans h (dyadic_sample_error a q hq gap bound m n cut)
+
+/-- Sum a complex series given a geometric bound on its dyadic blocks,
+    using an explicit reciprocal modulus for its partial sums. -/
+def dyadicSeriesLimit (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k)) : Num.C :=
+  ⟨R.ofReciprocalSampling (fun n => (CyclicModes.sum a n).re) (dyadicSeriesCut q gap)
+      (dyadicSeriesCut_mono q gap) (dyadic_sample_re a q hq gap bound),
+    R.ofReciprocalSampling (fun n => (CyclicModes.sum a n).im) (dyadicSeriesCut q gap)
+      (dyadicSeriesCut_mono q gap) (dyadic_sample_im a q hq gap bound)⟩
+
+theorem dyadicSeriesLimit_converges (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+    (gap : R.Pos (R.one -ᵣ q))
+    (bound : ∀ n k, 2^k ≤ n+1 →
+      R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k)) :
+    Num.C.SequenceLimit (CyclicModes.sum a) (dyadicSeriesLimit a q hq gap bound) :=
+  ⟨R.ofReciprocalSampling_limit (fun n => (CyclicModes.sum a n).re) (dyadicSeriesCut q gap)
+      (dyadicSeriesCut_mono q gap) (dyadic_sample_re a q hq gap bound),
+    R.ofReciprocalSampling_limit (fun n => (CyclicModes.sum a n).im) (dyadicSeriesCut q gap)
+      (dyadicSeriesCut_mono q gap) (dyadic_sample_im a q hq gap bound)⟩
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+private abbrev halfPlaneGap (s : Num.C) : R :=
+  R.mul (R.sub s.re R.one) traceHalf
+
+private abbrev dyadicRate (s : Num.C) : R := expReal (R.neg (halfPlaneGap s))
+
+private theorem dyadicRate_nonneg (s : Num.C) : R.le R.zero (dyadicRate s) :=
+  complexExp_ofR_nonneg (R.neg (halfPlaneGap s))
+
+private def dyadicRate_gap (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    R.Pos (R.sub R.one (dyadicRate s)) :=
+  expReal_neg_gap (hs.mul (R.positive_inv 1))
+
+private theorem dirichletWeight_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (n k : Nat) (hk : 2^k ≤ n+1) :
+    R.le (Num.C.coordinateNorm (dirichletWeight s n))
+      (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
+  dirichletWeight_dyadic_coordinate_bound s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) n k hk
+
+/-- The sum of the Dirichlet series built from exact complex weights in
+    the half-plane `Re(s) > 1`, with the positive gap carried as data. -/
+def zetaDirichlet (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
+  dyadicSeriesLimit (dirichletWeight s) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (dirichletWeight_dyadic_bound s hs)
+
+theorem zetaDirichlet_series (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (CyclicModes.sum (dirichletWeight s)) (zetaDirichlet s hs) :=
+  dyadicSeriesLimit_converges (dirichletWeight s) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (dirichletWeight_dyadic_bound s hs)
+
+/-- The actual Dirichlet terms have a reciprocal bound on every finite
+    absolute tail starting at the specified cutoff. -/
+theorem zetaDirichlet_tail (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m n : Nat) :
+    R.le (normMass (fun j => dirichletWeight s (dyadicSeriesCut (dyadicRate s)
+      (dyadicRate_gap s hs) m+j)) n) (R.ofQ (Q.inv m)) :=
+  dyadic_tail_error (dirichletWeight s) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (dirichletWeight_dyadic_bound s hs) m n
+
+end UEF.Riemann
 
 end EulerTraceSource
 

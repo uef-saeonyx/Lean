@@ -123,6 +123,8 @@ RELATED_PROOFS = {
     'UEF.Ch24.B1_i': ('UEF.Riemann.complexExp_series',
                      'UEF.Riemann.complexExp_add',
                      'UEF.Riemann.primeWeight_normSq',
+                     'UEF.Riemann.zetaDirichlet_series',
+                     'UEF.Riemann.zetaDirichlet_tail',
                      'UEF.Riemann.primeTrace_euler_factor',
                      'UEF.Riemann.finitePrimeTrace_eulerProduct',
                      'UEF.Riemann.localTrace_limit',
@@ -150,7 +152,7 @@ RELATED_PROOFS = {
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The open step is absolute convergence and interchange over all primes and trace indices, with identification of the limit as actual zeta on Re(s) > 1.',
+    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The exact complex Dirichlet series now converges absolutely on Re(s) > 1 with an explicit tail modulus. The prime-trace interchange and equality of the resulting infinite Euler product with the Dirichlet series remain to be proved.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',

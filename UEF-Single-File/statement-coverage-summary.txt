@@ -32,6 +32,7 @@ The logarithms of integers at least two have a positive rational lower bound. Th
 The exact exponential obeys the addition-to-product law. Its inverse identity, real-axis property, and squared-norm formula give the squared norm of each constructed prime weight. These proofs have zero axiom dependencies.
 The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
+Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The complete prime-trace interchange and the Euler-product identification are still required.
 
 The seven channels of the universal K7 construction
 Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
@@ -57,7 +58,7 @@ Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equi
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
-  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The open step is absolute convergence and interchange over all primes and trace indices, with identification of the limit as actual zeta on Re(s) > 1.
+  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The exact complex Dirichlet series now converges absolutely on Re(s) > 1 with an explicit tail modulus. The prime-trace interchange and equality of the resulting infinite Euler product with the Dirichlet series remain to be proved.
 UEF.Ch25.descent_lemma (original line 12506)
   The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
