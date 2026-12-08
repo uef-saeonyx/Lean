@@ -7324,7 +7324,7 @@ theorem enstrophy_step5 (dy y w stretch Bback diss Cu CUEF ν : R)
       ((2 * Alg.e 0) * Alg.e 1 + (2 * Alg.e 4) * Alg.e 5 - (2 * Alg.e 2) * Alg.e 3) rfl
   exact R.le_congr hsum hbound (R.add_le_add hh hh)
 
-/-- The exact arithmetic component of the Serrin estimate. -/
+/-- The exact arithmetic inequality used in the Serrin argument. -/
 theorem serrin (CS B2 g : R) (hCS : R.le R.zero CS) (hg : R.le g B2) :
     R.le (R.mul CS g) (R.mul CS B2) ∧
       Q.eq (Q.add Q.zero (S6.fr 3 6)) (S6.fr 1 2) ∧ Q.le (S6.fr 1 2) Q.one :=
@@ -16752,7 +16752,7 @@ theorem TendsTo.const_mul_zero {x : Nat → R} (h : TendsTo x zero) (c : R) :
   exact le_trans (abs_mul_le c (x n)) (le_trans (mul_le_mul_left (abs_nonneg c) (hN n hn))
     (le_congr (eq_symm rearrange) (mul_one ε) (mul_le_mul_left hε.nonneg hunit)))
 
-/-- A strict separation of numerical approximations entails the opposite weak order. -/
+/-- Strictly separated rational samples determine the opposite weak order. -/
 theorem le_of_not_reverse_le {a b : R} (hne : ¬ le b a) : le a b := by
   intro n
   rcases Q.le_total (a.seq n) (Q.add (b.seq n) (Q.add (Q.inv n) (Q.inv n))) with h | h
@@ -23520,7 +23520,7 @@ namespace UEF.Ch28
 
 open Num Complexity
 
-/-- The isometry estimate extends from a chosen approximation to the whole finite-coordinate space. -/
+/-- The exact isometry bound extends from the finite-coordinate comparison point. -/
 theorem strong_continuity_extend (xs : List α) (U : (α → R) → α → R)
     (iso : ∀ a b, R.eq (coordinateDistance xs (U a) (U b)) (coordinateDistance xs a b))
     (f g : α → R) (ε : R) (close : R.lt (coordinateDistance xs f g) ε) :
@@ -24070,7 +24070,7 @@ theorem theorem_xi1_3_step5 (xs : List α) (E : (α → R) → R) (L : R)
     (Alg.proveR [E wstar, c *ᵣ (p *ᵣ p)] ((Alg.e 0 + Alg.e 1) - Alg.e 0) (Alg.e 1) rfl)
     (R.add_le_add excess (R.le_refl (R.neg (E wstar))))
 
-/-- The distance estimate holds for any nonnegative decay factor. -/
+/-- The exact distance bound holds for every nonnegative decay factor. -/
 theorem theorem_xi1_3_step6 (d₂ ej e₀ μ L pSq factor : R)
     (positive : R.Pos μ) (factorNonneg : R.le R.zero factor)
     (growth : R.le d₂ ((R.ofQ (Q.over 2 0) *ᵣ R.recipPos μ positive) *ᵣ ej))
@@ -32208,7 +32208,7 @@ def finiteEulerProduct_pos (s : Nat) (hs : 2 ≤ s) :
 def inverseEulerProduct (s : Nat) (hs : 2 ≤ s) (n : Nat) : R :=
   R.recipPos (finiteEulerProduct s n) (finiteEulerProduct_pos s hs n)
 
-/-- Quantitative Euler-product approximation for the exact Dirichlet series. -/
+/-- Exact bounds for the finite Euler products and the Dirichlet series. -/
 theorem naturalEulerProduct_error (s : Nat) (hs : 2 ≤ s) (n : Nat) :
     R.le (inverseEulerProduct s hs (n+1)) (naturalZeta s hs) ∧
     R.le (R.sub (naturalZeta s hs) (inverseEulerProduct s hs (n+1)))
@@ -37394,6 +37394,112 @@ theorem laplaceKernel_abs_envelope (a t x : R) (ha : R.Pos a) (hx : R.le R.zero 
   R.le_trans (dampedExp_abs_real a t x) (expNeg_halfSquare_bound a x ha.nonneg hx)
 
 end UEF.Riemann
+
+namespace UEF.Ch28
+
+open Num Riemann
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+/-- The existing scalar kernel evaluated by the exact factorial-series exponential. -/
+private def exactKernelExponential : KernelExponential :=
+  ⟨expReal, fun h => expReal_congr h, complexExp_zero.1⟩
+
+private abbrev exactKernel (x : R) : R :=
+  K exactKernelExponential x
+
+theorem K_zero_exact : R.eq (exactKernel R.zero) R.one :=
+  K_zero exactKernelExponential
+
+theorem K_even_exact (x : R) : R.eq (exactKernel (R.neg x)) (exactKernel x) :=
+  K_even exactKernelExponential x
+
+theorem translate_exact (x s y : R) :
+    R.eq (exactKernel (x +ᵣ s -ᵣ y)) (exactKernel (x -ᵣ (y -ᵣ s))) :=
+  translate exactKernelExponential x s y
+
+theorem translate_inner_exact (a b s : R) :
+    R.eq (exactKernel ((a -ᵣ s) -ᵣ (b -ᵣ s))) (exactKernel (a -ᵣ b)) :=
+  translate_inner exactKernelExponential a b s
+
+theorem strong_continuity_kernel_exact (s : R) :
+    R.eq ((exactKernel R.zero -ᵣ natReal 2 *ᵣ exactKernel s) +ᵣ exactKernel R.zero)
+      (natReal 2 *ᵣ (R.one -ᵣ expReal (R.neg (R.abs s *ᵣ R.ofQ (S6.fr 1 2))))) :=
+  strong_continuity_kernel exactKernelExponential s
+
+private def phaseArgument (t x : R) : Num.C :=
+  ⟨R.zero, t *ᵣ x⟩
+
+private def phaseValue (t x : R) : Num.C := complexExp (phaseArgument t x)
+
+private theorem phaseArgument_difference (t x y : R) :
+    phaseArgument t (x -ᵣ y) ≃ᶜ phaseArgument t x +ᶜ Num.C.conj (phaseArgument t y) :=
+  ⟨Alg.proveR [] 0 (0+0) rfl,
+    Alg.proveR [t,x,y] (Alg.e 0*(Alg.e 1-Alg.e 2))
+      (Alg.e 0*Alg.e 1+-(Alg.e 0*Alg.e 2)) rfl⟩
+
+private def exactPhase (t : R) : Phase :=
+  ⟨phaseValue t, fun x y =>
+    Num.C.eq_trans (complexExp_congr (phaseArgument_difference t x y))
+      (Num.C.eq_trans (complexExp_add _ _)
+        (Num.C.mul_congr (Num.C.eq_refl _) (complexExp_conj _)))⟩
+
+private def extendFinite {A : Type} (n : Nat) (zero : A) (f : Fin n → A) (i : Nat) : A :=
+  if h : i < n then f ⟨i,h⟩ else zero
+
+private def sumFinite (n : Nat) (f : Fin n → Num.C) : Num.C :=
+  CyclicModes.sum (extendFinite n Num.C.zero f) n
+
+private theorem sumFinite_extend (n : Nat) (f : Fin n → Num.C) (g : Nat → Num.C)
+    (h : ∀ i (hi : i < n), f ⟨i,hi⟩ ≃ᶜ g i) :
+    sumFinite n f ≃ᶜ CyclicModes.sum g n := by
+  unfold sumFinite
+  apply CyclicModes.sum_congr
+  intro i hi
+  rw [show extendFinite n Num.C.zero f i = f ⟨i,hi⟩ from dif_pos hi]
+  exact h i hi
+
+private theorem gram_eq_normSq_fin (χ : Phase) (n : Nat) (c : Fin n → Num.C) (x : Fin n → R) :
+    sumFinite n (fun i => sumFinite n (fun j =>
+      (c i *ᶜ Num.C.conj (c j)) *ᶜ χ.value (x i -ᵣ x j))) ≃ᶜ
+    Num.C.ofR (Num.C.normSq (sumFinite n (fun i => c i *ᶜ χ.value (x i)))) := by
+  let C := extendFinite n Num.C.zero c
+  let X := extendFinite n R.zero x
+  have hc (i : Nat) (hi : i < n) : C i = c ⟨i,hi⟩ := dif_pos hi
+  have hx (i : Nat) (hi : i < n) : X i = x ⟨i,hi⟩ := dif_pos hi
+  have rows : sumFinite n (fun i => sumFinite n (fun j =>
+      (c i *ᶜ Num.C.conj (c j)) *ᶜ χ.value (x i -ᵣ x j))) ≃ᶜ
+      CyclicModes.sum (fun i => CyclicModes.sum (fun j =>
+        (C i *ᶜ Num.C.conj (C j)) *ᶜ χ.value (X i -ᵣ X j)) n) n := by
+    apply sumFinite_extend
+    intro i hi
+    apply sumFinite_extend
+    intro j hj
+    rw [hc i hi, hc j hj, hx i hi, hx j hj]
+    exact Num.C.eq_refl _
+  have sums : sumFinite n (fun i => c i *ᶜ χ.value (x i)) ≃ᶜ
+      CyclicModes.sum (fun i => C i *ᶜ χ.value (X i)) n := by
+    apply sumFinite_extend
+    intro i hi
+    rw [hc i hi, hx i hi]
+    exact Num.C.eq_refl _
+  have hr := R.mul_congr sums.1 sums.1
+  have hi := R.mul_congr sums.2 sums.2
+  exact Num.C.eq_trans rows (Num.C.eq_trans (gram_eq_normSq χ C X n)
+    (Num.C.eq_symm ⟨R.add_congr hr hi, R.eq_refl _⟩))
+
+/-- The finite Gram identity for the exact complex exponential. -/
+theorem gram_eq_normSq_exact (n : Nat) (c : Fin n → Num.C) (x : Fin n → R) (t : R) :
+    sumFinite n (fun i => sumFinite n (fun j =>
+      (c i *ᶜ Num.C.conj (c j)) *ᶜ phaseValue t (x i -ᵣ x j))) ≃ᶜ
+    Num.C.ofR (Num.C.normSq (sumFinite n (fun i => c i *ᶜ phaseValue t (x i)))) :=
+  gram_eq_normSq_fin (exactPhase t) n c x
+
+end UEF.Ch28
 
 section AxiomAudit
 

@@ -4,12 +4,12 @@ Compared 1544 original statements against the Lean port.
   18  missing proof
  506  preserved arithmetic
    2  related proof needs comparison
-  23  reviewed equivalent translation
+  39  reviewed equivalent translation
  306  same written statement
   27  scope differs
- 662  translated statement needs comparison
+ 646  translated statement needs comparison
    1  matched proofs depend on axioms
- 709  original statements still need a proof or statement comparison
+ 693  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
@@ -40,16 +40,17 @@ The exact positive-real logarithm agrees with the integer logarithm. The two con
 The original Chapter 28 cosine-kernel integral has the exact value a/(a²+t²). Exact sums on finite intervals converge to the primitive, and the primitive converges at unbounded positive cutoffs. A rational squared envelope gives absolute control of the real kernel. These proofs have zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
 Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
+The exact exponential kernel is even and normalized at zero. Its translation and continuity identities and the finite Gram identity on every real frequency use the constructed exponential. All have zero axiom dependencies.
 
 The seven channels of the universal K7 construction
 Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
 25 | ξ₁ consistency | 49 | 5 | 44
 26 | ξ₂ continuity | 25 | 0 | 25
 27 | ξ₃ causality | 25 | 0 | 25
-28 | ξ₄ boundedness | 36 | 4 | 32
-29 | ξ₅ non-divergence | 12 | 3 | 9
+28 | ξ₄ boundedness | 36 | 14 | 22
+29 | ξ₅ non-divergence | 12 | 7 | 5
 30 | ξ₆ moral alignment | 8 | 0 | 8
-31 | ξ₇ integrability | 9 | 4 | 5
+31 | ξ₇ integrability | 9 | 6 | 3
 These entries track the chapter source proofs used to express the same K7 closure in seven channels. The complete shared derivation requires the actual seven field-to-channel maps and their original conclusions.
 25 — Link universal K7 consistency to arbitrary polynomial-time computation and verification, with the full complexity conclusion.
 26 — Link universal K7 continuity to the actual three-dimensional incompressible equations and prove the global classical solution and regularity statement.

@@ -61,6 +61,56 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Ch28.translate_group': (
+        'e46d85e211d0b8a68e10241a31bfe1d0aee21804c4984865fbcf38329dcabc8e',
+        '0ae044048ff6b938016ebada956af4f64fa9c9b13d6923de787364c48454a12e',
+        'Both sides have exactly the same real additions and subtractions and all three real inputs.',
+    ),
+    'UEF.Ch28.fourier_K': (
+        'fdd836f4b350d76f2d945397d39dd026cfc276a8755e1d9d06fb2a8d0192f008',
+        '3e3834f490fae7475cad8a9a0e0e63bf7aa1a702a4533a5dfbe4945e1f1ff7f9',
+        'Both rational expressions keep all real frequencies. The positive denominators follow from the strictly positive constant term and a squared real input.',
+    ),
+    'UEF.Ch28.bridge_step3': (
+        'fc4e10313a5b01d49236983d1c82d086da8d49af367597449fab49c72a3fe1e6',
+        'd4a58e1fe43e52102ddf7e80a3e9330fdbb27ff71b5f5cc96a77af1408b570bc',
+        'The ordinate in both files is the imaginary coordinate of multiplication of rho minus one half by negative i. The equality and its converse hold for every complex input.',
+    ),
+    'UEF.Ch28.pole_bracket': (
+        '7866f698599e3fa3250f0d9521bcf119f76912b8ce0d8426ead8ed9cc11dff7f',
+        'aedfe8b3b2866605a6c5090b1c9c584477c1b9bb4bbefd09ac2b03fbc9b06a3f',
+        'The two complex poles have real coordinates one half and negative one half, both with imaginary coordinate r. The common denominator is the negative of one quarter plus r squared. The numerator has imaginary coordinate r plus r. The divisions are defined for every real r.',
+    ),
+    'UEF.Ch29.step5': (
+        '3f90c7a89f240db14ef407f560552bd2cfeb0641dd9990aa3a36e8f626acfb1e',
+        'f74c0795dd1c4140ef5bb6572abdc773a36fe746aa8ba043ff7afc93ee76795a',
+        'A duplicate-free list represents the finite set, erasing the distinguished zero yields the same summation domain, and the length gives cardinality. Exact finite sums are invariant under permutations. The statement keeps the lower bound, total bound and conclusion.',
+    ),
+    'UEF.Ch29.step9_collapse': (
+        '298f1de1981b94c070f9ae89b9858b0c06903aa3546b7c5c58843a2d7eb88217',
+        '730ac9670f1c86d37d23467e2131d7416cd64753176fe65886afcfabecaf5ed0',
+        'Injectivity and surjectivity are written as a conjunction. The proof uses the same exactness equivalence and trivial target condition over arbitrary types. The argument applies to the original additive homomorphisms as functions.',
+    ),
+    'UEF.Ch29.step9_finitely_many': (
+        'daa20cd2f45cd0233aa9d70bf755846f63094739a77888d5395573c5156c9322',
+        'da15311c89b78eaf9b939db8422c13e86125c1413d6fd46cf175243c01cb56ea',
+        'For every nonzero n the list from zero through n contains every divisor, hence every prime divisor. The explicit finite cover establishes the original finiteness for all n, including the empty set at zero.',
+    ),
+    'UEF.Ch29.step8_free': (
+        '191c7d725fd93d0f78579ba628cf61f245d476ee3a05c407f5ee942988c67787',
+        '03cac0e9ba11e4878a4b3650c4118553adf49820d5c395eaf4e4f104938e45cb',
+        'Elements of the residue ring are represented by the integers from zero through p minus one. The duplicate-free enumeration contains every word of length r in that alphabet and has exactly p to the power r entries. It gives the original cardinality for all primes.',
+    ),
+    'UEF.Ch31.channel_forms': (
+        '4b3a6c039c4773b704cc778826a31b48c8bba029c91873ba7c23d2fe07df98a5',
+        'b4c5c3e4e036894f932dfa1a5e45592c7b4b853f9d53cc400cd40d5990fb93bc',
+        'The original norm of the difference gives the distance on the same arbitrary normed additive group. The two residuals subtract and add the exact absolute difference of the topological invariants.',
+    ),
+    'UEF.Ch31.end_state': (
+        'c3cc52d5cafca390ffee1768b8929fcfdfc798b5d0d08bb6cad98d0d6cec1bb4',
+        '830b0d86f4704dbeaf201a1c2b233eaaebf946e8208b69262c2ae95b9322d7c7',
+        'The original norm distance belongs to the exact distance interface. The same curvature equality and real invariant equality yield vanishing of both residuals.',
+    ),
     'UEF.Ch28.laplace_cos': (
         'a0561a862a81c0dfabb13bf4af005aab7932fc18e636963db7230b3c4508255e',
         '5a9f34a351beeb2b87817f0bfe9ec0e41edcb75065515c3389fc722dc1dcba36',
@@ -170,6 +220,42 @@ REVIEWED_TRANSLATIONS = {
 
 
 REVIEWED_EQUIVALENT_NAMES = {
+    'UEF.Ch28.K_zero': (
+        'UEF.Ch28.K_zero_exact',
+        'f9dbd10020f855b720d8ed1cd9e90d86c5782e8ca4edfdde4a27f1ed4554c272',
+        'b974efab666d4de1e6392b0d23a333ff6e49299f6c32b8133f00d523c8be7dcd',
+        'The same exact scalar kernel is evaluated at zero, using the constructed exponential.',
+    ),
+    'UEF.Ch28.K_even': (
+        'UEF.Ch28.K_even_exact',
+        'ef1d69ce1aed3180f4b95eb6d9242ea5a322ab36b0fc2882a523b8962a273ce5',
+        '4aee1c881ede2c5117d3e8d49b986c93d1399a4c15c063569ea51ee7cdb72838',
+        'The same exact scalar kernel is even on every real input. The exponential is constructed in the port.',
+    ),
+    'UEF.Ch28.translate': (
+        'UEF.Ch28.translate_exact',
+        '3bdbd12f53c50c2f4507e2cc9ce06d1fad4b3b8428986f322b178e184ee777e6',
+        '7c0ef01605bb9b7e633f6b0e428459cfc04be0a3913e348bff4a88fd57be2ba0',
+        'All three real inputs and both kernel arguments are preserved, with the constructed exponential in the kernel.',
+    ),
+    'UEF.Ch28.translate_inner': (
+        'UEF.Ch28.translate_inner_exact',
+        'e88e765098c9d8be91a616b46857138173624abb10a2f2ac7ff6894732182447',
+        'b5e4bd672b9522de714000be05b063735315f58b13b5e55b572095f8281575c0',
+        'The two shifted arguments and all three inputs are preserved, with the constructed exponential in the kernel.',
+    ),
+    'UEF.Ch28.strong_continuity_kernel': (
+        'UEF.Ch28.strong_continuity_kernel_exact',
+        '7e7d64a9197dd7e9ae457aadcf70fddbbd740767ca022b7cdf0dc804394ae584',
+        'ba273a7c6035a2dccacbf4c06119b1ea6aabb182738ff6c861c2748795a25878',
+        'The identity for every real shift uses the original exponential and its exact normalization.',
+    ),
+    'UEF.Ch28.gram_eq_normSq': (
+        'UEF.Ch28.gram_eq_normSq_exact',
+        '8a92e5507f577339a3350492222bda3dbcbe0038f0336ea901a28985644df946',
+        '3edcfac366f57c659717b2d90165810c8e1cb81a0b9c506a412ff7075a8de384',
+        'All finite index sets, complex coefficients, real sample points and real frequencies are retained. The phase uses the constructed complex exponential. The squared norm is the sum of the two coordinate squares.',
+    ),
     'UEF.Ch25.theorem_xi1_3_step7': (
         'UEF.Ch25.theorem_xi1_3_step7_exact',
         'ae93caaf74121280cd938126e5aedb98b5708a146b1d4f7bbb9573d3d3154c1e',
