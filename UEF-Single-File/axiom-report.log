@@ -1,55 +1,55 @@
-UEF.lean:6312:8: warning: unused variable `m`
+UEF.lean:6306:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6333:8: warning: unused variable `q`
+UEF.lean:6327:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6350:8: warning: unused variable `q`
+UEF.lean:6344:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6355:7: warning: unused variable `i`
+UEF.lean:6349:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6357:7: warning: unused variable `q`
+UEF.lean:6351:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8979:5: warning: unused variable `hR`
+UEF.lean:9137:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14184:11: warning: unused variable `f`
+UEF.lean:14342:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14186:11: warning: unused variable `f`
+UEF.lean:14344:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15175:40: warning: unused variable `μ`
+UEF.lean:15333:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15178:32: warning: unused variable `ρ`
+UEF.lean:15336:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15179:45: warning: unused variable `μ`
+UEF.lean:15337:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15182:52: warning: unused variable `μ`
+UEF.lean:15340:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16682:68: warning: unused variable `x`
+UEF.lean:16840:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17767:54: warning: unused variable `L`
+UEF.lean:17925:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24256:4: warning: unused variable `fuel`
+UEF.lean:24414:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24257:4: warning: unused variable `fuel`
+UEF.lean:24415:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24264:4: warning: unused variable `fuel`
+UEF.lean:24422:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24270:4: warning: unused variable `fuel`
+UEF.lean:24428:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7369,7 +7369,7 @@ theorem UEF.decideZetaOrbitLock_eq_true :
 'UEF.dimension_counts' does not depend on any axioms
 theorem UEF.dimension_counts :
   4 + 1 + 2 + 1 = 8 ∧ 8 * UEF.edges.length = 168
-'UEF.distancePolynomial_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.distancePolynomial_expand' does not depend on any axioms
 theorem UEF.distancePolynomial_expand :
   ∀ (t : Int), UEF.distancePolynomial t = t ^ 5 - 29 * t ^ 4 + 295 * t ^ 3 - 1275 * t ^ 2 + 2304 * t - 1296
 'UEF.distancePolynomial_vanishes' does not depend on any axioms
@@ -7809,6 +7809,41 @@ theorem _private.UEF.0.UEF.inner_re_of_energy :
       (∀ (x : UEF.FiniteSpectral.Coordinates), (UEF.FiniteSpectral.energy n (T x)).eq (UEF.FiniteSpectral.energy n x)) →
         ∀ (x y : UEF.FiniteSpectral.Coordinates),
           (UEF.FiniteSpectral.inner n (T x) (T y)).re.eq (UEF.FiniteSpectral.inner n x y).re
+'_private.UEF.0.UEF.integer_pair_represents' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_pair_represents :
+  ∀ (a : UEF.Num.Z), a.eq (UEF.integerPair (UEF.integerValue a))
+'_private.UEF.0.UEF.integer_pair_value' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_pair_value :
+  ∀ (a : Int), UEF.integerValue (UEF.integerPair a) = a
+'_private.UEF.0.UEF.integer_value_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_value_add :
+  ∀ (a b : UEF.Num.Z), UEF.integerValue (a.add b) = UEF.integerValue a + UEF.integerValue b
+'_private.UEF.0.UEF.integer_value_congr' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_value_congr :
+  ∀ {a b : UEF.Num.Z}, a.eq b → UEF.integerValue a = UEF.integerValue b
+'_private.UEF.0.UEF.integer_value_mul' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_value_mul :
+  ∀ (a b : UEF.Num.Z), UEF.integerValue (a.mul b) = UEF.integerValue a * UEF.integerValue b
+'_private.UEF.0.UEF.integer_value_neg' does not depend on any axioms
+theorem _private.UEF.0.UEF.integer_value_neg :
+  ∀ (a : UEF.Num.Z), UEF.integerValue a.neg = -UEF.integerValue a
+'_private.UEF.0.UEF.integral_num_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.integral_num_add :
+  ∀ {a b : UEF.Num.Q},
+    a.den = 0 → b.den = 0 → UEF.integerValue (a.add b).num = UEF.integerValue a.num + UEF.integerValue b.num
+'_private.UEF.0.UEF.integral_num_eq' does not depend on any axioms
+theorem _private.UEF.0.UEF.integral_num_eq :
+  ∀ {a b : UEF.Num.Q}, a.den = 0 → b.den = 0 → a.eq b → UEF.integerValue a.num = UEF.integerValue b.num
+'_private.UEF.0.UEF.integral_num_mul' does not depend on any axioms
+theorem _private.UEF.0.UEF.integral_num_mul :
+  ∀ (a b : UEF.Num.Q), UEF.integerValue (a.mul b).num = UEF.integerValue a.num * UEF.integerValue b.num
+'_private.UEF.0.UEF.integral_num_nat' does not depend on any axioms
+theorem _private.UEF.0.UEF.integral_num_nat :
+  ∀ (n : Nat), UEF.integerValue (UEF.Num.Const.nat n).num = Int.ofNat n
+'_private.UEF.0.UEF.integral_num_sub' does not depend on any axioms
+theorem _private.UEF.0.UEF.integral_num_sub :
+  ∀ {a b : UEF.Num.Q},
+    a.den = 0 → b.den = 0 → UEF.integerValue (a.sub b).num = UEF.integerValue a.num - UEF.integerValue b.num
 '_private.UEF.0.UEF.inv_inv_nonzero' does not depend on any axioms
 theorem _private.UEF.0.UEF.inv_inv_nonzero :
   ∀ {K : Type u_1} [inst : Grind.Field K] {a : K}, a ≠ 0 → a⁻¹⁻¹ = a
@@ -9957,10 +9992,22 @@ theorem UEF.cyclotomic_divisor_products._proof_1_1 :
         (List.filterMap (fun d => if n % d = 0 then some (UEF.cyclotomic72 d) else none)
           (List.map (fun x => x + 1) (List.range n))) =
       UEF.Polynomial.add [-1] (UEF.Polynomial.monomial n)
-'UEF.distancePolynomial_expand._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.distancePolynomial_expand._proof_1_1' does not depend on any axioms
 theorem UEF.distancePolynomial_expand._proof_1_1 :
-  ∀ (t : Int),
-    (t - 1) * (t - 3) * (t - 4) * (t - 9) * (t - 12) = t ^ 5 - 29 * t ^ 4 + 295 * t ^ 3 - 1275 * t ^ 2 + 2304 * t - 1296
+  UEF.Num.Alg.pEq
+      (UEF.Num.Alg.pClean
+        (UEF.Num.Alg.nf
+          ((UEF.Num.Alg.e 0 - 1) * (UEF.Num.Alg.e 0 - 3) * (UEF.Num.Alg.e 0 - 4) * (UEF.Num.Alg.e 0 - 9) *
+            (UEF.Num.Alg.e 0 - 12))))
+      (UEF.Num.Alg.pClean
+        (UEF.Num.Alg.nf
+          (UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 -
+                    29 * (UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0) +
+                  295 * (UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0) -
+                1275 * (UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0) +
+              2304 * UEF.Num.Alg.e 0 -
+            1296))) =
+    true
 'UEF.dot.eq_1' does not depend on any axioms
 theorem UEF.dot.eq_1 :
   ∀ {R : Type} {n : Nat} [inst : Add R] [inst_1 : Mul R] [inst_2 : Zero R] (a b : UEF.Vector n R),
@@ -16583,9 +16630,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3468
-Theorems with no axiom dependencies: 3071
-Theorems with axiom dependencies: 397
+Theorems audited: 3479
+Theorems with no axiom dependencies: 3084
+Theorems with axiom dependencies: 395
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

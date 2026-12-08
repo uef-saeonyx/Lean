@@ -27,6 +27,12 @@ EQUATION_ROW = re.compile(r"[ \t]*\|[ \t]+.*=>.*")
 STANDARD_TYPE_SPELLINGS = {'ℕ': 'Nat', 'ℤ': 'Int'}
 
 SCOPE_DIFFERENCES = {
+    'UEF.Ch24.B1_iii': 'The original requires the actual Riemann zeta function and its spectral residual ξ₄. The port proves the implication for a supplied function ζ and its residual. Instantiating it requires constructing the actual zeta function and identifying its ξ₄ in the exact arithmetic.',
+    'UEF.Ch24.B2': 'The exact inequality is proved for a supplied gap ΔYM. The original writes the gap as the infimum of the spectrum with E₀ removed, minus E₀.',
+    'UEF.Ch24.B3': 'The port proves continuation at all natural-number checkpoints. The original proves continuation at all real times from the real-time continuation and boundedness conditions.',
+    'UEF.Ch24.B4': 'The port uses a finite weighted sum of the squared divergence. The original uses the integral over the supplied measure space and its normed vector-valued divergence.',
+    'UEF.Ch24.B5': 'The port proves equality of membership for coordinate supports of finite size. The original proves equality of arbitrary finite-dimensional rational subspaces under inclusion and zero dimension gap.',
+    'UEF.Ch24.B5_linear': 'The port proves surjectivity for an injective square rational matrix. The original quantifies over arbitrary finite-dimensional rational modules of equal dimension and a linear map between them.',
     'UEF.Ch25.quadratic_growth_step1': 'The amplitude is specified by its square. The theorem transfers the uniform derivative model in all perturbation directions, with constructive separation of the energy gap from zero.',
     'UEF.Ch28.step3_stone': 'Integer modes in a finite diagonal model. The original quantifies over complete complex Hilbert spaces and strongly continuous unitary groups.',
     'UEF.Ch28.ζc_eq': 'The pole cancellation holds for a supplied regular part. Its identification with the completed Riemann zeta function is open.',
@@ -34,6 +40,7 @@ SCOPE_DIFFERENCES = {
     'UEF.Collapse.dimensional_access': 'The product law holds for stored rational exponents. The original is about the real logarithm on all positive inputs.',
     'UEF.Moral.energy_slope': 'The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.',
     'UEF.Predictions.F10_jarlskog': 'The numerical interval is squared. The phase is nonnegative and is represented by the exact alternating factorial series at 1147/1000.',
+    'UEF.Riemann.xi4_zero_iff': 'The port establishes the equivalence for the residual of a supplied function. The original uses the supremum over the nontrivial zeros of the actual Riemann zeta function.',
     'UEF.Stone.UnitaryGroup.group_unique': 'Uniqueness for the finite diagonal representation follows from a shared phase derivative at zero. The original quantifies over general strongly continuous unitary groups on Hilbert spaces.',
     'UEF.Stone.UnitaryGroup.integral_U_sub': 'The subtraction law covers finite atomic integrals. The original involves the continuous Hilbert-space integral.',
     'UEF.Stone.UnitaryGroup.integral_abs_scaled': 'The absolute-value scaling law covers finite atomic integrals. The original uses Lebesgue measure on the real line.',
@@ -43,7 +50,7 @@ SCOPE_DIFFERENCES = {
 }
 
 RELATED_PROOFS = {
-    'UEF.Ch24.B1_i': ('UEF.Erdos.eulerSieve_enclosure',),
+    'UEF.Ch24.B1_i': ('UEF.Erdos.naturalEulerProduct',),
     'UEF.Ch25.quadratic_growth_step1': ('UEF.Ch25.quadratic_growth_step1_positive',
                                         'UEF.Num.R.HasDerivAt.of_square_positive_part'),
     'UEF.Ch28.theorem_xi4_4_1': ('UEF.Erdos.eulerSieve_enclosure',),
@@ -53,7 +60,7 @@ RELATED_PROOFS = {
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original proof uses UEF.Riemann.transport_determinant.',
+    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact natural-exponent Euler product provides one ingredient. The complex prime powers, absolute convergence and interchange of the double series, and the exponential–Euler product identity remain to be proved on that half-plane.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',

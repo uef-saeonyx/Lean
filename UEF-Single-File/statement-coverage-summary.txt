@@ -5,8 +5,8 @@ Compared 1544 original statements against the Lean port.
  506  preserved arithmetic
    6  related proof needs comparison
  306  same written statement
-  13  scope differs
- 687  translated statement needs comparison
+  20  scope differs
+ 680  translated statement needs comparison
    1  matched proofs depend on axioms
  732  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
@@ -17,6 +17,7 @@ Matching written statements records a source match. Translated statements need m
 The A2 first-disturbance boundary and finite event record, the S1 time relations and block-universe exclusion, Fano pair incidence, and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
 The 72nd-root grid, root-exponent multiplicities, ordinate identities and positive golden partition uniqueness have zero axiom dependencies.
+The complete squared-distance polynomial is expanded using the project’s exact signed arithmetic.
 The distance-moment formulas, pairwise and combined moment recurrences, and 16 subset complement equalities have zero axiom dependencies.
 The characteristic minor tables, Laplacian characteristic polynomial, and Appendix BR.7 block embedding have zero axiom dependencies.
 
@@ -26,7 +27,7 @@ Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equi
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
-  The original proof uses UEF.Riemann.transport_determinant.
+  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact natural-exponent Euler product provides one ingredient. The complex prime powers, absolute convergence and interchange of the double series, and the exponential–Euler product identity remain to be proved on that half-plane.
 UEF.Ch25.descent_lemma (original line 12506)
   The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
@@ -91,6 +92,18 @@ UEF.Stone.UnitaryGroup.stone (original line 11787)
   The original needs the dense, closed, self-adjoint generator on a complete complex Hilbert space, uniqueness in both directions and reality of its spectrum.
 
 Entries with a documented difference in scope
+UEF.Ch24.B1_iii
+  The original requires the actual Riemann zeta function and its spectral residual ξ₄. The port proves the implication for a supplied function ζ and its residual. Instantiating it requires constructing the actual zeta function and identifying its ξ₄ in the exact arithmetic.
+UEF.Ch24.B2
+  The exact inequality is proved for a supplied gap ΔYM. The original writes the gap as the infimum of the spectrum with E₀ removed, minus E₀.
+UEF.Ch24.B3
+  The port proves continuation at all natural-number checkpoints. The original proves continuation at all real times from the real-time continuation and boundedness conditions.
+UEF.Ch24.B4
+  The port uses a finite weighted sum of the squared divergence. The original uses the integral over the supplied measure space and its normed vector-valued divergence.
+UEF.Ch24.B5
+  The port proves equality of membership for coordinate supports of finite size. The original proves equality of arbitrary finite-dimensional rational subspaces under inclusion and zero dimension gap.
+UEF.Ch24.B5_linear
+  The port proves surjectivity for an injective square rational matrix. The original quantifies over arbitrary finite-dimensional rational modules of equal dimension and a linear map between them.
 UEF.Ch25.quadratic_growth_step1
   The amplitude is specified by its square. The theorem transfers the uniform derivative model in all perturbation directions, with constructive separation of the energy gap from zero.
 UEF.Ch28.step3_stone
@@ -105,6 +118,8 @@ UEF.Moral.energy_slope
   The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.
 UEF.Predictions.F10_jarlskog
   The numerical interval is squared. The phase is nonnegative and is represented by the exact alternating factorial series at 1147/1000.
+UEF.Riemann.xi4_zero_iff
+  The port establishes the equivalence for the residual of a supplied function. The original uses the supremum over the nontrivial zeros of the actual Riemann zeta function.
 UEF.Stone.UnitaryGroup.group_unique
   Uniqueness for the finite diagonal representation follows from a shared phase derivative at zero. The original quantifies over general strongly continuous unitary groups on Hilbert spaces.
 UEF.Stone.UnitaryGroup.integral_U_sub

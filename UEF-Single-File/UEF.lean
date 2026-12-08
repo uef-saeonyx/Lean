@@ -557,12 +557,6 @@ theorem initial_moments :
 
 def distancePolynomial (t : Int) : Int := (t - 1) * (t - 3) * (t - 4) * (t - 9) * (t - 12)
 
-theorem distancePolynomial_expand (t : Int) :
-    distancePolynomial t = t ^ 5 - 29 * t ^ 4 + 295 * t ^ 3 - 1275 * t ^ 2 +
-      2304 * t - 1296 := by
-  unfold distancePolynomial
-  grind only
-
 theorem distancePolynomial_vanishes :
     ∀ i j : Point, i ≠ j → distancePolynomial (squaredDistance i j) = 0 := by decide
 
@@ -6605,6 +6599,170 @@ end UEF.Num
 end M_Num
 
 end ExactNumbersSource
+
+namespace UEF
+
+open Num
+
+-- Translate Lean integers through the signed pairs used by the project arithmetic.
+private def integerPair : Int → Z
+  | .ofNat n => ⟨n, 0⟩
+  | .negSucc n => ⟨0, n + 1⟩
+
+private def integerValue (z : Z) : Int := Int.subNatNat z.p z.n
+
+private theorem integer_value_congr {a b : Z} (h : Z.eq a b) :
+    integerValue a = integerValue b := by
+  unfold integerValue Z.eq at *
+  calc
+    Int.subNatNat a.p a.n = Int.subNatNat (a.p + b.n) (a.n + b.n) :=
+      (Synthesis.moment_difference_shift _ _ _).symm
+    _ = Int.subNatNat (b.p + a.n) (b.n + a.n) := by rw [h, Nat.add_comm a.n b.n]
+    _ = Int.subNatNat b.p b.n := Synthesis.moment_difference_shift _ _ _
+
+private theorem integer_pair_value (a : Int) : integerValue (integerPair a) = a := by
+  cases a with
+  | ofNat n => exact Synthesis.moment_difference_zero n
+  | negSucc n => rfl
+
+private theorem integer_pair_represents (a : Z) : Z.eq a (integerPair (integerValue a)) := by
+  cases a with
+  | mk p n =>
+    change Z.eq ⟨p,n⟩ (integerPair (Int.subNatNat p n))
+    rcases Nat.lt_or_ge p n with h | h
+    · obtain ⟨k,hk⟩ := Nat.le.dest h
+      have hn : n = p + (k + 1) :=
+        hk.symm.trans ((Nat.succ_add p k).trans (Nat.add_succ p k).symm)
+      rw [hn, Synthesis.moment_difference_negative]
+      exact (Nat.zero_add _).symm
+    · obtain ⟨k,hk⟩ := Nat.le.dest h
+      rw [← hk, Synthesis.moment_difference_nonneg]
+      change n + k = k + n
+      exact Nat.add_comm _ _
+
+private theorem integer_value_add (a b : Z) :
+    integerValue (Z.add a b) = integerValue a + integerValue b := by
+  rw [integer_value_congr (Z.add_congr (integer_pair_represents a) (integer_pair_represents b))]
+  generalize integerValue a = x, integerValue b = y
+  cases x with
+  | ofNat x =>
+    cases y with
+    | ofNat y => exact Synthesis.moment_difference_zero _
+    | negSucc y =>
+      change Int.subNatNat (x + 0) (0 + (y + 1)) = Int.subNatNat x (y + 1)
+      rw [Nat.zero_add, Nat.add_zero]
+  | negSucc x =>
+    cases y with
+    | ofNat y =>
+      change Int.subNatNat (0 + y) (x + 1 + 0) = Int.subNatNat y (x + 1)
+      rw [Nat.zero_add]
+    | negSucc y =>
+      change Int.subNatNat (0 + 0) ((x + 1) + (y + 1)) = Int.negSucc (x + y + 1)
+      rw [Nat.add_right_comm x 1 (y + 1), Nat.add_assoc x y 1]
+      rfl
+
+private theorem integer_value_neg (a : Z) : integerValue (Z.neg a) = -integerValue a := by
+  rw [integer_value_congr (Z.neg_congr (integer_pair_represents a))]
+  generalize integerValue a = x
+  cases x with
+  | ofNat x => cases x <;> rfl
+  | negSucc x => exact Synthesis.moment_difference_zero (x + 1)
+
+private theorem integer_value_mul (a b : Z) :
+    integerValue (Z.mul a b) = integerValue a * integerValue b := by
+  rw [integer_value_congr (Z.mul_congr (integer_pair_represents a) (integer_pair_represents b))]
+  generalize integerValue a = x, integerValue b = y
+  have negOfNat_eq_diff (n : Nat) : Int.subNatNat 0 n = Int.negOfNat n := by cases n <;> rfl
+  have cancel_factors (m n : Nat) : m * 0 + 0 * n = 0 := by
+    rw [Nat.mul_zero, Nat.zero_mul]
+  cases x with
+  | ofNat x =>
+    cases y with
+    | ofNat y =>
+      change Int.subNatNat (x * y + 0 * 0) (x * 0 + 0 * y) = Int.ofNat (x * y)
+      rw [cancel_factors, Nat.add_zero]
+      exact Synthesis.moment_difference_zero _
+    | negSucc y =>
+      change Int.subNatNat (x * 0 + 0 * (y + 1)) (x * (y + 1) + 0 * 0) =
+        Int.negOfNat (x * (y + 1))
+      rw [cancel_factors, Nat.add_zero]
+      exact negOfNat_eq_diff _
+  | negSucc x =>
+    cases y with
+    | ofNat y =>
+      change Int.subNatNat (0 * y + (x + 1) * 0) (0 * 0 + (x + 1) * y) =
+        Int.negOfNat ((x + 1) * y)
+      rw [Nat.zero_mul, Nat.mul_zero, Nat.zero_add, Nat.zero_add]
+      exact negOfNat_eq_diff _
+    | negSucc y =>
+      change Int.subNatNat (0 * 0 + (x + 1) * (y + 1)) (0 * (y + 1) + (x + 1) * 0) =
+        Int.ofNat ((x + 1) * (y + 1))
+      rw [Nat.zero_mul 0, Nat.zero_mul (y + 1), Nat.mul_zero (x + 1), Nat.zero_add]
+      exact Synthesis.moment_difference_zero _
+
+private theorem integral_num_eq {a b : Q} (ha : a.den = 0) (hb : b.den = 0)
+    (h : Q.eq a b) : integerValue a.num = integerValue b.num := by
+  unfold Q.eq Q.d at h
+  rw [ha, hb] at h
+  exact integer_value_congr (Z.eq_trans (Z.eq_symm (Z.scale_one _)) (Z.eq_trans h (Z.scale_one _)))
+
+private theorem integral_num_add {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
+    integerValue (Q.add a b).num = integerValue a.num + integerValue b.num := by
+  change integerValue (Z.add (Z.scale a.num (b.den + 1)) (Z.scale b.num (a.den + 1))) = _
+  rw [ha, hb, integer_value_add, integer_value_congr (Z.scale_one a.num),
+    integer_value_congr (Z.scale_one b.num)]
+
+private theorem integral_num_sub {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
+    integerValue (Q.sub a b).num = integerValue a.num - integerValue b.num := by
+  have hb' : (Q.neg b).den = 0 := hb
+  exact (integral_num_add ha hb').trans
+    ((congrArg (integerValue a.num + ·) (integer_value_neg b.num)).trans Int.add_neg_eq_sub)
+
+private theorem integral_num_mul (a b : Q) :
+    integerValue (Q.mul a b).num = integerValue a.num * integerValue b.num :=
+  integer_value_mul _ _
+
+private theorem integral_num_nat (n : Nat) :
+    integerValue (Const.nat n).num = Int.ofNat n :=
+  Synthesis.moment_difference_zero n
+
+set_option maxHeartbeats 2000000 in
+theorem distancePolynomial_expand (t : Int) :
+    distancePolynomial t = t ^ 5 - 29 * t ^ 4 + 295 * t ^ 3 - 1275 * t ^ 2 +
+      2304 * t - 1296 := by
+  let x := Alg.e 0
+  let q := Q.ofZ (integerPair t)
+  let square := x * x
+  let cube := square * x
+  let fourth := cube * x
+  let fifth := fourth * x
+  have h := Alg.proveQ [q]
+    ((x - 1) * (x - 3) * (x - 4) * (x - 9) * (x - 12))
+    (fifth - 29 * fourth + 295 * cube - 1275 * square + 2304 * x - 1296) (by decide +kernel)
+  have he := integral_num_eq rfl rfl h
+  let a := Q.mul q q
+  let b := Q.mul a q
+  let c := Q.mul b q
+  let d := Q.mul c q
+  let subNat (v : Q) (k : Nat) := Q.sub v (Const.nat k)
+  change integerValue (Q.mul (Q.mul (Q.mul (Q.mul (subNat q 1) (subNat q 3))
+    (subNat q 4)) (subNat q 9)) (subNat q 12)).num =
+    integerValue (subNat (Q.add (Q.sub (Q.add (Q.sub d (Q.mul (Const.nat 29) c))
+      (Q.mul (Const.nat 295) b)) (Q.mul (Const.nat 1275) a)) (Q.mul (Const.nat 2304) q)) 1296).num at he
+  unfold subNat a b c d at he
+  repeat first
+    | rw [integral_num_add] at he
+    | rw [integral_num_sub] at he
+    | rw [integral_num_mul] at he
+    | rw [integral_num_nat] at he
+  all_goals try rfl
+  rw [show integerValue q.num = t from integer_pair_value t] at he
+  unfold distancePolynomial
+  repeat rw [Int.pow_succ]
+  rw [Int.pow_zero, Int.one_mul]
+  exact he
+
+end UEF
 
 section RealAlgebraSource
 
