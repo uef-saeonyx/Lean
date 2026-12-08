@@ -975,7 +975,7 @@ namespace Polynomial
 def minorTableStep (width size : Nat) (row : List T) (table : List (Nat × T)) :
     List (Nat × T) :=
   (List.range (2 ^ width)).filterMap fun mask =>
-    let columns := (List.range width).filter mask.testBit
+    let columns := (List.range width).filter (fun j => decide (mask / 2 ^ j % 2 = 1))
     if columns.length = size then
       let p := columns.zipIdx.foldl (fun acc (j, k) =>
         let minor := (table.lookup (mask - 2 ^ j)).getD []
@@ -14581,6 +14581,27 @@ theorem A2_first_disturbance (history : Nat → TwoLevelState) (start : Same (hi
   obtain ⟨j, _, atBoundary, changeAt⟩ | atBoundary := scan n
   · exact ⟨j, fun i hi => ⟨atBoundary i hi, fun hr => realized_ne hr (atBoundary i hi)⟩, changeAt⟩
   · exact (realized_ne hn (atBoundary n (Nat.le_refl n))).elim
+
+/-- A normalized state later in the history need not normalize its first disturbance. -/
+theorem A2_boundary_realization_gap :
+    ∃ history : Nat → TwoLevelState, Same (history 0) P ∧
+      (∃ n, Q.eq (normSquared (history n)) Q.one) ∧
+      (∀ j, (∀ i, i ≤ j → Same (history i) P) →
+        ¬ Q.eq (normSquared (history (j + 1))) Q.one) := by
+  let history : Nat → TwoLevelState
+    | 0 => P
+    | 1 => ((Q.inv 1, Q.zero), (Q.zero, Q.zero))
+    | _ + 2 => rayWitness 0
+  have initial : Same (history 0) P := same_refl P
+  have nextUnequal : ¬ Same (history 1) P :=
+    fun h => (by decide : ¬ Q.eq (Q.inv 1) Q.zero) h.1.1
+  have nextUnrealized : ¬ Q.eq (normSquared (history 1)) Q.one := by decide
+  have laterRealized : Q.eq (normSquared (history 2)) Q.one := by decide
+  refine ⟨history, initial, ⟨2, laterRealized⟩, ?_⟩
+  intro j boundary
+  cases j with
+  | zero => exact nextUnrealized
+  | succ j => exact (nextUnequal (boundary 1 (Nat.succ_le_succ (Nat.zero_le j)))).elim
 
 def Symmetry (g : TwoLevelState → TwoLevelState) : Prop := ∀ a, Q.eq (normSquared (g a)) (normSquared a)
 

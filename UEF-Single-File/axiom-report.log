@@ -22,34 +22,34 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 UEF.lean:14157:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15121:40: warning: unused variable `μ`
+UEF.lean:15142:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15124:32: warning: unused variable `ρ`
+UEF.lean:15145:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15125:45: warning: unused variable `μ`
+UEF.lean:15146:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15128:52: warning: unused variable `μ`
+UEF.lean:15149:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16628:68: warning: unused variable `x`
+UEF.lean:16649:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17713:54: warning: unused variable `L`
+UEF.lean:17734:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24202:4: warning: unused variable `fuel`
+UEF.lean:24223:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24203:4: warning: unused variable `fuel`
+UEF.lean:24224:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24210:4: warning: unused variable `fuel`
+UEF.lean:24231:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24216:4: warning: unused variable `fuel`
+UEF.lean:24237:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7315,25 +7315,25 @@ theorem UEF.areaEquilibrium_iff :
 theorem UEF.areaFraction_unique :
   ∀ {R : Type u_1} [inst : Grind.Field R] [inst_1 : LE R] [inst_2 : LT R] [inst_3 : Std.IsLinearOrder R]
     [Std.LawfulOrderLT R] [Grind.OrderedRing R] {x y : R}, 0 < x → 0 < y → x ^ 2 + x - 1 = 0 → y ^ 2 + y - 1 = 0 → x = y
-'UEF.characteristicMinorTable_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_1 :
   UEF.characteristicMinorTable 1 = UEF.minors1
-'UEF.characteristicMinorTable_2' depends on axioms: [propext]
+'UEF.characteristicMinorTable_2' does not depend on any axioms
 theorem UEF.characteristicMinorTable_2 :
   UEF.characteristicMinorTable 2 = UEF.minors2
-'UEF.characteristicMinorTable_3' depends on axioms: [propext]
+'UEF.characteristicMinorTable_3' does not depend on any axioms
 theorem UEF.characteristicMinorTable_3 :
   UEF.characteristicMinorTable 3 = UEF.minors3
-'UEF.characteristicMinorTable_4' depends on axioms: [propext]
+'UEF.characteristicMinorTable_4' does not depend on any axioms
 theorem UEF.characteristicMinorTable_4 :
   UEF.characteristicMinorTable 4 = UEF.minors4
-'UEF.characteristicMinorTable_5' depends on axioms: [propext]
+'UEF.characteristicMinorTable_5' does not depend on any axioms
 theorem UEF.characteristicMinorTable_5 :
   UEF.characteristicMinorTable 5 = UEF.minors5
-'UEF.characteristicMinorTable_6' depends on axioms: [propext]
+'UEF.characteristicMinorTable_6' does not depend on any axioms
 theorem UEF.characteristicMinorTable_6 :
   UEF.characteristicMinorTable 6 = UEF.minors6
-'UEF.characteristicMinorTable_7' depends on axioms: [propext]
+'UEF.characteristicMinorTable_7' does not depend on any axioms
 theorem UEF.characteristicMinorTable_7 :
   UEF.characteristicMinorTable 7 = UEF.minors7
 'UEF.common_period' depends on axioms: [propext]
@@ -7479,7 +7479,7 @@ theorem UEF.kernelCoordinates_inverse :
     (∀ (c : Fin d → Rat), UEF.kernelCoordinates d (UEF.fromKernelCoordinates c) = c) ∧
       ∀ (φ : { φ // ∀ (k : Fin d) (i : UEF.Point), UEF.liftedAction φ k i = 0 }),
         UEF.fromKernelCoordinates (UEF.kernelCoordinates d φ) = φ
-'UEF.laplacian_characteristic' depends on axioms: [propext]
+'UEF.laplacian_characteristic' does not depend on any axioms
 theorem UEF.laplacian_characteristic :
   UEF.characteristicPolynomial = UEF.Polynomial.product [[0, 1], [1339, -80, 1], [1339, -80, 1], [553, -50, 1]]
 'UEF.laplacian_eq' does not depend on any axioms
@@ -9198,6 +9198,14 @@ theorem UEF.Riemann.spectral_bridge_conjugation :
 theorem UEF.Riemann.universal_critical_line_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (ξ : K → K),
     UEF.ZetaZerosOnCriticalLine c ξ ↔ ξ 0 ≠ 0 ∧ UEF.K7LockOnTheZeros c ξ
+'UEF.Roots.A2_boundary_realization_gap' does not depend on any axioms
+theorem UEF.Roots.A2_boundary_realization_gap :
+  ∃ history,
+    UEF.Roots.Same (history 0) UEF.Roots.P ∧
+      (∃ n, (UEF.Roots.normSquared (history n)).eq UEF.Num.Q.one) ∧
+        ∀ (j : Nat),
+          (∀ (i : Nat), i ≤ j → UEF.Roots.Same (history i) UEF.Roots.P) →
+            ¬(UEF.Roots.normSquared (history (j + 1))).eq UEF.Num.Q.one
 'UEF.Roots.A2_first_disturbance' does not depend on any axioms
 theorem UEF.Roots.A2_first_disturbance :
   ∀ (history : Nat → UEF.Roots.TwoLevelState),
@@ -9917,25 +9925,25 @@ theorem UEF.anchor_rigidity._proof_1_3 :
 'UEF.centroid.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.centroid.eq_1 :
   ∀ (a b c : UEF.Coordinate), UEF.centroid a b c = ((a.fst + b.fst + c.fst) / 3, (a.snd + b.snd + c.snd) / 3)
-'UEF.characteristicMinorTable_1._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_1._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_1._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 1 (UEF.characteristicRow 6) (UEF.characteristicMinorTable 0) = UEF.minors1
-'UEF.characteristicMinorTable_2._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_2._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_2._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 2 (UEF.characteristicRow 5) UEF.minors1 = UEF.minors2
-'UEF.characteristicMinorTable_3._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_3._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_3._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 3 (UEF.characteristicRow 4) UEF.minors2 = UEF.minors3
-'UEF.characteristicMinorTable_4._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_4._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_4._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 4 (UEF.characteristicRow 3) UEF.minors3 = UEF.minors4
-'UEF.characteristicMinorTable_5._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_5._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_5._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 5 (UEF.characteristicRow 2) UEF.minors4 = UEF.minors5
-'UEF.characteristicMinorTable_6._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_6._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_6._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 6 (UEF.characteristicRow 1) UEF.minors5 = UEF.minors6
-'UEF.characteristicMinorTable_7._proof_1_1' depends on axioms: [propext]
+'UEF.characteristicMinorTable_7._proof_1_1' does not depend on any axioms
 theorem UEF.characteristicMinorTable_7._proof_1_1 :
   UEF.Polynomial.minorTableStep 7 7 (UEF.characteristicRow 0) UEF.minors6 = UEF.minors7
 'UEF.cyclotomic_divisor_products._proof_1_1' does not depend on any axioms
@@ -16601,9 +16609,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3472
-Theorems with no axiom dependencies: 3051
-Theorems with axiom dependencies: 421
+Theorems audited: 3473
+Theorems with no axiom dependencies: 3067
+Theorems with axiom dependencies: 406
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544
