@@ -8060,6 +8060,14 @@ theorem UEF.Ch25.quadratic_growth_step1_positive :
                 ∀ (h : UEF.Num.R), h.abs.le r → ((root (w.add h)).mul (root (w.add h))).eq ((E (w.add h)).sub Emin)) →
             ∀ (positive : (root w).Pos),
               UEF.Num.R.HasDerivAt root (d.div ((root w).add (root w)) (UEF.Num.R.Apart.pos (positive.add_nonneg ⋯))) w
+'UEF.Ch25.theorem_xi1_3_step7_exact' does not depend on any axioms
+theorem UEF.Ch25.theorem_xi1_3_step7_exact :
+  ∀ (K P j : UEF.Num.R) (hK : K.Pos) (hP : P.Pos),
+    (K.mul
+            (UEF.Riemann.logPositive (((UEF.Riemann.natReal 4).mul K).mul P)
+              ((UEF.Complexity.positiveFour.mul hK).mul hP))).lt
+        j →
+      ((K.mul P).mul (UEF.Riemann.expReal (j.div K (UEF.Num.R.Apart.pos hK)).neg)).lt (UEF.Num.R.ofQ (UEF.Num.Q.inv 3))
 'UEF.Ch28.ζc_entire_symm_of_regular' does not depend on any axioms
 theorem UEF.Ch28.ζc_entire_symm_of_regular :
   ∀ (regular : UEF.Num.C → UEF.Num.C),
@@ -8115,6 +8123,11 @@ theorem UEF.Channels.matrix_transport_not_ground :
   ∀ {rank : Nat} (family : Fin 7 → UEF.Transport.IntegralTransport rank),
     (UEF.Transport.transportDefects family ≠ fun x => UEF.Transport.LogIndex.zero) →
       1 < UEF.Transport.transportProduct family
+'UEF.Collapse.dimensional_access_exact' does not depend on any axioms
+theorem UEF.Collapse.dimensional_access_exact :
+  ∀ (c r m : UEF.Num.R) (hc : c.Pos) (hr : r.Pos) (hm : m.Pos),
+    (UEF.Riemann.logPositive ((c.mul r).mul m) ((hc.mul hr).mul hm)).eq
+      (((UEF.Riemann.logPositive c hc).add (UEF.Riemann.logPositive r hr)).add (UEF.Riemann.logPositive m hm))
 'UEF.Complexity.coordinateDistance_nonneg' does not depend on any axioms
 theorem UEF.Complexity.coordinateDistance_nonneg :
   ∀ {α : Type u_1} (xs : List α) (u v : α → UEF.Num.R), UEF.Num.R.zero.le (UEF.Complexity.coordinateDistance xs u v)
@@ -18578,8 +18591,8 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3877
-Theorems with no axiom dependencies: 3484
+Theorems audited: 3879
+Theorems with no axiom dependencies: 3486
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []

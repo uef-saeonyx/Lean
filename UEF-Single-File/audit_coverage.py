@@ -154,6 +154,22 @@ REVIEWED_TRANSLATIONS = {
 }
 
 
+REVIEWED_EQUIVALENT_NAMES = {
+    'UEF.Ch25.theorem_xi1_3_step7': (
+        'UEF.Ch25.theorem_xi1_3_step7_exact',
+        'ae93caaf74121280cd938126e5aedb98b5708a146b1d4f7bbb9573d3d3154c1e',
+        '0ea312fec173dd855a95ca794f60366bb71c7e90eb6275b2f0c61e2744850533',
+        'All three real inputs, positivity requirements, the exact logarithmic threshold, and the bound on the squared distance are preserved. The existing geometric-power theorem remains in the file.',
+    ),
+    'UEF.Collapse.dimensional_access': (
+        'UEF.Collapse.dimensional_access_exact',
+        '53b9fc833b3dc052aed028161fd7f6ef752b186acbb990a1152f75aa6425d118',
+        '1ecb8cfc04ca89295a42e1c365ec65bdb3c908033aa70894c8103b78d27f81f2',
+        'The proof applies to all three positive real inputs and gives the same sum of logarithms. The existing stored-exponent theorem remains in the file.',
+    ),
+}
+
+
 def statement_digest(decl):
     tokens = json.dumps(decl.tokens, ensure_ascii=False, separators=(',', ':'))
     return sha256(tokens.encode()).hexdigest()
@@ -379,7 +395,15 @@ def compare(original, port, axioms, names, preserved_lines):
         review = REVIEWED_TRANSLATIONS.get(name)
         same_named_statement = proof and before.tokens == after.tokens
         alternate = min(same_scope, key=lambda item: (axioms[item.name] != '[]', item.name), default=None)
-        if alternate and (not same_named_statement or (axioms[proof] != '[]' and axioms[alternate.name] == '[]')):
+        reviewed_name = REVIEWED_EQUIVALENT_NAMES.get(name)
+        equivalent = port.get(reviewed_name[0]) if reviewed_name else None
+        if (not same_named_statement and equivalent is not None and axioms.get(equivalent.name) == '[]'
+                and (statement_digest(before), statement_digest(equivalent)) == reviewed_name[1:3]):
+            status = 'reviewed equivalent translation'
+            after = equivalent
+            proof = equivalent.name
+            note = reviewed_name[3]
+        elif alternate and (not same_named_statement or (axioms[proof] != '[]' and axioms[alternate.name] == '[]')):
             status = 'same written statement under another name'
             after = alternate
             proof = alternate.name

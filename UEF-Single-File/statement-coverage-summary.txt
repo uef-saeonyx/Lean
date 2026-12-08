@@ -4,12 +4,12 @@ Compared 1544 original statements against the Lean port.
   20  missing proof
  506  preserved arithmetic
    3  related proof needs comparison
-  18  reviewed equivalent translation
+  20  reviewed equivalent translation
  306  same written statement
-  28  scope differs
- 663  translated statement needs comparison
+  27  scope differs
+ 662  translated statement needs comparison
    1  matched proofs depend on axioms
- 714  original statements still need a proof or statement comparison
+ 712  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
@@ -34,13 +34,13 @@ The exact exponential obeys the addition-to-product law. Its inverse identity, r
 The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
 The paired alternating Dirichlet series has an exact convergence proof throughout Re(s) > 0. Division by its factor recovers the Dirichlet value throughout Re(s) > 1. The divisor stays apart from zero in the open critical strip, where the quotient and alternating series have the same zeros. The quotient respects conjugation and has no zeros at real arguments strictly between zero and one. These proofs have zero axiom dependencies.
 The exact real exponential lies above 1+x for every real x. The original finite-power inequality pow_le_exp follows for every natural exponent and every nonnegative factor 1−x. The critical-line and reciprocal-circle statements are equivalent for zeros of the constructed exact strip quotient. These proofs have zero axiom dependencies.
-The positive-real logarithm is the finite sum of local exact traces along positive ratios. Exponentiating gives the original input, and the product law and global logarithmic inequality follow. The original all-real threshold and logarithmic step bound have zero axiom dependencies.
+The positive-real logarithm is the finite sum of local exact traces along positive ratios. Exponentiating gives the original input, and the product law and global logarithmic inequality follow. The original all-real threshold, logarithmic step bound and dimensional-access sum have zero axiom dependencies. Both existing narrower theorems are retained and the report links their reviewed full-scope equivalents.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
 Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
 
 The seven channels of the universal K7 construction
 Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
-25 | ξ₁ consistency | 49 | 4 | 45
+25 | ξ₁ consistency | 49 | 5 | 44
 26 | ξ₂ continuity | 25 | 0 | 25
 27 | ξ₃ causality | 25 | 0 | 25
 28 | ξ₄ boundedness | 36 | 3 | 33
@@ -145,8 +145,6 @@ UEF.Ch31.min_nondecreasing
   The port handles discrete nonnegative slopes. The original requires monotonicity of a differentiable real-time function from its derivative inequality.
 UEF.Ch31.volume_bound
   The port proves a recurrence bound at natural time steps. The original requires the continuous derivative inequality and the real exponential bound on the full interval.
-UEF.Collapse.dimensional_access
-  The product law holds for stored rational exponents. The original is about the real logarithm on all positive inputs.
 UEF.Moral.energy_slope
   The derivative uses a rational circle parameter. The original uses a real angle and the trigonometric energy.
 UEF.Predictions.F10_jarlskog

@@ -36261,6 +36261,37 @@ theorem theorem_xi1_3_step8 (K p : R) (hK : R.Pos K) (hp : R.le R.one p) :
 
 end UEF.Ch25
 
+namespace UEF.Ch25
+
+open Num Riemann
+local infixl:70 " *ᵣ " => R.mul
+
+/-- Step 7 on the original real domain, alongside the existing
+    geometric-power version of the step. -/
+theorem theorem_xi1_3_step7_exact (K P j : R) (hK : R.Pos K) (hP : R.Pos P)
+    (hj : R.lt (K *ᵣ logPositive ((natReal 4 *ᵣ K) *ᵣ P)
+      ((Complexity.positiveFour.mul hK).mul hP)) j) :
+    R.lt ((K *ᵣ P) *ᵣ expReal (R.neg (R.div j K (.pos hK)))) (R.ofQ (Q.inv 3)) :=
+  Complexity.threshold K P j hK hP hj
+
+end UEF.Ch25
+
+namespace UEF.Collapse
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+/-- Dimensional access adds the three logarithms for arbitrary
+    positive real inputs. -/
+theorem dimensional_access_exact (c r m : R) (hc : R.Pos c) (hr : R.Pos r) (hm : R.Pos m) :
+    R.eq (logPositive ((c *ᵣ r) *ᵣ m) ((hc.mul hr).mul hm))
+      ((logPositive c hc +ᵣ logPositive r hr) +ᵣ logPositive m hm) :=
+  R.eq_trans (logPositive_mul (c *ᵣ r) m (hc.mul hr) hm _)
+    (R.add_congr (logPositive_mul c r hc hr (hc.mul hr)) (R.eq_refl (logPositive m hm)))
+
+end UEF.Collapse
+
 section AxiomAudit
 
 open Lean Elab Command
