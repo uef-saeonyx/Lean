@@ -16,40 +16,40 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 UEF.lean:8979:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14155:11: warning: unused variable `f`
+UEF.lean:14184:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14157:11: warning: unused variable `f`
+UEF.lean:14186:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15142:40: warning: unused variable `μ`
+UEF.lean:15175:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15145:32: warning: unused variable `ρ`
+UEF.lean:15178:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15146:45: warning: unused variable `μ`
+UEF.lean:15179:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15149:52: warning: unused variable `μ`
+UEF.lean:15182:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16649:68: warning: unused variable `x`
+UEF.lean:16682:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17734:54: warning: unused variable `L`
+UEF.lean:17767:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24223:4: warning: unused variable `fuel`
+UEF.lean:24256:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24224:4: warning: unused variable `fuel`
+UEF.lean:24257:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24231:4: warning: unused variable `fuel`
+UEF.lean:24264:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24237:4: warning: unused variable `fuel`
+UEF.lean:24270:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7952,12 +7952,12 @@ theorem UEF.BlockUnitary.embedU2_det_one :
 theorem UEF.BlockUnitary.embedU2_injective :
   ∀ {K : Type} [inst : Grind.Field K] {A B : UEF.BlockUnitary.Matrix2 K},
     UEF.BlockUnitary.embedU2 A = UEF.BlockUnitary.embedU2 B → A = B
-'UEF.BlockUnitary.embedU2_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.BlockUnitary.embedU2_mul' does not depend on any axioms
 theorem UEF.BlockUnitary.embedU2_mul :
   ∀ {K : Type} [inst : Grind.Field K] (A B : UEF.BlockUnitary.Matrix2 K),
     A.det ≠ 0 →
       B.det ≠ 0 → UEF.BlockUnitary.embedU2 (A.mul B) = (UEF.BlockUnitary.embedU2 A).mul (UEF.BlockUnitary.embedU2 B)
-'UEF.BlockUnitary.embedU2_unitary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.BlockUnitary.embedU2_unitary' does not depend on any axioms
 theorem UEF.BlockUnitary.embedU2_unitary :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (A : UEF.BlockUnitary.Matrix2 K),
     (UEF.BlockUnitary.Matrix2.adjoint c A).mul A = UEF.BlockUnitary.Matrix2.one →
@@ -9198,14 +9198,17 @@ theorem UEF.Riemann.spectral_bridge_conjugation :
 theorem UEF.Riemann.universal_critical_line_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (ξ : K → K),
     UEF.ZetaZerosOnCriticalLine c ξ ↔ ξ 0 ≠ 0 ∧ UEF.K7LockOnTheZeros c ξ
-'UEF.Roots.A2_boundary_realization_gap' does not depend on any axioms
-theorem UEF.Roots.A2_boundary_realization_gap :
-  ∃ history,
-    UEF.Roots.Same (history 0) UEF.Roots.P ∧
-      (∃ n, (UEF.Roots.normSquared (history n)).eq UEF.Num.Q.one) ∧
-        ∀ (j : Nat),
-          (∀ (i : Nat), i ≤ j → UEF.Roots.Same (history i) UEF.Roots.P) →
-            ¬(UEF.Roots.normSquared (history (j + 1))).eq UEF.Num.Q.one
+'UEF.Roots.A2_event_sequence' does not depend on any axioms
+theorem UEF.Roots.A2_event_sequence :
+  ∀ (encoded : Nat → UEF.Roots.TwoLevelState),
+    UEF.Roots.Same (encoded 0) UEF.Roots.P →
+      (∃ n, (UEF.Roots.normSquared (encoded n)).eq UEF.Num.Q.one) →
+        ∃ boundaryIndex last,
+          let Event := { i // ↑i = 0 ∨ (UEF.Roots.normSquared (encoded (boundaryIndex + 1 + ↑i))).eq UEF.Num.Q.one };
+          ∃ event,
+            (∀ (i : Event), event i = encoded (boundaryIndex + 1 + ↑i.val)) ∧
+              (∃ first, ↑first.val = 0 ∧ ¬UEF.Roots.Same (event first) UEF.Roots.P) ∧
+                ∃ endEvent, ↑endEvent.val = last ∧ (UEF.Roots.normSquared (event endEvent)).eq UEF.Num.Q.one
 'UEF.Roots.A2_first_disturbance' does not depend on any axioms
 theorem UEF.Roots.A2_first_disturbance :
   ∀ (history : Nat → UEF.Roots.TwoLevelState),
@@ -10383,7 +10386,7 @@ theorem _private.UEF.0.UEF.Bell.signs_relation :
 theorem _private.UEF.0.UEF.Bell.sum_expression :
   ∀ {α : Type u_1} (xs : List α) (w : α → UEF.Num.R) (s : UEF.Bell.Strategy α),
     (UEF.Bell.S xs w s).eq (UEF.Bell.expectation xs w fun x => UEF.Bell.expression (s.A x) (s.A' x) (s.B x) (s.B' x))
-'_private.UEF.0.UEF.BlockUnitary.inverse_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'_private.UEF.0.UEF.BlockUnitary.inverse_mul' does not depend on any axioms
 theorem _private.UEF.0.UEF.BlockUnitary.inverse_mul :
   ∀ {K : Type u_1} [inst : Grind.Field K] (a b : K), a ≠ 0 → b ≠ 0 → (a * b)⁻¹ = a⁻¹ * b⁻¹
 '_private.UEF.0.UEF.Bridges.mem_of_checkIndex' does not depend on any axioms
@@ -11959,23 +11962,9 @@ theorem UEF.Bell.Strategy.sB' :
 theorem UEF.BlockUnitary.Matrix2.det_adjoint :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (A : UEF.BlockUnitary.Matrix2 K),
     (UEF.BlockUnitary.Matrix2.adjoint c A).det = c.apply A.det
-'UEF.BlockUnitary.Matrix2.det_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.BlockUnitary.Matrix2.det_mul' does not depend on any axioms
 theorem UEF.BlockUnitary.Matrix2.det_mul :
   ∀ {K : Type} [inst : Grind.CommRing K] (A B : UEF.BlockUnitary.Matrix2 K), (A.mul B).det = A.det * B.det
-'UEF.BlockUnitary.embedU2_unitary._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.BlockUnitary.embedU2_unitary._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.Field K],
-    { a₁₁ := 1, a₁₂ := 0, a₂₁ := 0, a₂₂ := 1 }.a₁₁ * { a₁₁ := 1, a₁₂ := 0, a₂₁ := 0, a₂₂ := 1 }.a₂₂ -
-        { a₁₁ := 1, a₁₂ := 0, a₂₁ := 0, a₂₂ := 1 }.a₁₂ * { a₁₁ := 1, a₁₂ := 0, a₂₁ := 0, a₂₂ := 1 }.a₂₁ =
-      1
-'UEF.BlockUnitary.embedU2_unitary._proof_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.BlockUnitary.embedU2_unitary._proof_1_2 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (A : UEF.BlockUnitary.Matrix2 K),
-    c.apply A.det * A.det = 1 → c.apply A.det ≠ 0
-'UEF.BlockUnitary.embedU2_unitary._proof_1_3' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.BlockUnitary.embedU2_unitary._proof_1_3 :
-  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (A : UEF.BlockUnitary.Matrix2 K),
-    c.apply A.det * A.det = 1 → A.det ≠ 0
 'UEF.Bridges.Bridge.R_nonneg' does not depend on any axioms
 theorem UEF.Bridges.Bridge.R_nonneg :
   ∀ {State : Type u} {ClassicalObject : Type v} (self : UEF.Bridges.Bridge State ClassicalObject) (c : ClassicalObject),
@@ -14119,9 +14108,6 @@ theorem UEF.instDecidableEqGolden.decEq._proof_2 :
 theorem UEF.instDecidableEqGolden.decEq._proof_3 :
   ∀ (a a_1 b b_1 : Int),
     ¬a = b → { integerPart := a, coefficient := a_1 } = { integerPart := b, coefficient := b_1 } → False
-'_private.UEF.0.UEF.BlockUnitary.inverse_mul._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem _private.UEF.0.UEF.BlockUnitary.inverse_mul._proof_1_1 :
-  ∀ {K : Type u_1} [inst : Grind.Field K] (a b : K), a⁻¹ * b⁻¹ * (a * b) = a * a⁻¹ * (b * b⁻¹)
 '_private.UEF.0.UEF.Bridges.LocallyZero.at_point' does not depend on any axioms
 theorem _private.UEF.0.UEF.Bridges.LocallyZero.at_point :
   ∀ {f : UEF.Num.R → UEF.Num.R} {t : UEF.Num.R}, UEF.Bridges.LocallyZero f t → (f t).eq UEF.Num.R.zero
@@ -14656,18 +14642,6 @@ theorem UEF.BlockUnitary.Block.mk.injEq :
 theorem UEF.BlockUnitary.Block.mk.sizeOf_spec :
   ∀ {K : Type} [inst : SizeOf K] (plane : UEF.BlockUnitary.Matrix2 K) (line : K),
     sizeOf { plane := plane, line := line } = 1 + sizeOf plane + sizeOf line
-'UEF.BlockUnitary.Matrix2.det_mul._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.BlockUnitary.Matrix2.det_mul._proof_1_1 :
-  ∀ {K : Type} [inst : Grind.CommRing K] (A B : UEF.BlockUnitary.Matrix2 K),
-    { a₁₁ := A.a₁₁ * B.a₁₁ + A.a₁₂ * B.a₂₁, a₁₂ := A.a₁₁ * B.a₁₂ + A.a₁₂ * B.a₂₂, a₂₁ := A.a₂₁ * B.a₁₁ + A.a₂₂ * B.a₂₁,
-              a₂₂ := A.a₂₁ * B.a₁₂ + A.a₂₂ * B.a₂₂ }.a₁₁ *
-          { a₁₁ := A.a₁₁ * B.a₁₁ + A.a₁₂ * B.a₂₁, a₁₂ := A.a₁₁ * B.a₁₂ + A.a₁₂ * B.a₂₂,
-              a₂₁ := A.a₂₁ * B.a₁₁ + A.a₂₂ * B.a₂₁, a₂₂ := A.a₂₁ * B.a₁₂ + A.a₂₂ * B.a₂₂ }.a₂₂ -
-        { a₁₁ := A.a₁₁ * B.a₁₁ + A.a₁₂ * B.a₂₁, a₁₂ := A.a₁₁ * B.a₁₂ + A.a₁₂ * B.a₂₂,
-              a₂₁ := A.a₂₁ * B.a₁₁ + A.a₂₂ * B.a₂₁, a₂₂ := A.a₂₁ * B.a₁₂ + A.a₂₂ * B.a₂₂ }.a₁₂ *
-          { a₁₁ := A.a₁₁ * B.a₁₁ + A.a₁₂ * B.a₂₁, a₁₂ := A.a₁₁ * B.a₁₂ + A.a₁₂ * B.a₂₂,
-              a₂₁ := A.a₂₁ * B.a₁₁ + A.a₂₂ * B.a₂₁, a₂₂ := A.a₂₁ * B.a₁₂ + A.a₂₂ * B.a₂₂ }.a₂₁ =
-      (A.a₁₁ * A.a₂₂ - A.a₁₂ * A.a₂₁) * (B.a₁₁ * B.a₂₂ - B.a₁₂ * B.a₂₁)
 'UEF.BlockUnitary.Matrix2.mk.inj' does not depend on any axioms
 theorem UEF.BlockUnitary.Matrix2.mk.inj :
   ∀ {K : Type} {a₁₁ a₁₂ a₂₁ a₂₂ a₁₁_1 a₁₂_1 a₂₁_1 a₂₂_1 : K},
@@ -16609,9 +16583,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3473
-Theorems with no axiom dependencies: 3067
-Theorems with axiom dependencies: 406
+Theorems audited: 3468
+Theorems with no axiom dependencies: 3071
+Theorems with axiom dependencies: 397
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

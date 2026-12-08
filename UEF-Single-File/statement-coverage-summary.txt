@@ -14,14 +14,14 @@ Compared 1544 original statements against the Lean port.
 
 The TSV lists each original statement alongside the port and its Lean dependencies.
 Matching written statements records a source match. Translated statements need mathematical comparison.
-The A2 first-disturbance boundary, Fano pair incidence and the K7 zero-energy equivalence have zero axiom dependencies.
+The A2 first-disturbance boundary and finite event record, the S1 time relations and block-universe exclusion, Fano pair incidence, and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
 The 72nd-root grid, root-exponent multiplicities, ordinate identities and positive golden partition uniqueness have zero axiom dependencies.
 The distance-moment formulas, pairwise and combined moment recurrences, and 16 subset complement equalities have zero axiom dependencies.
-The characteristic minor tables and Laplacian characteristic polynomial have zero axiom dependencies.
+The characteristic minor tables, Laplacian characteristic polynomial, and Appendix BR.7 block embedding have zero axiom dependencies.
 
 Open conclusions
-A2 to universal K7: the history in UEF.Roots.A2_first_disturbance carries two rational complex coordinates per state. UEF.Roots.A2_boundary_realization_gap exhibits a first departure from P with squared norm 1/4 followed by a later state of squared norm 1. The history hypotheses alone therefore leave the boundary state unnormalized. The port needs a construction assigning the actual seven universal defect channels to the S1 transition and proving their simultaneous vanishing. The conscious K7 case is separate.
+A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.
 Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equivalence for a supplied function. The port still needs the analytic identification with the completed Riemann zeta function and a proof that every nontrivial zero has reciprocal closure. The finite cyclotomic polynomial supplies closure for its own roots.
 
 Original entries without a corresponding port theorem

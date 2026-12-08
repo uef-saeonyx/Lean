@@ -12703,8 +12703,32 @@ def Matrix2.adjoint [Field K] (c : Conjugation K) (A : Matrix2 K) : Matrix2 K :=
 
 theorem Matrix2.det_mul [CommRing K] (A B : Matrix2 K) :
     (A.mul B).det = A.det * B.det := by
-  unfold Matrix2.mul Matrix2.det
-  grind only
+  cases A with
+  | mk a b c d =>
+    cases B with
+    | mk e f g h =>
+      change (a * e + b * g) * (c * f + d * h) - (a * f + b * h) * (c * e + d * g) =
+        (a * d - b * c) * (e * h - f * g)
+      have expand (p q r s : K) : (p + q) * (r + s) = (p * r + p * s) + (q * r + q * s) := by
+        rw [Semiring.right_distrib, Semiring.left_distrib p, Semiring.left_distrib q]
+      have collect (p q r s : K) : (p + q) + (r + s) = (q + r) + (p + s) := by
+        rw [Semiring.add_comm p q, Semiring.add_assoc q p, ← Semiring.add_assoc p r s,
+          Semiring.add_comm p r, Semiring.add_assoc r p s, ← Semiring.add_assoc q r]
+      have cancel (p q r : K) : (p + r) - (q + r) = p - q := by
+        apply AddCommGroup.sub_eq_iff.mpr
+        rw [← Semiring.add_assoc, AddCommGroup.sub_add_cancel]
+      have add_shift (p q r : K) : p + q - r = p - r + q := by
+        apply AddCommGroup.sub_eq_iff.mpr
+        rw [Semiring.add_assoc, Semiring.add_comm q r, ← Semiring.add_assoc,
+          AddCommGroup.sub_add_cancel]
+      rw [expand, expand,
+        mul_pair_swap a e c f, mul_pair_swap a e d h, mul_pair_swap b g c f, mul_pair_swap b g d h,
+        mul_pair_swap a f c e, mul_pair_swap a f d g, mul_pair_swap b h c e, mul_pair_swap b h d g,
+        CommSemiring.mul_comm g f, CommSemiring.mul_comm f e, CommSemiring.mul_comm h e,
+        CommSemiring.mul_comm h g,
+        collect (a * c * (e * f)) (a * d * (e * h)),
+        collect (a * c * (e * f)) (a * d * (f * g)), cancel,
+        sub_mul_exact, mul_sub_exact, mul_sub_exact, sub_sub_exact, sub_add_exact, add_shift]
 
 theorem Matrix2.det_adjoint [Field K] (c : Conjugation K) (A : Matrix2 K) :
     (A.adjoint c).det = c.apply A.det := by
@@ -12738,9 +12762,8 @@ theorem embedU2_injective [Field K] :
 private theorem inverse_mul [Field K] (a b : K) (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b)⁻¹ = a⁻¹ * b⁻¹ := by
   symm
-  apply Field.eq_inv_of_mul_eq_one
-  have he : (a⁻¹ * b⁻¹) * (a * b) = (a * a⁻¹) * (b * b⁻¹) := by grind only
-  rw [he, Field.mul_inv_cancel ha, Field.mul_inv_cancel hb, Semiring.one_mul]
+  apply inv_unique (field_mul_nonzero ha hb)
+  rw [mul_pair_swap, Field.inv_mul_cancel ha, Field.inv_mul_cancel hb, Semiring.one_mul]
 
 theorem embedU2_mul [Field K] (A B : Matrix2 K) (ha : A.det ≠ 0) (hb : B.det ≠ 0) :
     embedU2 (A.mul B) = (embedU2 A).mul (embedU2 B) := by
@@ -12756,15 +12779,21 @@ theorem embedU2_unitary [Field K] (c : Conjugation K) (A : Matrix2 K)
   have hdet := congrArg Matrix2.det h
   rw [Matrix2.det_mul, Matrix2.det_adjoint] at hdet
   have hone : (Matrix2.one : Matrix2 K).det = 1 := by
-    unfold Matrix2.one Matrix2.det
-    grind only
+    change (1 : K) * 1 - 0 * 0 = 1
+    rw [Semiring.one_mul, Semiring.zero_mul, sub_zero_exact]
   rw [hone] at hdet
-  have hc : c.apply A.det ≠ 0 := by grind only
-  have ha : A.det ≠ 0 := by grind only
+  have hc : c.apply A.det ≠ 0 := by
+    intro hz
+    exact Field.zero_ne_one (by rwa [hz, Semiring.zero_mul] at hdet)
+  have ha : A.det ≠ 0 := by
+    intro hz
+    exact Field.zero_ne_one (by rwa [hz, Semiring.mul_zero] at hdet)
   have hstar := c.div 1 A.det
   simp only [c.one, Field.div_eq_mul_inv, Semiring.one_mul] at hstar
+  have invOne : (1 : K)⁻¹ = 1 :=
+    (inv_unique (fun h => Field.zero_ne_one h.symm) (Semiring.one_mul (1 : K))).symm
   unfold embedU2 Block.adjoint Block.mul Block.one
-  rw [h, hstar, ← inverse_mul (c.apply A.det) A.det hc ha, hdet, Field.inv_one]
+  rw [h, hstar, ← inverse_mul (c.apply A.det) A.det hc ha, hdet, invOne]
 
 end UEF.BlockUnitary
 
@@ -14555,7 +14584,8 @@ theorem A2 (history : Nat → TwoLevelState) (start : Same (history 0) P)
   let ⟨j, _, h, k⟩ := first_transition history start n (realized_ne hn)
   ⟨j, h, k⟩
 
-/-- S1's first difference has only the unrealized boundary before it. -/
+/-- Find the first disturbance in the padded encoding. Earlier entries equal P, the
+    unrealized boundary marker, so they carry no prior events. -/
 theorem A2_first_disturbance (history : Nat → TwoLevelState) (start : Same (history 0) P)
     (realized : ∃ n, Q.eq (normSquared (history n)) Q.one) :
     ∃ j, (∀ i, i ≤ j → Same (history i) P ∧ ¬ Q.eq (normSquared (history i)) Q.one) ∧
@@ -14582,26 +14612,29 @@ theorem A2_first_disturbance (history : Nat → TwoLevelState) (start : Same (hi
   · exact ⟨j, fun i hi => ⟨atBoundary i hi, fun hr => realized_ne hr (atBoundary i hi)⟩, changeAt⟩
   · exact (realized_ne hn (atBoundary n (Nat.le_refl n))).elim
 
-/-- A normalized state later in the history need not normalize its first disturbance. -/
-theorem A2_boundary_realization_gap :
-    ∃ history : Nat → TwoLevelState, Same (history 0) P ∧
-      (∃ n, Q.eq (normSquared (history n)) Q.one) ∧
-      (∀ j, (∀ i, i ≤ j → Same (history i) P) →
-        ¬ Q.eq (normSquared (history (j + 1))) Q.one) := by
-  let history : Nat → TwoLevelState
-    | 0 => P
-    | 1 => ((Q.inv 1, Q.zero), (Q.zero, Q.zero))
-    | _ + 2 => rayWitness 0
-  have initial : Same (history 0) P := same_refl P
-  have nextUnequal : ¬ Same (history 1) P :=
-    fun h => (by decide : ¬ Q.eq (Q.inv 1) Q.zero) h.1.1
-  have nextUnrealized : ¬ Q.eq (normSquared (history 1)) Q.one := by decide
-  have laterRealized : Q.eq (normSquared (history 2)) Q.one := by decide
-  refine ⟨history, initial, ⟨2, laterRealized⟩, ?_⟩
-  intro j boundary
-  cases j with
-  | zero => exact nextUnrealized
-  | succ j => exact (nextUnequal (boundary 1 (Nat.succ_le_succ (Nat.zero_le j)))).elim
+/-- Index the first disturbance at 0 and retain the realized entries through
+    a witnessed realized state. P is the boundary marker in the auxiliary encoding. -/
+theorem A2_event_sequence (encoded : Nat → TwoLevelState) (start : Same (encoded 0) P)
+    (realized : ∃ n, Q.eq (normSquared (encoded n)) Q.one) :
+    ∃ boundaryIndex last : Nat,
+      let Event := {i : Fin (last + 1) //
+        i.val = 0 ∨ Q.eq (normSquared (encoded (boundaryIndex + 1 + i.val))) Q.one}
+      ∃ event : Event → TwoLevelState,
+        (∀ i, event i = encoded (boundaryIndex + 1 + i.val.val)) ∧
+        (∃ first : Event, first.val.val = 0 ∧ ¬ Same (event first) P) ∧
+        ∃ endEvent : Event, endEvent.val.val = last ∧ Q.eq (normSquared (event endEvent)) Q.one := by
+  obtain ⟨j, boundary, disturbance⟩ := A2_first_disturbance encoded start realized
+  obtain ⟨n, normOne⟩ := realized
+  have afterBoundary : j < n :=
+    (Nat.lt_or_ge j n).elim id fun h => ((boundary n h).2 normOne).elim
+  obtain ⟨offset, atRealized⟩ := Nat.le.dest afterBoundary
+  have lastRealized : Q.eq (normSquared (encoded (j + 1 + offset))) Q.one := by
+    change Q.eq (normSquared (encoded (j.succ + offset))) Q.one
+    rw [atRealized]
+    exact normOne
+  refine ⟨j, offset, fun i => encoded (j + 1 + i.val.val), fun _ => rfl, ?_, ?_⟩
+  · exact ⟨⟨⟨0, Nat.zero_lt_succ offset⟩, Or.inl rfl⟩, rfl, disturbance⟩
+  · exact ⟨⟨⟨offset, Nat.lt_succ_self offset⟩, Or.inr lastRealized⟩, rfl, lastRealized⟩
 
 def Symmetry (g : TwoLevelState → TwoLevelState) : Prop := ∀ a, Q.eq (normSquared (g a)) (normSquared a)
 
