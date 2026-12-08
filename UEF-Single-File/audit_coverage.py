@@ -29,6 +29,14 @@ EQUATION_ROW = re.compile(r"[ \t]*\|[ \t]+.*=>.*")
 STANDARD_TYPE_SPELLINGS = {'ℕ': 'Nat', 'ℤ': 'Int'}
 
 SCOPE_DIFFERENCES = {
+    'UEF.Ch29.step10': 'The port gives rank equality for a finite weighted sum. The original has a norm squared integrated over a general measure space.',
+    'UEF.Ch29.step6': 'The finite list conclusion is double-negated and uses a weighted energy bound with decidable equality. The original proves finiteness and the cardinality bound for any type from the finite-subset bounds.',
+    'UEF.Ch29.step7': 'The port proves vanishing of the finite real sum. The original has a general measure and a normed vector-valued divergence.',
+    'UEF.Ch29.step8_torsion': 'The port proves the kernel and image-coset count for a cyclic model. The original quantifies over arbitrary finite abelian groups.',
+    'UEF.Ch29.step9_torsion': 'The port proves the p-torsion result for a finite cyclic group. The original quantifies over any finite abelian group.',
+    'UEF.Ch31.collapse_argmin': 'The port minimizes a rational cost over a finite list. The original minimizes an arbitrary real cost over any nonempty finite set.',
+    'UEF.Ch31.min_nondecreasing': 'The port handles discrete nonnegative slopes. The original requires monotonicity of a differentiable real-time function from its derivative inequality.',
+    'UEF.Ch31.volume_bound': 'The port proves a recurrence bound at natural time steps. The original requires the continuous derivative inequality and the real exponential bound on the full interval.',
     'UEF.Ch24.B1_iii': 'The original requires the actual Riemann zeta function and its spectral residual ξ₄. The port proves the implication for a supplied function ζ and its residual. Instantiating it requires constructing the actual zeta function and identifying its ξ₄ in the exact arithmetic.',
     'UEF.Ch24.B2': 'The exact inequality is proved for a supplied gap ΔYM. The original writes the gap as the infimum of the spectrum with E₀ removed, minus E₀.',
     'UEF.Ch24.B3': 'The port proves continuation at all natural-number checkpoints. The original proves continuation at all real times from the real-time continuation and boundedness conditions.',
@@ -53,6 +61,36 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Ch29.step3': (
+        '001ccaf6925e1304fdd3490258a58dc0ca1388d6b046865597c31ebf0c890ad2',
+        'b4285bb5fa5da348535e5964038b692c9a8fcde38f292e27b3dc463e8210754c',
+        'All five real arguments and both identification equalities are retained. The residual subtracts the order and divergence term from the rank in both files.',
+    ),
+    'UEF.Ch31.reassembly': (
+        'd4e912c17a6b566f1708b2c3960dba95613bc0b2ffd18378d687d71b20e0120d',
+        '97702c9f7178faebb63e6eec6b07d5721ce97af3e5b2db5771f6e12da08acbd2',
+        'This is the same list fold, right-unit law and conclusion over every type and natural number. Only the type notation differs.',
+    ),
+    'UEF.Ch31.ric_bound': (
+        '4411869eed7a21bf83d6719094d029c56a08f5f7307458c8f3733a0f3ea07d52',
+        'c3ebd4e4d9757e3f77240e4e7224618c3f7fb638f92023a7601c1386205cb7af',
+        'The real inequality keeps all three free inputs. The square is represented by multiplication and division by three by multiplication with the exact fraction.',
+    ),
+    'UEF.Ch31.scalar_evolution': (
+        '56c4e350bfe810f7cc547e00bb42b0a7fd4bf1151e2b7062a80b4f8894cfe7bb',
+        'cfdba4178df7f773dba4c786662e7719cb3d0739f322d4145bb59b729297bd54',
+        'The same assumed scalar evolution equation gives the same bound. The translated factors two and two thirds are exact and the squares use multiplication.',
+    ),
+    'UEF.Ch31.surgery_count': (
+        '167e6cc4df7c6234dcc18d21b2a70bdc06d8ddb98e0c7612ae64091f6145337d',
+        '0203c07ebf07c6d626b2972d9081f5b13a44d75c8887518d95df253308ba0f80',
+        'Both statements quantify over the surgery count and all positive real c and h. The positive denominator is c times h cubed in both statements.',
+    ),
+    'UEF.Ch28.strong_continuity_limit': (
+        '4912a1d0cf17a1bd3b7a2e5157e7124fe0a2aa72c1f48998b2a6640f4e622f03',
+        'a9c8485ae0675bbb36adb34d846a0ebd253fd8acfade8ee9c49f2d0236d9e937',
+        'The epsilon–delta limit is for the same exact exponential kernel on every real input. Continuity at zero together with the zero value gives the original neighborhood-limit statement.',
+    ),
     'UEF.Ch24.B1_ii': (
         '56e9d64c5a05bbed282c23180c64905771f8d3c20f007faa95dc00b4445e0ad1',
         '3187a02689047e64484e4ac5653dffa833119a2ab1ec9c2310e749e763e9f2b9',
@@ -85,6 +123,8 @@ RELATED_PROOFS = {
     'UEF.Ch24.B1_i': ('UEF.Riemann.complexExp_series',
                      'UEF.Riemann.complexExp_add',
                      'UEF.Riemann.primeWeight_normSq',
+                     'UEF.Riemann.primeTrace_euler_factor',
+                     'UEF.Riemann.finitePrimeTrace_eulerProduct',
                      'UEF.Riemann.localTrace_limit',
                      'UEF.Riemann.localTrace_derivative_along',
                      'UEF.Riemann.logNatSucc_step',
@@ -100,13 +140,17 @@ RELATED_PROOFS = {
     'UEF.Riemann.transport_determinant': ('UEF.Riemann.complexExp_series',
                                          'UEF.Riemann.complexExp_add',
                                          'UEF.Riemann.primeWeight_normSq',
+                                         'UEF.Riemann.primeTrace_euler_factor',
+                                         'UEF.Riemann.finitePrimeTrace_eulerProduct',
+                     'UEF.Riemann.primeTrace_euler_factor',
+                     'UEF.Riemann.finitePrimeTrace_eulerProduct',
                                          'UEF.Riemann.localTrace_limit',
                                          'UEF.Erdos.naturalEulerProduct'),
     'UEF.Stone.UnitaryGroup.norm_integral_U_le': ('UEF.FiniteMeasure.integral_bounded',),
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The original scope still requires proving agreement with the standard complex prime powers and their modulus bounds, the exponential identity for each Euler factor, and absolute convergence and interchange of the full prime-trace series.',
+    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The open step is absolute convergence and interchange over all primes and trace indices, with identification of the limit as actual zeta on Re(s) > 1.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
@@ -115,7 +159,6 @@ OPEN_FORMULAS = {
     'UEF.Ch28.theorem_xi4_4_1': 'The original proof uses UEF.Riemann.transport_determinant.',
     'UEF.Ch28.continuation': 'The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.',
     'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
-    'UEF.Ch28.strong_continuity_limit': 'The estimate uses continuity of the actual real exponential at zero to pass to the real-parameter limit.',
     'UEF.Ch28.unitarity_line': 'The original proof uses UEF.Riemann.unitarity.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
     'UEF.Complexity.pow_le_exp': 'The finite-power bound uses the real exponential inequality 1 − x ≤ exp(−x) and the exponential addition law for real x.',

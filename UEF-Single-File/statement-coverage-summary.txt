@@ -1,15 +1,15 @@
 UEF original statement coverage
 
 Compared 1544 original statements against the Lean port.
-  26  missing proof
+  25  missing proof
  506  preserved arithmetic
    6  related proof needs comparison
-   4  reviewed equivalent translation
+  10  reviewed equivalent translation
  306  same written statement
-  20  scope differs
- 676  translated statement needs comparison
+  28  scope differs
+ 663  translated statement needs comparison
    1  matched proofs depend on axioms
- 728  original statements still need a proof or statement comparison
+ 722  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
@@ -30,6 +30,26 @@ The finite exponential and trace partial sums have exact derivatives. The finite
 The complete local trace has the geometric derivative along admissible sequences, with an explicit divided-difference error bound. Prime weights are formed from the exact exponential and adjacent-ratio logarithm series. The derivative, logarithm increment, and zero-argument prime-weight identity have zero axiom dependencies.
 The logarithms of integers at least two have a positive rational lower bound. The factorial-series convolution agrees degree by degree and on every triangular partial sum. These results have zero axiom dependencies.
 The exact exponential obeys the addition-to-product law. Its inverse identity, real-axis property, and squared-norm formula give the squared norm of each constructed prime weight. These proofs have zero axiom dependencies.
+The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
+The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
+
+The seven channels of the universal K7 construction
+Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
+25 | ξ₁ consistency | 49 | 3 | 46
+26 | ξ₂ continuity | 25 | 0 | 25
+27 | ξ₃ causality | 25 | 0 | 25
+28 | ξ₄ boundedness | 36 | 1 | 35
+29 | ξ₅ non-divergence | 12 | 3 | 9
+30 | ξ₆ moral alignment | 8 | 0 | 8
+31 | ξ₇ integrability | 9 | 4 | 5
+These entries track the chapter source proofs used to express the same K7 closure in seven channels. The complete shared derivation requires the actual seven field-to-channel maps and their original conclusions.
+25 — Link universal K7 consistency to arbitrary polynomial-time computation and verification, with the full complexity conclusion.
+26 — Link universal K7 continuity to the actual three-dimensional incompressible equations and prove the global classical solution and regularity statement.
+27 — Identify the universal K7 causality channel with the physical Yang–Mills theory and its spectral gap, including construction of the specified theory.
+28 — Identify the completed zeta function and derive reciprocal closure for every one of its nontrivial zeros from the shared universal lock.
+29 — Derive equality of arithmetic rank and analytic order of vanishing for the actual elliptic curve L-function from the non-divergence channel.
+30 — Derive representability of rational Hodge classes by algebraic cycles in the original smooth projective setting from the alignment channel.
+31 — Carry the integrability channel through the actual topological hypotheses and the sphere conclusion. The original abstract B7 cover-substitution step is checked.
 
 Open conclusions
 A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.
@@ -37,7 +57,7 @@ Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equi
 
 Original entries without a corresponding port theorem
 UEF.Ch24.B1_i (original line 12026)
-  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The original scope still requires proving agreement with the standard complex prime powers and their modulus bounds, the exponential identity for each Euler factor, and absolute convergence and interchange of the full prime-trace series.
+  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The open step is absolute convergence and interchange over all primes and trace indices, with identification of the limit as actual zeta on Re(s) > 1.
 UEF.Ch25.descent_lemma (original line 12506)
   The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
@@ -52,8 +72,6 @@ UEF.Ch28.continuation (original line 13866)
   The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.
 UEF.Ch28.laplace_cos (original line 13726)
   The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.
-UEF.Ch28.strong_continuity_limit (original line 13831)
-  The estimate uses continuity of the actual real exponential at zero to pass to the real-parameter limit.
 UEF.Ch28.theorem_xi4_4_1 (original line 13860)
   The original proof uses UEF.Riemann.transport_determinant.
 UEF.Ch28.unitarity_line (original line 13945)
@@ -122,6 +140,22 @@ UEF.Ch28.ζc_eq
   The pole cancellation holds for a supplied regular part. Its identification with the completed Riemann zeta function is open.
 UEF.Ch28.ζc_zero_one
   The normalization gives the endpoints for a supplied regular part. The original endpoints are for the completed Riemann zeta function.
+UEF.Ch29.step10
+  The port gives rank equality for a finite weighted sum. The original has a norm squared integrated over a general measure space.
+UEF.Ch29.step6
+  The finite list conclusion is double-negated and uses a weighted energy bound with decidable equality. The original proves finiteness and the cardinality bound for any type from the finite-subset bounds.
+UEF.Ch29.step7
+  The port proves vanishing of the finite real sum. The original has a general measure and a normed vector-valued divergence.
+UEF.Ch29.step8_torsion
+  The port proves the kernel and image-coset count for a cyclic model. The original quantifies over arbitrary finite abelian groups.
+UEF.Ch29.step9_torsion
+  The port proves the p-torsion result for a finite cyclic group. The original quantifies over any finite abelian group.
+UEF.Ch31.collapse_argmin
+  The port minimizes a rational cost over a finite list. The original minimizes an arbitrary real cost over any nonempty finite set.
+UEF.Ch31.min_nondecreasing
+  The port handles discrete nonnegative slopes. The original requires monotonicity of a differentiable real-time function from its derivative inequality.
+UEF.Ch31.volume_bound
+  The port proves a recurrence bound at natural time steps. The original requires the continuous derivative inequality and the real exponential bound on the full interval.
 UEF.Collapse.dimensional_access
   The product law holds for stored rational exponents. The original is about the real logarithm on all positive inputs.
 UEF.Moral.energy_slope
