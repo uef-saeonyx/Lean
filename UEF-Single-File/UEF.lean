@@ -108,16 +108,40 @@ def dot [Add R] [Mul R] [Zero R] (a b : Vector n R) : R := sum n fun i => a i * 
 def mulVec [Add R] [Mul R] [Zero R] (M : Matrix m n R) (a : Vector n R) : Vector m R :=
   fun i => dot (M i) a
 
-def O : Point := 0
 def A : Point := 1
 def B : Point := 2
 def C : Point := 3
 def Ma : Point := 4
 def Mb : Point := 5
 def Mc : Point := 6
+def O : Point := 0
 
-def doubledP : Point → Int := v[0, 2, 0, -2, -1, 0, 1]
-def doubledQ : Point → Int := v[0, 0, 2, -2, 0, -1, 1]
+private def doubledVertexA : Int × Int := (2, 0)
+private def doubledVertexB : Int × Int := (0, 2)
+private def doubledVertexC : Int × Int := (-2, -2)
+
+private def squaredSeparation (a b : Int × Int) : Int :=
+  let p := a.1 - b.1
+  let q := a.2 - b.2
+  p ^ 2 - p * q + q ^ 2
+
+theorem three_equidistant_vertices :
+    squaredSeparation doubledVertexA doubledVertexB = 12 ∧
+    squaredSeparation doubledVertexB doubledVertexC = 12 ∧
+    squaredSeparation doubledVertexC doubledVertexA = 12 := by decide
+
+private def doubledSeedAxis (a b c : Int) : Point → Int :=
+  let ma := (b + c) / 2
+  let mb := (c + a) / 2
+  let mc := (a + b) / 2
+  let center := ((a + ma) + (b + mb) + (c + mc)) / 6
+  v[center, a, b, c, ma, mb, mc]
+
+def doubledP : Point → Int :=
+  doubledSeedAxis doubledVertexA.1 doubledVertexB.1 doubledVertexC.1
+
+def doubledQ : Point → Int :=
+  doubledSeedAxis doubledVertexA.2 doubledVertexB.2 doubledVertexC.2
 
 def squaredDistance (i j : Point) : Int :=
   let p := doubledP i - doubledP j
@@ -150,7 +174,7 @@ def generatedSeed (a b c : Coordinate) : Point → Coordinate :=
   let ma := midpoint b c
   let mb := midpoint c a
   let mc := midpoint a b
-  let center := onMedian a ma (2 / 3)
+  let center := midpoint (centroid a b c) (centroid ma mb mc)
   v[center, a, b, c, ma, mb, mc]
 
 theorem generatedSeed_eq :
@@ -416,6 +440,48 @@ def distanceMoment (k : Nat) : Int := (edgeDistances.map (· ^ k)).sum
 theorem distanceSpectrum :
     ([1, 3, 4, 9, 12].map fun d => edgeDistances.count d) = [3, 9, 3, 3, 3] ∧
     edgeDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
+
+private def tripleOfLoci : List (Point × Point × Point) :=
+  edges.flatMap fun (i, j) =>
+    ((List.finRange 7).filter fun k => j < k).map fun k => (i, j, k)
+
+private def tripleSquaredSideLengths (p : Point × Point × Point) : List Int :=
+  let a := squaredDistance p.1 p.2.1
+  let b := squaredDistance p.2.1 p.2.2
+  let c := squaredDistance p.2.2 p.1
+  let low := min a (min b c)
+  let high := max a (max b c)
+  [low, a + b + c - low - high, high]
+
+private def scaledTriangleAreaSq (p : Point × Point × Point) : Int :=
+  let a := squaredDistance p.1 p.2.1
+  let b := squaredDistance p.2.1 p.2.2
+  let c := squaredDistance p.2.2 p.1
+  2 * (a * b + b * c + c * a) - a * a - b * b - c * c
+
+private def triangleClasses : List (List Int × Int) :=
+  (tripleOfLoci.filter fun p => scaledTriangleAreaSq p > 0).map
+    fun p => (tripleSquaredSideLengths p, scaledTriangleAreaSq p)
+
+theorem seed_triangle_area_spectrum :
+    tripleOfLoci.length = 35 ∧
+    (tripleOfLoci.filter fun p => scaledTriangleAreaSq p == 0).length = 6 ∧
+    triangleClasses.length = 29 ∧
+    [([3, 3, 3], 27), ([3, 3, 9], 27), ([1, 1, 3], 3),
+      ([4, 4, 12], 48), ([1, 3, 4], 12), ([3, 9, 12], 108),
+      ([12, 12, 12], 432)].map triangleClasses.count = [4, 6, 3, 3, 6, 6, 1] ∧
+    (triangleClasses.map Prod.snd).sum = 1575 := by decide
+
+theorem seed_triangle_area_from_coordinates (i j k : Point) :
+    scaledTriangleAreaSq (i, j, k) =
+      3 * ((doubledP j - doubledP i) * (doubledQ k - doubledQ i) -
+        (doubledQ j - doubledQ i) * (doubledP k - doubledP i)) ^ 2 := by
+  revert i j k
+  decide
+
+theorem original_triangle_area_squared :
+    scaledTriangleAreaSq (A, B, C) = 16 * 27 := by decide
+
 
 namespace Riemann
 
@@ -881,12 +947,18 @@ private theorem sum_seven [Add R] [Zero R] (f : Fin 7 → R) :
 
 set_option linter.unusedSimpArgs false in
 theorem pairEnergy_eq (φ : Point → Rat) : pairEnergy φ = dot φ (pairAction φ) := by
-  have h : edges = [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6),
-    (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (2, 3), (2, 4), (2, 5), (2, 6),
-    (3, 4), (3, 5), (3, 6), (4, 5), (4, 6), (5, 6)] := by decide
-  simp only [pairEnergy, h, edgeEnergy, pairAction, mulVec, dot, sum_seven, laplacian_eq,
-    List.map_cons, List.sum_cons, List.sum_nil, Prod.fst, Prod.snd]
-  simp [squaredDistance, doubledP, doubledQ, laplacianEntries, vec, List.get]
+  have weights : (edges.map fun (i, j) => (i, j, squaredDistance i j)) =
+    [(0, 1, 4), (0, 2, 4), (0, 3, 4), (0, 4, 1), (0, 5, 1), (0, 6, 1),
+      (1, 2, 12), (1, 3, 12), (1, 4, 9), (1, 5, 3), (1, 6, 3),
+      (2, 3, 12), (2, 4, 3), (2, 5, 9), (2, 6, 3),
+      (3, 4, 3), (3, 5, 3), (3, 6, 9), (4, 5, 3), (4, 6, 3), (5, 6, 3)] := by decide
+  have energy : pairEnergy φ = ((edges.map fun (i, j) => (i, j, squaredDistance i j)).map
+      fun (i, j, d) => (d : Rat) * (φ i - φ j) ^ 2).sum := by
+    rw [List.map_map]
+    rfl
+  rw [energy, weights]
+  simp only [pairAction, mulVec, dot, sum_seven, laplacian_eq, List.map_cons, List.sum_cons, List.sum_nil]
+  simp [laplacianEntries, vec, List.get]
   grind only
 
 theorem uniform_in_kernel (c : Rat) (i : Point) : pairAction (fun _ => c) i = 0 := by
@@ -1083,6 +1155,21 @@ theorem laplacian_characteristic :
   unfold characteristicPolynomial
   rw [characteristicMinorTable_7]
   decide +kernel
+
+def weightedDistanceCharacteristic : Polynomial.T :=
+  let table := (List.range 7).foldl (fun next n =>
+    let i := Fin.ofNat 7 (6 - n)
+    let row := List.ofFn fun j : Point =>
+      if i = j then [0, 1] else [-squaredDistance i j]
+    Polynomial.minorTableStep 7 (n + 1) row next) [(0, [1])]
+  (table.lookup 127).getD []
+
+set_option maxRecDepth 15000 in
+set_option maxHeartbeats 800000 in
+theorem weighted_distance_characteristic :
+    weightedDistanceCharacteristic = Polynomial.product
+      [[0, 0, 0, 1], [15, 1], [15, 1], [-132, -30, 1]] := by decide +kernel
+
 
 /-- Eight directions grouped as the U, D, C, and S factors. -/
 abbrev Directions := Fin 4 ⊕ (Fin 1 ⊕ (Fin 2 ⊕ Fin 1))
@@ -2089,15 +2176,42 @@ theorem geometric_seed_orbit_lock [Field K] [IsCharP K 0]
 end UEF
 
 def main : IO Unit := do
+  let a : UEF.Coordinate := (1, 0)
+  let b : UEF.Coordinate := (0, 1)
+  let c : UEF.Coordinate := (-1, -1)
+  let showPoint := fun (p : UEF.Coordinate) => s!"({p.1}, {p.2})"
+  let geometry := UEF.generatedSeed a b c
+  let ma := geometry UEF.Ma
+  let mb := geometry UEF.Mb
+  let mc := geometry UEF.Mc
+  let center := geometry UEF.O
+  IO.println s!"A = {showPoint a}, B = {showPoint b}, C = {showPoint c}"
+  IO.println s!"AB² = {UEF.obliqueSquared a b}, BC² = {UEF.obliqueSquared b c}, CA² = {UEF.obliqueSquared c a}"
+  IO.println s!"M_a = {showPoint ma}, M_b = {showPoint mb}, M_c = {showPoint mc}"
+  IO.println s!"A to M_a = {showPoint a} to {showPoint ma}"
+  IO.println s!"B to M_b = {showPoint b} to {showPoint mb}"
+  IO.println s!"C to M_c = {showPoint c} to {showPoint mc}"
+  IO.println s!"A–M_a ∩ B–M_b ∩ C–M_c = O = {showPoint center}"
+  let turn := fun (p : UEF.Coordinate) =>
+    let q := UEF.rotate120 (p.1 - center.1, p.2 - center.2)
+    (q.1 + center.1, q.2 + center.2)
+  let a₁ := turn a
+  let a₂ := turn a₁
+  let a₃ := turn a₂
+  IO.println s!"Vertex orbit about O = {showPoint a} → {showPoint a₁} → {showPoint a₂} → {showPoint a₃}"
   let seed := UEF.GeometricSeed.fromGeometry
-  unless UEF.verifyK7Closure (UEF.generatedSeed (1, 0) (0, 1) (-1, -1)) do
-    throw (IO.userError "Geometric loop closure failed")
-  let some f1 := UEF.ExactRatio.new 23129 100000
-    | throw (IO.userError "Denominator cannot be zero")
-  let some f2 := UEF.ExactRatio.new 76871 100000
-    | throw (IO.userError "Denominator cannot be zero")
-  IO.println s!"a² : R² : r² : m² = {seed.aSq} : {seed.circumradiusSq} : {seed.rSq} : {seed.medianSq}"
-  IO.println s!"{f1} + {f2} = {f1.add f2}"
+  IO.println s!"AB² : OA² : OM_a² : AM_a² = {seed.aSq} : {seed.circumradiusSq} : {seed.rSq} : {seed.medianSq}"
+  IO.println s!"{UEF.edges.length} unordered pairs"
+  for d in ([1, 3, 4, 9, 12] : List Int) do
+    IO.println s!"  squared distance {d}: {UEF.edgeDistances.count d} pairs"
+  IO.println s!"Squared-distance sum = {UEF.distanceMoment 1}"
+  IO.println s!"Triangle squared area = {UEF.scaledTriangleAreaSq (UEF.A, UEF.B, UEF.C) / 16}"
+  IO.println s!"{UEF.tripleOfLoci.length} triples; {UEF.triangleClasses.length} triangles with area"
+  let totalAreaSq : Rat := ((UEF.triangleClasses.map Prod.snd).sum : Rat) / 16
+  IO.println s!"Sum of triangle squared areas = {totalAreaSq}"
+  unless UEF.verifyK7Closure geometry do
+    throw (IO.userError "K7 closure failed")
+  IO.println "K7 closed"
 
 section FirstDisturbanceSource
 
@@ -2260,7 +2374,7 @@ theorem median_center_is_centroid_and_unique_circumcenter :
     ∀ z : Coordinate,
       (obliqueSquared z (p A) = obliqueSquared z (p B) ∧
         obliqueSquared z (p B) = obliqueSquared z (p C)) ↔ z = p O := by
-  refine ⟨(generated_medians_concur (1, 0) (0, 1) (-1, -1)).1, ?_⟩
+  refine ⟨by decide +kernel, ?_⟩
   intro z
   have hO : generatedSeed (1, 0) (0, 1) (-1, -1) O = (0, 0) := by decide +kernel
   change (obliqueSquared z (1, 0) = obliqueSquared z (0, 1) ∧
@@ -37500,6 +37614,130 @@ theorem gram_eq_normSq_exact (n : Nat) (c : Fin n → Num.C) (x : Fin n → R) (
   gram_eq_normSq_fin (exactPhase t) n c x
 
 end UEF.Ch28
+
+namespace UEF.Ch28
+
+open Num
+
+/-- The normed additive-group inequality uses only the distance laws and
+    isometry. It holds for arbitrary metric spaces and exact real distances. -/
+theorem strong_continuity_extend_exact {H : Type u}
+    (dist : H → H → R)
+    (symm : ∀ x y, R.eq (dist x y) (dist y x))
+    (triangle : ∀ x y z, R.le (dist x z) (R.add (dist x y) (dist y z)))
+    (U : H → H) (iso : ∀ x y, R.eq (dist (U x) (U y)) (dist x y))
+    (f fN : H) (ε : R) (close : R.lt (dist f fN) ε) :
+    R.lt (dist (U f) f)
+      (R.add (R.mul (R.ofQ (Q.over 2 0)) ε) (dist (U fN) fN)) := by
+  let a := dist f fN
+  let b := dist (U fN) fN
+  let c := R.add ε b
+  have near : R.le a ε := R.le_of_not_reverse_le close
+  have hf : R.le (dist (U f) f) (R.add (R.add a b) a) :=
+    R.le_congr (R.eq_refl _) (R.eq_symm (R.add_assoc a b a))
+      (R.le_trans (triangle (U f) (U fN) f)
+        (R.add_le_add (R.le_of_eq (iso f fN))
+          (R.le_congr (R.eq_refl _)
+            (R.add_congr (R.eq_refl _) (symm fN f))
+            (triangle (U fN) fN f))))
+  intro beyond
+  have cancelled : R.le (R.add c ε) (R.add c a) :=
+    R.le_trans
+      (R.le_congr (Alg.proveR [ε,b] (2 * Alg.e 0 + Alg.e 1)
+        (Alg.e 0 + Alg.e 1 + Alg.e 0) rfl) (R.eq_refl _) beyond)
+      (R.le_trans hf (R.add_le_add (R.add_le_add near (R.le_refl _)) (R.le_refl _)))
+  have cancel (x : R) : R.eq (R.sub (R.add c x) c) x :=
+    Alg.proveR [c,x] (Alg.e 0 + Alg.e 1 - Alg.e 0) (Alg.e 1) rfl
+  exact close (R.le_congr (cancel ε) (cancel a)
+    (R.add_le_add cancelled (R.le_refl (R.neg c))))
+
+end UEF.Ch28
+
+namespace UEF
+
+open Num
+
+theorem two_points_zero_area (p : Fin 2 → Q × Q) (i j k : Fin 2) :
+    Q.eq
+      (Q.sub (Q.mul (Q.sub (p j).1 (p i).1) (Q.sub (p k).2 (p i).2))
+        (Q.mul (Q.sub (p j).2 (p i).2) (Q.sub (p k).1 (p i).1)))
+      Q.zero := by
+  have zero (x : Q) : Q.eq (Q.sub x x) Q.zero := Q.add_neg x
+  have repeated : ∀ a b c : Fin 2, a = b ∨ b = c ∨ a = c := by decide
+  rcases repeated i j k with hij | hjk | hik
+  · subst j
+    exact Q.eq_trans
+      (Q.sub_congr (Q.eq_trans (Q.mul_congr (zero _) (Q.eq_refl _)) (Q.zero_mul _))
+        (Q.eq_trans (Q.mul_congr (zero _) (Q.eq_refl _)) (Q.zero_mul _)))
+      (zero _)
+  · subst k
+    exact Q.eq_trans (Q.sub_congr (Q.mul_comm _ _) (Q.eq_refl _)) (zero _)
+  · subst k
+    exact Q.eq_trans
+      (Q.sub_congr (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (zero _)) (Q.mul_zero _))
+        (Q.eq_trans (Q.mul_congr (Q.eq_refl _) (zero _)) (Q.mul_zero _)))
+      (zero _)
+
+end UEF
+
+namespace UEF
+
+open Num
+
+set_option maxHeartbeats 800000 in
+/-- The common coordinate of all three medians is computed from their six endpoints. -/
+theorem full_median_axis_concurrence (a b c : Q) :
+    let half := S6.fr 1 2
+    let sixth := S6.fr 1 6
+    let third := S6.fr 1 3
+    let twoThirds := S6.fr 2 3
+    let ma := Q.mul half (Q.add b c)
+    let mb := Q.mul half (Q.add c a)
+    let mc := Q.mul half (Q.add a b)
+    let o := Q.mul sixth (Q.add (Q.add (Q.add a ma) (Q.add b mb)) (Q.add c mc))
+    Q.eq (Q.add (Q.mul third a) (Q.mul twoThirds ma)) o ∧
+    Q.eq (Q.add (Q.mul third b) (Q.mul twoThirds mb)) o ∧
+    Q.eq (Q.add (Q.mul third c) (Q.mul twoThirds mc)) o := by
+  let x := Alg.e 0
+  let y := Alg.e 1
+  let z := Alg.e 2
+  let half := Alg.k (S6.fr 1 2)
+  let third := Alg.k (S6.fr 1 3)
+  let twoThirds := Alg.k (S6.fr 2 3)
+  let sixth := Alg.k (S6.fr 1 6)
+  let mx := half * (y + z)
+  let my := half * (z + x)
+  let mz := half * (x + y)
+  let center := sixth * ((x + mx) + (y + my) + (z + mz))
+  exact ⟨Alg.proveQ [a,b,c] (third * x + twoThirds * mx) center rfl,
+    Alg.proveQ [a,b,c] (third * y + twoThirds * my) center rfl,
+    Alg.proveQ [a,b,c] (third * z + twoThirds * mz) center rfl⟩
+
+end UEF
+
+namespace UEF.Riemann
+
+open Num
+
+theorem complexExp_ne_zero (z : Num.C) : ¬ Num.C.eq (complexExp z) Num.C.zero := by
+  intro hz
+  have h := Num.C.eq_trans (Num.C.eq_symm (complexExp_mul_neg z))
+    (Num.C.eq_trans (Num.C.mul_congr hz (Num.C.eq_refl _))
+      (Alg.proveComplex [complexExp (Num.C.neg z)] (0 * Alg.e 0) 0 rfl))
+  exact (show R.Pos R.one from R.positive_inv 0).ne_zero h.1
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+theorem zetaDirichlet_ne_zero (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    ¬ Num.C.eq (zetaDirichlet s hs) Num.C.zero :=
+  fun h => complexExp_ne_zero (primeTraceLimit s hs)
+    (Num.C.eq_trans (zetaDirichlet_eulerTrace s hs) h)
+
+end UEF.Riemann
 
 section AxiomAudit
 

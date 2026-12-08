@@ -220,6 +220,12 @@ REVIEWED_TRANSLATIONS = {
 
 
 REVIEWED_EQUIVALENT_NAMES = {
+    'UEF.Ch28.strong_continuity_extend': (
+        'UEF.Ch28.strong_continuity_extend_exact',
+        'f32c38e649a03c0f4e37c2f82dd8822a2721ef3e9213f65ea44cac78ea10f998',
+        '5fae96294317915dd77fe0e29c6f6b6d735f3c745d69e9a2dee90b67485141aa',
+        'The norm distance of each arbitrary normed additive group satisfies the distance laws. The original additive isometry preserves this distance. The theorem proves the exact bound for all such distances.',
+    ),
     'UEF.Ch28.K_zero': (
         'UEF.Ch28.K_zero_exact',
         'f9dbd10020f855b720d8ed1cd9e90d86c5782e8ca4edfdde4a27f1ed4554c272',
