@@ -51,7 +51,9 @@ SCOPE_DIFFERENCES = {
 
 RELATED_PROOFS = {
     'UEF.Ch24.B1_i': ('UEF.Riemann.localTrace_limit',
-                     'UEF.Riemann.euler_factor_geometric_series',
+                     'UEF.Riemann.localTrace_coordinate_bounds',
+                     'UEF.Riemann.trace_coefficient_series_euler_factor',
+                     'UEF.Num.C.SequenceLimit.rectangular_interchange',
                      'UEF.Erdos.naturalEulerProduct'),
     'UEF.Ch25.quadratic_growth_step1': ('UEF.Ch25.quadratic_growth_step1_positive',
                                         'UEF.Num.R.HasDerivAt.of_square_positive_part'),

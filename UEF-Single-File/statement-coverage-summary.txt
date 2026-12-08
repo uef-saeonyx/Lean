@@ -23,6 +23,7 @@ The distance-moment formulas, pairwise and combined moment recurrences, and 16 s
 The characteristic minor tables, Laplacian characteristic polynomial, and Appendix BR.7 block embedding have zero axiom dependencies.
 At one complex Euler weight, the geometric factor limit, the weighted trace tail bound, and the formal exponential coefficient recurrence have zero axiom dependencies.
 The local trace is constructed as a regular complex sequence and its convergence has zero axiom dependencies.
+The local trace has coordinate bounds in terms of the prime weight. The trace coefficient series evaluates to the geometric Euler factor. Uniform rectangular error bounds yield equality of the two ordered limits. These results have zero axiom dependencies.
 
 Open conclusions
 A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.

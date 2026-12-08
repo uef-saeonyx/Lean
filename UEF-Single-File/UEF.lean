@@ -28152,6 +28152,157 @@ theorem localTrace_limit (z : Num.C) (bound : R.le (Num.C.normSq z) (R.mul trace
 
 end UEF.Riemann
 
+namespace UEF.Riemann
+
+open Num
+
+private theorem trace_coordinate_weight_bound
+    (z : Num.C) (w : R) (hw : R.le R.zero w) (hwsq : R.le (Num.C.normSq z) (R.mul w w))
+    (halfBound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (n : Nat)
+    (f : Num.C → R)
+    (square_bound : ∀ u, R.le (R.mul (f u) (f u)) (Num.C.normSq u))
+    (scale : ∀ u q, R.eq (f (Num.C.mul u (Num.C.ofQ q))) (R.mul (f u) (R.ofQ q))) :
+    R.le (R.abs (f (localTraceTerm z n))) (R.mul w (R.pow traceHalf n)) := by
+  let t := CyclicModes.power z (n+1)
+  let p := R.pow traceHalf n
+  let r := R.mul w p
+  let q := Q.inv n
+  have hr : R.le R.zero r := R.mul_nonneg hw (half_power_nonneg n)
+  have squared : R.le (Num.C.normSq t) (R.mul r r) := by
+    have bound := R.le_trans
+      (R.mul_le_mul_right (FiniteSpectral.normSq_nonneg z) (normSq_power_le_half_power z halfBound n))
+      (R.mul_le_mul_left (R.sq_nonneg p) hwsq)
+    exact R.le_congr (R.eq_symm (FiniteSpectral.normSq_mul _ _))
+      (Alg.proveR [p,w] ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1))
+        ((Alg.e 1 * Alg.e 0) * (Alg.e 1 * Alg.e 0)) rfl) bound
+  have coordinate : R.le (R.abs (f t)) r :=
+    R.le_of_square_le_square (R.abs_nonneg _) hr
+      (R.le_trans (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_refl _) (square_bound t)) squared)
+  have qle : R.le (R.ofQ q) R.one := R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le n))
+  exact R.le_congr (R.eq_symm (R.eq_trans (R.abs_congr (scale t q))
+    (R.abs_mul_pos (f t) _ (R.positive_inv n)))) (R.mul_one _)
+    (R.le_trans (R.mul_le_mul_right (R.positive_inv n).nonneg coordinate) (R.mul_le_mul_left hr qle))
+
+private theorem trace_prefix_weight_bound (z : Num.C) (w : R)
+    (f : Num.C → R) (zero : R.eq (f Num.C.zero) R.zero)
+    (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
+    (term : ∀ n, R.le (R.abs (f (localTraceTerm z n))) (R.mul w (R.pow traceHalf n))) :
+    ∀ n, R.le (R.abs (f (localTracePartial z n)))
+      (R.mul (R.add w w) (R.sub R.one (R.pow traceHalf n))) := by
+  intro n
+  induction n with
+  | zero =>
+    exact R.le_of_eq (R.eq_trans (R.eq_trans (R.abs_congr zero)
+      ((R.abs_eq_zero_iff _).mpr (R.eq_refl _)))
+      (Alg.proveR [w] 0 ((Alg.e 0 + Alg.e 0) * (1 - 1)) rfl))
+  | succ n ih =>
+    let s := localTracePartial z n
+    let t := localTraceTerm z n
+    have h := R.le_trans (R.le_congr (R.eq_symm (R.abs_congr (add s t))) (R.eq_refl _)
+      (R.abs_add_le (f s) (f t))) (R.add_le_add ih (term n))
+    exact R.le_congr (R.eq_refl _)
+      (Alg.proveR [w, R.pow traceHalf n]
+        ((Alg.e 0 + Alg.e 0) * (1 - Alg.e 1) + Alg.e 0 * Alg.e 1)
+        ((Alg.e 0 + Alg.e 0) * (1 - Alg.k (Q.inv 1) * Alg.e 1)) rfl) h
+
+/-- The local prime trace is dominated coordinatewise by twice a bound on
+    the prime weight's modulus. The hypotheses and proof use squared norms. -/
+theorem localTrace_coordinate_bounds (z : Num.C) (w : R)
+    (hw : R.le R.zero w) (hwsq : R.le (Num.C.normSq z) (R.mul w w))
+    (halfBound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    R.le (R.abs (localTrace z halfBound).re) (R.add w w) ∧
+    R.le (R.abs (localTrace z halfBound).im) (R.add w w) := by
+  have prefixBound (n : Nat) :
+      R.le (R.mul (R.add w w) (R.sub R.one (R.pow traceHalf n))) (R.add w w) := by
+    have subBound : R.le (R.sub R.one (R.pow traceHalf n)) R.one :=
+      R.le_congr (R.eq_refl _) (R.add_zero _)
+        (R.add_le_add (R.le_refl _) (R.le_congr (R.eq_refl _) R.neg_zero
+          (R.neg_le_neg (half_power_nonneg n))))
+    exact R.le_congr (R.eq_refl _) (R.mul_one _)
+      (R.mul_le_mul_left (R.add_nonneg hw hw) subBound)
+  have limit_bound (f : Nat → R) (r : R) (lim : R.TendsTo f r)
+      (bound : ∀ n, R.le (R.abs (f n)) (R.add w w)) :
+      R.le (R.abs r) (R.add w w) := by
+    have high := lim.lower_of_le (fun n => R.le_trans (R.le_abs _) (bound n))
+    have low (n : Nat) : R.le (R.neg (R.add w w)) (f n) :=
+      R.le_trans (R.neg_le_neg (bound n)) (R.neg_abs_le _)
+    have negative := R.le_congr (R.eq_refl _)
+      (Alg.proveR [R.add w w] (-(-Alg.e 0)) (Alg.e 0) rfl) (R.neg_le_neg (lim.upper_of_le low))
+    exact R.max_le high negative
+  have limit := localTrace_limit z halfBound
+  exact ⟨limit_bound _ _ limit.1 (fun n => R.le_trans
+      (trace_prefix_weight_bound z w Num.C.re (R.eq_refl _) (fun _ _ => R.eq_refl _)
+        (fun j => trace_coordinate_weight_bound z w hw hwsq halfBound j Num.C.re re_square_le_normSq
+          (fun u q => Alg.proveR [u.re,u.im,R.ofQ q]
+            (Alg.e 0 * Alg.e 2 - Alg.e 1 * 0) (Alg.e 0 * Alg.e 2) rfl)) n)
+      (prefixBound n)),
+    limit_bound _ _ limit.2 (fun n => R.le_trans
+      (trace_prefix_weight_bound z w Num.C.im (R.eq_refl _) (fun _ _ => R.eq_refl _)
+        (fun j => trace_coordinate_weight_bound z w hw hwsq halfBound j Num.C.im im_square_le_normSq
+          (fun u q => Alg.proveR [u.re,u.im,R.ofQ q]
+            (Alg.e 0 * 0 + Alg.e 1 * Alg.e 2) (Alg.e 1 * Alg.e 2) rfl)) n)
+      (prefixBound n))⟩
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+/-- Evaluation of a series whose coefficients satisfy the formal trace recurrence. -/
+theorem trace_coefficient_series_euler_factor (z : Num.C)
+    (gap : R.Pos (R.sub R.one (Num.C.normSq z))) (a : Nat → Num.C)
+    (coefficients : Num.C.eq (a 0) Num.C.one ∧
+      ∀ n, Num.C.eq (Num.C.mul (CyclicModes.count (n + 1)) (a (n + 1)))
+        (CyclicModes.sum a (n + 1))) :
+    Num.C.SequenceLimit
+      (CyclicModes.sum (fun n => Num.C.mul (a n) (CyclicModes.power z n)))
+      (Num.C.recip (Num.C.sub Num.C.one z) (geometric_denominator_apart z gap)) := by
+  have ones := (trace_exponential_coefficients a).mp coefficients
+  refine (euler_factor_geometric_series z gap).congr (fun n => Num.C.eq_symm ?_) (Num.C.eq_refl _)
+  apply CyclicModes.sum_congr
+  intro k _
+  exact Num.C.eq_trans (Num.C.mul_congr (ones k) (Num.C.eq_refl _))
+    (Alg.proveComplex [CyclicModes.power z k] (1 * Alg.e 0) (Alg.e 0) rfl)
+
+end UEF.Riemann
+
+namespace UEF.Num.R
+
+/-- A reciprocal bound on the pointwise error preserves the exact limit. -/
+theorem TendsTo.of_reciprocal_error {x y : Nat → R} {a : R} (hx : TendsTo x a)
+    (err : ∀ n, le (abs (sub (y n) (x n))) (ofQ (Q.inv n))) : TendsTo y a := by
+  have hz : TendsTo (fun n => sub (y n) (x n)) zero := (TendsTo.zero_iff _).mpr fun ε hε =>
+    ⟨hε.N, fun n hn => le_trans (err n) (le_trans (ofQ_le_ofQ (Q.inv_le hn)) hε.lower)⟩
+  exact (hx.add hz).congr
+    (fun n => Alg.proveR [x n,y n] (Alg.e 0 + (Alg.e 1 - Alg.e 0)) (Alg.e 1) rfl)
+    (add_zero _)
+
+end UEF.Num.R
+
+namespace UEF.Num.C
+
+/-- Uniform reciprocal error bounds for rectangular partial sums identify
+    both orders of summation with the same diagonal limit. -/
+theorem SequenceLimit.rectangular_interchange
+    {rect : Nat → Nat → C} {rows cols : Nat → C} {a b : C}
+    (hr : SequenceLimit rows a) (hc : SequenceLimit cols b)
+    (rowError : ∀ m n,
+      R.le (R.abs (R.sub (rect m n).re (rows m).re)) (R.ofQ (Q.inv n)) ∧
+      R.le (R.abs (R.sub (rect m n).im (rows m).im)) (R.ofQ (Q.inv n)))
+    (colError : ∀ m n,
+      R.le (R.abs (R.sub (rect m n).re (cols n).re)) (R.ofQ (Q.inv m)) ∧
+      R.le (R.abs (R.sub (rect m n).im (cols n).im)) (R.ofQ (Q.inv m))) : eq a b :=
+  have rowLimit : SequenceLimit (fun n => rect n n) a :=
+    ⟨hr.1.of_reciprocal_error (fun n => (rowError n n).1),
+     hr.2.of_reciprocal_error (fun n => (rowError n n).2)⟩
+  have colLimit : SequenceLimit (fun n => rect n n) b :=
+    ⟨hc.1.of_reciprocal_error (fun n => (colError n n).1),
+     hc.2.of_reciprocal_error (fun n => (colError n n).2)⟩
+  rowLimit.unique colLimit
+
+end UEF.Num.C
+
 end EulerTraceSource
 
 
