@@ -29673,6 +29673,446 @@ theorem exponential_convolution_partial (x y : Num.C) (n : Nat) :
 
 end UEF.Riemann
 
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private abbrev normMass (a : Nat → Num.C) (n : Nat) : R :=
+  FiniteSpectral.sumReal (fun i => Num.C.coordinateNorm (a i)) n
+
+private theorem normMass_nonneg (a : Nat → Num.C) : ∀ n, R.le R.zero (normMass a n)
+  | 0 => R.le_refl _
+  | n+1 => R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
+    (R.add_le_add (normMass_nonneg a n) (Num.C.coordinateNorm_nonneg _))
+
+private theorem normMass_prefix_le (a : Nat → Num.C) (n : Nat) :
+    ∀ k, R.le (normMass a n) (normMass a (n+k))
+  | 0 => R.le_refl _
+  | k+1 =>
+    R.le_trans (normMass_prefix_le a n k) (R.le_congr (R.add_zero _) (R.eq_refl _)
+      (R.add_le_add (R.le_refl _) (Num.C.coordinateNorm_nonneg _)))
+
+private theorem normMass_mono (a : Nat → Num.C) {m n : Nat} (h : m ≤ n) :
+    R.le (normMass a m) (normMass a n) := by
+  obtain ⟨k, e⟩ := Nat.le.dest h
+  exact e ▸ normMass_prefix_le a m k
+
+private theorem sum_first (a : Nat → Num.C) (n : Nat) :
+    CyclicModes.sum a (n+1) ≃ᶜ a 0 +ᶜ CyclicModes.sum (fun j => a (j+1)) n := by
+  have h := sum_range_splice a 1 n
+  rw [Nat.add_comm 1 n] at h
+  exact Num.C.eq_trans h (Num.C.add_congr
+    (Alg.proveComplex [a 0] (0 + Alg.e 0) (Alg.e 0) rfl)
+    (CyclicModes.sum_congr n (fun j _ => Nat.add_comm 1 j ▸ Num.C.eq_refl (a (1+j)))))
+
+private abbrev triangleProduct (a b : Nat → Num.C) (n : Nat) : Num.C :=
+  sumByTotalDegreeBelow (fun i j => a i *ᶜ b j) n
+
+private theorem triangle_product_first (a b : Nat → Num.C) (n : Nat) :
+    triangleProduct a b (n+1) ≃ᶜ
+      (a 0 *ᶜ CyclicModes.sum b (n+1)) +ᶜ triangleProduct (fun i => a (i+1)) b n :=
+  Num.C.eq_trans (sumByTotalDegreeBelow_first_row _ _)
+    (Num.C.add_congr (CyclicModes.sum_smul b (n+1) (a 0)) (Num.C.eq_refl _))
+
+private theorem triangle_product_norm_bound (a b : Nat → Num.C) (n : Nat) :
+    R.le (Num.C.coordinateNorm (triangleProduct a b n)) (R.mul (normMass a n) (normMass b n)) := by
+  induction n generalizing a with
+  | zero =>
+    have h := coordinateNorm_sum_le (sumByTotalDegree (fun i j => a i *ᶜ b j)) 0
+    exact R.le_congr (R.eq_refl _) (Alg.proveR [] 0 (0*0) rfl) h
+  | succ n ih =>
+    let shifted := fun i => a (i+1)
+    let row := a 0 *ᶜ CyclicModes.sum b (n+1)
+    let rest := triangleProduct shifted b n
+    have row_le : R.le (Num.C.coordinateNorm row) (R.mul (Num.C.coordinateNorm (a 0)) (normMass b (n+1))) :=
+      R.le_trans (Num.C.coordinateNorm_mul_le _ _)
+        (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (coordinateNorm_sum_le b _))
+    have rest_le : R.le (Num.C.coordinateNorm rest) (R.mul (normMass shifted n) (normMass b (n+1))) :=
+      R.le_trans (ih shifted)
+        (R.mul_le_mul_left (normMass_nonneg _ _) (normMass_mono b (Nat.le_succ _)))
+    have joined := R.le_trans (Num.C.coordinateNorm_add_le row rest) (R.add_le_add row_le rest_le)
+    exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr (triangle_product_first a b n)))
+      (R.eq_trans (R.eq_symm (Alg.right_distrib Alg.RR _ _ _))
+        (R.mul_congr (R.eq_symm (sumReal_shift (fun i => Num.C.coordinateNorm (a i)) n)) (R.eq_refl _))) joined
+
+/-- The triangle of products differs from the rectangle by the suffixes
+    of the first rows and a smaller triangle on the remaining rows. -/
+private theorem triangle_rectangle_bound (a b : Nat → Num.C) (m q : Nat) (δ : R)
+    (tail : ∀ j, R.le (Num.C.coordinateNorm (CyclicModes.sum (fun i => b (q+i)) j)) δ) :
+    R.le (Num.C.coordinateNorm (triangleProduct a b (m+q) -ᶜ
+      (CyclicModes.sum a m *ᶜ CyclicModes.sum b q)))
+      (R.add (R.mul (normMass a m) δ) (R.mul (normMass (fun i => a (m+i)) q) (normMass b q))) := by
+  induction m generalizing a with
+  | zero =>
+    rw [Nat.zero_add]
+    let t := triangleProduct a b q
+    let r := CyclicModes.sum b q
+    have same : Num.C.eq (t -ᶜ (CyclicModes.sum a 0 *ᶜ r)) t :=
+      Alg.proveComplex [t,r] (Alg.e 0 - 0 * Alg.e 1) (Alg.e 0) rfl
+    have tailEq : R.eq (normMass a q) (normMass (fun i => a (0+i)) q) := by
+      apply R.le_antisymm
+      · exact FiniteSpectral.sumReal_le q fun i _ =>
+          Eq.mp (congrArg (fun j => R.le (Num.C.coordinateNorm (a i)) (Num.C.coordinateNorm (a j)))
+            (Nat.zero_add i).symm) (R.le_refl _)
+      · exact FiniteSpectral.sumReal_le q fun i _ =>
+          Eq.mp (congrArg (fun j => R.le (Num.C.coordinateNorm (a j)) (Num.C.coordinateNorm (a i)))
+            (Nat.zero_add i).symm) (R.le_refl _)
+    exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr same))
+      (R.eq_trans
+        (Alg.proveR [δ, R.mul (normMass a q) (normMass b q)] (Alg.e 1) (0 * Alg.e 0 + Alg.e 1) rfl)
+        (R.add_congr (R.eq_refl _) (R.mul_congr tailEq (R.eq_refl _))))
+      (triangle_product_norm_bound a b q)
+  | succ m ih =>
+    let shifted := fun i => a (i+1)
+    let row := a 0
+    let baseSum := CyclicModes.sum b q
+    let btail := CyclicModes.sum (fun i => b (q+i)) (m+1)
+    let rectTail := CyclicModes.sum shifted m *ᶜ baseSum
+    let triangleTail := triangleProduct shifted b (m+q)
+    have length : q+(m+1) = m+q+1 := (Nat.add_comm _ _).trans (Nat.succ_add _ _)
+    have bsplit : CyclicModes.sum b (m+q+1) ≃ᶜ baseSum +ᶜ btail := by
+      rw [← length]
+      exact sum_range_splice _ _ _
+    have asplit := sum_first a m
+    have t : triangleProduct a b ((m+1)+q)
+        ≃ᶜ (row *ᶜ (baseSum +ᶜ btail)) +ᶜ triangleTail := by
+      rw [Nat.succ_add]
+      exact Num.C.eq_trans (triangle_product_first a b (m+q))
+        (Num.C.add_congr (Num.C.mul_congr (Num.C.eq_refl _) bsplit) (Num.C.eq_refl _))
+    have same : triangleProduct a b ((m+1)+q) -ᶜ (CyclicModes.sum a (m+1) *ᶜ baseSum)
+        ≃ᶜ row *ᶜ btail +ᶜ (triangleTail -ᶜ rectTail) :=
+      Num.C.eq_trans (Num.C.add_congr t (Num.C.neg_congr (Num.C.mul_congr asplit (Num.C.eq_refl _))))
+        (Alg.proveComplex [row,baseSum,btail,triangleTail,CyclicModes.sum shifted m]
+          (Alg.e 0 * (Alg.e 1 + Alg.e 2) + Alg.e 3 - (Alg.e 0 + Alg.e 4) * Alg.e 1)
+          (Alg.e 0 * Alg.e 2 + (Alg.e 3 - Alg.e 4 * Alg.e 1)) rfl)
+    have rowBound := R.le_trans (Num.C.coordinateNorm_mul_le row btail)
+      (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (tail (m+1)))
+    have restBound := ih shifted
+    have h := R.le_trans (Num.C.coordinateNorm_add_le (row *ᶜ btail) (triangleTail -ᶜ rectTail))
+      (R.add_le_add rowBound restBound)
+    have sameIndex (i : Nat) : (m+i)+1 = (m+1)+i :=
+      (Nat.add_succ m i).symm.trans (Nat.succ_add m i).symm
+    have tailEq : R.eq (normMass (fun i => shifted (m+i)) q)
+        (normMass (fun i => a ((m+1)+i)) q) := by
+      apply R.le_antisymm
+      · apply FiniteSpectral.sumReal_le
+        intro i _
+        change R.le (Num.C.coordinateNorm (a ((m+i)+1)))
+          (Num.C.coordinateNorm (a ((m+1)+i)))
+        rw [sameIndex i]
+        exact R.le_refl _
+      · apply FiniteSpectral.sumReal_le
+        intro i _
+        change R.le (Num.C.coordinateNorm (a ((m+1)+i)))
+          (Num.C.coordinateNorm (a ((m+i)+1)))
+        rw [sameIndex i]
+        exact R.le_refl _
+    exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr same))
+      (R.eq_trans (Alg.proveR [Num.C.coordinateNorm row,normMass shifted m,δ,
+        R.mul (normMass (fun i => shifted (m+i)) q) (normMass b q)]
+        (Alg.e 0 * Alg.e 2 + (Alg.e 1 * Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 1) * Alg.e 2 + Alg.e 3) rfl)
+        (R.add_congr (R.mul_congr (R.eq_symm (sumReal_shift (fun i => Num.C.coordinateNorm (a i)) m)) (R.eq_refl _))
+          (R.mul_congr tailEq (R.eq_refl _)))) h
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+private theorem sumReal_splice (a : Nat → R) (m n : Nat) :
+    R.eq (FiniteSpectral.sumReal a (m+n))
+      (R.add (FiniteSpectral.sumReal a m) (FiniteSpectral.sumReal (fun j => a (m+j)) n)) := by
+  induction n with
+  | zero => exact R.eq_symm (R.add_zero _)
+  | succ n ih => exact R.eq_trans (R.add_congr ih (R.eq_refl _)) (R.add_assoc _ _ _)
+
+private theorem half_power_sum_bound (n : Nat) :
+    R.le (FiniteSpectral.sumReal (R.pow traceHalf) n) (R.ofQ (Q.over 2 0)) := by
+  induction n with
+  | zero => exact R.ofQ_le_ofQ (Q.over_nonneg _ _)
+  | succ n ih =>
+    have shifted : R.eq (FiniteSpectral.sumReal (R.pow traceHalf) (n+1))
+        (R.add R.one (R.mul traceHalf (FiniteSpectral.sumReal (R.pow traceHalf) n))) :=
+      R.eq_trans (sumReal_shift _ _) (R.add_congr (R.eq_refl _) (FiniteSpectral.sumReal_scale _ _ _))
+    have next := R.add_le_add (R.le_refl R.one) (R.mul_le_mul_left (R.positive_inv 1).nonneg ih)
+    exact R.le_congr (R.eq_symm shifted) (Alg.proveR [] (1+Alg.k (Q.inv 1)*2) 2 rfl) next
+
+private theorem half_power_le_one : ∀ n, R.le (R.pow traceHalf n) R.one
+  | 0 => R.le_refl _
+  | n+1 => R.le_trans (R.mul_le_mul_left (R.positive_inv 1).nonneg (half_power_le_one n))
+    (R.le_congr (R.eq_symm (R.mul_one _)) (R.eq_refl _) (R.ofQ_le_ofQ (by decide)))
+
+private abbrev exponentialTailConstant (z : Num.C) : R :=
+  R.ofQ (Q.over (4*exponentialWeight z) 0)
+
+private abbrev exponentialAbsoluteBound (z : Num.C) : R :=
+  R.add (normMass (exponentialTerm z) (exponentialStart z)) (exponentialTailConstant z)
+
+private theorem exponential_tail_nonneg (z : Num.C) : R.le R.zero (exponentialTailConstant z) :=
+  R.ofQ_le_ofQ (Q.over_nonneg _ _)
+
+private theorem exponential_absolute_nonneg (z : Num.C) : R.le R.zero (exponentialAbsoluteBound z) :=
+  R.add_nonneg (normMass_nonneg _ _) (exponential_tail_nonneg z)
+
+/-- A uniform absolute bound on every finite tail of the factorial series
+    beyond its computed cutoff. -/
+private theorem exponential_absolute_tail (z : Num.C) (k n : Nat) :
+    R.le (normMass (fun j => exponentialTerm z ((exponentialStart z+k)+j)) n)
+      (R.mul (exponentialTailConstant z) (R.pow traceHalf k)) := by
+  let w := R.ofQ (Q.over (exponentialWeight z) 0)
+  let p := R.pow traceHalf k
+  let amp := R.mul (R.add w w) p
+  have term (j : Nat) :
+      R.le (Num.C.coordinateNorm (exponentialTerm z ((exponentialStart z+k)+j)))
+        (R.mul amp (R.pow traceHalf j)) := by
+    rw [Nat.add_assoc]
+    have coord := R.add_le_add
+      (exponential_term_coordinate z Num.C.re re_square_le_normSq (k+j))
+      (exponential_term_coordinate z Num.C.im im_square_le_normSq (k+j))
+    exact R.le_congr (R.eq_refl _) (R.eq_trans
+      (R.add_congr (R.mul_congr (R.eq_refl _) (half_power_add k j))
+        (R.mul_congr (R.eq_refl _) (half_power_add k j)))
+      (Alg.proveR [w,p,R.pow traceHalf j]
+        (Alg.e 0 * (Alg.e 1 * Alg.e 2) + Alg.e 0 * (Alg.e 1 * Alg.e 2))
+        (((Alg.e 0 + Alg.e 0) * Alg.e 1) * Alg.e 2) rfl)) coord
+  have amp0 : R.le R.zero amp :=
+    R.mul_nonneg (R.add_nonneg (R.ofQ_le_ofQ (Q.over_nonneg _ _)) (R.ofQ_le_ofQ (Q.over_nonneg _ _)))
+      (half_power_nonneg k)
+  have sums := R.le_trans (R.le_congr (R.eq_refl _) (FiniteSpectral.sumReal_scale n _ _)
+      (FiniteSpectral.sumReal_le n (fun j _ => term j)))
+    (R.mul_le_mul_left amp0 (half_power_sum_bound n))
+  have four : R.eq (R.mul (R.ofQ (Q.over 4 0)) w) (exponentialTailConstant z) :=
+    R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _)) (R.ofQ_congr (Q.over_mul 4 _))
+  exact R.le_congr (R.eq_refl _)
+    (R.eq_trans (Alg.proveR [w,p] (((Alg.e 0 + Alg.e 0) * Alg.e 1) * 2) ((4 * Alg.e 0) * Alg.e 1) rfl)
+      (R.mul_congr four (R.eq_refl _))) sums
+
+private theorem exponential_absolute_prefix (z : Num.C) (n : Nat) :
+    R.le (normMass (exponentialTerm z) n) (exponentialAbsoluteBound z) := by
+  let a := exponentialTerm z
+  let s := exponentialStart z
+  let A := normMass a s
+  cases Nat.le_total n s with
+  | inl h =>
+    exact R.le_trans (normMass_mono a h)
+      (R.le_congr (R.add_zero A) (R.eq_refl _) (R.add_le_add (R.le_refl A) (exponential_tail_nonneg z)))
+  | inr h =>
+    obtain ⟨k,e⟩ := Nat.le.dest h
+    have split : R.eq (normMass a n) (R.add A (normMass (fun j => a (s+j)) k)) :=
+      e ▸ sumReal_splice (fun j => Num.C.coordinateNorm (a j)) s k
+    have tail : R.le (normMass (fun j => a (s+j)) k) (exponentialTailConstant z) :=
+      R.le_congr (R.eq_refl _) (R.mul_one _) (exponential_absolute_tail z 0 k)
+    exact R.le_congr (R.eq_symm split) (R.eq_refl _) (R.add_le_add (R.le_refl _) tail)
+
+end UEF.Riemann
+
+namespace UEF.Num.R
+
+theorem TendsTo.reindex {f : Nat → R} {a : R} (h : TendsTo f a)
+    (index : Nat → Nat) (lower : ∀ n, n ≤ index n) :
+    TendsTo (fun n => f (index n)) a := by
+  intro ε hε
+  obtain ⟨N, hN⟩ := h ε hε
+  exact ⟨N, fun n hn => hN (index n) (Nat.le_trans hn (lower n))⟩
+
+end UEF.Num.R
+
+namespace UEF.Num.C
+
+theorem SequenceLimit.reindex {f : Nat → C} {a : C} (h : SequenceLimit f a)
+    (index : Nat → Nat) (lower : ∀ n, n ≤ index n) :
+    SequenceLimit (fun n => f (index n)) a :=
+  ⟨h.1.reindex index lower, h.2.reindex index lower⟩
+
+private theorem SequenceLimit.zero_of_coordinate_bound {f : Nat → C} {g : Nat → R}
+    (hg : R.TendsTo g R.zero) (bound : ∀ n, R.le (Num.C.coordinateNorm (f n)) (g n)) :
+    SequenceLimit f zero := by
+  have re (n : Nat) : R.le (R.abs (f n).re) (g n) :=
+    R.le_trans (R.le_congr (R.add_zero _) (R.eq_refl _)
+      (R.add_le_add (R.le_refl _) (R.abs_nonneg (f n).im))) (bound n)
+  have im (n : Nat) : R.le (R.abs (f n).im) (g n) :=
+    R.le_trans (R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
+      (R.add_le_add (R.abs_nonneg (f n).re) (R.le_refl _))) (bound n)
+  exact ⟨hg.of_abs_le re, hg.of_abs_le im⟩
+
+end UEF.Num.C
+
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private def commonExponentialCut (x y : Num.C) (n : Nat) : Nat :=
+  exponentialStart x + exponentialStart y + n
+
+private theorem exponential_tail_common (x y : Num.C) (n len : Nat) :
+    R.le (normMass (fun j => exponentialTerm x (commonExponentialCut x y n + j)) len)
+      (R.mul (exponentialTailConstant x) (R.pow traceHalf n)) := by
+  have same : commonExponentialCut x y n = exponentialStart x+(exponentialStart y+n) :=
+    Nat.add_assoc _ _ _
+  have tail : R.le (normMass (fun j => exponentialTerm x (commonExponentialCut x y n+j)) len)
+      (R.mul (exponentialTailConstant x) (R.pow traceHalf (exponentialStart y+n))) :=
+    Eq.mp (congrArg (fun cutoff => R.le (normMass (fun j => exponentialTerm x (cutoff+j)) len)
+      (R.mul (exponentialTailConstant x) (R.pow traceHalf (exponentialStart y+n)))) same.symm)
+      (exponential_absolute_tail x (exponentialStart y+n) len)
+  have power_le : R.le (R.pow traceHalf (exponentialStart y+n)) (R.pow traceHalf n) :=
+    R.le_congr (R.eq_symm (half_power_add _ _)) (Alg.one_mul Alg.RR _)
+      (R.mul_le_mul_right (half_power_nonneg n) (half_power_le_one (exponentialStart y)))
+  exact R.le_trans tail (R.mul_le_mul_left (exponential_tail_nonneg x) power_le)
+
+private theorem commonCut_swap (x y : Num.C) (n : Nat) :
+    commonExponentialCut x y n = commonExponentialCut y x n :=
+  congrArg (· + n) (Nat.add_comm _ _)
+
+private abbrev exponentialTriangleError (x y : Num.C) (n : Nat) : Num.C :=
+  let m := commonExponentialCut x y n
+  triangleProduct (exponentialTerm x) (exponentialTerm y) (m+m) -ᶜ
+    (CyclicModes.sum (exponentialTerm x) m *ᶜ CyclicModes.sum (exponentialTerm y) m)
+
+private abbrev exponentialErrorConstant (x y : Num.C) : R :=
+  R.add (R.mul (exponentialAbsoluteBound x) (exponentialTailConstant y))
+    (R.mul (exponentialTailConstant x) (exponentialAbsoluteBound y))
+
+private theorem scaled_pair_bound {A A' B B' C D p : R}
+    (a : R.le A' A) (b : R.le B' B) (c : R.le R.zero C)
+    (d : R.le R.zero D) (pn : R.le R.zero p) (b' : R.le R.zero B') :
+    R.le (R.add (R.mul A' (R.mul D p)) (R.mul (R.mul C p) B'))
+      (R.mul p (R.add (R.mul A D) (R.mul C B))) :=
+  R.le_congr (R.eq_refl _)
+    (Alg.proveR [A,B,C,D,p]
+      (Alg.e 0 * (Alg.e 3 * Alg.e 4) + (Alg.e 2 * Alg.e 4) * Alg.e 1)
+      (Alg.e 4 * (Alg.e 0 * Alg.e 3 + Alg.e 2 * Alg.e 1)) rfl)
+    (R.add_le_add (R.mul_le_mul_right (R.mul_nonneg d pn) a)
+      (R.mul_mono (R.le_refl (R.mul C p)) b b' (R.mul_nonneg c pn)))
+
+set_option maxHeartbeats 1200000 in
+private theorem exponential_triangle_error (x y : Num.C) (n : Nat) :
+    R.le (Num.C.coordinateNorm (exponentialTriangleError x y n))
+      (R.mul (R.pow traceHalf n) (exponentialErrorConstant x y)) := by
+  let m := commonExponentialCut x y n
+  let a := exponentialTerm x
+  let b := exponentialTerm y
+  let p := R.pow traceHalf n
+  let tailA := exponentialTailConstant x
+  let tailB := exponentialTailConstant y
+  have htail (len : Nat) : R.le (Num.C.coordinateNorm (CyclicModes.sum (fun j => b (m+j)) len))
+      (R.mul tailB p) := by
+    have bd : R.le (normMass (fun j => b (m+j)) len) (R.mul tailB p) :=
+      Eq.mp (congrArg (fun cutoff => R.le (normMass (fun j => b (cutoff+j)) len) (R.mul tailB p))
+        (commonCut_swap x y n).symm) (exponential_tail_common y x n len)
+    exact R.le_trans (coordinateNorm_sum_le _ _) bd
+  have rowBound : R.le (Num.C.coordinateNorm (exponentialTriangleError x y n))
+      (R.add (R.mul (normMass a m) (R.mul tailB p))
+        (R.mul (normMass (fun j => a (m+j)) m) (normMass b m))) :=
+    triangle_rectangle_bound a b m m (R.mul tailB p) htail
+  have hA : R.le (normMass a m) (exponentialAbsoluteBound x) :=
+    exponential_absolute_prefix x m
+  have hB : R.le (normMass b m) (exponentialAbsoluteBound y) :=
+    exponential_absolute_prefix y m
+  have hTailA : R.le (normMass (fun j => a (m+j)) m) (R.mul tailA p) :=
+    exponential_tail_common x y n m
+  have q : R.le (R.add (R.mul (normMass a m) (R.mul tailB p))
+        (R.mul (R.mul tailA p) (normMass b m)))
+      (R.mul p (exponentialErrorConstant x y)) :=
+    scaled_pair_bound hA hB (exponential_tail_nonneg x) (exponential_tail_nonneg y)
+      (half_power_nonneg n) (normMass_nonneg b m)
+  exact R.le_trans rowBound (R.le_trans
+    (R.add_le_add (R.le_refl (R.mul (normMass a m) (R.mul tailB p)))
+      (R.mul_le_mul_right (normMass_nonneg b m) hTailA)) q)
+
+set_option maxHeartbeats 1200000 in
+/-- Addition of complex arguments multiplies the limits of the exact
+    factorial series. -/
+theorem complexExp_add (x y : Num.C) :
+    complexExp (x +ᶜ y) ≃ᶜ complexExp x *ᶜ complexExp y := by
+  let m := commonExponentialCut x y
+  let a := exponentialTerm x
+  let b := exponentialTerm y
+  let left := complexExp (x +ᶜ y)
+  let right := complexExp x *ᶜ complexExp y
+  have upto (n : Nat) : n ≤ m n :=
+    Nat.le_add_left _ _
+  have twice (n : Nat) : n ≤ m n + m n :=
+    Nat.le_trans (upto n) (Nat.le_add_right _ _)
+  have lt : Num.C.SequenceLimit (fun n => triangleProduct a b (m n+m n)) left :=
+    ((complexExp_series (x +ᶜ y)).reindex (fun n => m n+m n) twice).congr
+      (fun n => Num.C.eq_symm (exponential_convolution_partial x y (m n+m n))) (Num.C.eq_refl _)
+  have rt : Num.C.SequenceLimit (fun n => CyclicModes.sum a (m n) *ᶜ CyclicModes.sum b (m n)) right :=
+    ((complexExp_series x).reindex m upto).mul ((complexExp_series y).reindex m upto)
+  have gap : R.Pos (R.sub R.one traceHalf) :=
+    (R.positive_inv 1).of_le (R.le_of_eq
+      (Alg.proveR [] (Alg.k (Q.inv 1)) (1 - Alg.k (Q.inv 1)) rfl))
+  have err0 := Num.C.SequenceLimit.zero_of_coordinate_bound
+    (R.tends_pow_mul_zero traceHalf (exponentialErrorConstant x y) (R.positive_inv 1).nonneg gap)
+    (exponential_triangle_error x y)
+  have h : left -ᶜ right ≃ᶜ Num.C.zero := (lt.sub rt).unique err0
+  exact Num.C.eq_trans (Alg.proveComplex [left,right] (Alg.e 0) ((Alg.e 0 - Alg.e 1) + Alg.e 1) rfl)
+    (Num.C.eq_trans (Num.C.add_congr h (Num.C.eq_refl _))
+      (Alg.proveComplex [right] (0 + Alg.e 0) (Alg.e 0) rfl))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+
+theorem complexExp_mul_neg (z : Num.C) :
+    complexExp z *ᶜ complexExp (Num.C.neg z) ≃ᶜ Num.C.one :=
+  Num.C.eq_trans (Num.C.eq_symm (complexExp_add _ _))
+    (Num.C.eq_trans (complexExp_congr (Alg.proveComplex [z] (Alg.e 0 + -Alg.e 0) 0 rfl))
+      complexExp_zero)
+
+theorem complexExp_ofR_real (u : R) :
+    R.eq (complexExp (Num.C.ofR u)).im R.zero := by
+  let z := complexExp (Num.C.ofR u)
+  have h : z ≃ᶜ Num.C.conj z :=
+    Num.C.eq_trans (complexExp_congr (Num.C.eq_symm (FiniteSpectral.conj_real u)))
+      (complexExp_conj (Num.C.ofR u))
+  exact R.eq_trans (Alg.proveR [z.im] (Alg.e 0) ((Alg.e 0 + Alg.e 0) * Alg.k (Q.inv 1)) rfl)
+    (R.eq_trans (R.mul_congr (R.add_congr (R.eq_refl _) h.2) (R.eq_refl _))
+      (Alg.proveR [z.im] ((Alg.e 0 + -Alg.e 0) * Alg.k (Q.inv 1)) 0 rfl))
+
+theorem complexExp_normSq (z : Num.C) :
+    R.eq (Num.C.normSq (complexExp z))
+      (complexExp (Num.C.ofR (R.add z.re z.re))).re := by
+  have h : z +ᶜ Num.C.conj z ≃ᶜ Num.C.ofR (R.add z.re z.re) :=
+    ⟨R.eq_refl _, Alg.proveR [z.im] (Alg.e 0 + -Alg.e 0) 0 rfl⟩
+  exact (Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_conj (complexExp z)))
+    (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.eq_symm (complexExp_conj z)))
+      (Num.C.eq_trans (Num.C.eq_symm (complexExp_add _ _)) (complexExp_congr h)))).1
+
+set_option maxHeartbeats 1200000 in
+theorem primeWeight_normSq (s : Num.C) (p : {p : Nat // IntegralPlane.Prime p}) :
+    R.eq (Num.C.normSq (primeWeight s p))
+      (complexExp (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) (logNatSucc (p.val-1))))).re := by
+  let L : R := logNatSucc (p.val-1)
+  let z := Num.C.neg s *ᶜ Num.C.ofR L
+  have hz : R.eq z.re (R.mul (R.neg s.re) L) :=
+    Alg.proveR [s.re,s.im,L] ((-Alg.e 0) * Alg.e 2 - (-Alg.e 1) * 0) ((-Alg.e 0) * Alg.e 2) rfl
+  have sum : R.eq (R.add z.re z.re) (R.mul (R.neg (R.add s.re s.re)) L) :=
+    R.eq_trans (R.add_congr hz hz) (Alg.proveR [s.re,L]
+      ((-Alg.e 0) * Alg.e 1 + (-Alg.e 0) * Alg.e 1) ((-(Alg.e 0 + Alg.e 0)) * Alg.e 1) rfl)
+  have same : Num.C.eq (Num.C.ofR (R.add z.re z.re))
+      (Num.C.ofR (R.mul (R.neg (R.add s.re s.re)) L)) := ⟨sum, R.eq_refl _⟩
+  exact R.eq_trans (complexExp_normSq z) (complexExp_congr same).1
+
+end UEF.Riemann
+
 end EulerTraceSource
 
 

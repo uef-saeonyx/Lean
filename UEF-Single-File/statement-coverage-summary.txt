@@ -4,16 +4,17 @@ Compared 1544 original statements against the Lean port.
   26  missing proof
  506  preserved arithmetic
    6  related proof needs comparison
+   4  reviewed equivalent translation
  306  same written statement
   20  scope differs
- 680  translated statement needs comparison
+ 676  translated statement needs comparison
    1  matched proofs depend on axioms
- 732  original statements still need a proof or statement comparison
+ 728  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
 The TSV lists each original statement alongside the port and its Lean dependencies.
-Matching written statements records a source match. Translated statements need mathematical comparison.
+Matching written statements records a source match. A reviewed equivalent translation has a statement-level comparison keyed to both exact source signatures.
 The A2 first-disturbance boundary and finite event record, the S1 time relations and block-universe exclusion, Fano pair incidence, and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
 The 72nd-root grid, root-exponent multiplicities, ordinate identities and positive golden partition uniqueness have zero axiom dependencies.
@@ -28,6 +29,7 @@ The complex exponential is constructed as the regular limit of its factorial ser
 The finite exponential and trace partial sums have exact derivatives. The finite trace remainder factors by the squared increment, with a rational coordinate norm bound on the disk. These results have zero axiom dependencies.
 The complete local trace has the geometric derivative along admissible sequences, with an explicit divided-difference error bound. Prime weights are formed from the exact exponential and adjacent-ratio logarithm series. The derivative, logarithm increment, and zero-argument prime-weight identity have zero axiom dependencies.
 The logarithms of integers at least two have a positive rational lower bound. The factorial-series convolution agrees degree by degree and on every triangular partial sum. These results have zero axiom dependencies.
+The exact exponential obeys the addition-to-product law. Its inverse identity, real-axis property, and squared-norm formula give the squared norm of each constructed prime weight. These proofs have zero axiom dependencies.
 
 Open conclusions
 A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.

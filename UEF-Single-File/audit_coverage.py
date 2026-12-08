@@ -5,6 +5,8 @@ import argparse
 import csv
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from hashlib import sha256
+import json
 from pathlib import Path
 import re
 import sys
@@ -49,8 +51,40 @@ SCOPE_DIFFERENCES = {
     'UEF.Tunneling.lock_stable': 'The derivative uses the circle chart and its exact speed. The original is stated for the real sine function.',
 }
 
+# A review applies only while both audited theorem signatures match.
+REVIEWED_TRANSLATIONS = {
+    'UEF.Ch24.B1_ii': (
+        '56e9d64c5a05bbed282c23180c64905771f8d3c20f007faa95dc00b4445e0ad1',
+        '3187a02689047e64484e4ac5653dffa833119a2ab1ec9c2310e749e763e9f2b9',
+        'Both γ definitions multiply ρ − 1/2 by −i. Equality of regular real coordinates translates both equalities, and the proof covers every complex argument.',
+    ),
+    'UEF.Ch24.B6': (
+        '610fd7533283da5031692f826999665eb9f56bcfad91b75783f743e6a7b736ac',
+        '67025dd65f5cc84ce4e77b10e834e50210b72f3ea313d682a47a90d5ffc34a4a',
+        'Both residuals take the supremum of |C(E) − V(E)| over all real E. The exact upper-bound cut represents that supremum at zero. The theorem retains every real argument and the same polynomial bound assumption.',
+    ),
+    'UEF.Ch24.B7': (
+        '2d5cb418faf85b024625d59891d3ad38aa8efc02bdeebec4bd5404f0b6c18a7e',
+        '3ae15d9ab29be1e3e1a7496afce4a765f7f61883b67fbe0246c1303370fbb2bf',
+        'The original and port quantify over the same type, cover function and homeomorphism predicate, with the same two premises and conclusion. Type universes use different Lean spellings.',
+    ),
+    'UEF.Ch24.B7_einstein': (
+        '3427088468ae5481e7270509b177637b93dcc819e6014152e259890bc5327a1b',
+        '608f4152f25ca221665c2b14c8b9b19521a522b97a76f48be42eeb60473f423a',
+        'Multiplication by the exact fractions 1/3 and 1/6 translates division by 3 and 6. The three curvature equations and all three conclusions are unchanged.',
+    ),
+}
+
+
+def statement_digest(decl):
+    tokens = json.dumps(decl.tokens, ensure_ascii=False, separators=(',', ':'))
+    return sha256(tokens.encode()).hexdigest()
+
+
 RELATED_PROOFS = {
     'UEF.Ch24.B1_i': ('UEF.Riemann.complexExp_series',
+                     'UEF.Riemann.complexExp_add',
+                     'UEF.Riemann.primeWeight_normSq',
                      'UEF.Riemann.localTrace_limit',
                      'UEF.Riemann.localTrace_derivative_along',
                      'UEF.Riemann.logNatSucc_step',
@@ -64,6 +98,8 @@ RELATED_PROOFS = {
     'UEF.Ch28.theorem_xi4_4_1': ('UEF.Erdos.eulerSieve_enclosure',),
     'UEF.Ch28.ζc_entire_symm': ('UEF.Ch28.ζc_entire_symm_of_regular',),
     'UEF.Riemann.transport_determinant': ('UEF.Riemann.complexExp_series',
+                                         'UEF.Riemann.complexExp_add',
+                                         'UEF.Riemann.primeWeight_normSq',
                                          'UEF.Riemann.localTrace_limit',
                                          'UEF.Erdos.naturalEulerProduct'),
     'UEF.Stone.UnitaryGroup.norm_integral_U_le': ('UEF.FiniteMeasure.integral_bounded',),
@@ -263,6 +299,7 @@ def compare(original, port, axioms, names, preserved_lines):
         candidates = list(dict.fromkeys(equivalents + related + reviewed))
         proof = name if after and name in axioms else ''
         note = OPEN_FORMULAS.get(name, '')
+        review = REVIEWED_TRANSLATIONS.get(name)
         same_named_statement = proof and before.tokens == after.tokens
         alternate = min(same_scope, key=lambda item: (axioms[item.name] != '[]', item.name), default=None)
         if alternate and (not same_named_statement or (axioms[proof] != '[]' and axioms[alternate.name] == '[]')):
@@ -277,6 +314,9 @@ def compare(original, port, axioms, names, preserved_lines):
             elif name in SCOPE_DIFFERENCES:
                 status = 'scope differs'
                 note = SCOPE_DIFFERENCES[name]
+            elif review and (statement_digest(before), statement_digest(after)) == review[:2]:
+                status = 'reviewed equivalent translation'
+                note = review[2]
             else:
                 status = 'translated statement needs comparison'
         elif equivalents:
@@ -338,7 +378,8 @@ def main():
     for status, count in sorted(totals.items()):
         print(f'{count:4}  {status}')
     print(f'{sum(bool(row[6]) and row[6] != "[]" for row in rows):4}  matched proofs depend on axioms')
-    matched = {'preserved arithmetic', 'same written statement', 'same written statement under another name'}
+    matched = {'preserved arithmetic', 'same written statement', 'same written statement under another name',
+               'reviewed equivalent translation'}
     pending = sum(row[3] not in matched or row[6] != '[]' for row in rows)
     print(f'{pending:4}  original statements still need a proof or statement comparison')
     if original_axioms:
