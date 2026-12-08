@@ -2720,7 +2720,18 @@ theorem UEF.Erdos.nested :
 theorem UEF.Erdos.periodic_contains_AP :
   ∀ (S : UEF.Set Nat) (a d M : Nat),
     a ∈ S → (∀ (s : Nat), s ∈ S → s + d ≤ M → s + d ∈ S) → ∀ (i : Nat), a + i * d ≤ M → a + i * d ∈ S
-'UEF.Erdos.power_law' missing from the original theorem pool
+'UEF.Erdos.power_law' does not depend on any axioms
+theorem UEF.Erdos.power_law :
+  ∀ (μ : Nat → UEF.Num.R) (hpos : (n : Nat) → (μ n).Pos),
+    (∀ (m n : Nat), 0 < m → 0 < n → (μ (m * n)).eq (((μ m).mul (μ n)).mul ((μ 1).recipPos (hpos 1)))) →
+      ∀ (decay : (n : Nat) → 0 < n → ((μ n).sub (μ (n + 1))).Pos),
+        ∃ c α x x,
+          ∀ (n : Nat),
+            0 < n →
+              (μ n).eq
+                (c.mul
+                  ((UEF.Erdos.naturalRealPower n α).recipPos
+                    (UEF.Riemann.expReal_positive (α.mul (UEF.Erdos.naturalLog n)))))
 'UEF.Erdos.prime_gap' does not depend on any axioms
 theorem UEF.Erdos.prime_gap :
   ∀ (K j : Nat), 2 ≤ j → j ≤ K + 1 → ¬UEF.IntegralPlane.Prime (UEF.Erdos.factorial (K + 1) + j)
@@ -8318,6 +8329,13 @@ theorem UEF.Erdos.eulerSieve_enclosure :
     UEF.Num.R.one.le (UEF.Erdos.maskedDirichlet s hs (UEF.Erdos.primeMask (n + 1))) ∧
       (UEF.Erdos.maskedDirichlet s hs (UEF.Erdos.primeMask (n + 1))).le
         (UEF.Num.R.one.add (UEF.Num.R.ofQ (UEF.Num.Q.inv n)))
+'UEF.Erdos.exact_additive_log_proportion' does not depend on any axioms
+theorem UEF.Erdos.exact_additive_log_proportion :
+  ∀ (g : Nat → UEF.Num.R),
+    (g 1).eq UEF.Num.R.zero →
+      (∀ (m n : Nat), 0 < m → 0 < n → (g (m * n)).eq ((g m).add (g n))) →
+        (∀ (m n : Nat), 0 < m → m ≤ n → (g m).le (g n)) →
+          ∀ (n : Nat), 0 < n → ((g n).mul (UEF.Erdos.naturalLog 2)).eq ((g 2).mul (UEF.Erdos.naturalLog n))
 'UEF.Erdos.finiteEulerProduct_sieve' does not depend on any axioms
 theorem UEF.Erdos.finiteEulerProduct_sieve :
   ∀ (s : Nat) (hs : 2 ≤ s) (k : Nat),
@@ -8336,6 +8354,10 @@ theorem UEF.Erdos.naturalEulerProduct_error :
     (UEF.Erdos.inverseEulerProduct s hs (n + 1)).le (UEF.Erdos.naturalZeta s hs) ∧
       ((UEF.Erdos.naturalZeta s hs).sub (UEF.Erdos.inverseEulerProduct s hs (n + 1))).le
         ((UEF.Erdos.naturalZeta s hs).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n)))
+'UEF.Erdos.naturalLog_eq_logPositive' does not depend on any axioms
+theorem UEF.Erdos.naturalLog_eq_logPositive :
+  ∀ (n : Nat) (hn : 0 < n),
+    (UEF.Erdos.naturalLog n).eq (UEF.Riemann.logPositive (UEF.Riemann.natReal n) (UEF.Riemann.positiveNaturalReal n hn))
 'UEF.Erdos.naturalZeta_enclosure' does not depend on any axioms
 theorem UEF.Erdos.naturalZeta_enclosure :
   ∀ (s : Nat) (hs : 2 ≤ s) (n : Nat),
@@ -11394,6 +11416,12 @@ theorem _private.UEF.0.UEF.Elliptic.member_or_missing :
 '_private.UEF.0.UEF.Elliptic.natural_ceiling_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Elliptic.natural_ceiling_bound :
   ∀ {B : UEF.Num.R} {k : Nat}, (UEF.Num.R.ofQ (UEF.Num.Q.over k 0)).le B → k ≤ B.kbound + 2
+'_private.UEF.0.UEF.Erdos.additiveAtNaturalPowers' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.additiveAtNaturalPowers :
+  ∀ (g : Nat → UEF.Num.R),
+    (g 1).eq UEF.Num.R.zero →
+      (∀ (m n : Nat), 0 < m → 0 < n → (g (m * n)).eq ((g m).add (g n))) →
+        ∀ (n : Nat), 0 < n → ∀ (k : Nat), (g (n ^ k)).eq ((UEF.Riemann.natReal k).mul (g n))
 '_private.UEF.0.UEF.Erdos.all_multiples_block' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.all_multiples_block :
   ∀ (mask : Nat → Bool) (p k s : Nat),
@@ -11405,6 +11433,17 @@ theorem _private.UEF.0.UEF.Erdos.all_multiples_block :
 '_private.UEF.0.UEF.Erdos.all_terms_tails' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.all_terms_tails :
   UEF.Erdos.NonVanishingReciprocalTails fun x => true
+'_private.UEF.0.UEF.Erdos.crossSandwichBounds' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.crossSandwichBounds :
+  ∀ (p q a b L l K : UEF.Num.R),
+    l.eq (L.add UEF.Num.R.one) →
+      UEF.Num.R.zero.le a →
+        UEF.Num.R.zero.le b →
+          (L.mul a).le (K.mul p) →
+            (K.mul p).le (l.mul a) →
+              (L.mul b).le (K.mul q) →
+                (K.mul q).le (l.mul b) →
+                  (K.mul ((p.mul b).sub (a.mul q))).le (a.mul b) ∧ (K.mul ((p.mul b).sub (a.mul q)).neg).le (a.mul b)
 '_private.UEF.0.UEF.Erdos.dirichlet_error' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.dirichlet_error :
   ∀ (k : Nat),
@@ -11491,6 +11530,18 @@ theorem _private.UEF.0.UEF.Erdos.inv_square_le_drop :
 '_private.UEF.0.UEF.Erdos.isMultiple_false' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.isMultiple_false :
   ∀ {p n : Nat}, ¬p ∣ n → UEF.Erdos.isMultiple p n = false
+'_private.UEF.0.UEF.Erdos.logSandwich' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.logSandwich :
+  ∀ (g : Nat → UEF.Num.R),
+    (g 1).eq UEF.Num.R.zero →
+      (∀ (m n : Nat), 0 < m → 0 < n → (g (m * n)).eq ((g m).add (g n))) →
+        (∀ (m n : Nat), 0 < m → m ≤ n → (g m).le (g n)) →
+          ∀ (n : Nat),
+            0 < n →
+              ∀ (k : Nat),
+                have d := UEF.Roots.binaryLog (n ^ k);
+                ((UEF.Riemann.natReal d).mul (g 2)).le ((UEF.Riemann.natReal k).mul (g n)) ∧
+                  ((UEF.Riemann.natReal k).mul (g n)).le ((UEF.Riemann.natReal (d + 1)).mul (g 2))
 '_private.UEF.0.UEF.Erdos.magnitude_repr' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.magnitude_repr :
   ∀ (x : UEF.Num.Z), x.eq (UEF.Num.Z.ofNat x.magnitude) ∨ x.eq (UEF.Num.Z.ofNat x.magnitude).neg
@@ -11511,6 +11562,13 @@ theorem _private.UEF.0.UEF.Erdos.multiples_prefix :
 '_private.UEF.0.UEF.Erdos.nat_upper' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.nat_upper :
   ∀ (t : UEF.Num.Q), t.lt (UEF.Num.Q.over (t.num.p + 1) 0)
+'_private.UEF.0.UEF.Erdos.naturalLog_additive' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.naturalLog_additive :
+  ∀ (m n : Nat),
+    0 < m → 0 < n → (UEF.Erdos.naturalLog (m * n)).eq ((UEF.Erdos.naturalLog m).add (UEF.Erdos.naturalLog n))
+'_private.UEF.0.UEF.Erdos.naturalLog_increasing' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.naturalLog_increasing :
+  ∀ (m n : Nat), 0 < m → m ≤ n → (UEF.Erdos.naturalLog m).le (UEF.Erdos.naturalLog n)
 '_private.UEF.0.UEF.Erdos.neg_q_le_neg' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.neg_q_le_neg :
   ∀ {a b : UEF.Num.Q}, a.le b → b.neg.le a.neg
@@ -11534,6 +11592,10 @@ theorem _private.UEF.0.UEF.Erdos.partition_prefix :
           (UEF.Erdos.segmentSum (UEF.Erdos.filteredTerm (fun i => mask (i + 1) && UEF.Erdos.isMultiple p (i + 1)) s) 0
             n)).eq
       (UEF.Erdos.segmentSum (UEF.Erdos.filteredTerm (fun i => mask (i + 1)) s) 0 n)
+'_private.UEF.0.UEF.Erdos.positiveWeight_antitone' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.positiveWeight_antitone :
+  ∀ (u : Nat → UEF.Num.R) (step : (n : Nat) → 0 < n → ((u n).sub (u (n + 1))).Pos) {m n : Nat},
+    0 < m → m ≤ n → (u n).le (u m)
 '_private.UEF.0.UEF.Erdos.powers_product' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.powers_product :
   ∀ {p k j : Nat},
@@ -11593,6 +11655,9 @@ theorem _private.UEF.0.UEF.Erdos.rational_product_step :
     (UEF.Erdos.rationalEulerProduct 1 (n + 1)).eq
       ((UEF.Num.Q.one.sub (UEF.Erdos.weightedReciprocal UEF.Erdos.primeTest n)).mul
         (UEF.Erdos.rationalEulerProduct 1 n))
+'_private.UEF.0.UEF.Erdos.realEquality_of_zero_difference' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.realEquality_of_zero_difference :
+  ∀ (x y : UEF.Num.R), (x.sub y).eq UEF.Num.R.zero → x.eq y
 '_private.UEF.0.UEF.Erdos.reciprocal_le_one' does not depend on any axioms
 theorem _private.UEF.0.UEF.Erdos.reciprocal_le_one :
   ∀ (s p : Nat), (UEF.Erdos.reciprocalPower s p).le UEF.Num.Q.one
@@ -11663,6 +11728,9 @@ theorem _private.UEF.0.UEF.Erdos.truncated_sieve_step :
                 (UEF.Erdos.segmentSum (UEF.Erdos.filteredTerm (fun i => mask (i + 1)) s) 0 N)).le
             (UEF.Erdos.segmentSum (UEF.Erdos.filteredTerm (fun i => mask (i + 1) && !UEF.Erdos.isMultiple p (i + 1)) s)
               0 N)
+'_private.UEF.0.UEF.Erdos.uniformNaturalMultiples_le_zero' does not depend on any axioms
+theorem _private.UEF.0.UEF.Erdos.uniformNaturalMultiples_le_zero :
+  ∀ (d C : UEF.Num.R), (∀ (k : Nat), ((UEF.Riemann.natReal (k + 1)).mul d).le C) → d.le UEF.Num.R.zero
 '_private.UEF.0.UEF.Fields.abs_cross_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Fields.abs_cross_bound :
   ∀ (x y : UEF.Num.R), (x.mul y).abs.le (UEF.Fields.half.mul ((UEF.Fields.sq x).add (UEF.Fields.sq y)))
@@ -12749,6 +12817,10 @@ theorem _private.UEF.0.UEF.Riemann.logGridWeight_small :
 '_private.UEF.0.UEF.Riemann.logNatSucc_nonneg' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.logNatSucc_nonneg :
   ∀ (n : Nat), UEF.Num.R.zero.le (UEF.Riemann.logNatSucc n)
+'_private.UEF.0.UEF.Riemann.logPositive_mono' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.logPositive_mono :
+  ∀ {a b : UEF.Num.R} (ha : a.Pos) (hb : b.Pos),
+    a.le b → (UEF.Riemann.logPositive a ha).le (UEF.Riemann.logPositive b hb)
 '_private.UEF.0.UEF.Riemann.logRatio_small' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.logRatio_small :
   ∀ (v b : UEF.Num.R) (hb : b.Pos),
@@ -16391,6 +16463,59 @@ theorem _private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_3 :
 '_private.UEF.0.UEF.Riemann.etaShiftPos._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.etaShiftPos._proof_1 :
   ∀ (s : UEF.Num.C), s.re.le ((s.add UEF.Num.C.one).re.sub UEF.Num.R.one)
+'_private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_1 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Riemann.expReal x.neg).mul (UEF.Riemann.expReal x)).eq UEF.Num.R.one →
+      ((UEF.Num.R.one.sub x).mul (UEF.Riemann.expReal x)).le UEF.Num.R.one
+'_private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_2 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Num.R.one.sub x).mul (UEF.Riemann.expReal x)).le UEF.Num.R.one →
+      ((UEF.Riemann.expReal x).sub UEF.Num.R.one).le (x.mul (UEF.Riemann.expReal x))
+'_private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_3 :
+  ∀ (x : UEF.Num.R),
+    ((x.mul (UEF.Riemann.expReal x)).mul ((UEF.Riemann.expReal x).recipPos (UEF.Riemann.expReal_positive x))).eq x
+'_private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_4' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_positive_argument._proof_4 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Riemann.expReal x).sub UEF.Num.R.one).le (x.mul (UEF.Riemann.expReal x)) →
+      ((x.mul (UEF.Riemann.expReal x)).mul ((UEF.Riemann.expReal x).recipPos (UEF.Riemann.expReal_positive x))).eq x →
+        (((UEF.Riemann.expReal x).sub UEF.Num.R.one).mul
+              ((UEF.Riemann.expReal x).recipPos (UEF.Riemann.expReal_positive x))).le
+          x
+'_private.UEF.0.UEF.Riemann.expReal_positive._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_1 :
+  ∀ (x : UEF.Num.R), (UEF.Riemann.expReal x.neg).le (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1))
+'_private.UEF.0.UEF.Riemann.expReal_positive._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_2 :
+  ∀ (x : UEF.Num.R),
+    (UEF.Riemann.expReal x.neg).le (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1)) →
+      UEF.Num.R.one.le ((UEF.Riemann.expReal x).mul (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1)))
+'_private.UEF.0.UEF.Riemann.expReal_positive._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_3 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1)).mul
+          (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound))).eq
+      UEF.Num.R.one
+'_private.UEF.0.UEF.Riemann.expReal_positive._proof_4' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_4 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1)).mul
+            (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound))).eq
+        UEF.Num.R.one →
+      (((UEF.Riemann.expReal x).mul (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1))).mul
+            (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound))).eq
+        (UEF.Riemann.expReal x)
+'_private.UEF.0.UEF.Riemann.expReal_positive._proof_5' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_positive._proof_5 :
+  ∀ (x : UEF.Num.R),
+    UEF.Num.R.one.le ((UEF.Riemann.expReal x).mul (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1))) →
+      (((UEF.Riemann.expReal x).mul (UEF.Riemann.natReal ((UEF.Riemann.expReal x.neg).kbound + 1))).mul
+              (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound))).eq
+          (UEF.Riemann.expReal x) →
+        (UEF.Num.R.ofQ (UEF.Num.Q.inv (UEF.Riemann.expReal x.neg).kbound)).le (UEF.Riemann.expReal x)
 '_private.UEF.0.UEF.Riemann.logGridMass_positive._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.logGridMass_positive._proof_1 :
   ∀ (x : UEF.Num.R) (hx : x.Pos) {j : Nat},
@@ -18684,12 +18809,12 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3899
-Theorems with no axiom dependencies: 3506
+Theorems audited: 3920
+Theorems with no axiom dependencies: 3527
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
-Original audit names present: 1522/1544
-Original pool axiom-free: 1521
+Original audit names present: 1523/1544
+Original pool axiom-free: 1522
 Original pool with axiom dependencies: 1
-Original pool missing: 22
+Original pool missing: 21

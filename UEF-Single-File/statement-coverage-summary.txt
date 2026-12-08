@@ -1,15 +1,15 @@
 UEF original statement coverage
 
 Compared 1544 original statements against the Lean port.
-  20  missing proof
+  19  missing proof
  506  preserved arithmetic
    2  related proof needs comparison
-  21  reviewed equivalent translation
+  22  reviewed equivalent translation
  306  same written statement
   27  scope differs
  662  translated statement needs comparison
    1  matched proofs depend on axioms
- 711  original statements still need a proof or statement comparison
+ 710  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
@@ -36,6 +36,7 @@ The paired alternating Dirichlet series has an exact convergence proof throughou
 The exact real exponential lies above 1+x for every real x. The original finite-power inequality pow_le_exp follows for every natural exponent and every nonnegative factor 1−x. The critical-line and reciprocal-circle statements are equivalent for zeros of the constructed exact strip quotient. These proofs have zero axiom dependencies.
 The positive-real logarithm is the finite sum of local exact traces along positive ratios. Exponentiating gives the original input, and the product law and global logarithmic inequality follow. The original all-real threshold, logarithmic step bound and dimensional-access sum have zero axiom dependencies. Both existing narrower theorems are retained and the report links their reviewed full-scope equivalents.
 The positive-real logarithm has an exact quadratic remainder. The tortoise-coordinate derivative on the original exterior real domain is proved with coefficient 1/(1−2m/r). Both proofs have zero axiom dependencies.
+The exact positive-real logarithm agrees with the integer logarithm. The two consecutive powers of two around each positive integer power force proportionality, giving the original power-law form for every positive decreasing multiplicative weight. The proof has zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
 Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
 
@@ -80,8 +81,6 @@ UEF.Containment.feasible_later (original line 8916)
   The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.
 UEF.E33 (original line 3841)
   The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.
-UEF.Erdos.power_law (original line 14380)
-  The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.
 UEF.Stone.UnitaryGroup.U_smooth (original line 11409)
   The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.
 UEF.Stone.UnitaryGroup.dense_D (original line 11544)

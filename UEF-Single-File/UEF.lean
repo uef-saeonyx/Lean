@@ -36615,6 +36615,294 @@ theorem tortoise (m r : R) (hm : R.Pos m) (hr : R.Pos (r -ᵣ twiceMass m)) :
 
 end UEF.Cycle
 
+namespace UEF.Erdos
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private abbrev naturalLog (n : Nat) : R := logNatSucc (n-1)
+
+/-- The integer logarithm and the positive-real logarithm agree
+    exactly on every positive integer. -/
+theorem naturalLog_eq_logPositive (n : Nat) (hn : 0 < n) :
+    R.eq (naturalLog n) (logPositive (natReal n) (positiveNaturalReal n hn)) := by
+  have v : R.eq (expReal (naturalLog n)) (natReal (n-1+1)) := (complexExp_logNatSucc (n-1)).1
+  have eqn : R.eq (expReal (naturalLog n)) (natReal n) :=
+    Eq.mp (congrArg (fun k => R.eq (expReal (naturalLog n)) (natReal k)) (NaturalArithmetic.sub_add hn)) v
+  exact expReal_injective (R.eq_trans eqn (R.eq_symm (exp_logPositive _ _)))
+
+private theorem naturalLog_additive (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
+    R.eq (naturalLog (m*n)) (naturalLog m +ᵣ naturalLog n) := by
+  let a := m-1
+  let b := n-1
+  have index : (a*b+a+b)+1 = m*n :=
+    (N.succ_mul_succ a b).symm.trans
+      ((congrArg (fun j => j * (b+1)) (NaturalArithmetic.sub_add hm)).trans
+        (congrArg (m * ·) (NaturalArithmetic.sub_add hn)))
+  have moved : a*b+a+b = m*n-1 := congrArg Nat.pred index
+  exact Eq.mp (congrArg (fun k => R.eq (logNatSucc k) (naturalLog m +ᵣ naturalLog n)) moved)
+    (logNatSucc_mul a b)
+
+private theorem naturalLog_increasing (m n : Nat) (hm : 0 < m) (order : m ≤ n) :
+    R.le (naturalLog m) (naturalLog n) := by
+  have hn := Nat.lt_of_lt_of_le hm order
+  have left : (m-1)+1 ≤ n :=
+    Eq.mp (congrArg (fun k => k ≤ n) (NaturalArithmetic.sub_add hm).symm) order
+  have h : (m-1)+1 ≤ (n-1)+1 :=
+    Eq.mp (congrArg (fun k => (m-1)+1 ≤ k) (NaturalArithmetic.sub_add hn).symm) left
+  exact logNatSucc_mono (Nat.le_of_succ_le_succ h)
+
+private theorem additiveAtNaturalPowers (g : Nat → R)
+    (one : R.eq (g 1) R.zero)
+    (add : ∀ m n, 0 < m → 0 < n → R.eq (g (m*n)) (g m +ᵣ g n))
+    (n : Nat) (hn : 0 < n) :
+    ∀ k, R.eq (g (n^k)) (natReal k *ᵣ g n)
+  | 0 => R.eq_trans one (R.eq_symm (Alg.zero_mul Alg.RR (g n)))
+  | k+1 =>
+    have last := add (n^k) n (Nat.pow_pos hn) hn
+    R.eq_trans last (R.eq_trans
+      (R.add_congr (additiveAtNaturalPowers g one add n hn k) (R.eq_refl _))
+      (R.eq_trans (Alg.proveR [natReal k,g n] (Alg.e 0*Alg.e 1+Alg.e 1)
+        ((Alg.e 0+1)*Alg.e 1) rfl)
+        (R.mul_congr (R.eq_symm (ofNatural_add k 1)) (R.eq_refl _))))
+
+private theorem uniformNaturalMultiples_le_zero (d C : R)
+    (uniform : ∀ k, R.le (natReal (k+1) *ᵣ d) C) : R.le d R.zero := by
+  have bound (k : Nat) : R.le d (C *ᵣ R.ofQ (Q.inv k)) := by
+    let q := R.ofQ (Q.inv k)
+    let K := natReal (k+1)
+    have unit : R.eq (K *ᵣ q) R.one :=
+      R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+        (R.ofQ_congr (Q.inv_mul_over k)))
+    have e : R.eq ((K *ᵣ d) *ᵣ q) d :=
+      R.eq_trans (Alg.proveR [K,d,q] ((Alg.e 0*Alg.e 1)*Alg.e 2) (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+        (R.eq_trans (R.mul_congr (R.eq_refl _) unit) (R.mul_one _))
+    exact R.le_congr e (R.eq_refl _) (R.mul_le_mul_right (R.positive_inv k).nonneg (uniform k))
+  exact (reciprocal_tends_zero.const_mul_zero C).upper_of_le bound
+
+private theorem logSandwich (g : Nat → R)
+    (gOne : R.eq (g 1) R.zero)
+    (gAdd : ∀ m n, 0 < m → 0 < n → R.eq (g (m*n)) (g m +ᵣ g n))
+    (gMono : ∀ m n, 0 < m → m ≤ n → R.le (g m) (g n))
+    (n : Nat) (hn : 0 < n) (k : Nat) :
+    let d := Roots.binaryLog (n^k)
+    R.le (natReal d *ᵣ g 2) (natReal k *ᵣ g n) ∧
+    R.le (natReal k *ᵣ g n) (natReal (d+1) *ᵣ g 2) := by
+  let d := Roots.binaryLog (n^k)
+  have h := Roots.binaryLog_bounds (n^k) (Nat.pow_pos hn)
+  have A := additiveAtNaturalPowers g gOne gAdd 2 (by decide)
+  have B := additiveAtNaturalPowers g gOne gAdd n hn k
+  have L := gMono (2^d) (n^k) (Nat.pow_pos (by decide)) h.1
+  have U := gMono (n^k) (2^(d+1)) (Nat.pow_pos hn) (Nat.le_of_lt h.2)
+  exact ⟨R.le_congr (A d) B L, R.le_congr B (A (d+1)) U⟩
+
+private theorem crossSandwichBounds (p q a b L l K : R)
+    (step : R.eq l (L +ᵣ R.one)) (az : R.le R.zero a) (bz : R.le R.zero b)
+    (gpLo : R.le (L *ᵣ a) (K *ᵣ p)) (gpHi : R.le (K *ᵣ p) (l *ᵣ a))
+    (qLo : R.le (L *ᵣ b) (K *ᵣ q)) (qHi : R.le (K *ᵣ q) (l *ᵣ b)) :
+    R.le (K *ᵣ (p *ᵣ b -ᵣ a *ᵣ q)) (a *ᵣ b) ∧
+    R.le (K *ᵣ R.neg (p *ᵣ b -ᵣ a *ᵣ q)) (a *ᵣ b) := by
+  have right : R.le ((K *ᵣ p) *ᵣ b -ᵣ (K *ᵣ q) *ᵣ a) ((l *ᵣ a) *ᵣ b -ᵣ (L *ᵣ b) *ᵣ a) :=
+      R.add_le_add (R.mul_le_mul_right bz gpHi) (R.neg_le_neg (R.mul_le_mul_right az qLo))
+  have left : R.le ((K *ᵣ q) *ᵣ a -ᵣ (K *ᵣ p) *ᵣ b) ((l *ᵣ b) *ᵣ a -ᵣ (L *ᵣ a) *ᵣ b) :=
+      R.add_le_add (R.mul_le_mul_right az qHi) (R.neg_le_neg (R.mul_le_mul_right bz gpLo))
+  have upper : R.eq ((l *ᵣ a) *ᵣ b -ᵣ (L *ᵣ b) *ᵣ a) (a *ᵣ b) :=
+      R.eq_trans (R.add_congr (R.mul_congr (R.mul_congr step (R.eq_refl _)) (R.eq_refl _)) (R.eq_refl _))
+        (Alg.proveR [L,a,b] (((Alg.e 0+1)*Alg.e 1)*Alg.e 2-(Alg.e 0*Alg.e 2)*Alg.e 1)
+          (Alg.e 1*Alg.e 2) rfl)
+  have lower : R.eq ((l *ᵣ b) *ᵣ a -ᵣ (L *ᵣ a) *ᵣ b) (a *ᵣ b) :=
+      R.eq_trans (R.add_congr (R.mul_congr (R.mul_congr step (R.eq_refl _)) (R.eq_refl _)) (R.eq_refl _))
+        (Alg.proveR [L,a,b] (((Alg.e 0+1)*Alg.e 2)*Alg.e 1-(Alg.e 0*Alg.e 1)*Alg.e 2)
+          (Alg.e 1*Alg.e 2) rfl)
+  exact ⟨R.le_congr (Alg.proveR [K,p,q,a,b] ((Alg.e 0*Alg.e 1)*Alg.e 4-(Alg.e 0*Alg.e 2)*Alg.e 3)
+        (Alg.e 0*(Alg.e 1*Alg.e 4-Alg.e 3*Alg.e 2)) rfl) upper right,
+      R.le_congr (Alg.proveR [K,p,q,a,b] ((Alg.e 0*Alg.e 2)*Alg.e 3-(Alg.e 0*Alg.e 1)*Alg.e 4)
+        (Alg.e 0*(-(Alg.e 1*Alg.e 4-Alg.e 3*Alg.e 2))) rfl) lower left⟩
+
+private theorem realEquality_of_zero_difference (x y : R) (h : R.eq (x -ᵣ y) R.zero) :
+    R.eq x y :=
+  Alg.eq_of_sub Alg.RR h
+
+/-- A monotone additive function of positive integer products is
+    proportional to the exact integer logarithm. The proportion is
+    forced by the two consecutive binary powers around each n^k. -/
+theorem exact_additive_log_proportion (g : Nat → R)
+    (gOne : R.eq (g 1) R.zero)
+    (gAdd : ∀ m n, 0 < m → 0 < n → R.eq (g (m*n)) (g m +ᵣ g n))
+    (gMono : ∀ m n, 0 < m → m ≤ n → R.le (g m) (g n))
+    (n : Nat) (hn : 0 < n) :
+    R.eq (g n *ᵣ naturalLog 2) (g 2 *ᵣ naturalLog n) := by
+  let p := g n
+  let q := naturalLog n
+  let a := g 2
+  let b := naturalLog 2
+  let d := p *ᵣ b -ᵣ a *ᵣ q
+  have az : R.le R.zero a :=
+    R.le_congr gOne (R.eq_refl _) (gMono 1 2 (by decide) (by decide))
+  have bz : R.le R.zero b := logTwoPositive.nonneg
+  have both (k : Nat) :
+      R.le (natReal (k+1) *ᵣ d) (a *ᵣ b) ∧
+      R.le (natReal (k+1) *ᵣ R.neg d) (a *ᵣ b) := by
+    let D := Roots.binaryLog (n^(k+1))
+    let L := natReal D
+    let l := natReal (D+1)
+    let K := natReal (k+1)
+    have step : R.eq l (L +ᵣ R.one) := ofNatural_add D 1
+    obtain ⟨gpLo,gpHi⟩ := logSandwich g gOne gAdd gMono n hn (k+1)
+    obtain ⟨qLo,qHi⟩ := logSandwich naturalLog logNatSucc_zero naturalLog_additive
+      naturalLog_increasing n hn (k+1)
+    exact crossSandwichBounds p q a b L l K step az bz gpLo gpHi qLo qHi
+  have le : R.le d R.zero := uniformNaturalMultiples_le_zero d _ fun k => (both k).1
+  have negLe : R.le (R.neg d) R.zero := uniformNaturalMultiples_le_zero (R.neg d) _ fun k => (both k).2
+  have ge : R.le R.zero d :=
+    R.le_congr R.neg_zero (Alg.proveR [d] (-(-Alg.e 0)) (Alg.e 0) rfl) (R.neg_le_neg negLe)
+  have zero : R.eq d R.zero := R.le_antisymm le ge
+  exact realEquality_of_zero_difference (p *ᵣ b) (a *ᵣ q) zero
+
+end UEF.Erdos
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private def expReal_positive (x : R) : R.Pos (expReal x) := by
+  let w := expReal (R.neg x)
+  let n := R.kbound w
+  let K := natReal (n+1)
+  let i := R.ofQ (Q.inv n)
+  have wLe : R.le w K := R.le_trans (R.le_abs _) (R.le_trans (R.abs_le_natBound w)
+    (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ n))))
+  have lower : R.le R.one (expReal x *ᵣ K) :=
+    R.le_congr (R.eq_trans (R.mul_comm _ _) (expReal_neg_mul x)) (R.eq_refl _)
+      (R.mul_le_mul_left (complexExp_ofR_nonneg x) wLe)
+  have unit : R.eq (K *ᵣ i) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over n)))
+  have eqn : R.eq ((expReal x *ᵣ K) *ᵣ i) (expReal x) :=
+    R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) unit) (R.mul_one _))
+  exact (R.positive_inv n).of_le (R.le_congr (Alg.one_mul Alg.RR _) eqn
+    (R.mul_le_mul_right (R.positive_inv n).nonneg lower))
+
+private theorem logPositive_mono {a b : R} (ha : R.Pos a) (hb : R.Pos b) (h : R.le a b) :
+    R.le (logPositive a ha) (logPositive b hb) :=
+  expReal_le_reflect (R.le_congr (R.eq_symm (exp_logPositive a ha))
+    (R.eq_symm (exp_logPositive b hb)) h)
+
+private def expIncrement_positive_argument (x : R) (h : R.Pos (expReal x -ᵣ R.one)) : R.Pos x := by
+  let E := expReal x
+  let he := expReal_positive x
+  let i := R.recipPos E he
+  have one : R.eq (expReal (R.neg x) *ᵣ E) R.one := expReal_neg_mul x
+  have mulLe : R.le ((R.one -ᵣ x) *ᵣ E) R.one :=
+    R.le_congr (R.eq_refl _) one (R.mul_le_mul_right he.nonneg (expReal_add_one_le (R.neg x)))
+  have bound : R.le (E -ᵣ R.one) (x *ᵣ E) :=
+    R.le_congr (Alg.proveR [x,E] ((1-Alg.e 0)*Alg.e 1 + (Alg.e 0*Alg.e 1-1))
+      (Alg.e 1-1) rfl)
+      (Alg.proveR [x,E] (1+(Alg.e 0*Alg.e 1-1)) (Alg.e 0*Alg.e 1) rfl)
+      (R.add_le_add mulLe (R.le_refl (x *ᵣ E -ᵣ R.one)))
+  have clean : R.eq ((x *ᵣ E) *ᵣ i) x :=
+    R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos E he)) (R.mul_one _))
+  exact (h.mul (reciprocal_positive E he)).of_le (R.le_congr (R.eq_refl _) clean
+    (R.mul_le_mul_right he.recip_nonneg bound))
+
+end UEF.Riemann
+
+namespace UEF.Erdos
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem positiveWeight_antitone (u : Nat → R)
+    (step : ∀ n, 0 < n → R.Pos (u n -ᵣ u (n+1))) {m n : Nat} (hm : 0 < m) (h : m ≤ n) :
+    R.le (u n) (u m) := by
+  induction h with
+  | refl => exact R.le_refl _
+  | @step n h ih =>
+    have order : R.le (u (n+1)) (u n) :=
+      (R.le_iff_sub_nonneg _ _).mpr (step n (Nat.lt_of_lt_of_le hm h)).nonneg
+    exact R.le_trans order ih
+
+private def naturalRealPower (n : Nat) (t : R) : R :=
+  expReal (t *ᵣ naturalLog n)
+
+/-- A positive, strictly decreasing multiplicative weight on the
+    positive integers has the original power-law form. -/
+theorem power_law (μ : Nat → R) (hpos : ∀ n, R.Pos (μ n))
+    (mult : ∀ m n, 0 < m → 0 < n →
+      R.eq (μ (m*n)) ((μ m *ᵣ μ n) *ᵣ R.recipPos (μ 1) (hpos 1)))
+    (decay : ∀ n, 0 < n → R.Pos (μ n -ᵣ μ (n+1))) :
+    ∃ c α : R, ∃ _ : R.Pos c, ∃ _ : R.Pos α,
+      ∀ n (_hn : 0 < n), R.eq (μ n)
+        (c *ᵣ R.recipPos (naturalRealPower n α) (expReal_positive (α *ᵣ naturalLog n))) := by
+  let c := μ 1
+  let L := logPositive c (hpos 1)
+  let f := fun n => logPositive (μ n) (hpos n)
+  let g := fun n => L -ᵣ f n
+  have zero : R.eq (g 1) R.zero := R.add_neg _
+  have add (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
+      R.eq (g (m*n)) (g m +ᵣ g n) := by
+    have productEq : R.eq (μ (m*n) *ᵣ c) (μ m *ᵣ μ n) :=
+      R.eq_trans (R.mul_congr (mult m n hm hn) (R.eq_refl _))
+        (R.eq_trans (R.mul_assoc _ _ _)
+          (R.eq_trans (R.mul_congr (R.eq_refl _)
+            (R.eq_trans (R.mul_comm _ _) (R.mul_recipPos c (hpos 1)))) (R.mul_one _)))
+    let on := (hpos (m*n)).mul (hpos 1)
+    let productPos := (hpos m).mul (hpos n)
+    have logEq : R.eq (f (m*n) +ᵣ L) (f m +ᵣ f n) :=
+      R.eq_trans (R.eq_symm (logPositive_mul _ _ (hpos (m*n)) (hpos 1) on))
+        (R.eq_trans (logPositive_congr on productPos productEq)
+          (logPositive_mul _ _ (hpos m) (hpos n) productPos))
+    have solve : R.eq (f (m*n)) ((f m +ᵣ f n) -ᵣ L) :=
+      R.eq_trans (Alg.proveR [f (m*n),L] (Alg.e 0) ((Alg.e 0+Alg.e 1)-Alg.e 1) rfl)
+        (R.add_congr logEq (R.eq_refl _))
+    exact R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr solve))
+      (Alg.proveR [L,f m,f n] (Alg.e 0-(Alg.e 1+Alg.e 2-Alg.e 0))
+        ((Alg.e 0-Alg.e 1)+(Alg.e 0-Alg.e 2)) rfl)
+  have mono (m n : Nat) (hm : 0 < m) (h : m ≤ n) : R.le (g m) (g n) :=
+    R.add_le_add (R.le_refl _) (R.neg_le_neg (logPositive_mono (hpos n) (hpos m)
+      (positiveWeight_antitone μ decay hm h)))
+  let g₂ := g 2
+  let logTwo := naturalLog 2
+  let i := R.recipPos logTwo logTwoPositive
+  let α := g₂ *ᵣ i
+  let j₂ := R.recipPos (μ 2) (hpos 2)
+  have g₂Ratio : R.eq (expReal g₂ -ᵣ R.one) ((c -ᵣ μ 2) *ᵣ j₂) :=
+    R.eq_trans (R.add_congr (exp_logPositive_sub (μ 2) c (hpos 2) (hpos 1)) (R.eq_refl _))
+      (R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_symm (R.mul_recipPos (μ 2) (hpos 2)))))
+        (Alg.proveR [c,μ 2,j₂] (Alg.e 0*Alg.e 2-Alg.e 1*Alg.e 2)
+          ((Alg.e 0-Alg.e 1)*Alg.e 2) rfl))
+  have g₂pos : R.Pos g₂ := expIncrement_positive_argument g₂
+    (((decay 1 (by decide)).mul (reciprocal_positive (μ 2) (hpos 2))).of_le (R.le_of_eq (R.eq_symm g₂Ratio)))
+  refine ⟨c, α, hpos 1, g₂pos.mul (reciprocal_positive logTwo logTwoPositive), ?_⟩
+  intro n hn
+  let x := naturalLog n
+  let u := expReal (α *ᵣ x)
+  let hu := expReal_positive (α *ᵣ x)
+  let w := R.recipPos u hu
+  let j := R.recipPos (μ n) (hpos n)
+  have scale : R.eq (g n) (α *ᵣ x) :=
+    R.eq_trans (R.eq_symm (R.mul_div_cancel _ _ (.pos logTwoPositive)))
+      (R.eq_trans (R.mul_congr (exact_additive_log_proportion g zero add mono n hn) (R.eq_refl _))
+        (R.eq_trans (R.mul_assoc g₂ x i)
+          (R.eq_trans (R.mul_congr (R.eq_refl g₂) (R.mul_comm x i)) (R.eq_symm (R.mul_assoc g₂ i x)))))
+  have ratio : R.eq u (c *ᵣ j) :=
+    R.eq_trans (expReal_congr (R.eq_symm scale)) (exp_logPositive_sub (μ n) c (hpos n) (hpos 1))
+  have multEq : R.eq (μ n *ᵣ u) c :=
+    R.eq_trans (R.mul_congr (R.eq_refl _) ratio)
+      (R.eq_trans (Alg.proveR [μ n,c,j] (Alg.e 0*(Alg.e 1*Alg.e 2)) (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+        (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos (μ n) (hpos n))) (R.mul_one _)))
+  exact R.eq_trans (R.eq_symm (R.mul_div_cancel _ _ (.pos hu)))
+    (R.mul_congr multEq (R.eq_refl w))
+
+end UEF.Erdos
+
 section AxiomAudit
 
 open Lean Elab Command

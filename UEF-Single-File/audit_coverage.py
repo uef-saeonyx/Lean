@@ -61,6 +61,11 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Erdos.power_law': (
+        'd998cd89ad1805cb4c07cda9a45f0d9be767ab5aca44b59bc5d9968ec457775a',
+        'e09dfc7fbcc0805b4d880693b63ec11d048e33ed76151535cf9871baf3165fbd',
+        'The original positive real weight on the natural numbers, normalized multiplicativity and strict decrease are all retained. Both conclusions give positive c and α and μ(n)=c/n^α at every positive n. The real power is exp(α·log n), and naturalLog_eq_logPositive verifies the logarithm at every positive integer.',
+    ),
     'UEF.Cycle.tortoise': (
         '0276e7258e1860f780b5164e34417a4d459a3a9fc0b30f2393319d158215e96e',
         '26b04dabf25978ea9961c0d5df4987311e3290d406a845a880afa773613519e2',
@@ -222,7 +227,6 @@ OPEN_FORMULAS = {
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
     'UEF.Containment.feasible_later': 'The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.',
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',
-    'UEF.Erdos.power_law': 'The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.',
     'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
     'UEF.Stone.UnitaryGroup.U_smooth': 'The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.',
     'UEF.Stone.UnitaryGroup.dense_D': 'The original constructs a smooth compactly supported approximate identity and uses its orbit integrals to approximate every Hilbert-space vector in norm.',
