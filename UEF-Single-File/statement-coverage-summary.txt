@@ -18,6 +18,7 @@ The A2 first-disturbance boundary and finite event record, the S1 time relations
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
 The 72nd-root grid, root-exponent multiplicities, ordinate identities and positive golden partition uniqueness have zero axiom dependencies.
 The complete squared-distance polynomial is expanded using the project’s exact signed arithmetic.
+The original integer local lock follows from the exact rational local lock and the preservation of the operations and order.
 The distance-moment formulas, pairwise and combined moment recurrences, and 16 subset complement equalities have zero axiom dependencies.
 The characteristic minor tables, Laplacian characteristic polynomial, and Appendix BR.7 block embedding have zero axiom dependencies.
 

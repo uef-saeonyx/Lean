@@ -13,43 +13,43 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 UEF.lean:6351:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:9137:5: warning: unused variable `hR`
+UEF.lean:9127:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14342:11: warning: unused variable `f`
+UEF.lean:14404:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14344:11: warning: unused variable `f`
+UEF.lean:14406:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15333:40: warning: unused variable `μ`
+UEF.lean:15395:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15336:32: warning: unused variable `ρ`
+UEF.lean:15398:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15337:45: warning: unused variable `μ`
+UEF.lean:15399:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15340:52: warning: unused variable `μ`
+UEF.lean:15402:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16840:68: warning: unused variable `x`
+UEF.lean:16902:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17925:54: warning: unused variable `L`
+UEF.lean:17987:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24414:4: warning: unused variable `fuel`
+UEF.lean:24476:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24415:4: warning: unused variable `fuel`
+UEF.lean:24477:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24422:4: warning: unused variable `fuel`
+UEF.lean:24484:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24428:4: warning: unused variable `fuel`
+UEF.lean:24490:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -12860,7 +12860,7 @@ theorem UEF.Logic.K7.le_max7 :
 theorem UEF.Logic.K7.lemma5 :
   ∀ (m : UEF.Logic.K7.Measure) {Ξ : UEF.Logic.K7.Defects},
     UEF.Logic.K7.NonNeg Ξ → (UEF.Logic.K7.Fstar m Ξ = 0 ↔ UEF.Logic.K7.Zero Ξ)
-'UEF.Logic.K7.lock_local' depends on axioms: [propext, Quot.sound]
+'UEF.Logic.K7.lock_local' does not depend on any axioms
 theorem UEF.Logic.K7.lock_local :
   ∀ (c K n lin rem : Int), 0 < n → c * n ≤ lin → -(K * n * n) ≤ rem ∧ rem ≤ K * n * n → K * n < c → lin + rem ≠ 0
 'UEF.Logic.K7.max7_le' does not depend on any axioms
@@ -14331,6 +14331,23 @@ theorem _private.UEF.0.UEF.Logic.K7.int_max_le :
 '_private.UEF.0.UEF.Logic.K7.int_pos_of_nonneg_ne_zero' does not depend on any axioms
 theorem _private.UEF.0.UEF.Logic.K7.int_pos_of_nonneg_ne_zero :
   ∀ {a : Int}, 0 ≤ a → a ≠ 0 → 0 < a
+'_private.UEF.0.UEF.Logic.K7.integer_ratio_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Logic.K7.integer_ratio_add :
+  ∀ (a b : Int),
+    ((UEF.Logic.K7.integerRatio a).add (UEF.Logic.K7.integerRatio b)).eq (UEF.Logic.K7.integerRatio (a + b))
+'_private.UEF.0.UEF.Logic.K7.integer_ratio_le' does not depend on any axioms
+theorem _private.UEF.0.UEF.Logic.K7.integer_ratio_le :
+  ∀ (a b : Int), a ≤ b ↔ (UEF.Logic.K7.integerRatio a).le (UEF.Logic.K7.integerRatio b)
+'_private.UEF.0.UEF.Logic.K7.integer_ratio_lt' does not depend on any axioms
+theorem _private.UEF.0.UEF.Logic.K7.integer_ratio_lt :
+  ∀ {a b : Int}, a < b → (UEF.Logic.K7.integerRatio a).lt (UEF.Logic.K7.integerRatio b)
+'_private.UEF.0.UEF.Logic.K7.integer_ratio_mul' does not depend on any axioms
+theorem _private.UEF.0.UEF.Logic.K7.integer_ratio_mul :
+  ∀ (a b : Int),
+    ((UEF.Logic.K7.integerRatio a).mul (UEF.Logic.K7.integerRatio b)).eq (UEF.Logic.K7.integerRatio (a * b))
+'_private.UEF.0.UEF.Logic.K7.integer_ratio_neg' does not depend on any axioms
+theorem _private.UEF.0.UEF.Logic.K7.integer_ratio_neg :
+  ∀ (a : Int), (UEF.Logic.K7.integerRatio a).neg.eq (UEF.Logic.K7.integerRatio (-a))
 '_private.UEF.0.UEF.Logic.K7.le_negSucc_negSucc' does not depend on any axioms
 theorem _private.UEF.0.UEF.Logic.K7.le_negSucc_negSucc :
   ∀ (a b : Nat), Int.negSucc a ≤ Int.negSucc b ↔ b ≤ a
@@ -15247,10 +15264,6 @@ theorem UEF.Logic.K7.Measure.strict :
 theorem UEF.Logic.K7.VK.eq_1 :
   ∀ (Ξ : UEF.Logic.K7.Defects),
     UEF.Logic.K7.VK Ξ = Ξ 0 * Ξ 0 + Ξ 1 * Ξ 1 + Ξ 2 * Ξ 2 + Ξ 3 * Ξ 3 + Ξ 4 * Ξ 4 + Ξ 5 * Ξ 5 + Ξ 6 * Ξ 6
-'UEF.Logic.K7.lock_local._proof_1_1' depends on axioms: [propext, Quot.sound]
-theorem UEF.Logic.K7.lock_local._proof_1_1 :
-  ∀ (c K n lin rem : Int),
-    c * n ≤ lin → -(K * n * n) ≤ rem ∧ rem ≤ K * n * n → K * n * n < c * n → lin + rem = 0 → False
 'UEF.Logic.Ledger.mk.inj' does not depend on any axioms
 theorem UEF.Logic.Ledger.mk.inj :
   ∀ {S : Type u} {R : UEF.Logic.Rule S → Prop} {E : UEF.Logic.Stmts S} {line : Nat → S}
@@ -15844,6 +15857,9 @@ theorem UEF.Num.Z.mk.injEq :
 'UEF.Num.Z.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Z.mk.sizeOf_spec :
   ∀ (p n : Nat), sizeOf { p := p, n := n } = 1 + sizeOf p + sizeOf n
+'UEF.Num.Z.sub.eq_1' does not depend on any axioms
+theorem UEF.Num.Z.sub.eq_1 :
+  ∀ (x y : UEF.Num.Z), x.sub y = x.add y.neg
 'UEF.Programs.Code.appendBit.sizeOf_spec' does not depend on any axioms
 theorem UEF.Programs.Code.appendBit.sizeOf_spec :
   sizeOf UEF.Programs.Code.appendBit = 1
@@ -16630,9 +16646,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3479
-Theorems with no axiom dependencies: 3084
-Theorems with axiom dependencies: 395
+Theorems audited: 3484
+Theorems with no axiom dependencies: 3091
+Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

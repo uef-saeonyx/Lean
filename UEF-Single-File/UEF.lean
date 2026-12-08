@@ -9094,16 +9094,6 @@ def AtRest (G : Flow) : Prop := ∀ i, G (fun _ => 0) i = 0
 def Locked (G : Flow) (Near : Defects → Prop) : Prop :=
   ∀ Ξ, Near Ξ → NonNeg Ξ → ¬ Zero Ξ → ∀ i, Ξ i = 0 → G Ξ i ≠ 0
 
-/-- The lock [M] from its local form (evidence §8.3). The cross-dependence is a physical
-    coupling [P]; this condition makes it K7 locking [M]: Gᵢ(Ξ) = Σ cᵢⱼξⱼ + Rᵢ(Ξ) with
-    every cᵢⱼ ≥ c > 0, the defects non-negative and |Rᵢ(Ξ)| ≤ K|Ξ|². The linear
-    part is at least c|Ξ|, which exceeds K|Ξ|² for 0 < |Ξ| < c/K. So Gᵢ ≠ 0.
-    Here `n` is |Ξ|, `lin` the linear part and `rem` the remainder. -/
-theorem lock_local (c K n lin rem : Int) (hn : 0 < n) (hlin : c * n ≤ lin)
-    (hrem : -(K * n * n) ≤ rem ∧ rem ≤ K * n * n) (hsmall : K * n < c) : lin + rem ≠ 0 := by
-  have : K * n * n < c * n := Int.mul_lt_mul_of_pos_right hsmall hn
-  omega
-
 /-- Theorem 8.3 [M] (ground-state closure; mutual necessity). For each channel i,
     ξᵢ = 0 is certifiable exactly when Ξ = 0.   (evidence §8.3) -/
 theorem certifiable_iff (G : Flow) (Near : Defects → Prop) (hL : Locked G Near) (hR : AtRest G)
@@ -9633,6 +9623,78 @@ theorem lock_local (c K n lin rem : Q) (hn : Q.lt Q.zero n) (hlin : Q.le (Q.mul 
   exact hlt (Q.le_of_add_le_add_right (Q.le_congr (Q.eq_refl _) hcancel hle))
 
 end UEF.K7
+
+namespace UEF.Logic.K7
+
+open Num
+
+private abbrev integerRatio (a : Int) : Q := Q.ofZ (integerPair a)
+
+private theorem integer_ratio_add (a b : Int) :
+    Q.eq (Q.add (integerRatio a) (integerRatio b)) (integerRatio (a + b)) := by
+  have h := integer_pair_represents (Z.add (integerPair a) (integerPair b))
+  rw [integer_value_add, integer_pair_value, integer_pair_value] at h
+  exact Q.eq_of_num (Z.eq_trans (Z.add_congr (Z.scale_one _) (Z.scale_one _)) h) rfl
+
+private theorem integer_ratio_mul (a b : Int) :
+    Q.eq (Q.mul (integerRatio a) (integerRatio b)) (integerRatio (a * b)) := by
+  have h := integer_pair_represents (Z.mul (integerPair a) (integerPair b))
+  rw [integer_value_mul, integer_pair_value, integer_pair_value] at h
+  exact Q.eq_of_num h rfl
+
+private theorem integer_ratio_neg (a : Int) :
+    Q.eq (Q.neg (integerRatio a)) (integerRatio (-a)) := by
+  have h := integer_pair_represents (Z.neg (integerPair a))
+  rw [integer_value_neg, integer_pair_value] at h
+  exact Q.eq_of_num h rfl
+
+private theorem integer_ratio_le (a b : Int) : a ≤ b ↔ Q.le (integerRatio a) (integerRatio b) := by
+  have subValue : integerValue (Z.sub (integerPair b) (integerPair a)) = b - a := by
+    rw [Z.sub, integer_value_add, integer_value_neg, integer_pair_value, integer_pair_value,
+      Int.sub_eq_add_neg]
+  have nonneg : (Z.sub (integerPair b) (integerPair a)).n ≤
+      (Z.sub (integerPair b) (integerPair a)).p ↔ Int.NonNeg (b - a) := by
+    rw [← subValue]
+    exact (subNatNat_nonneg _ _).symm
+  have ordered : Z.le (integerPair a) (integerPair b) ↔ a ≤ b :=
+    (Z.le_iff_sub_nonneg _ _).trans ((Z.le_zero_iff_n_le _).trans nonneg)
+  exact ⟨
+    fun h => Z.le_congr (Z.eq_symm (Z.scale_one _)) (Z.eq_symm (Z.scale_one _)) (ordered.mpr h),
+    fun h => ordered.mp (Z.le_congr (Z.scale_one _) (Z.scale_one _) h)⟩
+
+private theorem integer_ratio_lt {a b : Int} (h : a < b) : Q.lt (integerRatio a) (integerRatio b) := by
+  intro hba
+  have shifted := (integer_ratio_le (a + 1) b).mp h
+  have hadd := Q.le_congr (Q.eq_symm (integer_ratio_add a 1)) (Q.eq_refl _) (Q.le_trans shifted hba)
+  have hcancel := Q.le_congr (Q.add_comm (integerRatio a) Q.one)
+    (Q.eq_symm (Q.zero_add (integerRatio a))) hadd
+  exact (by decide : ¬ Q.le Q.one Q.zero) (Q.le_of_add_le_add_right hcancel)
+
+/-- The lock [M] from its local form (evidence §8.3). The cross-dependence is a physical
+    coupling [P]; this condition makes it K7 locking [M]: Gᵢ(Ξ) = Σ cᵢⱼξⱼ + Rᵢ(Ξ) with
+    every cᵢⱼ ≥ c > 0, the defects non-negative and |Rᵢ(Ξ)| ≤ K|Ξ|². The linear
+    part is at least c|Ξ|, which exceeds K|Ξ|² for 0 < |Ξ| < c/K. So Gᵢ ≠ 0.
+    Here `n` is |Ξ|, `lin` the linear part and `rem` the remainder. -/
+theorem lock_local (c K n lin rem : Int) (hn : 0 < n) (hlin : c * n ≤ lin)
+    (hrem : -(K * n * n) ≤ rem ∧ rem ≤ K * n * n) (hsmall : K * n < c) : lin + rem ≠ 0 := by
+  let bound := Q.mul (Q.mul (integerRatio K) (integerRatio n)) (integerRatio n)
+  have hKn := integer_ratio_mul K n
+  have hbound : Q.eq bound (integerRatio (K * n * n)) :=
+    Q.eq_trans (Q.mul_congr hKn (Q.eq_refl _)) (integer_ratio_mul (K * n) n)
+  have hneg : Q.eq (Q.neg bound) (integerRatio (-(K * n * n))) :=
+    Q.eq_trans (Q.neg_congr hbound) (integer_ratio_neg (K * n * n))
+  have hl := Q.le_congr (Q.eq_symm (integer_ratio_mul c n)) (Q.eq_refl _) ((integer_ratio_le _ _).mp hlin)
+  have hr : Q.le (Q.neg bound) (integerRatio rem) ∧ Q.le (integerRatio rem) bound :=
+    ⟨Q.le_congr (Q.eq_symm hneg) (Q.eq_refl _) ((integer_ratio_le _ _).mp hrem.1),
+     Q.le_congr (Q.eq_refl _) (Q.eq_symm hbound) ((integer_ratio_le _ _).mp hrem.2)⟩
+  have hs := QO.lt_congr (Q.eq_symm hKn) (Q.eq_refl _) (integer_ratio_lt hsmall)
+  intro hzero
+  have hz := integer_ratio_add lin rem
+  rw [hzero] at hz
+  exact UEF.K7.lock_local (integerRatio c) (integerRatio K) (integerRatio n)
+    (integerRatio lin) (integerRatio rem) (integer_ratio_lt hn) hl hr hs hz
+
+end UEF.Logic.K7
 
 end ClosureArithmeticSource
 
