@@ -1614,6 +1614,39 @@ theorem seed_root_period [Field K] (x : K) (h : F x = 0) : x ^ 72 = 1 := by
     grind only
 
 
+private theorem exact_seed_root_period [Field K] [DecidableEq K] (x : K) (h : F x = 0) :
+    x ^ 72 = 1 := by
+  have zero_factor {a b : K} (hab : a * b = 0) : a = 0 ∨ b = 0 := by
+    by_cases hb : b = 0
+    · exact Or.inr hb
+    · exact Or.inl (cancel_right hb (hab.trans (Semiring.zero_mul b).symm))
+  have period_of_factor (k n : Nat) (hkn : k * (2 * n) = 72) (hk : 1 + x ^ k = 0) :
+      x ^ 72 = 1 := by
+    have hv : x ^ k = -(1 : K) := by
+      have h' := congrArg (fun t => -(1 : K) + t) hk
+      change -(1 : K) + (1 + x ^ k) = -1 + 0 at h'
+      rwa [← Semiring.add_assoc, AddCommGroup.neg_add_cancel, AddCommMonoid.zero_add,
+        Semiring.add_zero] at h'
+    have hsq : (-(1 : K)) ^ 2 = 1 := by
+      have negOne : (0 : K) - 1 = -1 := by
+        rw [Ring.sub_eq_add_neg, AddCommMonoid.zero_add]
+      rw [Semiring.pow_two, ← negOne, sub_mul_exact, Semiring.zero_mul, Semiring.one_mul,
+        sub_sub_exact, AddCommGroup.sub_self, AddCommMonoid.zero_add]
+    have onePower (m : Nat) : (1 : K) ^ m = 1 := by
+      induction m with
+      | zero => exact Semiring.pow_zero _
+      | succ m ih => rw [Semiring.pow_succ, ih, Semiring.one_mul]
+    rw [← hkn, power_mul_exponents, hv, power_mul_exponents, hsq, onePower]
+  unfold F at h
+  rcases zero_factor h with h | h
+  · rcases zero_factor h with h | h
+    · rcases zero_factor h with h | h
+      · exact period_of_factor 1 36 rfl ((Semiring.pow_one x).symm ▸ h)
+      · exact period_of_factor 4 9 rfl h
+    · exact period_of_factor 9 4 rfl h
+  · exact period_of_factor 12 3 rfl h
+
+
 structure Conjugation (K : Type) [Field K] where
   apply : K → K
   involution : ∀ x, apply (apply x) = x
@@ -1899,6 +1932,66 @@ theorem seed_root_unit_circle [Field K] [Field R] [LE R] [LT R] [IsLinearOrder R
   · have ht := nonnegative_power_injective (OrderedRing.zero_le_one (R := R)) hgt 71
     rw [hp, h1] at ht
     exact False.elim (Preorder.lt_irrefl _ ht)
+
+open Std in
+private theorem exact_unit_from_period [Field K] [Field R] [DecidableEq R]
+    [LE R] [LT R] [IsLinearOrder R] [LawfulOrderLT R] [OrderedRing R]
+    (c : Conjugation K) (N : SquaredNorm K R c) (x : K) (h : x ^ 72 = 1) :
+    x * c.apply x = 1 := by
+  have le_lt {a b : R} (hab : a ≤ b) (hne : a ≠ b) : a < b :=
+    (LawfulOrderLT.lt_iff a b).mpr ⟨hab, fun hba => hne (Std.le_antisymm hab hba)⟩
+  have le_lt_trans {a b d : R} (hab : a ≤ b) (hbd : b < d) : a < d := by
+    have ⟨hle, hnot⟩ := (LawfulOrderLT.lt_iff b d).mp hbd
+    exact (LawfulOrderLT.lt_iff a d).mpr ⟨Std.le_trans hab hle, fun h => hnot (Std.le_trans h hab)⟩
+  have lt_irrefl {a : R} (h : a < a) : False :=
+    ((LawfulOrderLT.lt_iff a a).mp h).2 (Std.IsPreorder.le_refl a)
+  have weak_mul {a b z : R} (hab : a ≤ b) (hz : 0 ≤ z) : z * a ≤ z * b := by
+    by_cases h0 : z = 0
+    · rw [h0, Semiring.zero_mul, Semiring.zero_mul]
+      exact Std.IsPreorder.le_refl _
+    · by_cases he : a = b
+      · rw [he]
+        exact Std.IsPreorder.le_refl _
+      · exact Preorder.le_of_lt (OrderedRing.mul_lt_mul_of_pos_left
+          (le_lt hab he) (le_lt hz (fun he => h0 he.symm)))
+  have power_lt {a b : R} (ha : 0 ≤ a) (hab : a < b) (n : Nat) : a ^ (n + 1) < b ^ (n + 1) := by
+    have hb : 0 < b := le_lt_trans ha hab
+    have power_nonneg (n : Nat) : 0 ≤ a ^ n := by
+      induction n with
+      | zero => rw [Semiring.pow_zero]; exact Preorder.le_of_lt OrderedRing.zero_lt_one
+      | succ n ih =>
+        rw [Semiring.pow_succ]
+        have hm := weak_mul ha ih
+        rwa [Semiring.mul_zero] at hm
+    induction n with
+    | zero =>
+      change a ^ (1 : Nat) < b ^ (1 : Nat)
+      simpa only [Semiring.pow_one] using hab
+    | succ n ih =>
+      rw [Semiring.pow_succ, Semiring.pow_succ b]
+      exact le_lt_trans (weak_mul (Preorder.le_of_lt hab) (power_nonneg _))
+        (OrderedRing.mul_lt_mul_of_pos_right ih hb)
+  have hn (n : Nat) : N.norm (x ^ n) = N.norm x ^ n := by
+    induction n with
+    | zero => rw [Semiring.pow_zero, Semiring.pow_zero, N.map_one]
+    | succ n ih => rw [Semiring.pow_succ, Semiring.pow_succ (N.norm x), N.map_mul, ih]
+  have hp : N.norm x ^ 72 = 1 := by rw [← hn, h, N.map_one]
+  have onePower (n : Nat) : (1 : R) ^ n = 1 := by
+    induction n with
+    | zero => exact Semiring.pow_zero _
+    | succ n ih => rw [Semiring.pow_succ, ih, Semiring.one_mul]
+  apply (N.norm_one_iff x).mp
+  by_cases he : N.norm x = 1
+  · exact he
+  · rcases Std.le_total (a := N.norm x) (b := 1) with hle | hge
+    · have hlt := power_lt (N.norm_nonneg x) (le_lt hle he) 71
+      rw [hp, onePower] at hlt
+      exact (lt_irrefl hlt).elim
+    · have hlt := power_lt (Preorder.le_of_lt OrderedRing.zero_lt_one)
+        (le_lt hge (fun h => he h.symm)) 71
+      rw [onePower, hp] at hlt
+      exact (lt_irrefl hlt).elim
+
 
 def rationalConjugation : Conjugation Rat where
   apply := id
@@ -3095,6 +3188,24 @@ def binarySubsetSum (mask : Fin 16) : Int :=
 theorem subset_complement :
     ∀ mask : Fin 16, binarySubsetSum (15 - mask) + binarySubsetSum mask = 26 := by decide +kernel
 
+/-- The sixteen binary selections, before and after subtracting their midpoint. -/
+theorem geometric_subset_center :
+    seedDistances = [12, 4, 1, 9] ∧ seedDistances.sum = 26 ∧ seedDistances.sum / 2 = 13 ∧
+    (List.ofFn binarySubsetSum).Perm
+      [0, 1, 4, 5, 9, 10, 12, 13, 13, 14, 16, 17, 21, 22, 25, 26] ∧
+    (List.ofFn (fun i : Fin 16 => binarySubsetSum i - seedDistances.sum / 2)).Perm
+      [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] := by
+  exact ⟨by decide, by decide, by decide, Riemann.int_permutation_of_test _ _ (by decide +kernel),
+    Riemann.int_permutation_of_test _ _ (by decide +kernel)⟩
+
+theorem centered_binary_complement (mask : Fin 16) :
+    binarySubsetSum (15 - mask) - seedDistances.sum / 2 =
+      -(binarySubsetSum mask - seedDistances.sum / 2) := by
+  exact (by decide +kernel : ∀ mask : Fin 16,
+    binarySubsetSum (15 - mask) - seedDistances.sum / 2 =
+      -(binarySubsetSum mask - seedDistances.sum / 2)) mask
+
+
 theorem centered_subset_spectrum :
     centeredSubsetSums.length = 16 ∧
     ([-13, -12, -9, -8, -4, -3, -1, 0, 1, 3, 4, 8, 9, 12, 13].map fun k =>
@@ -3628,6 +3739,58 @@ theorem transformed_zero_orbit [Field K] (c : Conjugation K) (ξ : K → K)
     (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) (hz : transformedZeta ξ x = 0) :
     (zeroOrbit c x).map (transformedZeta ξ) = [0, 0, 0, 0] :=
   zeros_on_reciprocal_orbit c ξ hf hc x h0 h1 hz
+
+/-- G(x) = (1 - x)⁻¹ ξ((1 - x)⁻¹). -/
+def weightedTransformedZeta [Field K] (ξ : K → K) (x : K) : K :=
+  mobius x * transformedZeta ξ x
+
+theorem weighted_transformed_zero_iff [Field K] (ξ : K → K) (x : K) (hx : x ≠ 1) :
+    weightedTransformedZeta ξ x = 0 ↔ ξ (mobius x) = 0 := by
+  have hden : (1 : K) - x ≠ 0 := fun h => hx (sub_zero_iff_eq.mp h).symm
+  have hm : mobius x ≠ 0 := by
+    intro hz
+    have h := one_div_mul hden
+    change mobius x * (1 - x) = 1 at h
+    rw [hz, Semiring.zero_mul] at h
+    exact Field.zero_ne_one h
+  change mobius x * ξ (mobius x) = 0 ↔ ξ (mobius x) = 0
+  exact ⟨fun h => cancel_right hm (by simpa only [Semiring.zero_mul, CommSemiring.mul_comm] using h),
+    fun h => h.symm ▸ Semiring.mul_zero (mobius x)⟩
+
+theorem weighted_transformed_zero_reciprocal [Field K] (ξ : K → K)
+    (reflects : ∀ s, ξ (1 - s) = ξ s) (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) :
+    weightedTransformedZeta ξ x = 0 ↔ weightedTransformedZeta ξ x⁻¹ = 0 := by
+  have hi : x⁻¹ ≠ 1 := fun h => h1 (by
+    have he := Field.mul_inv_cancel h0
+    rwa [h, Semiring.mul_one] at he)
+  have reflected : ξ (mobius x⁻¹) = ξ (mobius x) :=
+    (congrArg ξ (mobius_reciprocal x h0 h1)).trans (reflects _)
+  exact (weighted_transformed_zero_iff ξ x h1).trans
+    (Iff.trans ⟨reflected.trans, reflected.symm.trans⟩ (weighted_transformed_zero_iff ξ _ hi).symm)
+
+theorem weighted_transformed_conjugate [Field K] (c : Conjugation K) (ξ : K → K)
+    (reflects : ∀ s, ξ (c.apply s) = c.apply (ξ s)) (x : K) :
+    weightedTransformedZeta ξ (c.apply x) = c.apply (weightedTransformedZeta ξ x) := by
+  unfold weightedTransformedZeta
+  rw [← mobius_conj, transformed_zeta_conjugate c ξ reflects, c.mul]
+
+theorem weighted_transformed_zero_orbit [Field K] (c : Conjugation K) (ξ : K → K)
+    (reflects : ∀ s, ξ (1 - s) = ξ s)
+    (conjugates : ∀ s, ξ (c.apply s) = c.apply (ξ s))
+    (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) (hz : weightedTransformedZeta ξ x = 0) :
+    (zeroOrbit c x).map (weightedTransformedZeta ξ) = [0, 0, 0, 0] := by
+  have hc0 : c.apply 0 = 0 := by
+    simpa only [c.one, AddCommGroup.sub_self] using c.sub 1 1
+  have hc (y : K) (hy : weightedTransformedZeta ξ y = 0) :
+      weightedTransformedZeta ξ (c.apply y) = 0 := by
+    rw [weighted_transformed_conjugate c ξ conjugates, hy, hc0]
+  have conj0 : c.apply x ≠ 0 := fun h => h0 (by rw [← c.involution x, h, hc0])
+  have conj1 : c.apply x ≠ 1 := fun h => h1 (by rw [← c.involution x, h, c.one])
+  change [weightedTransformedZeta ξ x, weightedTransformedZeta ξ x⁻¹,
+    weightedTransformedZeta ξ (c.apply x), weightedTransformedZeta ξ (c.apply x)⁻¹] = _
+  rw [hz, (weighted_transformed_zero_reciprocal ξ reflects x h0 h1).mp hz, hc x hz,
+    (weighted_transformed_zero_reciprocal ξ reflects _ conj0 conj1).mp (hc x hz)]
+
 
 /-- Critical-line and reciprocal assertions agree for zeros in the Möbius chart. -/
 theorem transformed_zero_lock_iff [Field K] [IsCharP K 0] (c : Conjugation K) (ξ : K → K) :
@@ -7898,6 +8061,49 @@ theorem finite_reciprocal_closure [Field K] [IsCharP K 0]
   have hline := seed_projects_to_critical_line c N x hx
   exact ⟨hunit, (equal_squared_distances_iff c (mobius x)).mpr hline, hline,
     reciprocal_return c x hunit⟩
+
+/-- For the roots of the geometry's subset polynomial, the reciprocal
+    transformation reaches the line and returns to the conjugate point. -/
+theorem geometric_reciprocal_closure [Field K] [DecidableEq K] [IsCharP K 0]
+    [Field R] [DecidableEq R] [LE R] [LT R] [Std.IsLinearOrder R]
+    [Std.LawfulOrderLT R] [OrderedRing R]
+    (c : Conjugation K) (N : SquaredNorm K R c) (x : K) (hx : seedGeneratorValue x = 0) :
+    let s := mobius x
+    x * c.apply x = 1 ∧ c.apply s = x / (x - 1) ∧ s + c.apply s = 1 ∧
+      (s - 1) * (c.apply s - 1) = s * c.apply s ∧ realPart c s = 1 / 2 ∧
+      inverseMobius (c.apply s) = c.apply x ∧ c.apply (inverseMobius (c.apply s)) = x := by
+  dsimp only
+  have hF := (seedGeneratorValue_eq x).symm.trans hx
+  have hu := exact_unit_from_period c N x (exact_seed_root_period x hF)
+  have h1 : x ≠ 1 := by
+    intro h
+    rw [h] at hF
+    unfold F at hF
+    have onePower (n : Nat) : (1 : K) ^ n = 1 := by
+      induction n with
+      | zero => exact Semiring.pow_zero _
+      | succ n ih => rw [Semiring.pow_succ, ih, Semiring.one_mul]
+    have nd : (2 : K) ≠ 0 := fun h =>
+      (by decide : (2 : Nat) ≠ 0) ((IsCharP.ofNat_ext_iff 0).mp h)
+    rw [onePower, onePower, onePower, ← Semiring.ofNat_succ (α := K) 1] at hF
+    exact field_mul_nonzero (field_mul_nonzero (field_mul_nonzero nd nd) nd) nd hF
+  have hs : 1 - c.apply x ≠ 0 := by
+    intro h
+    apply h1
+    have he := congrArg c.apply (sub_zero_iff_eq.mp h)
+    rw [c.one, c.involution] at he
+    exact he.symm
+  have hreturn : inverseMobius (c.apply (mobius x)) = c.apply x := by
+    rw [mobius_conj]
+    unfold inverseMobius mobius
+    rw [Field.div_eq_mul_inv 1 (1 - c.apply x), Semiring.one_mul,
+      Field.div_eq_mul_inv, Semiring.one_mul, inv_inv_nonzero hs, sub_sub_exact,
+      AddCommGroup.sub_self, AddCommMonoid.zero_add]
+  have hline := mobius_realPart c x h1 hu
+  exact ⟨hu, conjugate_mobius_fraction c x h1 hu, (mobius_critical c x h1).mpr hu,
+    (equal_squared_distances_iff c (mobius x)).mpr hline, hline, hreturn,
+    (congrArg c.apply hreturn).trans (c.involution x)⟩
+
 
 /-- The universal critical-line statement in reciprocal K7 coordinates. -/
 theorem universal_critical_line_iff [Field K] [IsCharP K 0]
@@ -37809,6 +38015,113 @@ theorem zetaDirichlet_ne_zero (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
     (Num.C.eq_trans (zetaDirichlet_eulerTrace s hs) h)
 
 end UEF.Riemann
+
+namespace UEF
+
+open Num
+
+private abbrev ExactLocus := Q × Q
+private def locusEq (p q : ExactLocus) : Prop := Q.eq p.1 q.1 ∧ Q.eq p.2 q.2
+
+/-- The manuscript's doubled coordinates, computed by the three full medians. -/
+private def exactSeedLocus (i : Point) : ExactLocus :=
+  let x := doubledP i
+  let y := doubledQ i
+  (Q.ofZ ⟨x.toNat, (-x).toNat⟩, Q.ofZ ⟨y.toNat, (-y).toNat⟩)
+
+private def locusDistanceSq (a b : ExactLocus) : Q :=
+  let x := Q.sub a.1 b.1
+  let y := Q.sub a.2 b.2
+  Q.add (Q.sub (Q.mul x x) (Q.mul x y)) (Q.mul y y)
+
+private theorem locusDistance_congr {a a' b b' : ExactLocus}
+    (ha : locusEq a a') (hb : locusEq b b') :
+    Q.eq (locusDistanceSq a b) (locusDistanceSq a' b') := by
+  have hx := Q.sub_congr ha.1 hb.1
+  have hy := Q.sub_congr ha.2 hb.2
+  exact Q.add_congr (Q.sub_congr (Q.mul_congr hx hx) (Q.mul_congr hx hy)) (Q.mul_congr hy hy)
+
+private theorem six_cancel {a b : Q}
+    (h : Q.eq (Q.mul (Q.over 6 0) a) (Q.mul (Q.over 6 0) b)) : Q.eq a b := by
+  let inv := Q.inv 5
+  have cancels (t : Q) : Q.eq (Q.mul inv (Q.mul (Q.over 6 0) t)) t :=
+    Q.eq_trans (Q.eq_symm (Q.mul_assoc _ _ _))
+      (Q.eq_trans (Q.mul_congr (by decide) (Q.eq_refl _)) (Q.one_mul _))
+  exact Q.eq_trans (Q.eq_symm (cancels a)) (Q.eq_trans (Q.mul_congr (Q.eq_refl _) h) (cancels b))
+
+set_option maxHeartbeats 1400000 in
+private theorem distances_determine_locus (a b : ExactLocus)
+    (ha : Q.eq (locusDistanceSq a (exactSeedLocus A)) (locusDistanceSq b (exactSeedLocus A)))
+    (hb : Q.eq (locusDistanceSq a (exactSeedLocus B)) (locusDistanceSq b (exactSeedLocus B)))
+    (hc : Q.eq (locusDistanceSq a (exactSeedLocus C)) (locusDistanceSq b (exactSeedLocus C))) :
+    locusEq a b := by
+  have differences (p : ExactLocus) :
+      Q.eq (Q.sub (locusDistanceSq p (exactSeedLocus C)) (locusDistanceSq p (exactSeedLocus A)))
+        (Q.mul (Q.over 6 0) p.1) ∧
+      Q.eq (Q.sub (locusDistanceSq p (exactSeedLocus C)) (locusDistanceSq p (exactSeedLocus B)))
+        (Q.mul (Q.over 6 0) p.2) := by
+    let x := Alg.e 0
+    let y := Alg.e 1
+    let d := fun (u v : Alg.Ex) => u*u-u*v+v*v
+    let base := Q.add (Q.sub (Q.mul p.1 p.1) (Q.mul p.1 p.2)) (Q.mul p.2 p.2)
+    let z := Alg.e 0
+    let u := Alg.e 1
+    let v := Alg.e 2
+    let toC := Q.add (Q.add (Q.add base (Q.mul (Q.over 2 0) p.1)) (Q.mul (Q.over 2 0) p.2)) (Q.over 4 0)
+    let toA := Q.add (Q.add (Q.sub base (Q.mul (Q.over 4 0) p.1)) (Q.mul (Q.over 2 0) p.2)) (Q.over 4 0)
+    let toB := Q.add (Q.sub (Q.add base (Q.mul (Q.over 2 0) p.1)) (Q.mul (Q.over 4 0) p.2)) (Q.over 4 0)
+    have eC : Q.eq (locusDistanceSq p (exactSeedLocus C)) toC :=
+      Alg.proveQ [p.1, p.2] (d (x - (-2)) (y - (-2))) (d x y + 2*x + 2*y + 4) rfl
+    have eA : Q.eq (locusDistanceSq p (exactSeedLocus A)) toA :=
+      Alg.proveQ [p.1, p.2] (d (x - 2) (y - 0)) (d x y - 4*x + 2*y + 4) rfl
+    have eB : Q.eq (locusDistanceSq p (exactSeedLocus B)) toB :=
+      Alg.proveQ [p.1, p.2] (d (x - 0) (y - 2)) (d x y + 2*x - 4*y + 4) rfl
+    exact ⟨Q.eq_trans (Q.sub_congr eC eA) (Alg.proveQ [base, p.1, p.2]
+        ((z + 2*u + 2*v + 4) - (z - 4*u + 2*v + 4)) (6*u) rfl),
+      Q.eq_trans (Q.sub_congr eC eB) (Alg.proveQ [base, p.1, p.2]
+        ((z + 2*u + 2*v + 4) - (z + 2*u - 4*v + 4)) (6*v) rfl)⟩
+  exact ⟨six_cancel (Q.eq_trans (Q.eq_symm (differences a).1)
+      (Q.eq_trans (Q.sub_congr hc ha) (differences b).1)),
+    six_cancel (Q.eq_trans (Q.eq_symm (differences a).2)
+      (Q.eq_trans (Q.sub_congr hc hb) (differences b).2))⟩
+
+/-- One geometric channel for each of the seven points: its displacement
+    from the locus constructed by the three full medians. -/
+private def geometricChannel (points : Point → ExactLocus) (i : Point) : Q :=
+  locusDistanceSq (points i) (exactSeedLocus i)
+
+private theorem exactSeed_distances :
+    ∀ i j : Point, Q.eq (locusDistanceSq (exactSeedLocus i) (exactSeedLocus j))
+      (Q.ofZ ⟨(squaredDistance i j).toNat, (-(squaredDistance i j)).toNat⟩) := by decide
+
+/-- Every realized configuration preserving the seven loci's pair distances
+    has zero geometric displacement at every locus. The vertex chart is the
+    chart from the three equidistant starting points. -/
+theorem seven_geometric_channels_at_every_event {Event : Type u}
+    (happened : Event → Prop) (points : Event → Point → ExactLocus)
+    (vertices : ∀ t, happened t → ∀ j ∈ [A, B, C], locusEq (points t j) (exactSeedLocus j))
+    (pairRelations : ∀ t, happened t → ∀ i j : Point,
+      Q.eq (locusDistanceSq (points t i) (points t j))
+        (Q.ofZ ⟨(squaredDistance i j).toNat, (-(squaredDistance i j)).toNat⟩)) :
+    ∀ t, happened t → ∀ i : Point, locusEq (points t i) (exactSeedLocus i) ∧
+      Q.eq (geometricChannel (points t) i) Q.zero := by
+  intro t ht i
+  have anchoredDistance (j : Point) (hj : j ∈ [A, B, C]) :
+      Q.eq (locusDistanceSq (points t i) (exactSeedLocus j))
+        (locusDistanceSq (exactSeedLocus i) (exactSeedLocus j)) :=
+    Q.eq_trans (Q.eq_symm (locusDistance_congr ⟨Q.eq_refl _, Q.eq_refl _⟩ (vertices t ht j hj)))
+      (Q.eq_trans (pairRelations t ht i j) (Q.eq_symm (exactSeed_distances i j)))
+  have fixed := distances_determine_locus (points t i) (exactSeedLocus i)
+    (anchoredDistance A (.head _)) (anchoredDistance B (.tail _ (.head _)))
+    (anchoredDistance C (.tail _ (.tail _ (.head _))))
+  refine ⟨fixed, Q.eq_trans (locusDistance_congr fixed ⟨Q.eq_refl _, Q.eq_refl _⟩) ?_⟩
+  have hz (z : Q) : Q.eq (Q.sub z z) Q.zero := Q.sub_eq_zero_of (Q.eq_refl z)
+  exact Q.eq_trans (Q.add_congr
+      (Q.sub_congr (Q.mul_congr (hz _) (hz _)) (Q.mul_congr (hz _) (hz _)))
+      (Q.mul_congr (hz _) (hz _))) (by decide)
+
+end UEF
+
 
 section AxiomAudit
 

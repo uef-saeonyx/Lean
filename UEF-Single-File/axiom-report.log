@@ -1,58 +1,58 @@
-UEF.lean:6422:8: warning: unused variable `m`
+UEF.lean:6585:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6443:8: warning: unused variable `q`
+UEF.lean:6606:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6460:8: warning: unused variable `q`
+UEF.lean:6623:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6465:7: warning: unused variable `i`
+UEF.lean:6628:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6467:7: warning: unused variable `q`
+UEF.lean:6630:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:9243:5: warning: unused variable `hR`
+UEF.lean:9449:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14520:11: warning: unused variable `f`
+UEF.lean:14726:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14522:11: warning: unused variable `f`
+UEF.lean:14728:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15511:40: warning: unused variable `μ`
+UEF.lean:15717:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15514:32: warning: unused variable `ρ`
+UEF.lean:15720:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15515:45: warning: unused variable `μ`
+UEF.lean:15721:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15518:52: warning: unused variable `μ`
+UEF.lean:15724:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17023:68: warning: unused variable `x`
+UEF.lean:17229:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:18108:54: warning: unused variable `L`
+UEF.lean:18314:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24597:4: warning: unused variable `fuel`
+UEF.lean:24803:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24598:4: warning: unused variable `fuel`
+UEF.lean:24804:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24605:4: warning: unused variable `fuel`
+UEF.lean:24811:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24611:4: warning: unused variable `fuel`
+UEF.lean:24817:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:34657:36: warning: unused variable `hs`
+UEF.lean:34863:36: warning: unused variable `hs`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7831,6 +7831,20 @@ theorem UEF.seed_vertices_nondegenerate :
   (UEF.doubledP UEF.B - UEF.doubledP UEF.A) * (UEF.doubledQ UEF.C - UEF.doubledQ UEF.A) -
       (UEF.doubledQ UEF.B - UEF.doubledQ UEF.A) * (UEF.doubledP UEF.C - UEF.doubledP UEF.A) ≠
     0
+'UEF.seven_geometric_channels_at_every_event' does not depend on any axioms
+theorem UEF.seven_geometric_channels_at_every_event :
+  ∀ {Event : Type u} (happened : Event → Prop) (points : Event → UEF.Point → UEF.ExactLocus),
+    (∀ (t : Event),
+        happened t → ∀ (j : UEF.Point), j ∈ [UEF.A, UEF.B, UEF.C] → UEF.locusEq (points t j) (UEF.exactSeedLocus j)) →
+      (∀ (t : Event),
+          happened t →
+            ∀ (i j : UEF.Point),
+              (UEF.locusDistanceSq (points t i) (points t j)).eq
+                (UEF.Num.Q.ofZ { p := (UEF.squaredDistance i j).toNat, n := (-UEF.squaredDistance i j).toNat })) →
+        ∀ (t : Event),
+          happened t →
+            ∀ (i : UEF.Point),
+              UEF.locusEq (points t i) (UEF.exactSeedLocus i) ∧ (UEF.geometricChannel (points t) i).eq UEF.Num.Q.zero
 'UEF.single_equation' does not depend on any axioms
 theorem UEF.single_equation :
   ∀ (Ξ : UEF.Num.K7x.Seven UEF.Transport.LogIndex),
@@ -7935,12 +7949,32 @@ theorem _private.UEF.0.UEF.difference_eq_reversed_iff :
 '_private.UEF.0.UEF.distance_from_one_product' does not depend on any axioms
 theorem _private.UEF.0.UEF.distance_from_one_product :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (s t : K), (s - 1) * (t - 1) = s * t - (s + t - 1)
+'_private.UEF.0.UEF.distances_determine_locus' does not depend on any axioms
+theorem _private.UEF.0.UEF.distances_determine_locus :
+  ∀ (a b : UEF.ExactLocus),
+    (UEF.locusDistanceSq a (UEF.exactSeedLocus UEF.A)).eq (UEF.locusDistanceSq b (UEF.exactSeedLocus UEF.A)) →
+      (UEF.locusDistanceSq a (UEF.exactSeedLocus UEF.B)).eq (UEF.locusDistanceSq b (UEF.exactSeedLocus UEF.B)) →
+        (UEF.locusDistanceSq a (UEF.exactSeedLocus UEF.C)).eq (UEF.locusDistanceSq b (UEF.exactSeedLocus UEF.C)) →
+          UEF.locusEq a b
 '_private.UEF.0.UEF.div_mul_factor' does not depend on any axioms
 theorem _private.UEF.0.UEF.div_mul_factor :
   ∀ {K : Type u_1} [inst : Grind.Field K] (u a v : K), a ≠ 0 → u / a * (a * v) = u * v
 '_private.UEF.0.UEF.edgeEnergy_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.edgeEnergy_nonneg :
   ∀ (φ : UEF.Point → Rat) (e : UEF.Point × UEF.Point), e ∈ UEF.edges → 0 ≤ UEF.edgeEnergy φ e
+'_private.UEF.0.UEF.exactSeed_distances' does not depend on any axioms
+theorem _private.UEF.0.UEF.exactSeed_distances :
+  ∀ (i j : UEF.Point),
+    (UEF.locusDistanceSq (UEF.exactSeedLocus i) (UEF.exactSeedLocus j)).eq
+      (UEF.Num.Q.ofZ { p := (UEF.squaredDistance i j).toNat, n := (-UEF.squaredDistance i j).toNat })
+'_private.UEF.0.UEF.exact_seed_root_period' does not depend on any axioms
+theorem _private.UEF.0.UEF.exact_seed_root_period :
+  ∀ {K : Type u_1} [inst : Grind.Field K] [DecidableEq K] (x : K), UEF.F x = 0 → x ^ 72 = 1
+'_private.UEF.0.UEF.exact_unit_from_period' does not depend on any axioms
+theorem _private.UEF.0.UEF.exact_unit_from_period :
+  ∀ {K R : Type} [inst : Grind.Field K] [inst_1 : Grind.Field R] [DecidableEq R] [inst_3 : LE R] [inst_4 : LT R]
+    [inst_5 : Std.IsLinearOrder R] [Std.LawfulOrderLT R] [Grind.OrderedRing R] (c : UEF.Conjugation K)
+    (N : UEF.SquaredNorm K R c) (x : K), x ^ 72 = 1 → x * c.apply x = 1
 '_private.UEF.0.UEF.field_mul_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.field_mul_eq_zero :
   ∀ {K : Type u_1} [inst : Grind.Field K] {a b : K}, a * b = 0 → a = 0 ∨ b = 0
@@ -8012,6 +8046,10 @@ theorem _private.UEF.0.UEF.le_pred_of_lt :
 '_private.UEF.0.UEF.listSumNonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.listSumNonneg :
   ∀ {α : Type u_1} (f : α → Rat) (xs : List α), (∀ (e : α), e ∈ xs → 0 ≤ f e) → 0 ≤ (List.map f xs).sum
+'_private.UEF.0.UEF.locusDistance_congr' does not depend on any axioms
+theorem _private.UEF.0.UEF.locusDistance_congr :
+  ∀ {a a' b b' : UEF.ExactLocus},
+    UEF.locusEq a a' → UEF.locusEq b b' → (UEF.locusDistanceSq a b).eq (UEF.locusDistanceSq a' b')
 '_private.UEF.0.UEF.medianAxis_center' does not depend on any axioms
 theorem _private.UEF.0.UEF.medianAxis_center :
   ∀ (v m : UEF.Num.Q),
@@ -8090,6 +8128,9 @@ theorem _private.UEF.0.UEF.rayBound_of_mem :
 '_private.UEF.0.UEF.reciprocal_sum_iff' does not depend on any axioms
 theorem _private.UEF.0.UEF.reciprocal_sum_iff :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x y : K), x ≠ 1 → y ≠ 1 → (1 / (1 - x) + 1 / (1 - y) = 1 ↔ x * y = 1)
+'_private.UEF.0.UEF.six_cancel' does not depend on any axioms
+theorem _private.UEF.0.UEF.six_cancel :
+  ∀ {a b : UEF.Num.Q}, ((UEF.Num.Q.over 6 0).mul a).eq ((UEF.Num.Q.over 6 0).mul b) → a.eq b
 '_private.UEF.0.UEF.square_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.square_nonneg :
   ∀ (x : Rat), 0 ≤ x ^ 2
@@ -9628,6 +9669,19 @@ theorem UEF.Riemann.finite_reciprocal_closure :
 theorem UEF.Riemann.gamma_conj_fixed_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (i : K),
     i * i = -1 → c.apply i = -i → ∀ (s : K), c.apply (-i * (s - 1 / 2)) = -i * (s - 1 / 2) ↔ UEF.realPart c s = 1 / 2
+'UEF.Riemann.geometric_reciprocal_closure' does not depend on any axioms
+theorem UEF.Riemann.geometric_reciprocal_closure :
+  ∀ {K R : Type} [inst : Grind.Field K] [DecidableEq K] [Grind.IsCharP K 0] [inst_3 : Grind.Field R] [DecidableEq R]
+    [inst_5 : LE R] [inst_6 : LT R] [inst_7 : Std.IsLinearOrder R] [Std.LawfulOrderLT R] [Grind.OrderedRing R]
+    (c : UEF.Conjugation K) (N : UEF.SquaredNorm K R c) (x : K),
+    UEF.seedGeneratorValue x = 0 →
+      have s := UEF.mobius x;
+      x * c.apply x = 1 ∧
+        c.apply s = x / (x - 1) ∧
+          s + c.apply s = 1 ∧
+            (s - 1) * (c.apply s - 1) = s * c.apply s ∧
+              UEF.realPart c s = 1 / 2 ∧
+                UEF.inverseMobius (c.apply s) = c.apply x ∧ c.apply (UEF.inverseMobius (c.apply s)) = x
 'UEF.Riemann.laplaceExp_real_factor' does not depend on any axioms
 theorem UEF.Riemann.laplaceExp_real_factor :
   ∀ (a t x : UEF.Num.R),
@@ -10325,6 +10379,11 @@ theorem UEF.SquaredNorm.norm_nonneg :
 theorem UEF.SquaredNorm.norm_one_iff :
   ∀ {K R : Type} [inst : Grind.Field K] [inst_1 : Grind.Field R] [inst_2 : LE R] {c : UEF.Conjugation K}
     (self : UEF.SquaredNorm K R c) (x : K), self.norm x = 1 ↔ x * c.apply x = 1
+'UEF.Synthesis.centered_binary_complement' does not depend on any axioms
+theorem UEF.Synthesis.centered_binary_complement :
+  ∀ (mask : Fin 16),
+    UEF.Synthesis.binarySubsetSum (15 - mask) - UEF.seedDistances.sum / 2 =
+      -(UEF.Synthesis.binarySubsetSum mask - UEF.seedDistances.sum / 2)
 'UEF.Synthesis.centered_subset_spectrum' does not depend on any axioms
 theorem UEF.Synthesis.centered_subset_spectrum :
   UEF.Synthesis.centeredSubsetSums.length = 16 ∧
@@ -10366,6 +10425,14 @@ theorem UEF.Synthesis.doubled_ordinate_fixed :
 theorem UEF.Synthesis.four_step_loop :
   ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (x : K),
     c.apply (UEF.inverseMobius (c.apply (UEF.mobius x))) = x
+'UEF.Synthesis.geometric_subset_center' does not depend on any axioms
+theorem UEF.Synthesis.geometric_subset_center :
+  UEF.seedDistances = [12, 4, 1, 9] ∧
+    UEF.seedDistances.sum = 26 ∧
+      UEF.seedDistances.sum / 2 = 13 ∧
+        (List.ofFn UEF.Synthesis.binarySubsetSum).Perm [0, 1, 4, 5, 9, 10, 12, 13, 13, 14, 16, 17, 21, 22, 25, 26] ∧
+          (List.ofFn fun i => UEF.Synthesis.binarySubsetSum i - UEF.seedDistances.sum / 2).Perm
+            [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13]
 'UEF.Synthesis.inverse_mobius_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.Synthesis.inverse_mobius_forward :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), UEF.inverseMobius (UEF.mobius x) = x
@@ -10498,6 +10565,33 @@ theorem UEF.Synthesis.transformed_zeta_reciprocal :
   ∀ {K : Type u_1} [inst : Grind.Field K] (ξ : K → K),
     (∀ (s : K), ξ (1 - s) = ξ s) →
       ∀ (x : K), x ≠ 0 → x ≠ 1 → UEF.Synthesis.transformedZeta ξ x⁻¹ = UEF.Synthesis.transformedZeta ξ x
+'UEF.Synthesis.weighted_transformed_conjugate' does not depend on any axioms
+theorem UEF.Synthesis.weighted_transformed_conjugate :
+  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (ξ : K → K),
+    (∀ (s : K), ξ (c.apply s) = c.apply (ξ s)) →
+      ∀ (x : K),
+        UEF.Synthesis.weightedTransformedZeta ξ (c.apply x) = c.apply (UEF.Synthesis.weightedTransformedZeta ξ x)
+'UEF.Synthesis.weighted_transformed_zero_iff' does not depend on any axioms
+theorem UEF.Synthesis.weighted_transformed_zero_iff :
+  ∀ {K : Type u_1} [inst : Grind.Field K] (ξ : K → K) (x : K),
+    x ≠ 1 → (UEF.Synthesis.weightedTransformedZeta ξ x = 0 ↔ ξ (UEF.mobius x) = 0)
+'UEF.Synthesis.weighted_transformed_zero_orbit' does not depend on any axioms
+theorem UEF.Synthesis.weighted_transformed_zero_orbit :
+  ∀ {K : Type} [inst : Grind.Field K] (c : UEF.Conjugation K) (ξ : K → K),
+    (∀ (s : K), ξ (1 - s) = ξ s) →
+      (∀ (s : K), ξ (c.apply s) = c.apply (ξ s)) →
+        ∀ (x : K),
+          x ≠ 0 →
+            x ≠ 1 →
+              UEF.Synthesis.weightedTransformedZeta ξ x = 0 →
+                List.map (UEF.Synthesis.weightedTransformedZeta ξ) (UEF.zeroOrbit c x) = [0, 0, 0, 0]
+'UEF.Synthesis.weighted_transformed_zero_reciprocal' does not depend on any axioms
+theorem UEF.Synthesis.weighted_transformed_zero_reciprocal :
+  ∀ {K : Type u_1} [inst : Grind.Field K] (ξ : K → K),
+    (∀ (s : K), ξ (1 - s) = ξ s) →
+      ∀ (x : K),
+        x ≠ 0 →
+          x ≠ 1 → (UEF.Synthesis.weightedTransformedZeta ξ x = 0 ↔ UEF.Synthesis.weightedTransformedZeta ξ x⁻¹ = 0)
 'UEF.Torus.predecessor_successor' does not depend on any axioms
 theorem UEF.Torus.predecessor_successor :
   ∀ {n : Nat} (x : Fin (n + 1)), UEF.Torus.predecessor (UEF.Torus.successor x) = x
@@ -15758,6 +15852,11 @@ theorem UEF.Stone.UnitaryGroup.phase_unit :
 theorem UEF.Stone.UnitaryGroup.time_congr :
   ∀ {n : Nat} (self : UEF.Stone.UnitaryGroup n) {s t : UEF.Num.R},
     s.eq t → ∀ (i : Nat), (self.phase s i).eq (self.phase t i)
+'UEF.Synthesis.centered_binary_complement._proof_1_1' does not depend on any axioms
+theorem UEF.Synthesis.centered_binary_complement._proof_1_1 :
+  ∀ (mask : Fin 16),
+    UEF.Synthesis.binarySubsetSum (15 - mask) - UEF.seedDistances.sum / 2 =
+      -(UEF.Synthesis.binarySubsetSum mask - UEF.seedDistances.sum / 2)
 'UEF.Synthesis.distance_generating_formula._proof_1_1' does not depend on any axioms
 theorem UEF.Synthesis.distance_generating_formula._proof_1_1 :
   UEF.edgeDistances.isPerm
@@ -15766,6 +15865,14 @@ theorem UEF.Synthesis.distance_generating_formula._proof_1_1 :
 'UEF.Synthesis.doubledOrdinate.eq_1' does not depend on any axioms
 theorem UEF.Synthesis.doubledOrdinate.eq_1 :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (i s : K), UEF.Synthesis.doubledOrdinate i s = -i * (2 * s - 1)
+'UEF.Synthesis.geometric_subset_center._proof_1_1' does not depend on any axioms
+theorem UEF.Synthesis.geometric_subset_center._proof_1_1 :
+  (List.ofFn UEF.Synthesis.binarySubsetSum).isPerm [0, 1, 4, 5, 9, 10, 12, 13, 13, 14, 16, 17, 21, 22, 25, 26] = true
+'UEF.Synthesis.geometric_subset_center._proof_1_2' does not depend on any axioms
+theorem UEF.Synthesis.geometric_subset_center._proof_1_2 :
+  (List.ofFn fun i => UEF.Synthesis.binarySubsetSum i - UEF.seedDistances.sum / 2).isPerm
+      [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] =
+    true
 'UEF.Synthesis.inverse_mobius_forward._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.Synthesis.inverse_mobius_forward._proof_1_1 :
   ∀ {K : Type u_1} [inst : Grind.Field K] (x : K), 1 - (1 - x) = x
@@ -19078,8 +19185,8 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3967
-Theorems with no axiom dependencies: 3575
+Theorems audited: 3984
+Theorems with no axiom dependencies: 3592
 Theorems with axiom dependencies: 392
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
