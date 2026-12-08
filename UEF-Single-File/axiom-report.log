@@ -1,58 +1,58 @@
-UEF.lean:6420:8: warning: unused variable `m`
+UEF.lean:6422:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6441:8: warning: unused variable `q`
+UEF.lean:6443:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6458:8: warning: unused variable `q`
+UEF.lean:6460:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6463:7: warning: unused variable `i`
+UEF.lean:6465:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6465:7: warning: unused variable `q`
+UEF.lean:6467:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:9241:5: warning: unused variable `hR`
-
-Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14518:11: warning: unused variable `f`
+UEF.lean:9243:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 UEF.lean:14520:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15509:40: warning: unused variable `μ`
+UEF.lean:14522:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15512:32: warning: unused variable `ρ`
+UEF.lean:15511:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15513:45: warning: unused variable `μ`
+UEF.lean:15514:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:15516:52: warning: unused variable `μ`
+UEF.lean:15515:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17021:68: warning: unused variable `x`
+UEF.lean:15518:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:18106:54: warning: unused variable `L`
+UEF.lean:17023:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24595:4: warning: unused variable `fuel`
+UEF.lean:18108:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24596:4: warning: unused variable `fuel`
+UEF.lean:24597:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24603:4: warning: unused variable `fuel`
+UEF.lean:24598:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24609:4: warning: unused variable `fuel`
+UEF.lean:24605:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:34655:36: warning: unused variable `hs`
+UEF.lean:24611:4: warning: unused variable `fuel`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+UEF.lean:34657:36: warning: unused variable `hs`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7516,6 +7516,21 @@ theorem UEF.full_median_axis_concurrence :
     have o := sixth.mul (((a.add ma).add (b.add mb)).add (c.add mc));
     ((third.mul a).add (twoThirds.mul ma)).eq o ∧
       ((third.mul b).add (twoThirds.mul mb)).eq o ∧ ((third.mul c).add (twoThirds.mul mc)).eq o
+'UEF.full_medians_through_center' does not depend on any axioms
+theorem UEF.full_medians_through_center :
+  ∀ (a b c : UEF.Num.Q),
+    have ma := (UEF.Num.S6.fr 1 2).mul (b.add c);
+    have mb := (UEF.Num.S6.fr 1 2).mul (c.add a);
+    have mc := (UEF.Num.S6.fr 1 2).mul (a.add b);
+    have o := (UEF.Num.S6.fr 1 6).mul (((a.add ma).add (b.add mb)).add (c.add mc));
+    UEF.Num.Q.zero.lt (UEF.Num.S6.fr 2 3) ∧
+      (UEF.Num.S6.fr 2 3).lt UEF.Num.Q.one ∧
+        ∀ (vm : UEF.Num.Q × UEF.Num.Q),
+          vm ∈ [(a, ma), (b, mb), (c, mc)] →
+            ∀ (t : UEF.Num.Q),
+              (UEF.medianAxisAt vm.fst vm.snd ((UEF.Num.S6.fr 2 3).mul t)).eq (UEF.medianAxisAt vm.fst o t) ∧
+                (UEF.medianAxisAt vm.fst vm.snd ((UEF.Num.S6.fr 2 3).add ((UEF.Num.S6.fr 1 3).mul t))).eq
+                  (UEF.medianAxisAt o vm.snd t)
 'UEF.generatedSeed_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.generatedSeed_eq :
   ∀ (i : UEF.Point), UEF.generatedSeed (1, 0) (0, 1) (-1, -1) i = UEF.coordinate i
@@ -7846,6 +7861,14 @@ theorem UEF.three_equidistant_vertices :
   UEF.squaredSeparation UEF.doubledVertexA UEF.doubledVertexB = 12 ∧
     UEF.squaredSeparation UEF.doubledVertexB UEF.doubledVertexC = 12 ∧
       UEF.squaredSeparation UEF.doubledVertexC UEF.doubledVertexA = 12
+'UEF.three_median_squared_segments' does not depend on any axioms
+theorem UEF.three_median_squared_segments :
+  List.map
+      (fun x =>
+        match x with
+        | (v, m) => (UEF.squaredDistance v UEF.O, UEF.squaredDistance UEF.O m, UEF.squaredDistance v m))
+      [(UEF.A, UEF.Ma), (UEF.B, UEF.Mb), (UEF.C, UEF.Mc)] =
+    [(4, 1, 9), (4, 1, 9), (4, 1, 9)]
 'UEF.true_propositions_equal_of_graph_existence' does not depend on any axioms
 theorem UEF.true_propositions_equal_of_graph_existence :
   (∀ (relation : UEF.BinRel Unit (PLift True)), UEF.IsFunction relation → ∃ f, UEF.fgraph f = relation) →
@@ -7989,6 +8012,17 @@ theorem _private.UEF.0.UEF.le_pred_of_lt :
 '_private.UEF.0.UEF.listSumNonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.listSumNonneg :
   ∀ {α : Type u_1} (f : α → Rat) (xs : List α), (∀ (e : α), e ∈ xs → 0 ≤ f e) → 0 ≤ (List.map f xs).sum
+'_private.UEF.0.UEF.medianAxis_center' does not depend on any axioms
+theorem _private.UEF.0.UEF.medianAxis_center :
+  ∀ (v m : UEF.Num.Q),
+    (UEF.medianAxisAt v m (UEF.Num.S6.fr 2 3)).eq (((UEF.Num.S6.fr 1 3).mul v).add ((UEF.Num.S6.fr 2 3).mul m))
+'_private.UEF.0.UEF.medianAxis_legs' does not depend on any axioms
+theorem _private.UEF.0.UEF.medianAxis_legs :
+  ∀ (v m o : UEF.Num.Q),
+    (UEF.medianAxisAt v m (UEF.Num.S6.fr 2 3)).eq o →
+      ∀ (t : UEF.Num.Q),
+        (UEF.medianAxisAt v m ((UEF.Num.S6.fr 2 3).mul t)).eq (UEF.medianAxisAt v o t) ∧
+          (UEF.medianAxisAt v m ((UEF.Num.S6.fr 2 3).add ((UEF.Num.S6.fr 1 3).mul t))).eq (UEF.medianAxisAt o m t)
 '_private.UEF.0.UEF.mobius_inverse_nonzero' does not depend on any axioms
 theorem _private.UEF.0.UEF.mobius_inverse_nonzero :
   ∀ {K : Type u_1} [inst : Grind.Field K] (s : K), s ≠ 0 → UEF.mobius (UEF.inverseMobius s) = s
@@ -19044,8 +19078,8 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3963
-Theorems with no axiom dependencies: 3571
+Theorems audited: 3967
+Theorems with no axiom dependencies: 3575
 Theorems with axiom dependencies: 392
 Project axiom declarations: []
 Nonstandard axiom dependencies: []

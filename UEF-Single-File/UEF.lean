@@ -2188,10 +2188,12 @@ def main : IO Unit := do
   IO.println s!"A = {showPoint a}, B = {showPoint b}, C = {showPoint c}"
   IO.println s!"AB² = {UEF.obliqueSquared a b}, BC² = {UEF.obliqueSquared b c}, CA² = {UEF.obliqueSquared c a}"
   IO.println s!"M_a = {showPoint ma}, M_b = {showPoint mb}, M_c = {showPoint mc}"
-  IO.println s!"A to M_a = {showPoint a} to {showPoint ma}"
-  IO.println s!"B to M_b = {showPoint b} to {showPoint mb}"
-  IO.println s!"C to M_c = {showPoint c} to {showPoint mc}"
+  IO.println s!"A → O → M_a = {showPoint a} → {showPoint center} → {showPoint ma}"
+  IO.println s!"B → O → M_b = {showPoint b} → {showPoint center} → {showPoint mb}"
+  IO.println s!"C → O → M_c = {showPoint c} → {showPoint center} → {showPoint mc}"
   IO.println s!"A–M_a ∩ B–M_b ∩ C–M_c = O = {showPoint center}"
+  IO.println "Full median parameters: vertex 0, center 2/3, side midpoint 1"
+  IO.println "Vertex-to-center : center-to-midpoint = 2 : 1 on every median"
   let turn := fun (p : UEF.Coordinate) =>
     let q := UEF.rotate120 (p.1 - center.1, p.2 - center.2)
     (q.1 + center.1, q.2 + center.2)
@@ -37714,6 +37716,75 @@ theorem full_median_axis_concurrence (a b c : Q) :
     Alg.proveQ [a,b,c] (third * z + twoThirds * mz) center rfl⟩
 
 end UEF
+
+namespace UEF
+
+open Num
+
+private def medianAxisAt (v m t : Q) : Q :=
+  Q.add (Q.mul (Q.sub Q.one t) v) (Q.mul t m)
+
+private theorem medianAxis_center (v m : Q) :
+    Q.eq (medianAxisAt v m (S6.fr 2 3)) (Q.add (Q.mul (S6.fr 1 3) v) (Q.mul (S6.fr 2 3) m)) := by
+  exact Q.add_congr (Q.mul_congr (by decide) (Q.eq_refl _)) (Q.eq_refl _)
+
+private theorem medianAxis_legs (v m o : Q) (through : Q.eq (medianAxisAt v m (S6.fr 2 3)) o)
+    (t : Q) :
+    Q.eq (medianAxisAt v m (Q.mul (S6.fr 2 3) t)) (medianAxisAt v o t) ∧
+    Q.eq (medianAxisAt v m (Q.add (S6.fr 2 3) (Q.mul (S6.fr 1 3) t))) (medianAxisAt o m t) := by
+  let q := S6.fr 2 3
+  let r := S6.fr 1 3
+  let s := Q.add (Q.mul r v) (Q.mul q m)
+  have hs : Q.eq s o := Q.eq_trans (Q.eq_symm (medianAxis_center v m)) through
+  let x := Alg.e 0
+  let y := Alg.e 1
+  let z := Alg.e 2
+  let a := Alg.k q
+  let b := Alg.k r
+  let w := b * x + a * y
+  refine ⟨?_, ?_⟩
+  · exact Q.eq_trans (Alg.proveQ [v, m, t]
+      ((1 - a * z) * x + (a * z) * y) ((1 - z) * x + z * w) rfl)
+      (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hs))
+  · let u := a + b * z
+    exact Q.eq_trans (Alg.proveQ [v, m, t]
+      ((1 - u) * x + u * y) ((1 - z) * w + z * y) rfl)
+      (Q.add_congr (Q.mul_congr (Q.eq_refl _) hs) (Q.eq_refl _))
+
+/-- Each full median passes through the common center and continues to the
+    opposite midpoint. Both pieces use their own parameter from zero to one. -/
+theorem full_medians_through_center (a b c : Q) :
+    let ma := Q.mul (S6.fr 1 2) (Q.add b c)
+    let mb := Q.mul (S6.fr 1 2) (Q.add c a)
+    let mc := Q.mul (S6.fr 1 2) (Q.add a b)
+    let o := Q.mul (S6.fr 1 6) (Q.add (Q.add (Q.add a ma) (Q.add b mb)) (Q.add c mc))
+    Q.lt Q.zero (S6.fr 2 3) ∧ Q.lt (S6.fr 2 3) Q.one ∧
+    ∀ vm ∈ [(a, ma), (b, mb), (c, mc)], ∀ t,
+      Q.eq (medianAxisAt vm.1 vm.2 (Q.mul (S6.fr 2 3) t)) (medianAxisAt vm.1 o t) ∧
+      Q.eq (medianAxisAt vm.1 vm.2 (Q.add (S6.fr 2 3) (Q.mul (S6.fr 1 3) t))) (medianAxisAt o vm.2 t) := by
+  obtain ⟨ha, hb, hc⟩ := full_median_axis_concurrence a b c
+  dsimp only at ha hb hc ⊢
+  refine ⟨by decide, by decide, ?_⟩
+  intro p hp t
+  cases hp with
+  | head => exact medianAxis_legs _ _ _ (Q.eq_trans (medianAxis_center _ _) ha) t
+  | tail _ h =>
+    cases h with
+    | head => exact medianAxis_legs _ _ _ (Q.eq_trans (medianAxis_center _ _) hb) t
+    | tail _ h =>
+      cases h with
+      | head => exact medianAxis_legs _ _ _ (Q.eq_trans (medianAxis_center _ _) hc) t
+      | tail _ h => exact nomatch h
+
+/-- The entries are the squared lengths of the first part, the second part,
+    and the full segment, for each of the three medians. -/
+theorem three_median_squared_segments :
+    [(A, Ma), (B, Mb), (C, Mc)].map
+      (fun (v, m) => (squaredDistance v O, squaredDistance O m, squaredDistance v m)) =
+      [(4, 1, 9), (4, 1, 9), (4, 1, 9)] := by decide
+
+end UEF
+
 
 namespace UEF.Riemann
 
