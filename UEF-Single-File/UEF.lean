@@ -36292,6 +36292,329 @@ theorem dimensional_access_exact (c r m : R) (hc : R.Pos c) (hr : R.Pos r) (hm :
 
 end UEF.Collapse
 
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem reciprocals_unique (a u : R) (ha : R.Pos a)
+    (unit : R.eq (u *ᵣ a) R.one) : R.eq u (R.recipPos a ha) := by
+  let i := R.recipPos a ha
+  exact R.eq_trans (R.eq_symm (R.mul_one u))
+    (R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_symm (R.mul_recipPos a ha)))
+      (R.eq_trans (R.eq_symm (R.mul_assoc _ _ _))
+        (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR i))))
+
+private theorem exp_neg_logPositive (x : R) (hx : R.Pos x) :
+    R.eq (expReal (R.neg (logPositive x hx))) (R.recipPos x hx) :=
+  reciprocals_unique x _ hx (R.eq_trans
+    (R.mul_congr (R.eq_refl _) (R.eq_symm (exp_logPositive x hx))) (expReal_neg_mul _))
+
+private theorem exp_logPositive_sub (x y : R) (hx : R.Pos x) (hy : R.Pos y) :
+    R.eq (expReal (logPositive y hy -ᵣ logPositive x hx)) (y *ᵣ R.recipPos x hx) :=
+  R.eq_trans (expReal_add _ _) (R.mul_congr (exp_logPositive y hy) (exp_neg_logPositive x hx))
+
+private theorem expIncrement_ge (t : R) : R.le t (expReal t -ᵣ R.one) :=
+  R.le_congr (Alg.proveR [t] (1+Alg.e 0-1) (Alg.e 0) rfl) (R.eq_refl _)
+    (R.add_le_add (expReal_add_one_le t) (R.le_refl _))
+
+private theorem halfBaseLe (x h : R) (hx : R.Pos x)
+    (small : R.le (R.abs h) (R.ofQ (Q.inv 3) *ᵣ x)) :
+    R.le (traceHalf *ᵣ x) (x +ᵣ h) := by
+  have quarterLe : R.le (R.ofQ (Q.inv 3) *ᵣ x) (traceHalf *ᵣ x) :=
+    R.mul_le_mul_right hx.nonneg (R.ofQ_le_ofQ (by decide))
+  have negLe : R.le (R.neg (traceHalf *ᵣ x)) h :=
+    R.le_trans (R.neg_le_neg (R.le_trans small quarterLe)) (R.neg_abs_le _)
+  exact R.le_congr (Alg.proveR [x] (Alg.e 0-Alg.k (Q.inv 1)*Alg.e 0)
+    (Alg.k (Q.inv 1)*Alg.e 0) rfl) (R.eq_refl _) (R.add_le_add (R.le_refl _) negLe)
+
+private theorem halfBase_recip (x : R) (hx : R.Pos x) (h : R.Pos (traceHalf *ᵣ x)) :
+    R.eq (R.recipPos (traceHalf *ᵣ x) h) (natReal 2 *ᵣ R.recipPos x hx) := by
+  let i := R.recipPos x hx
+  have e : R.eq ((natReal 2 *ᵣ i) *ᵣ (traceHalf *ᵣ x)) R.one :=
+    R.eq_trans (Alg.proveR [i,x] ((2*Alg.e 0)*(Alg.k (Q.inv 1)*Alg.e 1))
+      (Alg.e 1*Alg.e 0) rfl) (R.mul_recipPos x hx)
+  exact R.eq_symm (reciprocals_unique _ _ h e)
+
+private theorem log_displacement_le (x h : R) (hx : R.Pos x) (hy : R.Pos (x +ᵣ h))
+    (small : R.le (R.abs h) (R.ofQ (Q.inv 3) *ᵣ x)) :
+    R.le (R.abs (logPositive (x +ᵣ h) hy -ᵣ logPositive x hx))
+      ((natReal 2 *ᵣ R.abs h) *ᵣ R.recipPos x hx) := by
+  let y := x +ᵣ h
+  let t := logPositive y hy -ᵣ logPositive x hx
+  let i := R.recipPos x hx
+  let j := R.recipPos y hy
+  let ax := R.abs h
+  let K := (natReal 2 *ᵣ ax) *ᵣ i
+  have posHalf := (R.positive_inv 1).mul hx
+  have invBound : R.le j (natReal 2 *ᵣ i) :=
+    R.le_congr (R.eq_refl _) (halfBase_recip x hx posHalf)
+      (R.recip_le_recip posHalf hy (halfBaseLe x h hx small))
+  have stepRight : R.eq (expReal t -ᵣ R.one) (h *ᵣ i) :=
+    R.eq_trans (R.add_congr (exp_logPositive_sub x y hx hy) (R.eq_refl _))
+      (R.eq_trans (Alg.proveR [x,h,i] ((Alg.e 0+Alg.e 1)*Alg.e 2-1)
+        (Alg.e 0*Alg.e 2-1+Alg.e 1*Alg.e 2) rfl)
+        (R.eq_trans (R.add_congr (R.add_congr (R.mul_recipPos x hx) (R.eq_refl _)) (R.eq_refl _))
+          (Alg.proveR [h,i] (1-1+Alg.e 0*Alg.e 1) (Alg.e 0*Alg.e 1) rfl)))
+  have stepLeft : R.eq (expReal (R.neg t) -ᵣ R.one) ((R.neg h) *ᵣ j) := by
+    have swap : R.eq (R.neg t) (logPositive x hx -ᵣ logPositive y hy) :=
+      Alg.proveR [logPositive x hx,logPositive y hy] (-(Alg.e 1-Alg.e 0)) (Alg.e 0-Alg.e 1) rfl
+    exact R.eq_trans (R.add_congr (R.eq_trans (expReal_congr swap) (exp_logPositive_sub y x hy hx))
+      (R.eq_refl _)) (R.eq_trans (Alg.proveR [x,h,j] (Alg.e 0*Alg.e 2-1)
+        (((Alg.e 0+Alg.e 1)*Alg.e 2-1)+(-Alg.e 1)*Alg.e 2) rfl)
+        (R.eq_trans (R.add_congr (R.add_congr (R.mul_recipPos y hy) (R.eq_refl _)) (R.eq_refl _))
+          (Alg.proveR [h,j] ((1-1)+(-Alg.e 0)*Alg.e 1) ((-Alg.e 0)*Alg.e 1) rfl)))
+  have ax2 : R.le ax (natReal 2 *ᵣ ax) :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [ax] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl)
+      (R.le_congr (R.add_zero _) (R.eq_refl _)
+        (R.add_le_add (R.le_refl _) (R.abs_nonneg _)))
+  have right : R.le t K :=
+    R.le_trans (R.le_congr (R.eq_refl _) stepRight (expIncrement_ge t))
+      (R.mul_le_mul_right hx.recip_nonneg (R.le_trans (R.le_abs h) ax2))
+  have left : R.le (R.neg t) K :=
+    R.le_trans (R.le_congr (R.eq_refl _) stepLeft (expIncrement_ge (R.neg t)))
+      (R.le_congr (R.eq_refl _) (Alg.proveR [ax,i] (Alg.e 0*(2*Alg.e 1))
+        ((2*Alg.e 0)*Alg.e 1) rfl)
+        (R.le_trans (R.mul_le_mul_right hy.recip_nonneg (R.le_max_right _ _))
+          (R.mul_le_mul_left (R.abs_nonneg _) invBound)))
+  exact R.max_le right left
+
+/-- The exact logarithmic increment has derivative 1/x on the positive
+    real domain, with a quadratic remainder for increments in |h| ≤ x/4. -/
+theorem logPositive_quadratic_remainder (x h : R) (hx : R.Pos x) (hy : R.Pos (x +ᵣ h))
+    (small : R.le (R.abs h) (R.ofQ (Q.inv 3) *ᵣ x)) :
+    R.le (R.abs ((logPositive (x +ᵣ h) hy -ᵣ logPositive x hx) -ᵣ h *ᵣ R.recipPos x hx))
+      (natReal 8 *ᵣ ((R.abs h *ᵣ R.recipPos x hx) *ᵣ (R.abs h *ᵣ R.recipPos x hx))) := by
+  let y := x +ᵣ h
+  let u := logPositive y hy -ᵣ logPositive x hx
+  let i := R.recipPos x hx
+  let a := R.abs h
+  let v := (natReal 2 *ᵣ a) *ᵣ i
+  have hU : R.le (R.abs u) v := log_displacement_le x h hx hy small
+  have clean : R.eq ((natReal 2 *ᵣ (R.ofQ (Q.inv 3) *ᵣ x)) *ᵣ i) traceHalf :=
+    R.eq_trans (Alg.proveR [x,i] ((2*(Alg.k (Q.inv 3)*Alg.e 0))*Alg.e 1)
+      (Alg.k (Q.inv 1)*(Alg.e 0*Alg.e 1)) rfl)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos x hx)) (R.mul_one _))
+  have tiny : R.le (R.abs u) traceHalf := R.le_trans hU (R.le_congr (R.eq_refl _) clean
+    (R.mul_le_mul_right hx.recip_nonneg (R.mul_le_mul_left (naturalReal_nonneg 2) small)))
+  have move : R.eq (expReal u) (R.one +ᵣ h *ᵣ i) :=
+    R.eq_trans (exp_logPositive_sub x y hx hy)
+      (R.eq_trans (Alg.proveR [x,h,i] ((Alg.e 0+Alg.e 1)*Alg.e 2)
+        (Alg.e 0*Alg.e 2+Alg.e 1*Alg.e 2) rfl)
+        (R.add_congr (R.mul_recipPos x hx) (R.eq_refl _)))
+  let z := Num.C.ofR u
+  let e := Num.C.sub (complexExp z) (Num.C.add Num.C.one z)
+  have eRe : R.eq (R.neg e.re) (u -ᵣ h *ᵣ i) :=
+    R.eq_trans (R.neg_congr (R.add_congr move (R.eq_refl _)))
+      (Alg.proveR [u,h *ᵣ i] (-((1+Alg.e 1)-(1+Alg.e 0))) (Alg.e 0-Alg.e 1) rfl)
+  have reNorm : R.le (R.abs (u -ᵣ h *ᵣ i)) (Num.C.coordinateNorm e) :=
+    R.le_congr (R.eq_trans (R.eq_symm (R.abs_neg e.re)) (R.abs_congr eRe)) (R.eq_refl _)
+      (R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _)))
+  have normZ : R.eq (Num.C.coordinateNorm z) (R.abs u) :=
+    R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+  have tangent : R.le (Num.C.coordinateNorm e) ((R.abs u *ᵣ R.abs u) *ᵣ natReal 2) :=
+    R.le_congr (R.eq_refl _) (R.mul_congr (R.mul_congr normZ normZ) (R.eq_refl _))
+      (complexExp_tangent_error z (R.le_congr (R.eq_symm normZ) (R.eq_refl _) tiny))
+  have heat : R.le ((R.abs u *ᵣ R.abs u) *ᵣ natReal 2) ((v *ᵣ v) *ᵣ natReal 2) :=
+    R.mul_le_mul_right (naturalReal_nonneg 2) (R.mul_mono hU hU (R.abs_nonneg _)
+      (R.mul_nonneg (R.mul_nonneg (naturalReal_nonneg 2) (R.abs_nonneg _)) hx.recip_nonneg))
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [a,i] ((((2*Alg.e 0)*Alg.e 1)*((2*Alg.e 0)*Alg.e 1))*2)
+    (8*((Alg.e 0*Alg.e 1)*(Alg.e 0*Alg.e 1))) rfl) (R.le_trans reNorm (R.le_trans tangent heat))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infixl:70 " *ᵣ " => R.mul
+
+private def reciprocal_positive (x : R) (hx : R.Pos x) : R.Pos (R.recipPos x hx) := by
+  let n := R.kbound x
+  let b := natReal (n+1)
+  let hb := positiveNaturalReal (n+1) (Nat.succ_pos n)
+  let y := R.ofQ (Q.inv n)
+  have upper : R.le x b :=
+    R.le_trans (R.le_abs _) (R.le_trans (R.abs_le_natBound x)
+      (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ n))))
+  have one : R.eq (y *ᵣ b) R.one :=
+    R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _)) (R.ofQ_congr (Q.inv_mul_over n))
+  exact (R.positive_inv n).of_le
+    (R.le_congr (R.eq_symm (reciprocals_unique b y hb one)) (R.eq_refl _)
+      (R.recip_le_recip hx hb upper))
+
+private def positiveCommonRadius {a b : R} (ha : R.Pos a) (hb : R.Pos b) : R :=
+  R.ofQ (Q.inv (ha.N+hb.N))
+
+private theorem positiveCommonRadius_le {a b : R} (ha : R.Pos a) (hb : R.Pos b) :
+    R.le (positiveCommonRadius ha hb) a ∧ R.le (positiveCommonRadius ha hb) b :=
+  ⟨R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_right _ _))) ha.lower,
+    R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_left _ _))) hb.lower⟩
+
+end UEF.Riemann
+
+namespace UEF.Cycle
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private def twiceMass (m : R) := natReal 2 *ᵣ m
+
+private def twiceMass_pos (m : R) (hm : R.Pos m) : R.Pos (twiceMass m) :=
+  (positiveNaturalReal 2 (by decide)).mul hm
+
+private def tortoiseArgument (a r : R) (ha : R.Pos a) : R :=
+  (r -ᵣ a) *ᵣ R.recipPos a ha
+
+private def tortoiseArgument_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+    R.Pos (tortoiseArgument a r ha) :=
+  hr.mul (reciprocal_positive a ha)
+
+private def tortoiseCoordinate (a r : R) (ha : R.Pos a)
+    (hr : R.Pos (tortoiseArgument a r ha)) : R :=
+  r +ᵣ a *ᵣ logPositive (tortoiseArgument a r ha) hr
+
+private theorem tortoiseArgument_add (a r h : R) (ha : R.Pos a) :
+    R.eq (tortoiseArgument a (r +ᵣ h) ha)
+      (tortoiseArgument a r ha +ᵣ h *ᵣ R.recipPos a ha) :=
+  Alg.proveR [r,h,a,R.recipPos a ha] (((Alg.e 0+Alg.e 1)-Alg.e 2)*Alg.e 3)
+    ((Alg.e 0-Alg.e 2)*Alg.e 3+Alg.e 1*Alg.e 3) rfl
+
+private theorem tortoiseSlope (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+    R.eq (r *ᵣ R.recipPos (r -ᵣ a) hr)
+      (R.one +ᵣ R.recipPos (tortoiseArgument a r ha) (tortoiseArgument_pos a r ha hr)) := by
+  let v := r -ᵣ a
+  let i := R.recipPos v hr
+  let j := R.recipPos a ha
+  let x := tortoiseArgument a r ha
+  let hx := tortoiseArgument_pos a r ha hr
+  have crossed : R.eq ((a *ᵣ i) *ᵣ x) R.one :=
+    R.eq_trans (Alg.proveR [a,i,v,j] ((Alg.e 0*Alg.e 1)*(Alg.e 2*Alg.e 3))
+      ((Alg.e 0*Alg.e 3)*(Alg.e 2*Alg.e 1)) rfl)
+      (R.eq_trans (R.mul_congr (R.mul_recipPos a ha) (R.mul_recipPos v hr)) (R.mul_one _))
+  have reciprocal : R.eq (a *ᵣ i) (R.recipPos x hx) := reciprocals_unique x _ hx crossed
+  exact R.eq_trans (Alg.proveR [r,a,i] (Alg.e 0*Alg.e 2)
+    ((Alg.e 0-Alg.e 1)*Alg.e 2+Alg.e 1*Alg.e 2) rfl)
+    (R.add_congr (R.mul_recipPos v hr) reciprocal)
+
+private def outsideRadius_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R.Pos r :=
+  hr.of_le (R.le_congr (R.eq_refl _) (R.add_zero _)
+    (R.add_le_add (R.le_refl _) (R.le_congr (R.eq_refl _) R.neg_zero (R.neg_le_neg ha.nonneg))))
+
+private def tortoiseMetric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R :=
+  R.one -ᵣ a *ᵣ R.recipPos r (outsideRadius_pos a r ha hr)
+
+private theorem tortoiseMetric_eq (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+    R.eq (tortoiseMetric a r ha hr) ((r -ᵣ a) *ᵣ R.recipPos r (outsideRadius_pos a r ha hr)) := by
+  let k := R.recipPos r (outsideRadius_pos a r ha hr)
+  exact R.eq_trans (R.add_congr (R.eq_symm (R.mul_recipPos r _)) (R.eq_refl _))
+    (Alg.proveR [a,r,k] (Alg.e 1*Alg.e 2-Alg.e 0*Alg.e 2)
+      ((Alg.e 1-Alg.e 0)*Alg.e 2) rfl)
+
+private def tortoiseMetric_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+    R.Pos (tortoiseMetric a r ha hr) :=
+  (hr.mul (reciprocal_positive r (outsideRadius_pos a r ha hr))).of_le
+    (R.le_of_eq (R.eq_symm (tortoiseMetric_eq a r ha hr)))
+
+private theorem tortoiseSlope_metric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+    R.eq (r *ᵣ R.recipPos (r -ᵣ a) hr) (R.recipPos (tortoiseMetric a r ha hr) (tortoiseMetric_pos a r ha hr)) := by
+  let b := r -ᵣ a
+  let j := R.recipPos b hr
+  let i := R.recipPos r (outsideRadius_pos a r ha hr)
+  have inverse : R.eq ((r *ᵣ j) *ᵣ tortoiseMetric a r ha hr) R.one :=
+    R.eq_trans (R.mul_congr (R.eq_refl _) (tortoiseMetric_eq a r ha hr))
+      (R.eq_trans (Alg.proveR [r,j,b,i] ((Alg.e 0*Alg.e 1)*(Alg.e 2*Alg.e 3))
+        ((Alg.e 0*Alg.e 3)*(Alg.e 2*Alg.e 1)) rfl)
+        (R.eq_trans (R.mul_congr (R.mul_recipPos r _) (R.mul_recipPos b hr)) (R.mul_one _)))
+  exact reciprocals_unique _ _ (tortoiseMetric_pos a r ha hr) inverse
+
+set_option maxHeartbeats 1200000 in
+/-- The tortoise coordinate has derivative r/(r − 2m), equivalently
+    1/(1 − 2m/r), at every real point outside the horizon. The derivative
+    uses the local positive domain of the exact logarithm. -/
+theorem tortoise (m r : R) (hm : R.Pos m) (hr : R.Pos (r -ᵣ twiceMass m)) :
+    let a := twiceMass m
+    let ha := twiceMass_pos m hm
+    let hx := tortoiseArgument_pos a r ha hr
+    let d := R.recipPos (tortoiseMetric a r ha hr) (tortoiseMetric_pos a r ha hr)
+    ∀ ε, R.Pos ε → ∃ δ, Nonempty (R.Pos δ) ∧
+      ∀ h, R.le (R.abs h) δ →
+        ∃ hy : R.Pos (tortoiseArgument a (r +ᵣ h) ha),
+          R.le (R.abs ((tortoiseCoordinate a (r +ᵣ h) ha hy -ᵣ tortoiseCoordinate a r ha hx) -ᵣ d *ᵣ h))
+            (ε *ᵣ R.abs h) := by
+  intro a ha hx d ε hε
+  let x := tortoiseArgument a r ha
+  let i := R.recipPos a ha
+  let j := R.recipPos x hx
+  let q := R.ofQ (Q.inv 3)
+  let f := (a *ᵣ natReal 8) *ᵣ ((i *ᵣ j) *ᵣ (i *ᵣ j))
+  let hi := reciprocal_positive a ha
+  let hj := reciprocal_positive x hx
+  let hf := (ha.mul (positiveNaturalReal 8 (by decide))).mul ((hi.mul hj).mul (hi.mul hj))
+  let k := R.recipPos f hf
+  let wide := (R.positive_inv 3).mul hr
+  let tight := hε.mul (reciprocal_positive f hf)
+  let δ := positiveCommonRadius wide tight
+  have sizes := positiveCommonRadius_le wide tight
+  refine ⟨δ, ⟨R.positive_inv _⟩, ?_⟩
+  intro h small
+  let w := h *ᵣ i
+  let H := R.abs h
+  let X := q *ᵣ x
+  have wAbs : R.eq (R.abs w) (H *ᵣ i) := R.abs_mul_pos h i hi
+  have stepSmall : R.le (R.abs w) X :=
+    R.le_congr (R.eq_symm wAbs) (R.mul_assoc _ _ _)
+      (R.mul_le_mul_right hi.nonneg (R.le_trans small sizes.1))
+  let y := x +ᵣ w
+  let hY := ((R.positive_inv 1).mul hx).of_le (halfBaseLe x w hx stepSmall)
+  let Y := tortoiseArgument a (r +ᵣ h) ha
+  have yEq : R.eq Y y := tortoiseArgument_add a r h ha
+  let hY' := hY.of_le (R.le_of_eq (R.eq_symm yEq))
+  refine ⟨hY', ?_⟩
+  let u := logPositive x hx
+  let t := logPositive y hY
+  let e := (t -ᵣ u) -ᵣ w *ᵣ j
+  have eBound := logPositive_quadratic_remainder x w hx hY stepSmall
+  have aw : R.eq (a *ᵣ w) h :=
+    R.eq_trans (Alg.proveR [a,h,i] (Alg.e 0*(Alg.e 1*Alg.e 2))
+      (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos a ha)) (R.mul_one _))
+  have dEq : R.eq d (R.one +ᵣ j) :=
+    R.eq_trans (R.eq_symm (tortoiseSlope_metric a r ha hr)) (tortoiseSlope a r ha hr)
+  have rearrange : R.eq (((r +ᵣ a *ᵣ w) +ᵣ a *ᵣ t) -ᵣ (r +ᵣ a *ᵣ u) -ᵣ (R.one +ᵣ j) *ᵣ (a *ᵣ w))
+      (a *ᵣ e) :=
+    Alg.proveR [r,a,t,u,j,w] (((Alg.e 0+Alg.e 1*Alg.e 5)+Alg.e 1*Alg.e 2)-
+      (Alg.e 0+Alg.e 1*Alg.e 3)-(1+Alg.e 4)*(Alg.e 1*Alg.e 5))
+      (Alg.e 1*(Alg.e 2-Alg.e 3-Alg.e 5*Alg.e 4)) rfl
+  have move : R.eq ((tortoiseCoordinate a (r +ᵣ h) ha hY' -ᵣ tortoiseCoordinate a r ha hx) -ᵣ d *ᵣ h)
+      (a *ᵣ e) :=
+    R.eq_trans (R.add_congr
+      (R.add_congr (R.add_congr (R.add_congr (R.eq_refl _) (R.eq_symm aw)) (R.mul_congr (R.eq_refl _)
+        (logPositive_congr hY' hY yEq))) (R.eq_refl _))
+      (R.neg_congr (R.mul_congr dEq (R.eq_symm aw)))) rearrange
+  have eAbs : R.eq (R.abs (a *ᵣ e)) (R.abs e *ᵣ a) :=
+    R.eq_trans (R.abs_congr (R.mul_comm _ _)) (R.abs_mul_pos e a ha)
+  have leQuad : R.le (R.abs (a *ᵣ e)) ((f *ᵣ H) *ᵣ H) :=
+    R.le_congr (R.eq_symm eAbs) (R.eq_trans
+      (R.mul_congr (R.mul_congr (R.eq_refl _) (R.mul_congr (R.mul_congr wAbs (R.eq_refl _))
+        (R.mul_congr wAbs (R.eq_refl _)))) (R.eq_refl _))
+      (Alg.proveR [a,i,j,H] ((8*(((Alg.e 3*Alg.e 1)*Alg.e 2)*((Alg.e 3*Alg.e 1)*Alg.e 2)))*Alg.e 0)
+        ((((Alg.e 0*8)*((Alg.e 1*Alg.e 2)*(Alg.e 1*Alg.e 2)))*Alg.e 3)*Alg.e 3) rfl))
+      (R.mul_le_mul_right ha.nonneg eBound)
+  have tidy : R.eq (f *ᵣ (ε *ᵣ k)) ε :=
+    R.eq_trans (Alg.proveR [f,ε,k] (Alg.e 0*(Alg.e 1*Alg.e 2))
+      (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos f hf)) (R.mul_one _))
+  have scaled : R.le (f *ᵣ H) ε :=
+    R.le_congr (R.eq_refl _) tidy (R.mul_le_mul_left hf.nonneg (R.le_trans small sizes.2))
+  exact R.le_trans (R.le_congr (R.abs_congr (R.eq_symm move)) (R.eq_refl _) leQuad)
+    (R.mul_le_mul_right (R.abs_nonneg _) scaled)
+
+end UEF.Cycle
+
 section AxiomAudit
 
 open Lean Elab Command

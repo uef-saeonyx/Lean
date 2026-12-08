@@ -2159,7 +2159,22 @@ theorem UEF.Cycle.randomness_starves :
       UEF.Num.R.ContinuousAt F UEF.Num.R.zero →
         ∀ (m : Nat → UEF.Num.R),
           UEF.Num.R.TendsTo m UEF.Num.R.zero → UEF.Num.R.TendsTo (fun n => F (m n)) UEF.Num.R.zero
-'UEF.Cycle.tortoise' missing from the original theorem pool
+'UEF.Cycle.tortoise' does not depend on any axioms
+theorem UEF.Cycle.tortoise :
+  ∀ (m r : UEF.Num.R) (hm : m.Pos) (hr : (r.sub (UEF.Cycle.twiceMass m)).Pos),
+    let a := UEF.Cycle.twiceMass m;
+    have ha := UEF.Cycle.twiceMass_pos m hm;
+    have hx := UEF.Cycle.tortoiseArgument_pos a r ha hr;
+    have d := (UEF.Cycle.tortoiseMetric a r ha hr).recipPos (UEF.Cycle.tortoiseMetric_pos a r ha hr);
+    ∀ (ε : UEF.Num.R) (a_1 : ε.Pos),
+      ∃ δ,
+        Nonempty δ.Pos ∧
+          ∀ (h : UEF.Num.R),
+            h.abs.le δ →
+              ∃ hy,
+                (((UEF.Cycle.tortoiseCoordinate a (r.add h) ha hy).sub (UEF.Cycle.tortoiseCoordinate a r ha hx)).sub
+                        (d.mul h)).abs.le
+                  (ε.mul h.abs)
 'UEF.Cycle.turnover' does not depend on any axioms
 theorem UEF.Cycle.turnover :
   ∀ (a acc threshold Λ : UEF.Num.R) (ha : a.Pos),
@@ -9571,6 +9586,12 @@ theorem UEF.Riemann.logPositive_le_sub_one :
 theorem UEF.Riemann.logPositive_mul :
   ∀ (a b : UEF.Num.R) (ha : a.Pos) (hb : b.Pos) (h : (a.mul b).Pos),
     (UEF.Riemann.logPositive (a.mul b) h).eq ((UEF.Riemann.logPositive a ha).add (UEF.Riemann.logPositive b hb))
+'UEF.Riemann.logPositive_quadratic_remainder' does not depend on any axioms
+theorem UEF.Riemann.logPositive_quadratic_remainder :
+  ∀ (x h : UEF.Num.R) (hx : x.Pos) (hy : (x.add h).Pos),
+    h.abs.le ((UEF.Num.R.ofQ (UEF.Num.Q.inv 3)).mul x) →
+      (((UEF.Riemann.logPositive (x.add h) hy).sub (UEF.Riemann.logPositive x hx)).sub (h.mul (x.recipPos hx))).abs.le
+        ((UEF.Riemann.natReal 8).mul ((h.abs.mul (x.recipPos hx)).mul (h.abs.mul (x.recipPos hx))))
 'UEF.Riemann.power_difference_diagonal' does not depend on any axioms
 theorem UEF.Riemann.power_difference_diagonal :
   ∀ (z : UEF.Num.C) (n : Nat),
@@ -11262,6 +11283,24 @@ theorem _private.UEF.0.UEF.Cycle.measure_mono :
 '_private.UEF.0.UEF.Cycle.phaseDivision_unique' does not depend on any axioms
 theorem _private.UEF.0.UEF.Cycle.phaseDivision_unique :
   ∀ {p q q' r r' : Nat}, q * (p + 1) + r = q' * (p + 1) + r' → r < p + 1 → r' < p + 1 → q = q' ∧ r = r'
+'_private.UEF.0.UEF.Cycle.tortoiseArgument_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.tortoiseArgument_add :
+  ∀ (a r h : UEF.Num.R) (ha : a.Pos),
+    (UEF.Cycle.tortoiseArgument a (r.add h) ha).eq ((UEF.Cycle.tortoiseArgument a r ha).add (h.mul (a.recipPos ha)))
+'_private.UEF.0.UEF.Cycle.tortoiseMetric_eq' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.tortoiseMetric_eq :
+  ∀ (a r : UEF.Num.R) (ha : a.Pos) (hr : (r.sub a).Pos),
+    (UEF.Cycle.tortoiseMetric a r ha hr).eq ((r.sub a).mul (r.recipPos (UEF.Cycle.outsideRadius_pos a r ha hr)))
+'_private.UEF.0.UEF.Cycle.tortoiseSlope' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.tortoiseSlope :
+  ∀ (a r : UEF.Num.R) (ha : a.Pos) (hr : (r.sub a).Pos),
+    (r.mul ((r.sub a).recipPos hr)).eq
+      (UEF.Num.R.one.add ((UEF.Cycle.tortoiseArgument a r ha).recipPos (UEF.Cycle.tortoiseArgument_pos a r ha hr)))
+'_private.UEF.0.UEF.Cycle.tortoiseSlope_metric' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.tortoiseSlope_metric :
+  ∀ (a r : UEF.Num.R) (ha : a.Pos) (hr : (r.sub a).Pos),
+    (r.mul ((r.sub a).recipPos hr)).eq
+      ((UEF.Cycle.tortoiseMetric a r ha hr).recipPos (UEF.Cycle.tortoiseMetric_pos a r ha hr))
 '_private.UEF.0.UEF.CyclicModes.index_below_two' does not depend on any axioms
 theorem _private.UEF.0.UEF.CyclicModes.index_below_two :
   ∀ (j : Nat), j < 2 → j = 0 ∨ j = 1
@@ -12399,6 +12438,9 @@ theorem _private.UEF.0.UEF.Riemann.eulerGridProduct_step :
                 (UEF.Riemann.localEulerProduct (UEF.Riemann.eulerGridPoint z n j) ⋯)).coordinateNorm.le
           (((UEF.Num.R.ofQ (UEF.Num.Q.inv n)).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n))).mul
             UEF.Riemann.localEulerStepConstant)
+'_private.UEF.0.UEF.Riemann.expIncrement_ge' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_ge :
+  ∀ (t : UEF.Num.R), t.le ((UEF.Riemann.expReal t).sub UEF.Num.R.one)
 '_private.UEF.0.UEF.Riemann.expIncrement_half' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.expIncrement_half :
   ∀ (x : UEF.Num.R),
@@ -12458,6 +12500,13 @@ theorem _private.UEF.0.UEF.Riemann.exp_logGridStep :
       ((UEF.Riemann.expReal (UEF.Riemann.logGridStep x hx j)).mul
             (UEF.Riemann.logGridMass x (UEF.Riemann.logGridSize x hx) j)).eq
         (UEF.Riemann.logGridMass x (UEF.Riemann.logGridSize x hx) (j + 1))
+'_private.UEF.0.UEF.Riemann.exp_logPositive_sub' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.exp_logPositive_sub :
+  ∀ (x y : UEF.Num.R) (hx : x.Pos) (hy : y.Pos),
+    (UEF.Riemann.expReal ((UEF.Riemann.logPositive y hy).sub (UEF.Riemann.logPositive x hx))).eq (y.mul (x.recipPos hx))
+'_private.UEF.0.UEF.Riemann.exp_neg_logPositive' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.exp_neg_logPositive :
+  ∀ (x : UEF.Num.R) (hx : x.Pos), (UEF.Riemann.expReal (UEF.Riemann.logPositive x hx).neg).eq (x.recipPos hx)
 '_private.UEF.0.UEF.Riemann.exp_real_increment_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.exp_real_increment_bound :
   ∀ (a : UEF.Num.R),
@@ -12593,6 +12642,14 @@ theorem _private.UEF.0.UEF.Riemann.geometric_block_step :
     ((UEF.Num.R.one.sub q).mul i).eq UEF.Num.R.one →
       (((UEF.Riemann.natReal 2).mul p).add (((UEF.Riemann.natReal 2).mul (q.mul p)).mul i)).eq
         (((UEF.Riemann.natReal 2).mul p).mul i)
+'_private.UEF.0.UEF.Riemann.halfBaseLe' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.halfBaseLe :
+  ∀ (x h : UEF.Num.R) (hx : x.Pos),
+    h.abs.le ((UEF.Num.R.ofQ (UEF.Num.Q.inv 3)).mul x) → (UEF.Riemann.traceHalf.mul x).le (x.add h)
+'_private.UEF.0.UEF.Riemann.halfBase_recip' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.halfBase_recip :
+  ∀ (x : UEF.Num.R) (hx : x.Pos) (h : (UEF.Riemann.traceHalf.mul x).Pos),
+    ((UEF.Riemann.traceHalf.mul x).recipPos h).eq ((UEF.Riemann.natReal 2).mul (x.recipPos hx))
 '_private.UEF.0.UEF.Riemann.halfTraceDegreeAt_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.halfTraceDegreeAt_bound :
   ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos) (k n b : Nat),
@@ -12696,6 +12753,12 @@ theorem _private.UEF.0.UEF.Riemann.logNatSucc_nonneg :
 theorem _private.UEF.0.UEF.Riemann.logRatio_small :
   ∀ (v b : UEF.Num.R) (hb : b.Pos),
     ((UEF.Riemann.natReal 2).mul v.abs).le b → (v.mul (b.recipPos hb)).abs.le UEF.Riemann.traceHalf
+'_private.UEF.0.UEF.Riemann.log_displacement_le' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.log_displacement_le :
+  ∀ (x h : UEF.Num.R) (hx : x.Pos) (hy : (x.add h).Pos),
+    h.abs.le ((UEF.Num.R.ofQ (UEF.Num.Q.inv 3)).mul x) →
+      ((UEF.Riemann.logPositive (x.add h) hy).sub (UEF.Riemann.logPositive x hx)).abs.le
+        (((UEF.Riemann.natReal 2).mul h.abs).mul (x.recipPos hx))
 '_private.UEF.0.UEF.Riemann.log_dyadicIndex_lower' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.log_dyadicIndex_lower :
   ∀ (k : Nat),
@@ -12767,6 +12830,10 @@ theorem _private.UEF.0.UEF.Riemann.ofNatural_mul :
 '_private.UEF.0.UEF.Riemann.permutation_of_test' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.permutation_of_test :
   ∀ {α : Type u_1} [inst : DecidableEq α] (xs ys : List α), xs.isPerm ys = true → xs.Perm ys
+'_private.UEF.0.UEF.Riemann.positiveCommonRadius_le' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.positiveCommonRadius_le :
+  ∀ {a b : UEF.Num.R} (ha : a.Pos) (hb : b.Pos),
+    (UEF.Riemann.positiveCommonRadius ha hb).le a ∧ (UEF.Riemann.positiveCommonRadius ha hb).le b
 '_private.UEF.0.UEF.Riemann.power_add_two' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.power_add_two :
   ∀ (p : UEF.Num.R) (n : Nat), (p.pow (2 + n)).eq ((p.mul p).mul (p.pow n))
@@ -12874,6 +12941,9 @@ theorem _private.UEF.0.UEF.Riemann.reciprocal_majorant :
 '_private.UEF.0.UEF.Riemann.reciprocal_tends_zero' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.reciprocal_tends_zero :
   UEF.Num.R.TendsTo (fun m => UEF.Num.R.ofQ (UEF.Num.Q.inv m)) UEF.Num.R.zero
+'_private.UEF.0.UEF.Riemann.reciprocals_unique' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.reciprocals_unique :
+  ∀ (a u : UEF.Num.R) (ha : a.Pos), (u.mul a).eq UEF.Num.R.one → u.eq (a.recipPos ha)
 '_private.UEF.0.UEF.Riemann.removeInitialCut' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.removeInitialCut :
   ∀ {f : Nat → UEF.Num.C} {a : UEF.Num.C} (start : Nat),
@@ -16001,6 +16071,16 @@ theorem _private.UEF.0.UEF.Collapse.rate_gap._proof_3 :
 '_private.UEF.0.UEF.Cycle.midpointVolumePositive._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Cycle.midpointVolumePositive._proof_1 :
   ∀ {b : UEF.Num.R} (pb : b.Pos), UEF.Num.R.zero.le ((b.mul b).mul b)
+'_private.UEF.0.UEF.Cycle.outsideRadius_pos._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.outsideRadius_pos._proof_1 :
+  ∀ (a r : UEF.Num.R) (ha : a.Pos), (r.sub a).le r
+'_private.UEF.0.UEF.Cycle.tortoiseMetric_pos._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.tortoiseMetric_pos._proof_1 :
+  ∀ (a r : UEF.Num.R) (ha : a.Pos) (hr : (r.sub a).Pos),
+    ((r.sub a).mul (r.recipPos (UEF.Cycle.outsideRadius_pos a r ha hr))).le (UEF.Cycle.tortoiseMetric a r ha hr)
+'_private.UEF.0.UEF.Cycle.twiceMass_pos._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Cycle.twiceMass_pos._proof_1 :
+  0 < 2
 '_private.UEF.0.UEF.Dark.darkSupport.congr_simp' depends on axioms: [Quot.sound]
 theorem _private.UEF.0.UEF.Dark.darkSupport.congr_simp :
   ∀ {α : Sort u_1} {inst : DecidableEq α} [inst_1 : DecidableEq α] (collapse collapse_1 : α → α),
@@ -16397,6 +16477,19 @@ theorem _private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_4 :
         (UEF.Num.R.one.sub (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc 1)).neg)) →
       (UEF.Num.R.one.sub (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc 1)).neg)).le
         (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re
+'_private.UEF.0.UEF.Riemann.reciprocal_positive._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.reciprocal_positive._proof_1 :
+  ∀ (x : UEF.Num.R), x.le (UEF.Riemann.natReal (x.kbound + 1))
+'_private.UEF.0.UEF.Riemann.reciprocal_positive._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.reciprocal_positive._proof_2 :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Num.R.ofQ (UEF.Num.Q.inv x.kbound)).mul (UEF.Riemann.natReal (x.kbound + 1))).eq UEF.Num.R.one
+'_private.UEF.0.UEF.Riemann.reciprocal_positive._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.reciprocal_positive._proof_3 :
+  ∀ (x : UEF.Num.R) (hx : x.Pos),
+    x.le (UEF.Riemann.natReal (x.kbound + 1)) →
+      ((UEF.Num.R.ofQ (UEF.Num.Q.inv x.kbound)).mul (UEF.Riemann.natReal (x.kbound + 1))).eq UEF.Num.R.one →
+        (UEF.Num.R.ofQ (UEF.Num.Q.inv x.kbound)).le (x.recipPos hx)
 '_private.UEF.0.UEF.Riemann.trace_gap._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.trace_gap._proof_1 :
   ∀ (z : UEF.Num.C),
@@ -18591,12 +18684,12 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3879
-Theorems with no axiom dependencies: 3486
+Theorems audited: 3899
+Theorems with no axiom dependencies: 3506
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
-Original audit names present: 1521/1544
-Original pool axiom-free: 1520
+Original audit names present: 1522/1544
+Original pool axiom-free: 1521
 Original pool with axiom dependencies: 1
-Original pool missing: 23
+Original pool missing: 22

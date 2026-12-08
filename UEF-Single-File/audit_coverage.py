@@ -61,6 +61,11 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Cycle.tortoise': (
+        '0276e7258e1860f780b5164e34417a4d459a3a9fc0b30f2393319d158215e96e',
+        '26b04dabf25978ea9961c0d5df4987311e3290d406a845a880afa773613519e2',
+        'The same positive mass and every real point outside the horizon are retained. The coordinate is evaluated on its local positive domain, with the exact derivative test and the same coefficient 1/(1−2m/r). The parameter (r−2m)/(2m) equals r/(2m)−1 by exact division.',
+    ),
     'UEF.Complexity.threshold': (
         'ae93caaf74121280cd938126e5aedb98b5708a146b1d4f7bbb9573d3d3154c1e',
         '5f589a182018ed602c91e02ea0872baa5fbd94a2806aa2065bd48f817d90324f',
@@ -216,7 +221,6 @@ OPEN_FORMULAS = {
     'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
     'UEF.Containment.feasible_later': 'The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.',
-    'UEF.Cycle.tortoise': 'The related theorem proves a rational identity for the target derivative. The original differentiates a function containing a real logarithm.',
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',
     'UEF.Erdos.power_law': 'The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.',
     'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
