@@ -1895,7 +1895,11 @@ theorem UEF.Complexity.one_step :
             ((L.mul (UEF.Num.R.ofQ (UEF.Num.S6.fr 1 2))).mul (UEF.Gauge.dot xs v v)))) →
       (E fun i => (w i).add (UEF.Complexity.displacement (L.recipPos positive).neg g i)).le
         ((E w).sub (((UEF.Num.R.ofQ (UEF.Num.S6.fr 1 2)).mul (L.recipPos positive)).mul (UEF.Gauge.dot xs g g)))
-'UEF.Complexity.pow_le_exp' missing from the original theorem pool
+'UEF.Complexity.pow_le_exp' does not depend on any axioms
+theorem UEF.Complexity.pow_le_exp :
+  ∀ (x : UEF.Num.R),
+    UEF.Num.R.zero.le (UEF.Num.R.one.sub x) →
+      ∀ (j : Nat), ((UEF.Num.R.one.sub x).pow j).le (UEF.Riemann.expReal ((UEF.Riemann.natReal j).mul x).neg)
 'UEF.Complexity.rounding' does not depend on any axioms
 theorem UEF.Complexity.rounding :
   ∀ (a b c : UEF.Num.Q), UEF.Num.Q.one.le c → c.le (a.add b) → a.lt (UEF.Num.S6.fr 1 2) → a.lt b
@@ -9377,6 +9381,9 @@ theorem UEF.Riemann.exact_critical_line_iff_reciprocal :
 'UEF.Riemann.exact_squared_distances_iff' does not depend on any axioms
 theorem UEF.Riemann.exact_squared_distances_iff :
   ∀ (s : UEF.Num.C), (s.sub UEF.Num.C.one).normSq.eq s.normSq ↔ s.re.eq (UEF.Num.R.ofQ (UEF.Num.S6.fr 1 2))
+'UEF.Riemann.expReal_add_one_le' does not depend on any axioms
+theorem UEF.Riemann.expReal_add_one_le :
+  ∀ (x : UEF.Num.R), (UEF.Num.R.one.add x).le (UEF.Riemann.expReal x)
 'UEF.Riemann.exponentialTerm_decay' does not depend on any axioms
 theorem UEF.Riemann.exponentialTerm_decay :
   ∀ (z : UEF.Num.C) (start : Nat),
@@ -9673,6 +9680,14 @@ theorem UEF.Riemann.zetaCriticalStrip_conj :
 theorem UEF.Riemann.zetaCriticalStrip_no_real_zero :
   ∀ (x : UEF.Num.R) (hx : x.Pos) (h₁ : (UEF.Num.R.one.sub x).Pos),
     ¬(UEF.Riemann.zetaCriticalStrip (UEF.Num.C.ofR x) hx h₁).eq UEF.Num.C.zero
+'UEF.Riemann.zetaCriticalStrip_reciprocal_iff' does not depend on any axioms
+theorem UEF.Riemann.zetaCriticalStrip_reciprocal_iff :
+  (∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (UEF.Num.R.one.sub s.re).Pos),
+      (UEF.Riemann.zetaCriticalStrip s h₀ h₁).eq UEF.Num.C.zero → s.re.eq (UEF.Num.R.ofQ (UEF.Num.S6.fr 1 2))) ↔
+    ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (UEF.Num.R.one.sub s.re).Pos),
+      (UEF.Riemann.zetaCriticalStrip s h₀ h₁).eq UEF.Num.C.zero →
+        have x := UEF.Num.C.one.sub (s.recip (UEF.Riemann.criticalStripArgumentApart s h₀));
+        (x.mul x.conj).eq UEF.Num.C.one
 'UEF.Riemann.zetaCriticalStrip_zero_iff' does not depend on any axioms
 theorem UEF.Riemann.zetaCriticalStrip_zero_iff :
   ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (UEF.Num.R.one.sub s.re).Pos),
@@ -12343,6 +12358,16 @@ theorem _private.UEF.0.UEF.Riemann.eulerGridProduct_step :
                 (UEF.Riemann.localEulerProduct (UEF.Riemann.eulerGridPoint z n j) ⋯)).coordinateNorm.le
           (((UEF.Num.R.ofQ (UEF.Num.Q.inv n)).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n))).mul
             UEF.Riemann.localEulerStepConstant)
+'_private.UEF.0.UEF.Riemann.expIncrement_half' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_half :
+  ∀ (x : UEF.Num.R),
+    ((UEF.Riemann.expReal (UEF.Riemann.traceHalf.mul x)).sub UEF.Num.R.one).le
+      (UEF.Riemann.traceHalf.mul ((UEF.Riemann.expReal x).sub UEF.Num.R.one))
+'_private.UEF.0.UEF.Riemann.expIncrement_halfPower' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expIncrement_halfPower :
+  ∀ (x : UEF.Num.R) (n : Nat),
+    ((UEF.Riemann.expReal ((UEF.Riemann.traceHalf.pow n).mul x)).sub UEF.Num.R.one).le
+      ((UEF.Riemann.traceHalf.pow n).mul ((UEF.Riemann.expReal x).sub UEF.Num.R.one))
 '_private.UEF.0.UEF.Riemann.expReal_add' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.expReal_add :
   ∀ (x y : UEF.Num.R), (UEF.Riemann.expReal (x.add y)).eq ((UEF.Riemann.expReal x).mul (UEF.Riemann.expReal y))
@@ -12364,6 +12389,11 @@ theorem _private.UEF.0.UEF.Riemann.expReal_one_add_le :
 '_private.UEF.0.UEF.Riemann.expReal_one_excludes_pos' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.expReal_one_excludes_pos :
   ∀ {x : UEF.Num.R}, (UEF.Riemann.expReal x).eq UEF.Num.R.one → ∀ (hx : x.Pos), False
+'_private.UEF.0.UEF.Riemann.expReal_small_linear_lower' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.expReal_small_linear_lower :
+  ∀ (v : UEF.Num.R),
+    v.abs.le UEF.Riemann.traceHalf →
+      (v.sub ((UEF.Riemann.expReal v).sub UEF.Num.R.one)).le ((v.abs.mul v.abs).mul (UEF.Riemann.natReal 2))
 '_private.UEF.0.UEF.Riemann.exp_real_increment_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.exp_real_increment_bound :
   ∀ (a : UEF.Num.R),
@@ -18435,12 +18465,12 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3845
-Theorems with no axiom dependencies: 3452
+Theorems audited: 3851
+Theorems with no axiom dependencies: 3458
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
-Original audit names present: 1518/1544
-Original pool axiom-free: 1517
+Original audit names present: 1519/1544
+Original pool axiom-free: 1518
 Original pool with axiom dependencies: 1
-Original pool missing: 26
+Original pool missing: 25

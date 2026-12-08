@@ -35756,6 +35756,148 @@ theorem zetaCriticalStrip_no_real_zero (x : R) (hx : R.Pos x) (h₁ : R.Pos (R.o
 
 end UEF.Riemann
 
+namespace UEF.Riemann
+
+open Num
+
+private def criticalStripArgumentApart (s : Num.C) (hs : R.Pos s.re) : Num.C.Apart s :=
+  (hs.mul hs).of_le (re_square_le_normSq s)
+
+/-- For zeros of the exact critical-strip quotient, the critical-line
+    equation is equivalent to the reciprocal circle equation. -/
+theorem zetaCriticalStrip_reciprocal_iff :
+    (∀ (s : Num.C) (h₀ : R.Pos s.re) (h₁ : R.Pos (R.sub R.one s.re)),
+      Num.C.eq (zetaCriticalStrip s h₀ h₁) Num.C.zero →
+      R.eq s.re (R.ofQ (S6.fr 1 2))) ↔
+    (∀ (s : Num.C) (h₀ : R.Pos s.re) (h₁ : R.Pos (R.sub R.one s.re)),
+      Num.C.eq (zetaCriticalStrip s h₀ h₁) Num.C.zero →
+      let x := Num.C.sub Num.C.one (Num.C.recip s (criticalStripArgumentApart s h₀))
+      Num.C.eq (Num.C.mul x (Num.C.conj x)) Num.C.one) := by
+  constructor
+  · intro h s h₀ h₁ hz
+    exact (exact_critical_line_iff_reciprocal s (criticalStripArgumentApart s h₀)).mp (h s h₀ h₁ hz)
+  · intro h s h₀ h₁ hz
+    exact (exact_critical_line_iff_reciprocal s (criticalStripArgumentApart s h₀)).mpr (h s h₀ h₁ hz)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem expIncrement_half (x : R) :
+    R.le (expReal (traceHalf *ᵣ x) -ᵣ R.one)
+      (traceHalf *ᵣ (expReal x -ᵣ R.one)) := by
+  let t := traceHalf *ᵣ x
+  let u := expReal t
+  have doubled : R.eq (t +ᵣ t) x :=
+    Alg.proveR [x] (Alg.k (Q.inv 1)*Alg.e 0+Alg.k (Q.inv 1)*Alg.e 0) (Alg.e 0) rfl
+  have expSquare : R.eq (expReal x) (u *ᵣ u) :=
+    R.eq_trans (expReal_congr (R.eq_symm doubled)) (expReal_add t t)
+  have formula : R.eq (traceHalf *ᵣ (u *ᵣ u -ᵣ R.one))
+      ((u -ᵣ R.one) +ᵣ traceHalf *ᵣ ((u -ᵣ R.one) *ᵣ (u -ᵣ R.one))) :=
+    Alg.proveR [u] (Alg.k (Q.inv 1)*(Alg.e 0*Alg.e 0-1))
+      ((Alg.e 0-1)+Alg.k (Q.inv 1)*((Alg.e 0-1)*(Alg.e 0-1))) rfl
+  exact R.le_congr (R.add_zero _) (R.eq_symm (R.eq_trans
+    (R.mul_congr (R.eq_refl _) (R.add_congr expSquare (R.eq_refl _))) formula))
+    (R.add_le_add (R.le_refl _) (R.mul_nonneg (R.positive_inv 1).nonneg (R.sq_nonneg _)))
+
+private theorem expIncrement_halfPower (x : R) : ∀ n,
+    R.le (expReal (R.pow traceHalf n *ᵣ x) -ᵣ R.one)
+      (R.pow traceHalf n *ᵣ (expReal x -ᵣ R.one))
+  | 0 => R.le_of_eq (R.eq_trans (R.add_congr (expReal_congr (Alg.one_mul Alg.RR x)) (R.eq_refl _))
+    (R.eq_symm (Alg.one_mul Alg.RR _)))
+  | n+1 =>
+    let p := R.pow traceHalf n
+    let e := expReal x -ᵣ R.one
+    have step := expIncrement_half (p *ᵣ x)
+    R.le_congr (R.add_congr (expReal_congr (R.eq_symm (R.mul_assoc traceHalf p x))) (R.eq_refl _))
+      (R.eq_symm (R.mul_assoc traceHalf p e))
+      (R.le_trans step (R.mul_le_mul_left (R.positive_inv 1).nonneg (expIncrement_halfPower x n)))
+
+private theorem expReal_small_linear_lower (v : R) (h : R.le (R.abs v) traceHalf) :
+    R.le (v -ᵣ (expReal v -ᵣ R.one)) ((R.abs v *ᵣ R.abs v) *ᵣ natReal 2) := by
+  let b := Num.C.ofR v
+  let e := Num.C.sub (complexExp b) (Num.C.add Num.C.one b)
+  let d := v -ᵣ (expReal v -ᵣ R.one)
+  have bnorm : R.eq (Num.C.coordinateNorm b) (R.abs v) :=
+    R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+  have E : R.le (Num.C.coordinateNorm e) ((R.abs v *ᵣ R.abs v) *ᵣ natReal 2) :=
+    R.le_congr (R.eq_refl _) (R.mul_congr (R.mul_congr bnorm bnorm) (R.eq_refl _))
+      (complexExp_tangent_error b (R.le_congr (R.eq_symm bnorm) (R.eq_refl _) h))
+  have a : R.eq d (R.neg e.re) :=
+    Alg.proveR [v,expReal v] (Alg.e 0-(Alg.e 1-1)) (-(Alg.e 1-(1+Alg.e 0))) rfl
+  have coord : R.le (R.abs e.re) (Num.C.coordinateNorm e) :=
+    R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
+  exact R.le_trans (R.le_congr (R.eq_symm a) (R.abs_neg _) (R.le_abs (R.neg e.re)))
+    (R.le_trans coord E)
+
+set_option maxHeartbeats 1200000 in
+/-- The exact exponential stays above its first-order polynomial on the
+    whole real line. Halving controls the remainder by a vanishing exact bound. -/
+theorem expReal_add_one_le (x : R) : R.le (R.one +ᵣ x) (expReal x) := by
+  let b := R.abs x
+  let E := expReal x
+  let d := x -ᵣ (E -ᵣ R.one)
+  let H := traceHalf
+  let D := natReal 2 *ᵣ (b *ᵣ b)
+  let hp := R.positive_inv 1
+  have gap : R.Pos (R.one -ᵣ H) :=
+    hp.of_le (R.le_of_eq (Alg.proveR [] (Alg.k (Q.inv 1)) (1-Alg.k (Q.inv 1)) rfl))
+  obtain ⟨N,hN⟩ := (R.TendsTo.zero_iff _).mp (R.tends_pow_mul_zero H b hp.nonneg gap) H hp
+  have limit := (R.tends_pow_mul_zero H D hp.nonneg gap).reindex (fun n => N+n)
+    (fun n => Nat.le_add_left _ _)
+  have push (n : Nat) : R.le d (R.pow H (N+n) *ᵣ D) := by
+    let q := R.pow H (N+n)
+    let v := q *ᵣ x
+    let p := expReal v -ᵣ R.one
+    let qpos := hp.pow (N+n)
+    have av : R.eq (R.abs v) (b *ᵣ q) :=
+      R.eq_trans (R.abs_congr (R.mul_comm q x)) (R.abs_mul_pos x q qpos)
+    have hsmall : R.le (R.abs v) H :=
+      R.le_congr (R.eq_trans (R.abs_of_nonneg (R.mul_nonneg qpos.nonneg (R.abs_nonneg x)))
+        (R.eq_trans (R.mul_comm _ _) (R.eq_symm av))) (R.eq_refl _)
+        (hN (N+n) (Nat.le_add_right _ _))
+    have base : R.le (v -ᵣ q *ᵣ (E -ᵣ R.one)) (v -ᵣ p) :=
+      R.add_le_add (R.le_refl _) (R.neg_le_neg (expIncrement_halfPower x (N+n)))
+    have range : R.le (d *ᵣ q) ((q *ᵣ D) *ᵣ q) :=
+      R.le_congr (Alg.proveR [q,x,E] (Alg.e 0*Alg.e 1-Alg.e 0*(Alg.e 2-1))
+        ((Alg.e 1-(Alg.e 2-1))*Alg.e 0) rfl)
+        (R.eq_trans (R.mul_congr (R.mul_congr av av) (R.eq_refl _))
+          (Alg.proveR [q,b] (((Alg.e 1*Alg.e 0)*(Alg.e 1*Alg.e 0))*2)
+            ((Alg.e 0*(2*(Alg.e 1*Alg.e 1)))*Alg.e 0) rfl))
+        (R.le_trans base (expReal_small_linear_lower v hsmall))
+    exact R.le_congr (R.eq_refl _) (R.mul_div_cancel _ _ (.pos qpos))
+      (qpos.le_div_of_mul_le range)
+  exact R.le_congr (Alg.proveR [x,E] ((Alg.e 0-(Alg.e 1-1))+Alg.e 1) (1+Alg.e 0) rfl)
+    (Alg.zero_add Alg.RR E) (R.add_le_add (limit.upper_of_le push) (R.le_refl _))
+
+end UEF.Riemann
+
+namespace UEF.Complexity
+
+open Num
+open Riemann
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+/-- Step 4. The finite power of the exact nonnegative factor 1 − x is
+    bounded above by the exponential at −j·x. -/
+theorem pow_le_exp (x : R) (hx : R.le R.zero (R.one -ᵣ x)) (j : Nat) :
+    R.le (R.pow (R.one -ᵣ x) j) (expReal (R.neg (natReal j *ᵣ x))) := by
+  let e := expReal (R.neg x)
+  have first : R.le (R.one -ᵣ x) e := expReal_add_one_le (R.neg x)
+  have raised := Tunneling.power_le_power hx (complexExp_ofR_nonneg (R.neg x)) first j
+  have shift : R.eq (natReal j *ᵣ R.neg x) (R.neg (natReal j *ᵣ x)) :=
+    Alg.proveR [natReal j,x] (Alg.e 0*(-Alg.e 1)) (-(Alg.e 0*Alg.e 1)) rfl
+  exact R.le_congr (R.eq_refl _) (R.eq_trans (R.eq_symm (expReal_nat_mul (R.neg x) j))
+    (expReal_congr shift)) raised
+
+end UEF.Complexity
+
 section AxiomAudit
 
 open Lean Elab Command

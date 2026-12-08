@@ -61,6 +61,11 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Complexity.pow_le_exp': (
+        '394241e5c30ef2e0142c76ad27147e9bdf7f81104b7cc92cf4bbb0901cb7fb7a',
+        '356ab1b0e9173846113f4fe665832b8f8f5f268c3e105a0757d32b9a85f60cff',
+        'The same real x and every natural j are retained, with 1 − x nonnegative. The repeated exact product is bounded by the real factorial-series exponential at −j·x.',
+    ),
     'UEF.Riemann.transport_determinant': (
         '4529a445376ba10db8c140949eab1d9637611e331a08c081d1e54bf739191b9f',
         '83f5ac639404fc8467b75dc9182907e25a933a081ac2b7be1cbf72efeb5f264d',
@@ -185,7 +190,6 @@ OPEN_FORMULAS = {
     'UEF.Ch28.continuation': 'The paired exact series converges on Re(s) > 0, and the quotient agrees with the Dirichlet series on Re(s) > 1. The original needs analytic continuation and the identity theorem for the actual zeta function on the punctured complex plane.',
     'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
-    'UEF.Complexity.pow_le_exp': 'The finite-power bound uses the real exponential inequality 1 − x ≤ exp(−x) and the exponential addition law for real x.',
     'UEF.Complexity.threshold': 'The real threshold uses monotonicity of exp and its inverse law with log at the positive value 4KP.',
     'UEF.Containment.feasible_later': 'The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.',
     'UEF.Cycle.tortoise': 'The related theorem proves a rational identity for the target derivative. The original differentiates a function containing a real logarithm.',
