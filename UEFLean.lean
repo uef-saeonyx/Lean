@@ -116,11 +116,11 @@ def Mb : Point := 5
 def Mc : Point := 6
 def O : Point := 0
 
-private def doubledVertexA : Int × Int := (2, 0)
-private def doubledVertexB : Int × Int := (0, 2)
-private def doubledVertexC : Int × Int := (-2, -2)
+def doubledVertexA : Int × Int := (2, 0)
+def doubledVertexB : Int × Int := (0, 2)
+def doubledVertexC : Int × Int := (-2, -2)
 
-private def squaredSeparation (a b : Int × Int) : Int :=
+def squaredSeparation (a b : Int × Int) : Int :=
   let p := a.1 - b.1
   let q := a.2 - b.2
   p ^ 2 - p * q + q ^ 2
@@ -130,7 +130,7 @@ theorem three_equidistant_vertices :
     squaredSeparation doubledVertexB doubledVertexC = 12 ∧
     squaredSeparation doubledVertexC doubledVertexA = 12 := by decide
 
-private def doubledSeedAxis (a b c : Int) : Point → Int :=
+def doubledSeedAxis (a b c : Int) : Point → Int :=
   let ma := (b + c) / 2
   let mb := (c + a) / 2
   let mc := (a + b) / 2
@@ -221,7 +221,7 @@ theorem obliqueSquared_coordinate (i j : Point) :
     obliqueSquared (coordinate i) (coordinate j) = (squaredDistance i j : Rat) :=
   (squaredDistance_metric i j).symm
 
-private theorem obliqueSquared_symm (u v : Coordinate) :
+theorem obliqueSquared_symm (u v : Coordinate) :
     obliqueSquared u v = obliqueSquared v u := by
   unfold obliqueSquared
   grind only
@@ -263,7 +263,7 @@ theorem radii :
 theorem medians :
     squaredDistance A Ma = 9 ∧ squaredDistance B Mb = 9 ∧ squaredDistance C Mc = 9 := by decide
 
-private def medianSideInner (vertex mid u v : Point) : Int :=
+def medianSideInner (vertex mid u v : Point) : Int :=
   let p := doubledP mid - doubledP vertex
   let q := doubledQ mid - doubledQ vertex
   let x := doubledP v - doubledP u
@@ -441,11 +441,11 @@ theorem distanceSpectrum :
     ([1, 3, 4, 9, 12].map fun d => edgeDistances.count d) = [3, 9, 3, 3, 3] ∧
     edgeDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
 
-private def tripleOfLoci : List (Point × Point × Point) :=
+def tripleOfLoci : List (Point × Point × Point) :=
   edges.flatMap fun (i, j) =>
     ((List.finRange 7).filter fun k => j < k).map fun k => (i, j, k)
 
-private def tripleSquaredSideLengths (p : Point × Point × Point) : List Int :=
+def tripleSquaredSideLengths (p : Point × Point × Point) : List Int :=
   let a := squaredDistance p.1 p.2.1
   let b := squaredDistance p.2.1 p.2.2
   let c := squaredDistance p.2.2 p.1
@@ -453,13 +453,13 @@ private def tripleSquaredSideLengths (p : Point × Point × Point) : List Int :=
   let high := max a (max b c)
   [low, a + b + c - low - high, high]
 
-private def scaledTriangleAreaSq (p : Point × Point × Point) : Int :=
+def scaledTriangleAreaSq (p : Point × Point × Point) : Int :=
   let a := squaredDistance p.1 p.2.1
   let b := squaredDistance p.2.1 p.2.2
   let c := squaredDistance p.2.2 p.1
   2 * (a * b + b * c + c * a) - a * a - b * b - c * c
 
-private def triangleClasses : List (List Int × Int) :=
+def triangleClasses : List (List Int × Int) :=
   (tripleOfLoci.filter fun p => scaledTriangleAreaSq p > 0).map
     fun p => (tripleSquaredSideLengths p, scaledTriangleAreaSq p)
 
@@ -485,7 +485,7 @@ theorem original_triangle_area_squared :
 
 namespace Riemann
 
-private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
+theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
     ∀ xs : List α, xs.contains a = true → xs.Perm (a :: xs.erase a)
   | [], h => nomatch h
   | b :: bs, h => by
@@ -513,7 +513,7 @@ private theorem verified_erase_of_contains [BEq α] [LawfulBEq α] (a : α) :
       rw [hba]
       exact ((verified_erase_of_contains a bs htail).cons b).trans (List.Perm.swap a b _)
 
-private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
+theorem verified_list_permutation [BEq α] [LawfulBEq α] :
     ∀ xs ys : List α, xs.isPerm ys = true → xs.Perm ys
   | [], [], _ => .nil
   | [], _ :: _, h => nomatch h
@@ -528,7 +528,7 @@ private theorem verified_list_permutation [BEq α] [LawfulBEq α] :
       exact ((verified_list_permutation xs (ys.erase a) h).cons a).trans
         (verified_erase_of_contains a ys hc).symm
 
-private theorem permutation_of_test [DecidableEq α] (xs ys : List α)
+theorem permutation_of_test [DecidableEq α] (xs ys : List α)
     (h : @List.isPerm α ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys := by
   letI : BEq α := ⟨fun a b => decide (a = b)⟩
   letI : LawfulBEq α :=
@@ -536,7 +536,7 @@ private theorem permutation_of_test [DecidableEq α] (xs ys : List α)
       eq_of_beq := of_decide_eq_true }
   exact verified_list_permutation xs ys h
 
-private theorem int_permutation_of_test (xs ys : List Int)
+theorem int_permutation_of_test (xs ys : List Int)
     (h : @List.isPerm Int ⟨fun a b => decide (a = b)⟩ xs ys = true) : xs.Perm ys :=
   permutation_of_test xs ys h
 
@@ -544,14 +544,14 @@ end Riemann
 
 namespace Synthesis
 
-private theorem moment_power_cast (d k : Nat) : Int.ofNat d ^ k = Int.ofNat (d ^ k) := by
+theorem moment_power_cast (d k : Nat) : Int.ofNat d ^ k = Int.ofNat (d ^ k) := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [Int.pow_succ, ih, Nat.pow_succ]
     rfl
 
-private theorem moment_sum_cast (k : Nat) (ds : List Nat) :
+theorem moment_sum_cast (k : Nat) (ds : List Nat) :
     ((ds.map Int.ofNat).map (· ^ k)).sum = Int.ofNat ((ds.map (· ^ k)).sum) := by
   induction ds with
   | nil => rfl
@@ -561,7 +561,7 @@ private theorem moment_sum_cast (k : Nat) (ds : List Nat) :
     rw [moment_power_cast, ih]
     rfl
 
-private theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
+theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
     ((ds ++ es).map (· ^ k)).sum = (ds.map (· ^ k)).sum + (es.map (· ^ k)).sum := by
   induction ds with
   | nil => exact (Nat.zero_add _).symm
@@ -570,7 +570,7 @@ private theorem nat_power_sum_append (k : Nat) (ds es : List Nat) :
       (d ^ k + (ds.map (· ^ k)).sum) + (es.map (· ^ k)).sum
     rw [ih, Nat.add_assoc]
 
-private theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es) :
+theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es) :
     (ds.map (· ^ k)).sum = (es.map (· ^ k)).sum := by
   induction h with
   | nil => rfl
@@ -581,7 +581,7 @@ private theorem nat_power_sum_perm (k : Nat) {ds es : List Nat} (h : ds.Perm es)
     rw [← Nat.add_assoc (e ^ k), Nat.add_comm (e ^ k), Nat.add_assoc]
   | trans _ _ ih ih' => exact ih.trans ih'
 
-private theorem nat_power_sum_replicate (k d m : Nat) :
+theorem nat_power_sum_replicate (k d m : Nat) :
     ((List.replicate m d).map (· ^ k)).sum = m * d ^ k := by
   induction m with
   | zero => exact (Nat.zero_mul _).symm
@@ -589,10 +589,10 @@ private theorem nat_power_sum_replicate (k d m : Nat) :
     change d ^ k + ((List.replicate m d).map (· ^ k)).sum = (m + 1) * d ^ k
     rw [ih, Nat.succ_mul, Nat.add_comm]
 
-private def pairNaturalDistances : List Nat :=
+def pairNaturalDistances : List Nat :=
   [4, 4, 4, 1, 1, 1, 12, 12, 9, 3, 3, 12, 3, 9, 3, 3, 3, 9, 3, 3, 3]
 
-private theorem pair_distances_cast : edgeDistances = pairNaturalDistances.map Int.ofNat := by decide
+theorem pair_distances_cast : edgeDistances = pairNaturalDistances.map Int.ofNat := by decide
 
 end Synthesis
 
@@ -628,26 +628,26 @@ theorem distancePolynomial_vanishes :
 
 namespace Synthesis
 
-private theorem moment_mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
+theorem moment_mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
   induction c with
   | zero => rfl
   | succ c ih => rw [Nat.mul_succ, Nat.mul_succ, Nat.mul_add, ih]
 
-private theorem moment_pow_shift (d k j : Nat) : d ^ (k + j) = d ^ j * d ^ k := by
+theorem moment_pow_shift (d k j : Nat) : d ^ (k + j) = d ^ j * d ^ k := by
   induction j with
   | zero => exact (Nat.one_mul _).symm
   | succ j ih =>
     rw [Nat.add_succ, Nat.pow_succ, Nat.pow_succ, ih,
       moment_mul_assoc, Nat.mul_comm (d ^ k) d, ← moment_mul_assoc]
 
-private theorem moment_scaled_power (c d k j : Nat) :
+theorem moment_scaled_power (c d k j : Nat) :
     c * d ^ (k + j) = (c * d ^ j) * d ^ k := by
   rw [moment_pow_shift, moment_mul_assoc]
 
-private theorem moment_right_distrib (a b x : Nat) : (a + b) * x = a * x + b * x := by
+theorem moment_right_distrib (a b x : Nat) : (a + b) * x = a * x + b * x := by
   rw [Nat.mul_comm (a + b) x, Nat.mul_add, Nat.mul_comm x a, Nat.mul_comm x b]
 
-private theorem distance_power_balance (d k : Nat)
+theorem distance_power_balance (d k : Nat)
     (h : d ^ 5 + 295 * d ^ 3 + 2304 * d = 29 * d ^ 4 + 1275 * d ^ 2 + 1296) :
     d ^ (k + 5) + 295 * d ^ (k + 3) + 2304 * d ^ (k + 1) =
       29 * d ^ (k + 4) + 1275 * d ^ (k + 2) + 1296 * d ^ k := by
@@ -657,20 +657,20 @@ private theorem distance_power_balance (d k : Nat)
     moment_scaled_power 29 d k 4, moment_scaled_power 1275 d k 2, show d ^ 1 = d from Nat.one_mul d,
     distribute, distribute, h]
 
-private theorem moment_reorder_add (a b c d : Nat) : (a + b) + (c + d) = (a + c) + (b + d) := by
+theorem moment_reorder_add (a b c d : Nat) : (a + b) + (c + d) = (a + c) + (b + d) := by
   rw [Nat.add_assoc, Nat.add_left_comm b c d, ← Nat.add_assoc]
 
-private theorem moment_group_add (a b c x y z : Nat) :
+theorem moment_group_add (a b c x y z : Nat) :
     (a + x) + (b + y) + (c + z) = (a + b + c) + (x + y + z) := by
   rw [moment_reorder_add a x, moment_reorder_add (a + b) (x + y)]
 
-private def naturalDistanceMoment (ds : List Nat) (k : Nat) : Nat := (ds.map (· ^ k)).sum
+def naturalDistanceMoment (ds : List Nat) (k : Nat) : Nat := (ds.map (· ^ k)).sum
 
-private def hasDistancePolynomial (d : Nat) : Bool :=
+def hasDistancePolynomial (d : Nat) : Bool :=
   decide (d ^ 5 + 295 * d ^ 3 + 2304 * d = 29 * d ^ 4 + 1275 * d ^ 2 + 1296)
 
 /-- Sum the characteristic identity over the distance samples, retaining multiplicity. -/
-private theorem natural_distance_balance (k : Nat) (ds : List Nat)
+theorem natural_distance_balance (k : Nat) (ds : List Nat)
     (h : ds.all hasDistancePolynomial = true) :
     naturalDistanceMoment ds (k + 5) + 295 * naturalDistanceMoment ds (k + 3) +
       2304 * naturalDistanceMoment ds (k + 1) =
@@ -696,42 +696,42 @@ private theorem natural_distance_balance (k : Nat) (ds : List Nat)
       Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add,
       moment_group_add, moment_group_add, hb, hn]
 
-private theorem moment_cancel_shift (a b c : Nat) :
+theorem moment_cancel_shift (a b c : Nat) :
     (a + c) - (b + c) = a - b := by
   induction c with
   | zero => rfl
   | succ c ih => exact (Nat.succ_sub_succ_eq_sub (a + c) (b + c)).trans ih
 
 /-- A common shift leaves the signed difference between two naturals unchanged. -/
-private theorem moment_difference_shift (a b c : Nat) :
+theorem moment_difference_shift (a b c : Nat) :
     Int.subNatNat (a + c) (b + c) = Int.subNatNat a b := by
   unfold Int.subNatNat
   rw [moment_cancel_shift b a, moment_cancel_shift a b]
 
-private theorem moment_difference_zero (a : Nat) : Int.subNatNat a 0 = Int.ofNat a := by
+theorem moment_difference_zero (a : Nat) : Int.subNatNat a 0 = Int.ofNat a := by
   unfold Int.subNatNat
   rw [Nat.zero_sub]
   rfl
 
-private theorem moment_difference_nonneg (a b : Nat) :
+theorem moment_difference_nonneg (a b : Nat) :
     Int.subNatNat (a + b) a = Int.ofNat b := by
   rw [Nat.add_comm a b]
   exact (congrArg (Int.subNatNat (b + a)) (Nat.zero_add a).symm).trans
     ((moment_difference_shift b 0 a).trans (moment_difference_zero b))
 
-private theorem moment_difference_negative (a b : Nat) :
+theorem moment_difference_negative (a b : Nat) :
     Int.subNatNat a (a + (b + 1)) = Int.negSucc b := by
   rw [Nat.add_comm a (b + 1)]
   exact (congrArg (fun x => Int.subNatNat x (b + 1 + a)) (Nat.zero_add a).symm).trans
     ((moment_difference_shift 0 (b + 1) a).trans rfl)
 
-private theorem moment_ofNat_difference (a b : Nat) :
+theorem moment_ofNat_difference (a b : Nat) :
     Int.ofNat a - Int.ofNat b = Int.subNatNat a b := by
   cases b with
   | zero => exact (moment_difference_zero a).symm
   | succ b => rfl
 
-private theorem moment_difference_add (a b c : Nat) :
+theorem moment_difference_add (a b c : Nat) :
     Int.subNatNat a b + Int.ofNat c = Int.subNatNat (a + c) b := by
   rcases Nat.lt_or_ge a b with h | h
   · obtain ⟨j, hj⟩ := Nat.le.dest h
@@ -743,7 +743,7 @@ private theorem moment_difference_add (a b c : Nat) :
     rw [← hj, moment_difference_nonneg, Nat.add_assoc, moment_difference_nonneg]
     rfl
 
-private theorem moment_difference_sub (a b c : Nat) :
+theorem moment_difference_sub (a b c : Nat) :
     Int.subNatNat a b - Int.ofNat c = Int.subNatNat a (b + c) := by
   rcases Nat.lt_or_ge a b with h | h
   · obtain ⟨j, hj⟩ := Nat.le.dest h
@@ -757,13 +757,13 @@ private theorem moment_difference_sub (a b c : Nat) :
     rw [← hj, moment_difference_nonneg, moment_ofNat_difference, Nat.add_comm b j, Nat.add_comm b c,
       moment_difference_shift]
 
-private theorem moment_balance_as_integer (a b c d e f : Nat)
+theorem moment_balance_as_integer (a b c d e f : Nat)
     (h : a + b + c = d + e + f) :
     Int.ofNat a = Int.ofNat d - Int.ofNat b + Int.ofNat e - Int.ofNat c + Int.ofNat f := by
   rw [moment_ofNat_difference, moment_difference_add, moment_difference_sub, moment_difference_add,
     ← h, Nat.add_assoc a b c, Nat.add_comm a (b + c), moment_difference_nonneg]
 
-private theorem integer_distance_recurrence (k : Nat) (ds : List Nat)
+theorem integer_distance_recurrence (k : Nat) (ds : List Nat)
     (h : ds.all hasDistancePolynomial = true) :
     Int.ofNat (naturalDistanceMoment ds (k + 5)) =
       29 * Int.ofNat (naturalDistanceMoment ds (k + 4)) -
@@ -810,7 +810,7 @@ def edgeEnergy (φ : Point → Rat) (e : Point × Point) : Rat :=
 
 def pairEnergy (φ : Point → Rat) : Rat := (edges.map (edgeEnergy φ)).sum
 
-private theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
+theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
   rw [Lean.Grind.Semiring.pow_two]
   rcases Rat.le_total (a := 0) (b := x) with h | h
   · exact Rat.mul_nonneg h h
@@ -819,14 +819,14 @@ private theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
     rw [he]
     exact Rat.mul_nonneg hn hn
 
-private theorem listSumNonneg (f : α → Rat) (xs : List α)
+theorem listSumNonneg (f : α → Rat) (xs : List α)
     (h : ∀ e ∈ xs, 0 ≤ f e) : 0 ≤ (xs.map f).sum := by
   induction xs with
   | nil => exact Rat.le_refl
   | cons x xs ih =>
     exact Rat.add_nonneg (h x (by simp)) (ih (fun e he => h e (List.mem_cons_of_mem x he)))
 
-private theorem zero_of_listSumZero (f : α → Rat) (xs : List α)
+theorem zero_of_listSumZero (f : α → Rat) (xs : List α)
     (h : ∀ e ∈ xs, 0 ≤ f e) (hz : (xs.map f).sum = 0) (e : α) (he : e ∈ xs) : f e = 0 := by
   induction xs with
   | nil => simp at he
@@ -847,7 +847,7 @@ def K7Closure (points : Point → Coordinate) : Prop :=
   points A = coordinate A ∧ points B = coordinate B ∧ points C = coordinate C ∧
     (edges.all fun e => decide (k7PairDefect points e = 0)) = true
 
-private theorem k7_closed_distances (points : Point → Coordinate)
+theorem k7_closed_distances (points : Point → Coordinate)
     (h : K7Closure points) (i j : Point) :
     obliqueSquared (points i) (points j) = (squaredDistance i j : Rat) := by
   have increasing (a b : Point) (hab : a < b) :
@@ -903,7 +903,7 @@ theorem verifyK7Closure_iff (points : Point → Coordinate) :
     verifyK7Closure points = true ↔ K7Closure points := by
   exact decide_eq_true_iff
 
-private theorem edgeEnergy_nonneg (φ : Point → Rat) (e : Point × Point) (he : e ∈ edges) :
+theorem edgeEnergy_nonneg (φ : Point → Rat) (e : Point × Point) (he : e ∈ edges) :
     0 ≤ edgeEnergy φ e := by
   have h := squaredDistance_pos e.1 e.2 (Fin.ne_of_lt ((edges_spec e.1 e.2).mp he))
   apply Rat.mul_nonneg _ (square_nonneg _)
@@ -940,7 +940,7 @@ theorem pairEnergy_zero_iff (φ : Point → Rat) : pairEnergy φ = 0 ↔ ∀ i :
         grind only
     exact hz edges
 
-private theorem sum_seven [Add R] [Zero R] (f : Fin 7 → R) :
+theorem sum_seven [Add R] [Zero R] (f : Fin 7 → R) :
     sum 7 f = f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + 0)))))) := by
   simp only [sum, List.ofFn_succ, List.ofFn_zero, List.sum_cons, List.sum_nil]
   rfl
@@ -1052,10 +1052,10 @@ def minorTableStep (width size : Nat) (row : List T) (table : List (Nat × T)) :
 
 end Polynomial
 
-private def characteristicRow (i : Point) : List Polynomial.T :=
+def characteristicRow (i : Point) : List Polynomial.T :=
   List.ofFn fun (j : Point) => if i = j then [-laplacianEntries i j, 1] else [-laplacianEntries i j]
 
-private def characteristicMinorTable (n : Nat) : List (Nat × Polynomial.T) :=
+def characteristicMinorTable (n : Nat) : List (Nat × Polynomial.T) :=
   match n with
   | 0 => [(0, [1])]
   | n + 1 => Polynomial.minorTableStep 7 (n + 1)
@@ -1064,18 +1064,18 @@ private def characteristicMinorTable (n : Nat) : List (Nat × Polynomial.T) :=
 def characteristicPolynomial : Polynomial.T :=
   ((characteristicMinorTable 7).lookup 127).getD []
 
-private def minors0 : List (Nat × Polynomial.T) := [(0, [1])]
-private def minors1 : List (Nat × Polynomial.T) :=
+def minors0 : List (Nat × Polynomial.T) := [(0, [1])]
+def minors1 : List (Nat × Polynomial.T) :=
   [(1, [1]), (2, [3]), (4, [3]), (8, [9]),
    (16, [3]), (32, [3]), (64, [-22, 1])]
-private def minors2 : List (Nat × Polynomial.T) :=
+def minors2 : List (Nat × Polynomial.T) :=
   [(3, []), (5, [-6]), (6, [-18]), (9, [6]),
    (10, [18]), (12, [72]), (17, []), (18, []),
    (20, [18]), (24, [-18]), (33, [25, -1]), (34, [75, -3]),
    (36, [93, -3]), (40, [207, -9]), (48, [75, -3]), (65, [-25, 1]),
    (66, [-75, 3]), (68, [-207, 9]), (72, [-93, 3]), (80, [-75, 3]),
    (96, [475, -44, 1])]
-private def minors3 : List (Nat × Polynomial.T) :=
+def minors3 : List (Nat × Polynomial.T) :=
   [(7, [36]), (11, [-36]), (13, [36]), (14, [540]),
    (19, []), (21, [150, -6]), (22, [558, -18]), (25, [-150, 6]),
    (26, [-558, 18]), (28, [-1692, 72]), (35, [-150, 6]), (37, []),
@@ -1085,7 +1085,7 @@ private def minors3 : List (Nat × Polynomial.T) :=
    (74, [-558, 18]), (76, [558, -18]), (81, [-625, 50, -1]), (82, [-2325, 168, -3]),
    (84, [-4725, 414, -9]), (88, [-2325, 168, -3]), (97, [625, -50, 1]), (98, [4725, -414, 9]),
    (100, [2325, -168, 3]), (104, [2325, -168, 3]), (112, [-10000, 1425, -66, 1])]
-private def minors4 : List (Nat × Polynomial.T) :=
+def minors4 : List (Nat × Polynomial.T) :=
   [(15, [2844, -36]), (23, [324]), (27, [-324]), (29, [-11526, 624, -6]),
    (30, [-39222, 1980, -18]), (39, [324]), (43, [11526, -624, 6]), (45, [324]),
    (46, [-39222, 1980, -18]), (51, [1350, -54]), (53, [1350, -54]), (54, []),
@@ -1095,17 +1095,17 @@ private def minors4 : List (Nat × Polynomial.T) :=
    (92, [-214173, 23841, -837, 9]), (99, [13200, -1128, 24]), (101, [1350, -54]), (102, [-38898, 3330, -72]),
    (105, [34825, -3393, 105, -1]), (106, [214173, -23841, 837, -9]), (108, [124527, -11457, 333, -3]), (113, [-49375, 6450, -279, 4]),
    (114, [-162075, 20358, -855, 12]), (116, [-162075, 20358, -855, 12]), (120, [373525, -66541, 4164, -109, 1])]
-private def minors5 : List (Nat × Polynomial.T) :=
+def minors5 : List (Nat × Polynomial.T) :=
   [(31, []), (47, [-634686, 45954, -954, 6]), (55, [-72306, 4320, -54]), (59, [72306, -4320, 54]),
    (61, [2572219, -292936, 11580, -184, 1]), (62, [8753043, -964830, 36954, -570, 3]), (79, [634686, -45954, 954, -6]), (87, [72306, -4320, 54]),
    (91, [-72306, 4320, -54]), (93, [-2572219, 292936, -11580, 184, -1]), (94, [-8753043, 964830, -36954, 570, -3]), (103, [-706992, 74376, -2448, 24]),
    (107, [706992, -74376, 2448, -24]), (109, [1937533, -222880, 9186, -160, 1]), (110, [9387729, -1283940, 62262, -1260, 9]), (115, []),
    (117, [-2644525, 397681, -21651, 499, -4]), (118, [-8680737, 1261785, -66951, 1515, -12]), (121, [2644525, -397681, 21651, -499, 4]), (122, [8680737, -1261785, 66951, -1515, 12]),
    (124, [-11325262, 2697191, -225586, 8608, -152, 1])]
-private def minors6 : List (Nat × Polynomial.T) :=
+def minors6 : List (Nat × Polynomial.T) :=
   [(63, [141640759, -18717881, 931402, -21718, 239, -1]), (95, [-141640759, 18717881, -931402, 21718, -239, 1]), (111, [141640759, -18717881, 931402, -21718, 239, -1]), (119, [-141640759, 24096644, -1574122, 48952, -719, 4]),
    (123, [141640759, -24096644, 1574122, -48952, 719, -4]), (125, [-141640759, 24096644, -1574122, 48952, -719, 4]), (126, [141640759, -79677195, 10008483, -544610, 14757, -195, 1])]
-private def minors7 : List (Nat × Polynomial.T) :=
+def minors7 : List (Nat × Polynomial.T) :=
   [(127, [0, 991485313, -208120770, 17525055, -756620, 17631, -210, 1])]
 
 set_option maxRecDepth 5000 in
@@ -1209,7 +1209,7 @@ theorem relativeCoordinates_rightInverse (c : Fin 6 → Rat) :
   change c i - 0 = c i
   grind only
 
-private theorem pairAction_sub (φ ψ : Point → Rat) (i : Point) :
+theorem pairAction_sub (φ ψ : Point → Rat) (i : Point) :
     pairAction (fun j => φ j - ψ j) i = pairAction φ i - pairAction ψ i := by
   simp only [pairAction, mulVec, dot, sum_seven]
   grind only
@@ -1356,43 +1356,43 @@ theorem seedGeneratorValue_eq [CommRing K] (x : K) : seedGeneratorValue x = F x 
   rw [Semiring.pow_one, Semiring.mul_one, CommSemiring.mul_comm (1 + x ^ 12),
     ← Semiring.mul_assoc (1 + x ^ 4), CommSemiring.mul_comm (1 + x ^ 4) (1 + x)]
 
-private theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
+theorem mul_sub_exact [CommRing K] (a b c : K) : a * (b - c) = a * b - a * c := by
   symm
   apply AddCommGroup.sub_eq_iff.mpr
   rw [← Semiring.left_distrib, AddCommGroup.sub_add_cancel]
 
-private theorem sub_mul_exact [CommRing K] (a b c : K) : (a - b) * c = a * c - b * c := by
+theorem sub_mul_exact [CommRing K] (a b c : K) : (a - b) * c = a * c - b * c := by
   symm
   apply AddCommGroup.sub_eq_iff.mpr
   rw [← Semiring.right_distrib, AddCommGroup.sub_add_cancel]
 
-private theorem sub_sub_exact [CommRing K] (a b c : K) : a - (b - c) = a - b + c := by
+theorem sub_sub_exact [CommRing K] (a b c : K) : a - (b - c) = a - b + c := by
   apply AddCommGroup.sub_eq_iff.mpr
   rw [Semiring.add_assoc, Semiring.add_comm c (b - c), AddCommGroup.sub_add_cancel,
     AddCommGroup.sub_add_cancel]
 
-private theorem sub_add_exact [CommRing K] (a b c : K) : (a - b) - c = a - (b + c) := by
+theorem sub_add_exact [CommRing K] (a b c : K) : (a - b) - c = a - (b + c) := by
   symm
   apply AddCommGroup.sub_eq_iff.mpr
   rw [Semiring.add_comm b c, ← Semiring.add_assoc, AddCommGroup.sub_add_cancel,
     AddCommGroup.sub_add_cancel]
 
-private theorem sub_self_eq_zero [CommRing K] {a b : K} (h : a - b = a) : b = 0 := by
+theorem sub_self_eq_zero [CommRing K] {a b : K} (h : a - b = a) : b = 0 := by
   have h' : a = a + b := AddCommGroup.sub_eq_iff.mp h
   have hs : a - a = (a + b) - a := congrArg (· - a) h'
   rw [AddCommGroup.sub_self, Semiring.add_comm a b, AddCommGroup.add_sub_cancel] at hs
   exact hs.symm
 
-private theorem mul_pair_swap [CommRing K] (a b c d : K) : (a * b) * (c * d) = (a * c) * (b * d) := by
+theorem mul_pair_swap [CommRing K] (a b c d : K) : (a * b) * (c * d) = (a * c) * (b * d) := by
   rw [Semiring.mul_assoc, ← Semiring.mul_assoc b c d, CommSemiring.mul_comm b c,
     Semiring.mul_assoc c b d, ← Semiring.mul_assoc]
 
-private theorem distance_from_one_product [CommRing K] (s t : K) :
+theorem distance_from_one_product [CommRing K] (s t : K) :
     (s - 1) * (t - 1) = s * t - (s + t - 1) := by
   rw [mul_sub_exact, sub_mul_exact s 1 t, Semiring.one_mul, Semiring.mul_one,
     sub_sub_exact, sub_add_exact, Semiring.add_comm t s, sub_sub_exact]
 
-private theorem add_one_cube [CommRing K] (a : K) :
+theorem add_one_cube [CommRing K] (a : K) :
     (a + 1) * (a ^ 2 - a + 1) = a ^ 3 + 1 := by
   calc
     _ = (a + 1) * (a ^ 2 - a) + (a + 1) := by
@@ -1405,14 +1405,14 @@ private theorem add_one_cube [CommRing K] (a : K) :
       rw [← sub_add_exact, AddCommGroup.add_sub_cancel, ← Semiring.add_assoc (a ^ 3 - a),
         AddCommGroup.sub_add_cancel]
 
-private theorem pow_add_exact [CommRing K] (x : K) (a b : Nat) :
+theorem pow_add_exact [CommRing K] (x : K) (a b : Nat) :
     x ^ (a + b) = x ^ a * x ^ b := by
   induction b with
   | zero => rw [Nat.add_zero, Semiring.pow_zero, Semiring.mul_one]
   | succ b ih =>
     rw [Nat.add_succ, Semiring.pow_succ x (a + b), ih, Semiring.mul_assoc, Semiring.pow_succ x b]
 
-private theorem sum_map_append_exact [CommRing K] (f : α → K) (xs ys : List α) :
+theorem sum_map_append_exact [CommRing K] (f : α → K) (xs ys : List α) :
     ((xs ++ ys).map f).sum = (xs.map f).sum + (ys.map f).sum := by
   induction xs with
   | nil => exact (AddCommMonoid.zero_add _).symm
@@ -1421,7 +1421,7 @@ private theorem sum_map_append_exact [CommRing K] (f : α → K) (xs ys : List �
       (f a + (xs.map f).sum) + (ys.map f).sum
     rw [ih, Semiring.add_assoc]
 
-private theorem sum_map_permutation [CommRing K] (f : α → K) {xs ys : List α}
+theorem sum_map_permutation [CommRing K] (f : α → K) {xs ys : List α}
     (h : xs.Perm ys) : (xs.map f).sum = (ys.map f).sum := by
   induction h with
   | nil => rfl
@@ -1431,7 +1431,7 @@ private theorem sum_map_permutation [CommRing K] (f : α → K) {xs ys : List α
     rw [← Semiring.add_assoc (f b), Semiring.add_comm (f b), Semiring.add_assoc]
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
-private theorem sum_map_replicate_exact [CommRing K] (f : α → K) (a : α) (n : Nat) :
+theorem sum_map_replicate_exact [CommRing K] (f : α → K) (a : α) (n : Nat) :
     ((List.replicate n a).map f).sum = (OfNat.ofNat n : K) * f a := by
   induction n with
   | zero => exact (Semiring.zero_mul _).symm
@@ -1439,13 +1439,13 @@ private theorem sum_map_replicate_exact [CommRing K] (f : α → K) (a : α) (n 
     rw [List.replicate_succ, List.map_cons, List.sum_cons, ih, Semiring.ofNat_succ,
       Semiring.right_distrib, Semiring.one_mul, Semiring.add_comm (f a)]
 
-private def subsetDegrees : List Nat → List Nat
+def subsetDegrees : List Nat → List Nat
   | [] => [0]
   | d :: ds =>
     let rest := subsetDegrees ds
     rest ++ rest.map (d + ·)
 
-private theorem power_sum_shift [CommRing K] (x : K) (d : Nat) (ns : List Nat) :
+theorem power_sum_shift [CommRing K] (x : K) (d : Nat) (ns : List Nat) :
     ((ns.map (d + ·)).map (fun n => x ^ n)).sum = x ^ d * (ns.map (fun n => x ^ n)).sum := by
   induction ns with
   | nil => exact (Semiring.mul_zero _).symm
@@ -1454,7 +1454,7 @@ private theorem power_sum_shift [CommRing K] (x : K) (d : Nat) (ns : List Nat) :
       x ^ d * (x ^ n + (ns.map (fun n => x ^ n)).sum)
     rw [pow_add_exact, ih, Semiring.left_distrib]
 
-private theorem product_binomials_eq_sum [CommRing K] (x : K) (ds : List Nat) :
+theorem product_binomials_eq_sum [CommRing K] (x : K) (ds : List Nat) :
     (ds.map (fun d => 1 + x ^ d)).foldr (· * ·) 1 =
       ((subsetDegrees ds).map (fun n => x ^ n)).sum := by
   induction ds with
@@ -1486,13 +1486,13 @@ theorem F_expansion [CommRing K] (x : K) :
       Semiring.right_distrib, Semiring.one_mul]
   rw [← Semiring.add_assoc (x ^ 13) (x ^ 13), twice]
 
-private theorem mul_exponents_exact [CommRing K] (x : K) (a b : Nat) :
+theorem mul_exponents_exact [CommRing K] (x : K) (a b : Nat) :
     x ^ (a * b) = (x ^ a) ^ b := by
   induction b with
   | zero => rw [Nat.mul_zero, Semiring.pow_zero, Semiring.pow_zero]
   | succ b ih => rw [Nat.mul_succ, pow_add_exact, ih, Semiring.pow_succ]
 
-private theorem align_factors [CommRing K] (a b c d e : K) :
+theorem align_factors [CommRing K] (a b c d e : K) :
     a * b * (a * c * d) * (b * e) = (a * a) * (b * b) * c * d * e := by
   have reorder : (b * c) * (d * (b * e)) = ((b * b) * c) * (d * e) := calc
     _ = (b * c) * (b * (d * e)) := by
@@ -1536,22 +1536,22 @@ theorem Fprime_coefficients :
       [1, 0, 0, 4, 5, 0, 0, 0, 9, 10, 0, 12, 26, 14, 0, 16, 17, 0, 0, 0, 21, 22, 0, 0, 25, 26] :=
   by decide +kernel
 
-private theorem cancel_right [Field K] {a b c : K} (hc : c ≠ 0) (h : a * c = b * c) :
+theorem cancel_right [Field K] {a b c : K} (hc : c ≠ 0) (h : a * c = b * c) :
     a = b := by
   have h' := congrArg (fun z => z * c⁻¹) h
   simpa only [Semiring.mul_assoc, Field.mul_inv_cancel hc, Semiring.mul_one] using h'
 
-private theorem field_mul_eq_zero [Field K] {a b : K} (h : a * b = 0) : a = 0 ∨ b = 0 := by
+theorem field_mul_eq_zero [Field K] {a b : K} (h : a * b = 0) : a = 0 ∨ b = 0 := by
   by_cases hb : b = 0
   · exact Or.inr hb
   · exact Or.inl (cancel_right hb (by simpa only [Semiring.zero_mul] using h))
 
-private theorem div_mul_factor [Field K] (u a v : K) (ha : a ≠ 0) :
+theorem div_mul_factor [Field K] (u a v : K) (ha : a ≠ 0) :
     (u / a) * (a * v) = u * v := by
   rw [Field.div_eq_mul_inv, ← Semiring.mul_assoc (u * a⁻¹) a v,
     Semiring.mul_assoc u, Field.inv_mul_cancel ha, Semiring.mul_one]
 
-private theorem product_fraction [Field K] (a b c d u v w t : K) (h : a * b * c * d ≠ 0) :
+theorem product_fraction [Field K] (a b c d u v w t : K) (h : a * b * c * d ≠ 0) :
     (u * b * c * d + a * v * c * d + a * b * w * d + a * b * c * t) /
         (a * b * c * d) = u / a + v / b + w / c + t / d := by
   have ha : a ≠ 0 := fun e => h (by rw [e, Semiring.zero_mul, Semiring.zero_mul, Semiring.zero_mul])
@@ -1586,7 +1586,7 @@ theorem logarithmic_derivative [Field K] (x : K) (h : F x ≠ 0) :
     product_fraction (1 + x) (1 + x ^ 4) (1 + x ^ 9) (1 + x ^ 12)
       1 (4 * x ^ 3) (9 * x ^ 8) (12 * x ^ 11) h
 
-private theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
+theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
     x ^ (a * b) = (x ^ a) ^ b := mul_exponents_exact x a b
 
 theorem seed_root_period [Field K] (x : K) (h : F x = 0) : x ^ 72 = 1 := by
@@ -1614,7 +1614,7 @@ theorem seed_root_period [Field K] (x : K) (h : F x = 0) : x ^ 72 = 1 := by
     grind only
 
 
-private theorem exact_seed_root_period [Field K] [DecidableEq K] (x : K) (h : F x = 0) :
+theorem exact_seed_root_period [Field K] [DecidableEq K] (x : K) (h : F x = 0) :
     x ^ 72 = 1 := by
   have zero_factor {a b : K} (hab : a * b = 0) : a = 0 ∨ b = 0 := by
     by_cases hb : b = 0
@@ -1660,7 +1660,7 @@ def inverseMobius [Field K] (s : K) : K := 1 - 1 / s
 
 def realPart [Field K] (c : Conjugation K) (s : K) : K := (s + c.apply s) / 2
 
-private theorem one_div_mul [Field K] {x : K} (hx : x ≠ 0) : (1 / x) * x = 1 := by
+theorem one_div_mul [Field K] {x : K} (hx : x ≠ 0) : (1 / x) * x = 1 := by
   rw [Field.div_eq_mul_inv, Semiring.one_mul, Field.inv_mul_cancel hx]
 
 theorem mobius_conj [Field K] (c : Conjugation K) (x : K) :
@@ -1668,22 +1668,22 @@ theorem mobius_conj [Field K] (c : Conjugation K) (x : K) :
   unfold mobius
   rw [c.div, c.sub, c.one]
 
-private theorem sub_zero_iff_eq [CommRing K] {a b : K} : a - b = 0 ↔ a = b :=
+theorem sub_zero_iff_eq [CommRing K] {a b : K} : a - b = 0 ↔ a = b :=
   ⟨fun h => (AddCommGroup.sub_eq_iff.mp h).trans (AddCommMonoid.zero_add _),
     fun h => h ▸ AddCommGroup.sub_self a⟩
 
-private theorem field_mul_nonzero [Field K] {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 :=
+theorem field_mul_nonzero [Field K] {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 :=
   fun h => ha (cancel_right hb (h.trans (Semiring.zero_mul b).symm))
 
-private theorem inv_unique [Field K] {a b : K} (ha : a ≠ 0) (h : b * a = 1) : b = a⁻¹ :=
+theorem inv_unique [Field K] {a b : K} (ha : a ≠ 0) (h : b * a = 1) : b = a⁻¹ :=
   cancel_right ha (h.trans (Field.inv_mul_cancel ha).symm)
 
-private theorem inv_inv_nonzero [Field K] {a : K} (ha : a ≠ 0) : a⁻¹⁻¹ = a := by
+theorem inv_inv_nonzero [Field K] {a : K} (ha : a ≠ 0) : a⁻¹⁻¹ = a := by
   have hi : a⁻¹ ≠ 0 := fun h => Field.zero_ne_one ((Semiring.mul_zero a).symm.trans
     ((congrArg (a * ·) h).symm.trans (Field.mul_inv_cancel ha)))
   exact (inv_unique hi (Field.mul_inv_cancel ha)).symm
 
-private theorem reciprocal_sum_iff [Field K] (x y : K) (hx : x ≠ 1) (hy : y ≠ 1) :
+theorem reciprocal_sum_iff [Field K] (x y : K) (hx : x ≠ 1) (hy : y ≠ 1) :
     1 / (1 - x) + 1 / (1 - y) = 1 ↔ x * y = 1 := by
   let a := 1 - x
   let b := 1 - y
@@ -1891,7 +1891,7 @@ structure SquaredNorm (K R : Type) [Field K] [Field R] [LE R] (c : Conjugation K
   norm_one_iff : ∀ x, norm x = 1 ↔ x * c.apply x = 1
 
 open Std in
-private theorem nonnegative_power_injective [Field R] [LE R] [LT R] [IsLinearOrder R]
+theorem nonnegative_power_injective [Field R] [LE R] [LT R] [IsLinearOrder R]
     [LawfulOrderLT R] [OrderedRing R] {x y : R} (hx : 0 ≤ x) (hxy : x < y) (n : Nat) :
     x ^ (n + 1) < y ^ (n + 1) := by
   have hy : 0 < y := Preorder.lt_of_le_of_lt hx hxy
@@ -1934,7 +1934,7 @@ theorem seed_root_unit_circle [Field K] [Field R] [LE R] [LT R] [IsLinearOrder R
     exact False.elim (Preorder.lt_irrefl _ ht)
 
 open Std in
-private theorem exact_unit_from_period [Field K] [Field R] [DecidableEq R]
+theorem exact_unit_from_period [Field K] [Field R] [DecidableEq R]
     [LE R] [LT R] [IsLinearOrder R] [LawfulOrderLT R] [OrderedRing R]
     (c : Conjugation K) (N : SquaredNorm K R c) (x : K) (h : x ^ 72 = 1) :
     x * c.apply x = 1 := by
@@ -2074,7 +2074,7 @@ theorem mobius_inverse [Field K] (s : K) :
   rw [sub_sub_exact, AddCommGroup.sub_self, AddCommMonoid.zero_add]
   simp only [Field.div_eq_mul_inv, Semiring.one_mul, Field.inv_inv]
 
-private theorem inverseMobius_ne_one [Field K] (s : K) (hs : s ≠ 0) :
+theorem inverseMobius_ne_one [Field K] (s : K) (hs : s ≠ 0) :
     inverseMobius s ≠ 1 := by
   intro h
   have hh : (1 : K) = 1 + 1 / s := AddCommGroup.sub_eq_iff.mp h
@@ -2083,7 +2083,7 @@ private theorem inverseMobius_ne_one [Field K] (s : K) (hs : s ≠ 0) :
   exact Field.zero_ne_one ((Semiring.zero_mul s).symm.trans
     ((congrArg (· * s) hz).trans (one_div_mul hs)))
 
-private theorem mobius_inverse_nonzero [Field K] (s : K) (hs : s ≠ 0) :
+theorem mobius_inverse_nonzero [Field K] (s : K) (hs : s ≠ 0) :
     mobius (inverseMobius s) = s := by
   unfold mobius inverseMobius
   rw [sub_sub_exact, AddCommGroup.sub_self, AddCommMonoid.zero_add]
@@ -2100,27 +2100,27 @@ theorem mobius_reciprocal [Field K] (x : K) (h0 : x ≠ 0) (h1 : x ≠ 1) :
     congrArg (· - mobius x) hsum
   rwa [Semiring.add_comm (mobius x), AddCommGroup.add_sub_cancel] at h
 
-private theorem zero_sub_exact [CommRing K] (a : K) : 0 - a = -a := by
+theorem zero_sub_exact [CommRing K] (a : K) : 0 - a = -a := by
   rw [Ring.sub_eq_add_neg, AddCommMonoid.zero_add]
 
-private theorem neg_neg_exact [CommRing K] (a : K) : -(-a) = a :=
+theorem neg_neg_exact [CommRing K] (a : K) : -(-a) = a :=
   (zero_sub_exact (-a)).symm.trans
     (AddCommGroup.sub_eq_iff.mpr (AddCommGroup.add_neg_cancel a).symm)
 
-private theorem sub_zero_exact [CommRing K] (a : K) : a - 0 = a :=
+theorem sub_zero_exact [CommRing K] (a : K) : a - 0 = a :=
   AddCommGroup.sub_eq_iff.mpr (Semiring.add_zero a).symm
 
-private theorem mul_neg_exact [CommRing K] (a b : K) : a * (-b) = -(a * b) := by
+theorem mul_neg_exact [CommRing K] (a b : K) : a * (-b) = -(a * b) := by
   rw [← zero_sub_exact b, mul_sub_exact, Semiring.mul_zero, zero_sub_exact]
 
-private theorem neg_mul_exact [CommRing K] (a b : K) : (-a) * b = -(a * b) := by
+theorem neg_mul_exact [CommRing K] (a b : K) : (-a) * b = -(a * b) := by
   rw [CommSemiring.mul_comm (-a) b, mul_neg_exact, CommSemiring.mul_comm b a]
 
-private theorem neg_sub_exact [CommRing K] (a b : K) : -(a - b) = b - a := by
+theorem neg_sub_exact [CommRing K] (a b : K) : -(a - b) = b - a := by
   rw [← zero_sub_exact (a - b), sub_sub_exact, zero_sub_exact,
     Semiring.add_comm (-a) b, ← Ring.sub_eq_add_neg]
 
-private theorem conjugation_neg_exact [Field K] (c : Conjugation K) (a : K) :
+theorem conjugation_neg_exact [Field K] (c : Conjugation K) (a : K) :
     c.apply (-a) = -c.apply a := by
   have hzero : c.apply 0 = 0 := by
     have h := c.sub 1 1
@@ -2130,7 +2130,7 @@ private theorem conjugation_neg_exact [Field K] (c : Conjugation K) (a : K) :
   rw [hzero, zero_sub_exact, zero_sub_exact] at h
   exact h
 
-private theorem conjugation_two_exact [Field K] (c : Conjugation K) :
+theorem conjugation_two_exact [Field K] (c : Conjugation K) :
     c.apply (2 : K) = 2 := by
   have two : (1 : K) - (-1) = 2 := by
     rw [Ring.sub_eq_add_neg, neg_neg_exact, ← Semiring.ofNat_succ (α := K) 1]
@@ -2138,7 +2138,7 @@ private theorem conjugation_two_exact [Field K] (c : Conjugation K) :
     c.apply 2 = c.apply (1 - (-1)) := congrArg c.apply two.symm
     _ = 2 := by rw [c.sub, conjugation_neg_exact, c.one, two]
 
-private theorem difference_eq_reversed_iff [CommRing K] (a b h : K) :
+theorem difference_eq_reversed_iff [CommRing K] (a b h : K) :
     b - h = h - a ↔ a + b = h + h := by
   have rearrange : h - a + h = (h + h) - a := by
     rw [Ring.sub_eq_add_neg h, Semiring.add_assoc h, Semiring.add_comm (-a) h,
@@ -2701,10 +2701,10 @@ def orderedQuotients (values : List Nat) : List Rat :=
   (values.map fun (a : Nat) => Rat.divInt a a) ++
     (unorderedPairs values).flatMap fun (a, b) => [Rat.divInt a b, Rat.divInt b a]
 
-private def quotientGrid (values : List Nat) : List Rat :=
+def quotientGrid (values : List Nat) : List Rat :=
   values.flatMap fun (a : Nat) => values.map fun (b : Nat) => Rat.divInt a b
 
-private def upperOccurrences (values : List Nat) : List Rat :=
+def upperOccurrences (values : List Nat) : List Rat :=
   (unorderedPairs values).map fun (a, b) => Rat.divInt (max a b) (min a b)
 
 /-- Counts adjacent equal entries after sorting. -/
@@ -2715,7 +2715,7 @@ def runCounts [BEq α] (xs : List α) : List (α × Nat) :=
     | (b, count) :: tail =>
       if a == b then (b, count + 1) :: tail else (a, 1) :: (b, count) :: tail) []).reverse
 
-private def upperTable (values : List Nat) : List (Rat × Nat) :=
+def upperTable (values : List Nat) : List (Rat × Nat) :=
   (runCounts ((upperOccurrences values).mergeSort)).filter fun row => 1 < row.1
 
 /-- For each distinct upper quotient record both it and its reciprocal. -/
@@ -2734,7 +2734,7 @@ def expectedHistogram : List (Nat × Nat) :=
    (17, 16), (18, 8), (19, 4), (20, 6), (21, 2), (25, 4), (27, 2), (30, 4),
    (31, 4), (44, 2), (101, 1)]
 
-private theorem mirrored_product (xs : List Rat) (hnz : ∀ q ∈ xs, q ≠ 0) :
+theorem mirrored_product (xs : List Rat) (hnz : ∀ q ∈ xs, q ≠ 0) :
     product (xs.flatMap fun q => [q, q⁻¹]) = (1 : Rat) := by
   induction xs with
   | nil => rfl
@@ -2743,7 +2743,7 @@ private theorem mirrored_product (xs : List Rat) (hnz : ∀ q ∈ xs, q ≠ 0) :
     rw [← Rat.mul_assoc, Rat.mul_inv_cancel q (hnz q (by simp)), Rat.one_mul]
     exact ih (fun z hz => hnz z (List.mem_cons_of_mem q hz))
 
-private theorem quotient_list_form (values : List Nat) :
+theorem quotient_list_form (values : List Nat) :
     quotients values = 1 :: ((upperTable values).map Prod.fst).flatMap (fun q => [q, q⁻¹]) := by
   unfold quotients quotientTable
   simp [List.map_flatMap, List.flatMap_map]
@@ -2776,7 +2776,7 @@ theorem quotient_product (values : List Nat) : product (quotients values) = (1 :
   change 1 * product (((upperTable values).map Prod.fst).flatMap fun q => [q, q⁻¹]) = 1
   rw [mirrored_product _ hnz, Rat.one_mul]
 
-private theorem pair_members (xs : List α) (p : α × α) (h : p ∈ unorderedPairs xs) :
+theorem pair_members (xs : List α) (p : α × α) (h : p ∈ unorderedPairs xs) :
     p.1 ∈ xs ∧ p.2 ∈ xs := by
   induction xs with
   | nil => simp [unorderedPairs] at h
@@ -2787,7 +2787,7 @@ private theorem pair_members (xs : List α) (p : α × α) (h : p ∈ unorderedP
       exact ⟨by simp, List.mem_cons_of_mem _ hb⟩
     · exact ⟨List.mem_cons_of_mem _ (ih h).1, List.mem_cons_of_mem _ (ih h).2⟩
 
-private theorem ratio_nonzero {a b : Nat} (ha : a ≠ 0) (hb : b ≠ 0) :
+theorem ratio_nonzero {a b : Nat} (ha : a ≠ 0) (hb : b ≠ 0) :
     Rat.divInt a b ≠ 0 := by
   have ha' : (a : Int) ≠ 0 := by omega
   have hb' : (b : Int) ≠ 0 := by omega
@@ -2923,14 +2923,14 @@ def weightedDefect (w : Vector 7 Rat) (ξ : Vector 7 Rat) : Vector 7 Rat :=
 def weightedIncidenceInverse (w : Vector 7 Rat) : Matrix 7 7 Rat :=
   fun p l => incidenceInverse l p / w l
 
-private def rowExpansion [OfNat K 0] [Mul K] [Neg K] [Sub K] [DecidableEq K] (minor : Nat → K)
+def rowExpansion [OfNat K 0] [Mul K] [Neg K] [Sub K] [DecidableEq K] (minor : Nat → K)
     (j : Nat) : List K → K
   | [] => 0
   | a :: xs =>
     let rest := rowExpansion minor (j + 1) xs
     if a = 0 then -rest else a * minor j - rest
 
-private theorem rowExpansion_cons (minor : Nat → Rat) (j : Nat) (a : Rat) (xs : List Rat) :
+theorem rowExpansion_cons (minor : Nat → Rat) (j : Nat) (a : Rat) (xs : List Rat) :
     rowExpansion minor j (a :: xs) = a * minor j - rowExpansion minor (j + 1) xs := by
   by_cases h : a = 0
   · simp only [rowExpansion, h, if_true, Rat.zero_mul]
@@ -2951,7 +2951,7 @@ def determinant [OfNat K 0] [OfNat K 1] [Mul K] [Neg K] [Sub K] [DecidableEq K]
     (M : Matrix n n K) : K :=
   laplaceDet n (matrixRows M)
 
-private theorem rowExpansion_scale (f g : Nat → Rat) (a m : Rat)
+theorem rowExpansion_scale (f g : Nat → Rat) (a m : Rat)
     (h : ∀ j, g j = m * f j) (row : List Rat) (j : Nat) :
     rowExpansion g j (row.map (a * ·)) = (a * m) * rowExpansion f j row := by
   induction row generalizing j with
@@ -2960,17 +2960,17 @@ private theorem rowExpansion_scale (f g : Nat → Rat) (a m : Rat)
     simp only [List.map_cons, rowExpansion_cons, h j, ih]
     grind only
 
-private def scaleRows (weights : List Rat) (rows : List (List Rat)) : List (List Rat) :=
+def scaleRows (weights : List Rat) (rows : List (List Rat)) : List (List Rat) :=
   List.zipWith (fun w row => row.map (w * ·)) weights rows
 
-private theorem eraseIdx_map (f : α → β) (xs : List α) (j : Nat) :
+theorem eraseIdx_map (f : α → β) (xs : List α) (j : Nat) :
     (xs.map f).eraseIdx j = (xs.eraseIdx j).map f := by
   induction xs generalizing j with
   | nil => simp
   | cons x xs ih =>
     cases j <;> simp [List.eraseIdx, ih]
 
-private theorem scaleRows_eraseColumn (weights : List Rat) (rows : List (List Rat)) (j : Nat) :
+theorem scaleRows_eraseColumn (weights : List Rat) (rows : List (List Rat)) (j : Nat) :
     (scaleRows weights rows).map (·.eraseIdx j) =
       scaleRows weights (rows.map (·.eraseIdx j)) := by
   induction weights generalizing rows with
@@ -2982,7 +2982,7 @@ private theorem scaleRows_eraseColumn (weights : List Rat) (rows : List (List Ra
       simp only [scaleRows, List.zipWith_cons_cons, List.map_cons, eraseIdx_map]
       exact congrArg _ (ih rows)
 
-private theorem laplaceDet_scaleRows (n : Nat) (weights : List Rat) (rows : List (List Rat))
+theorem laplaceDet_scaleRows (n : Nat) (weights : List Rat) (rows : List (List Rat))
     (hw : weights.length = n) (hr : rows.length = n) :
     laplaceDet n (scaleRows weights rows) = product weights * laplaceDet n rows := by
   induction n generalizing weights rows with
@@ -3027,7 +3027,7 @@ theorem incidence_determinants :
 #guard determinant incidenceRat == -24
 #guard determinant incidenceGramRat == 576
 
-private theorem zipWith_ofFn (f : α → β → γ) (g : Fin n → α) (h : Fin n → β) :
+theorem zipWith_ofFn (f : α → β → γ) (g : Fin n → α) (h : Fin n → β) :
     List.zipWith f (List.ofFn g) (List.ofFn h) = List.ofFn (fun i => f (g i) (h i)) := by
   induction n with
   | zero => simp
@@ -3112,9 +3112,9 @@ theorem combined_spectrum :
     ([1, 3, 4, 9, 12].map fun d => combinedDistances.count d) = [6, 9, 6, 3, 3] ∧
     combinedDistances.all (fun d => [1, 3, 4, 9, 12].contains d) = true := by decide
 
-private def radialNaturalDistances : List Nat := [4, 4, 4, 1, 1, 1]
+def radialNaturalDistances : List Nat := [4, 4, 4, 1, 1, 1]
 
-private theorem radial_distances_cast : radialDistances = radialNaturalDistances.map Int.ofNat :=
+theorem radial_distances_cast : radialDistances = radialNaturalDistances.map Int.ofNat :=
   radial_distances_exact
 
 theorem radial_moment_formula (k : Nat) : radialMoment k = 3 * 1 ^ k + 3 * 4 ^ k := by
@@ -3229,7 +3229,7 @@ theorem four_step_loop [Field K] (c : Conjugation K) (x : K) :
 /-- In a field with a primitive 72nd root, the listed exponents are fractions of one turn. -/
 def cyclotomicMultiplicities : List (Nat × Nat) := [(2, 2), (6, 1), (8, 2), (18, 1), (24, 1)]
 
-private def turnGcd : Nat → Nat → Nat → Nat
+def turnGcd : Nat → Nat → Nat → Nat
   | 0, _, b => b
   | _ + 1, 0, b => b
   | fuel + 1, a + 1, b => turnGcd fuel (b % (a + 1)) (a + 1)
@@ -3247,21 +3247,21 @@ theorem seed_root_turns :
         [3, 15, 21, 33, 39, 51, 57, 69]] ∧
     seedRootExponents.length = 26 ∧ seedRootExponents.eraseDups.length = 21 := by decide
 
-private def binomialRootMultiplicity (j : Nat) : Nat :=
+def binomialRootMultiplicity (j : Nat) : Nat :=
   ([1, 4, 9, 12] : List Nat).countP fun k => (k * j) % 72 == 36
 
 theorem root_exponent_multiplicities : ∀ j : Fin 72,
     seedRootExponents.count j.val = binomialRootMultiplicity j.val := by decide +kernel
 
-private theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
+theorem power_mul_exponents [CommRing K] (x : K) (a b : Nat) :
     x ^ (a * b) = (x ^ a) ^ b := mul_exponents_exact x a b
 
-private theorem pow_one_all [CommRing K] (n : Nat) : (1 : K) ^ n = 1 := by
+theorem pow_one_all [CommRing K] (n : Nat) : (1 : K) ^ n = 1 := by
   induction n with
   | zero => exact Semiring.pow_zero _
   | succ n ih => rw [Semiring.pow_succ, ih, Semiring.one_mul]
 
-private theorem field_product_zero [Field K] {a b : K} (h : a * b = 0) :
+theorem field_product_zero [Field K] {a b : K} (h : a * b = 0) :
     a = 0 ∨ b = 0 := by
   by_cases hb : b = 0
   · exact Or.inr hb
@@ -3270,7 +3270,7 @@ private theorem field_product_zero [Field K] {a b : K} (h : a * b = 0) :
     rw [Semiring.mul_assoc, Field.mul_inv_cancel hb, Semiring.mul_one, Semiring.zero_mul] at h'
     exact Or.inl h'
 
-private theorem power_mod_period [CommRing K] (z : K) (h : z ^ (72 : Nat) = 1) (k : Nat) :
+theorem power_mod_period [CommRing K] (z : K) (h : z ^ (72 : Nat) = 1) (k : Nat) :
     z ^ k = z ^ (k % 72) := by
   calc
     z ^ k = z ^ (k % 72 + 72 * (k / 72)) :=
@@ -3278,7 +3278,7 @@ private theorem power_mod_period [CommRing K] (z : K) (h : z ^ (72 : Nat) = 1) (
     _ = z ^ (k % 72) := by
       rw [Semiring.pow_add, power_mul_exponents, h, pow_one_all, Semiring.mul_one]
 
-private theorem half_period_power [Field K] (z : K)
+theorem half_period_power [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) :
     z ^ (36 : Nat) = -1 := by
   let u := z ^ (36 : Nat)
@@ -3299,7 +3299,7 @@ theorem primitive72_imaginary_unit [Field K] (z : K)
   rw [← power_mul_exponents]
   exact half_period_power z hperiod
 
-private theorem neg_one_exponent [Field K] (z : K)
+theorem neg_one_exponent [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0) (k : Nat) :
     z ^ k = -1 ↔ k % 72 = 36 := by
   have h36 := half_period_power z hperiod
@@ -3365,17 +3365,17 @@ theorem seed_roots_on_period_grid [Field K] (z : K)
     · rw [hm9.mpr h, Semiring.mul_zero, Semiring.zero_mul]
     · rw [hm12.mpr h, Semiring.mul_zero]
 
-private def evaluatePolynomial [CommRing K] (x : K) : List K → K
+def evaluatePolynomial [CommRing K] (x : K) : List K → K
   | [] => 0
   | a :: rest => a + x * evaluatePolynomial x rest
 
-private def divideByLinear [CommRing K] (r : K) : List K → List K
+def divideByLinear [CommRing K] (r : K) : List K → List K
   | [] => []
   | [_] => []
   | _ :: b :: rest =>
     evaluatePolynomial r (b :: rest) :: divideByLinear r (b :: rest)
 
-private theorem divided_length [CommRing K] (r : K) (p : List K) :
+theorem divided_length [CommRing K] (r : K) (p : List K) :
     (divideByLinear r p).length = p.length - 1 := by
   induction p with
   | nil => rfl
@@ -3384,7 +3384,7 @@ private theorem divided_length [CommRing K] (r : K) (p : List K) :
     | nil => rfl
     | cons b p => exact congrArg Nat.succ ih
 
-private theorem evaluate_difference [CommRing K] (r x : K) (p : List K) :
+theorem evaluate_difference [CommRing K] (r x : K) (p : List K) :
     evaluatePolynomial x p - evaluatePolynomial r p =
       (x - r) * evaluatePolynomial x (divideByLinear r p) := by
   induction p with
@@ -3415,7 +3415,7 @@ private theorem evaluate_difference [CommRing K] (r x : K) (p : List K) :
         ← Semiring.add_assoc (x * vr - r * vr), AddCommGroup.sub_add_cancel,
         Semiring.add_comm (x * vr), AddCommGroup.sub_add_cancel]
 
-private theorem polynomial_root_bound [Field K] (p : List K) (x₀ : K)
+theorem polynomial_root_bound [Field K] (p : List K) (x₀ : K)
     (hnz : evaluatePolynomial x₀ p ≠ 0) (roots : List K) (hnd : roots.Nodup)
     (hr : ∀ x ∈ roots, evaluatePolynomial x p = 0) : roots.length < p.length := by
   induction roots generalizing p with
@@ -3450,7 +3450,7 @@ private theorem polynomial_root_bound [Field K] (p : List K) (x₀ : K)
       | nil => exact False.elim (hnz rfl)
       | cons a p => exact Nat.succ_lt_succ hl
 
-private theorem ofFn_nodup_of_inj (f : Fin n → α)
+theorem ofFn_nodup_of_inj (f : Fin n → α)
     (hf : ∀ i j, f i = f j → i = j) : (List.ofFn f).Nodup := by
   induction n with
   | zero => simp
@@ -3467,7 +3467,7 @@ private theorem ofFn_nodup_of_inj (f : Fin n → α)
         change i.val + 1 = j.val + 1 at hv
         omega)
 
-private theorem period_powers_injective [Field K] (z : K)
+theorem period_powers_injective [Field K] (z : K)
     (hperiod : ∀ k : Nat, z ^ k = 1 ↔ k % 72 = 0)
     (a b : Fin 72) (h : z ^ a.val = z ^ b.val) : a = b := by
   have hp := (hperiod 72).mpr (by decide)
@@ -3497,9 +3497,9 @@ private theorem period_powers_injective [Field K] (z : K)
   · exact Fin.eq_of_val_eq hab
   · exact False.elim (distinct b a hab h.symm)
 
-private def periodPolynomial [CommRing K] : List K := (-1) :: (List.replicate 71 0 ++ [1])
+def periodPolynomial [CommRing K] : List K := (-1) :: (List.replicate 71 0 ++ [1])
 
-private theorem evaluate_monomial [CommRing K] (x : K) (n : Nat) :
+theorem evaluate_monomial [CommRing K] (x : K) (n : Nat) :
     evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ n := by
   induction n with
   | zero =>
@@ -3509,7 +3509,7 @@ private theorem evaluate_monomial [CommRing K] (x : K) (n : Nat) :
     change 0 + x * evaluatePolynomial x (List.replicate n 0 ++ [1]) = x ^ (n + 1)
     rw [AddCommMonoid.zero_add, ih, Semiring.pow_succ, CommSemiring.mul_comm]
 
-private theorem evaluate_period_polynomial [CommRing K] (x : K) :
+theorem evaluate_period_polynomial [CommRing K] (x : K) :
     evaluatePolynomial x (periodPolynomial : List K) = x ^ (72 : Nat) - 1 := by
   change -1 + x * evaluatePolynomial x (List.replicate 71 0 ++ [1]) = x ^ (72 : Nat) - 1
   rw [evaluate_monomial, Semiring.pow_succ x 71, CommSemiring.mul_comm x, Ring.sub_eq_add_neg,
@@ -3553,7 +3553,7 @@ theorem seed_root_spectrum [Field K] (z x : K)
   · rintro ⟨j, hj, rfl⟩
     exact (seed_roots_on_period_grid z hperiod j).mpr hj
 
-private theorem evaluate_divided_binomial [CommRing K] (x a : K) (m : Nat) :
+theorem evaluate_divided_binomial [CommRing K] (x a : K) (m : Nat) :
     evaluatePolynomial x (divideByLinear x (a :: (List.replicate m 0 ++ [1]))) =
       (OfNat.ofNat (m + 1) : K) * x ^ m := by
   induction m generalizing a with
@@ -3649,7 +3649,7 @@ theorem ordinate_cayley [Field K] (x i : K) (hx : x ≠ 1) :
     Semiring.mul_assoc (-i) x, ← Semiring.mul_assoc x, CommSemiring.mul_comm x 2,
     Semiring.mul_assoc 2 x, hxs]
 
-private theorem clear_cyclotomic [CommRing K] (x p q : K) (h : x * q = p) :
+theorem clear_cyclotomic [CommRing K] (x p q : K) (h : x * q = p) :
     (x + 1) * q = p + q ∧
     (x ^ 2 - x + 1) * q ^ 2 = p ^ 2 - p * q + q ^ 2 ∧
     (x ^ 4 + 1) * q ^ 4 = p ^ 4 + q ^ 4 ∧
@@ -6884,13 +6884,13 @@ namespace UEF
 open Num
 
 -- Translate Lean integers through the signed pairs used by the project arithmetic.
-private def integerPair : Int → Z
+def integerPair : Int → Z
   | .ofNat n => ⟨n, 0⟩
   | .negSucc n => ⟨0, n + 1⟩
 
-private def integerValue (z : Z) : Int := Int.subNatNat z.p z.n
+def integerValue (z : Z) : Int := Int.subNatNat z.p z.n
 
-private theorem integer_value_congr {a b : Z} (h : Z.eq a b) :
+theorem integer_value_congr {a b : Z} (h : Z.eq a b) :
     integerValue a = integerValue b := by
   unfold integerValue Z.eq at *
   calc
@@ -6899,12 +6899,12 @@ private theorem integer_value_congr {a b : Z} (h : Z.eq a b) :
     _ = Int.subNatNat (b.p + a.n) (b.n + a.n) := by rw [h, Nat.add_comm a.n b.n]
     _ = Int.subNatNat b.p b.n := Synthesis.moment_difference_shift _ _ _
 
-private theorem integer_pair_value (a : Int) : integerValue (integerPair a) = a := by
+theorem integer_pair_value (a : Int) : integerValue (integerPair a) = a := by
   cases a with
   | ofNat n => exact Synthesis.moment_difference_zero n
   | negSucc n => rfl
 
-private theorem integer_pair_represents (a : Z) : Z.eq a (integerPair (integerValue a)) := by
+theorem integer_pair_represents (a : Z) : Z.eq a (integerPair (integerValue a)) := by
   cases a with
   | mk p n =>
     change Z.eq ⟨p,n⟩ (integerPair (Int.subNatNat p n))
@@ -6919,7 +6919,7 @@ private theorem integer_pair_represents (a : Z) : Z.eq a (integerPair (integerVa
       change n + k = k + n
       exact Nat.add_comm _ _
 
-private theorem integer_value_add (a b : Z) :
+theorem integer_value_add (a b : Z) :
     integerValue (Z.add a b) = integerValue a + integerValue b := by
   rw [integer_value_congr (Z.add_congr (integer_pair_represents a) (integer_pair_represents b))]
   generalize integerValue a = x, integerValue b = y
@@ -6940,14 +6940,14 @@ private theorem integer_value_add (a b : Z) :
       rw [Nat.add_right_comm x 1 (y + 1), Nat.add_assoc x y 1]
       rfl
 
-private theorem integer_value_neg (a : Z) : integerValue (Z.neg a) = -integerValue a := by
+theorem integer_value_neg (a : Z) : integerValue (Z.neg a) = -integerValue a := by
   rw [integer_value_congr (Z.neg_congr (integer_pair_represents a))]
   generalize integerValue a = x
   cases x with
   | ofNat x => cases x <;> rfl
   | negSucc x => exact Synthesis.moment_difference_zero (x + 1)
 
-private theorem integer_value_mul (a b : Z) :
+theorem integer_value_mul (a b : Z) :
     integerValue (Z.mul a b) = integerValue a * integerValue b := by
   rw [integer_value_congr (Z.mul_congr (integer_pair_represents a) (integer_pair_represents b))]
   generalize integerValue a = x, integerValue b = y
@@ -6979,29 +6979,29 @@ private theorem integer_value_mul (a b : Z) :
       rw [Nat.zero_mul 0, Nat.zero_mul (y + 1), Nat.mul_zero (x + 1), Nat.zero_add]
       exact Synthesis.moment_difference_zero _
 
-private theorem integral_num_eq {a b : Q} (ha : a.den = 0) (hb : b.den = 0)
+theorem integral_num_eq {a b : Q} (ha : a.den = 0) (hb : b.den = 0)
     (h : Q.eq a b) : integerValue a.num = integerValue b.num := by
   unfold Q.eq Q.d at h
   rw [ha, hb] at h
   exact integer_value_congr (Z.eq_trans (Z.eq_symm (Z.scale_one _)) (Z.eq_trans h (Z.scale_one _)))
 
-private theorem integral_num_add {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
+theorem integral_num_add {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
     integerValue (Q.add a b).num = integerValue a.num + integerValue b.num := by
   change integerValue (Z.add (Z.scale a.num (b.den + 1)) (Z.scale b.num (a.den + 1))) = _
   rw [ha, hb, integer_value_add, integer_value_congr (Z.scale_one a.num),
     integer_value_congr (Z.scale_one b.num)]
 
-private theorem integral_num_sub {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
+theorem integral_num_sub {a b : Q} (ha : a.den = 0) (hb : b.den = 0) :
     integerValue (Q.sub a b).num = integerValue a.num - integerValue b.num := by
   have hb' : (Q.neg b).den = 0 := hb
   exact (integral_num_add ha hb').trans
     ((congrArg (integerValue a.num + ·) (integer_value_neg b.num)).trans Int.add_neg_eq_sub)
 
-private theorem integral_num_mul (a b : Q) :
+theorem integral_num_mul (a b : Q) :
     integerValue (Q.mul a b).num = integerValue a.num * integerValue b.num :=
   integer_value_mul _ _
 
-private theorem integral_num_nat (n : Nat) :
+theorem integral_num_nat (n : Nat) :
     integerValue (Const.nat n).num = Int.ofNat n :=
   Synthesis.moment_difference_zero n
 
@@ -7206,7 +7206,7 @@ theorem Pos.recip_nonneg {x : R} (hx : Pos x) : le zero (recipPos x hx) := fun n
   Q.le_trans (Q.recip_nonneg (Q.pos_of_le_inv (term_low hx n)))
     (le_refl (recipPos x hx) n)
 
-private theorem over_le_inv {k n d : Nat} (h : k * (d + 1) ≤ n + 1) :
+theorem over_le_inv {k n d : Nat} (h : k * (d + 1) ≤ n + 1) :
     Q.le (Q.over k n) (Q.inv d) := by
   change k * (d + 1) + 0 * (n + 1) ≤ 1 * (n + 1) + 0 * (d + 1)
   simpa only [Nat.zero_mul, Nat.one_mul, Nat.add_zero] using h
@@ -7224,7 +7224,7 @@ def Pos.of_le {x y : R} (hx : Pos x) (hxy : le x y) : Pos y :=
     (Q.le_congr (Q.eq_symm he) (Q.eq_refl _)
       (Q.le_trans lower (Q.le_trans (hx.low hn) (hxy n))))⟩
 
-private theorem over_le_inv_mul_inv {n a b : Nat} (h : 3 * ((a + 1) * (b + 1)) ≤ n + 1) :
+theorem over_le_inv_mul_inv {n a b : Nat} (h : 3 * ((a + 1) * (b + 1)) ≤ n + 1) :
     Q.le (Q.over 3 n) (Q.mul (Q.inv a) (Q.inv b)) := by
   change 3 * (Q.mul (Q.inv a) (Q.inv b)).d + (1 * 0 + 0 * 1) * (n + 1) ≤
     (1 * 1 + 0 * 0) * (n + 1) + 0 * (Q.mul (Q.inv a) (Q.inv b)).d
@@ -7620,10 +7620,10 @@ theorem translate_group (y s t : R) :
   Alg.proveR [y, s, t] (Alg.e 0 - Alg.e 2 - Alg.e 1)
     (Alg.e 0 - (Alg.e 1 + Alg.e 2)) rfl
 
-private def halfSquaredPos : R.Pos (R.mul (R.ofQ (S6.fr 1 2)) (R.ofQ (S6.fr 1 2))) :=
+def halfSquaredPos : R.Pos (R.mul (R.ofQ (S6.fr 1 2)) (R.ofQ (S6.fr 1 2))) :=
   ⟨11, by decide⟩
 
-private def quarterPos : R.Pos (R.ofQ (S6.fr 1 4)) := ⟨11, by decide⟩
+def quarterPos : R.Pos (R.ofQ (S6.fr 1 4)) := ⟨11, by decide⟩
 
 /-- The algebraic normalization of the Fourier kernel denominator. -/
 theorem fourier_K (t : R) :
@@ -7724,15 +7724,15 @@ theorem mul_comm (z w : C) : eq (mul z w) (mul w z) :=
     Alg.proveR [z.re, z.im, w.re, w.im] (Alg.e 0 * Alg.e 3 + Alg.e 1 * Alg.e 2)
       (Alg.e 2 * Alg.e 1 + Alg.e 3 * Alg.e 0) rfl⟩
 
-private def exprMul (z w : Alg.Ex × Alg.Ex) : Alg.Ex × Alg.Ex :=
+def exprMul (z w : Alg.Ex × Alg.Ex) : Alg.Ex × Alg.Ex :=
   (z.1 * w.1 - z.2 * w.2, z.1 * w.2 + z.2 * w.1)
 
-private def exprAdd (z w : Alg.Ex × Alg.Ex) : Alg.Ex × Alg.Ex :=
+def exprAdd (z w : Alg.Ex × Alg.Ex) : Alg.Ex × Alg.Ex :=
   (z.1 + w.1, z.2 + w.2)
 
-private def exprVar (n : Nat) : Alg.Ex × Alg.Ex := (Alg.e n, Alg.e (n + 1))
+def exprVar (n : Nat) : Alg.Ex × Alg.Ex := (Alg.e n, Alg.e (n + 1))
 
-private def coords (z : C) : List R := [z.re, z.im]
+def coords (z : C) : List R := [z.re, z.im]
 
 theorem mul_assoc (z w v : C) : eq (mul (mul z w) v) (mul z (mul w v)) :=
   let a := exprVar 0
@@ -7837,15 +7837,15 @@ namespace UEF.Gauge
 
 open UEF.Num
 
-private def half : Num.C := Num.C.ofQ (S6.fr 1 2)
-private def quarter : Num.C := Num.C.ofQ (S6.fr 1 4)
-private def sq (a : Num.C) : Num.C := Num.C.mul a a
-private def shifted (c q : Num.C) : Num.C := Num.C.mul half (Num.C.mul c q)
-private def offset (c q : Num.C) : Num.C := Num.C.mul quarter (Num.C.mul (sq c) q)
+def half : Num.C := Num.C.ofQ (S6.fr 1 2)
+def quarter : Num.C := Num.C.ofQ (S6.fr 1 4)
+def sq (a : Num.C) : Num.C := Num.C.mul a a
+def shifted (c q : Num.C) : Num.C := Num.C.mul half (Num.C.mul c q)
+def offset (c q : Num.C) : Num.C := Num.C.mul quarter (Num.C.mul (sq c) q)
 
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 1000000 in
-private theorem complete_square_with_inverse (a c B q : Num.C) (ha : Num.C.eq (Num.C.mul a q) Num.C.one) :
+theorem complete_square_with_inverse (a c B q : Num.C) (ha : Num.C.eq (Num.C.mul a q) Num.C.one) :
     Num.C.eq (Num.C.add (Num.C.mul a (sq B)) (Num.C.mul c B))
       (Num.C.sub (Num.C.mul a (sq (Num.C.add B (shifted c q)))) (offset c q)) := by
   have expanded :
@@ -7877,10 +7877,10 @@ theorem complete_square (a c B : Num.C) (ha : Num.C.Apart a) :
       (Num.C.sub (Num.C.mul a (sq (Num.C.add B (shifted c (Num.C.recip a ha))))) (offset c (Num.C.recip a ha))) :=
   complete_square_with_inverse a c B (Num.C.recip a ha) (Num.C.mul_recip a ha)
 
-private def source (lam F : Num.C) : Num.C := Num.C.mul (Num.C.mul Num.C.i lam) F
+def source (lam F : Num.C) : Num.C := Num.C.mul (Num.C.mul Num.C.i lam) F
 
 /-- The reciprocal of the stationary coefficient after its constant factors cancel. -/
-private def stationaryInverse (κ D : Num.C) (hD : Num.C.Apart D) : Num.C := Num.C.mul (sq κ) (Num.C.recip D hD)
+def stationaryInverse (κ D : Num.C) (hD : Num.C.Apart D) : Num.C := Num.C.mul (sq κ) (Num.C.recip D hD)
 
 theorem stationary_point (κ lam D F : Num.C) (hD : Num.C.Apart D) :
     Num.C.eq (Num.C.mul (Num.C.neg (source lam F)) (stationaryInverse κ D hD))
@@ -7907,13 +7907,13 @@ theorem leftover (κ lam D F : Num.C) (hD : Num.C.Apart D) :
   exact Num.C.eq_trans regroup
     (Num.C.eq_trans (Num.C.mul_congr hi (Num.C.eq_refl _)) (Alg.one_mul Alg.ComplexRing result))
 
-private def quadraticCoefficient (κ D : Num.C) (hκ : Num.C.Apart κ) : Num.C :=
+def quadraticCoefficient (κ D : Num.C) (hκ : Num.C.Apart κ) : Num.C :=
   Num.C.mul half (Num.C.mul D (sq (Num.C.recip κ hκ)))
 
-private def quadraticInverse (κ D : Num.C) (hD : Num.C.Apart D) : Num.C :=
+def quadraticInverse (κ D : Num.C) (hD : Num.C.Apart D) : Num.C :=
   Num.C.mul (Num.C.ofQ (Const.nat 2)) (stationaryInverse κ D hD)
 
-private theorem quadratic_mul_inverse (κ D : Num.C) (hκ : Num.C.Apart κ) (hD : Num.C.Apart D) :
+theorem quadratic_mul_inverse (κ D : Num.C) (hκ : Num.C.Apart κ) (hD : Num.C.Apart D) :
     Num.C.eq (Num.C.mul (quadraticCoefficient κ D hκ) (quadraticInverse κ D hD)) Num.C.one := by
   have regroup :
       Num.C.eq (Num.C.mul (quadraticCoefficient κ D hκ) (quadraticInverse κ D hD))
@@ -8184,7 +8184,7 @@ section ExactCircle
 
 open Num
 
-private theorem norm_sub_one (s : Num.C) :
+theorem norm_sub_one (s : Num.C) :
     R.eq (R.sub (Num.C.normSq (Num.C.sub s Num.C.one)) (Num.C.normSq s))
       (R.sub R.one (R.add s.re s.re)) :=
   Alg.proveR [s.re, s.im]
@@ -8211,7 +8211,7 @@ theorem exact_squared_distances_iff (s : Num.C) :
       (R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr hsum)) (R.add_neg _)))
 
 set_option maxHeartbeats 2000000 in
-private theorem norm_mul (x y : Num.C) :
+theorem norm_mul (x y : Num.C) :
     R.eq (Num.C.normSq (Num.C.mul x y)) (R.mul (Num.C.normSq x) (Num.C.normSq y)) :=
   let a := Alg.e 0
   let b := Alg.e 1
@@ -8304,35 +8304,35 @@ namespace UEF.Ch27
 
 open UEF.Num
 
-private def i0 : Fin 4 := ⟨0, by decide⟩
-private def i1 : Fin 4 := ⟨1, by decide⟩
-private def i2 : Fin 4 := ⟨2, by decide⟩
-private def i3 : Fin 4 := ⟨3, by decide⟩
+def i0 : Fin 4 := ⟨0, by decide⟩
+def i1 : Fin 4 := ⟨1, by decide⟩
+def i2 : Fin 4 := ⟨2, by decide⟩
+def i3 : Fin 4 := ⟨3, by decide⟩
 
-private def sum4 (f : Fin 4 → R) : R :=
+def sum4 (f : Fin 4 → R) : R :=
   R.add (R.add (R.add (f i0) (f i1)) (f i2)) (f i3)
 
-private def dot4 (p A : Fin 4 → R) : R :=
+def dot4 (p A : Fin 4 → R) : R :=
   sum4 (fun j => R.mul (p j) (A j))
 
-private def curlEntry (p A : Fin 4 → R) (j k : Fin 4) : R :=
+def curlEntry (p A : Fin 4 → R) (j k : Fin 4) : R :=
   R.sub (R.mul (p j) (A k)) (R.mul (p k) (A j))
 
-private theorem sum4_nonneg (f : Fin 4 → R) (h : ∀ j, R.le R.zero (f j)) :
+theorem sum4_nonneg (f : Fin 4 → R) (h : ∀ j, R.le R.zero (f j)) :
     R.le R.zero (sum4 f) :=
   R.add_nonneg (R.add_nonneg (R.add_nonneg (h i0) (h i1)) (h i2)) (h i3)
 
-private theorem normSq_nonneg (p : Fin 4 → R) : R.le R.zero (dot4 p p) :=
+theorem normSq_nonneg (p : Fin 4 → R) : R.le R.zero (dot4 p p) :=
   sum4_nonneg _ (fun j => R.sq_nonneg (p j))
 
-private def exprSum4 (f : Nat → Alg.Ex) : Alg.Ex := f 0 + f 1 + f 2 + f 3
+def exprSum4 (f : Nat → Alg.Ex) : Alg.Ex := f 0 + f 1 + f 2 + f 3
 
-private def exprDot4 (p A : Nat → Alg.Ex) : Alg.Ex :=
+def exprDot4 (p A : Nat → Alg.Ex) : Alg.Ex :=
   exprSum4 fun j => p j * A j
 
-private def exprNormSq (p : Nat → Alg.Ex) : Alg.Ex := exprDot4 p p
+def exprNormSq (p : Nat → Alg.Ex) : Alg.Ex := exprDot4 p p
 
-private def components (v : Fin 4 → R) : List R := [v i0, v i1, v i2, v i3]
+def components (v : Fin 4 → R) : List R := [v i0, v i1, v i2, v i3]
 
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 2000000 in
@@ -8350,12 +8350,12 @@ theorem step9_curl (p A : Fin 4 → R) :
      exprNormSq x * exprNormSq y - exprDot4 x y * exprDot4 x y)
     rfl
 
-private def transverse (p A : Fin 4 → R) (c : R) : Fin 4 → R :=
+def transverse (p A : Fin 4 → R) (c : R) : Fin 4 → R :=
   fun j => R.sub (A j) (R.mul c (p j))
 
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 2000000 in
-private theorem transverse_dot (p A : Fin 4 → R) (c : R) :
+theorem transverse_dot (p A : Fin 4 → R) (c : R) :
     R.eq (dot4 p (transverse p A c)) (R.sub (dot4 p A) (R.mul c (dot4 p p))) :=
   Alg.proveR (components p ++ components A ++ [c])
     (let x := fun n => Alg.e n
@@ -8367,7 +8367,7 @@ private theorem transverse_dot (p A : Fin 4 → R) (c : R) :
 
 set_option maxRecDepth 5000 in
 set_option maxHeartbeats 2000000 in
-private theorem transverse_norm (p A : Fin 4 → R) (c : R) :
+theorem transverse_norm (p A : Fin 4 → R) (c : R) :
     R.eq (dot4 (transverse p A c) (transverse p A c))
       (R.add (R.sub (dot4 A A) (R.mul c (dot4 p A)))
         (R.mul c (R.sub (R.mul c (dot4 p p)) (dot4 p A)))) :=
@@ -8405,7 +8405,7 @@ theorem mass_pos (g lam κ : R) (hg : R.Pos g) (hl : R.Pos lam) (hk : R.Pos κ) 
     Nonempty (R.Pos (R.mul (R.mul g lam) κ)) :=
   Gauge.mass_pos g lam κ hg hl hk
 
-private def twoPos : R.Pos (R.ofQ (Const.nat 2)) := ⟨1, by decide⟩
+def twoPos : R.Pos (R.ofQ (Const.nat 2)) := ⟨1, by decide⟩
 
 theorem step10 (g lam κ dA2 AT2 : R) (hg : R.Apart g) :
     let half := R.ofQ (S6.fr 1 2)
@@ -8464,18 +8464,18 @@ open UEF.Num
 /-- The sixteen subsets of the four coordinate directions, encoded by their bits. -/
 abbrev Form4 := Fin 16 → R
 
-private def indices : List (Fin 16) := List.ofFn id
+def indices : List (Fin 16) := List.ofFn id
 
-private def members (I : Fin 16) : List (Fin 4) :=
+def members (I : Fin 16) : List (Fin 4) :=
   ([⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩] : List (Fin 4)).filter
     fun j => (I.val / 2 ^ j.val) % 2 == 1
 
-private def card (I : Fin 16) : Nat := (members I).length
+def card (I : Fin 16) : Nat := (members I).length
 
-private def compl (I : Fin 16) : Fin 16 :=
+def compl (I : Fin 16) : Fin 16 :=
   ⟨15 - I.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide)⟩
 
-private theorem compl_compl : ∀ I : Fin 16, compl (compl I) = I := by decide +kernel
+theorem compl_compl : ∀ I : Fin 16, compl (compl I) = I := by decide +kernel
 
 def inv (I J : Fin 16) : Nat :=
   ((members I).flatMap fun i => (members J).filter fun j => j.val < i.val).length
@@ -8483,19 +8483,19 @@ def inv (I J : Fin 16) : Nat :=
 def sgn (I J : Fin 16) : Z :=
   if inv I J % 2 = 0 then Z.one else Z.neg Z.one
 
-private def integer (z : Z) : R := R.ofQ (Q.ofZ z)
+def integer (z : Z) : R := R.ofQ (Q.ofZ z)
 
-private theorem integer_congr {a b : Z} (h : Z.eq a b) : R.eq (integer a) (integer b) :=
+theorem integer_congr {a b : Z} (h : Z.eq a b) : R.eq (integer a) (integer b) :=
   R.ofQ_congr (Z.eq_trans (Z.scale_one _) (Z.eq_trans h (Z.eq_symm (Z.scale_one _))))
 
-private theorem integer_mul (a b : Z) : R.eq (R.mul (integer a) (integer b)) (integer (Z.mul a b)) :=
+theorem integer_mul (a b : Z) : R.eq (R.mul (integer a) (integer b)) (integer (Z.mul a b)) :=
   R.eq_of_seq fun _ => Q.eq_refl _
 
 def star (α : Form4) : Form4 := fun J => R.mul (integer (sgn (compl J) J)) (α (compl J))
 
-private def sum (xs : List R) : R := xs.foldr R.add R.zero
+def sum (xs : List R) : R := xs.foldr R.add R.zero
 
-private theorem sum_reverseAux : ∀ xs acc : List R,
+theorem sum_reverseAux : ∀ xs acc : List R,
     R.eq (sum (List.reverseAux xs acc)) (R.add (sum xs) (sum acc))
   | [], acc => R.eq_symm (Alg.zero_add Alg.RR (sum acc))
   | x :: xs, acc =>
@@ -8503,15 +8503,15 @@ private theorem sum_reverseAux : ∀ xs acc : List R,
       (Alg.proveR [sum xs, x, sum acc] (Alg.e 0 + (Alg.e 1 + Alg.e 2))
         ((Alg.e 1 + Alg.e 0) + Alg.e 2) rfl)
 
-private theorem sum_reverse (xs : List R) : R.eq (sum xs.reverse) (sum xs) :=
+theorem sum_reverse (xs : List R) : R.eq (sum xs.reverse) (sum xs) :=
   R.eq_trans (sum_reverseAux xs []) (R.add_zero _)
 
-private theorem map_reverseAux {α : Type} (f : α → R) : ∀ xs acc : List α,
+theorem map_reverseAux {α : Type} (f : α → R) : ∀ xs acc : List α,
     (List.reverseAux xs acc).map f = List.reverseAux (xs.map f) (acc.map f)
   | [], _ => rfl
   | x :: xs, acc => map_reverseAux f xs (x :: acc)
 
-private theorem sum_map_congr {α : Type} {f g : α → R} (h : ∀ a, R.eq (f a) (g a)) :
+theorem sum_map_congr {α : Type} {f g : α → R} (h : ∀ a, R.eq (f a) (g a)) :
     ∀ xs : List α, R.eq (sum (xs.map f)) (sum (xs.map g))
   | [] => R.eq_refl _
   | x :: xs => R.add_congr (h x) (sum_map_congr h xs)
@@ -8539,7 +8539,7 @@ theorem star_star_apply (α : Form4) (J : Fin 16) :
     (R.mul_congr (integer_mul _ _) (R.eq_refl _))
 
 /-- The sign of the double star in odd degrees. -/
-private theorem star_star_neg (α : Form4) (J : Fin 16)
+theorem star_star_neg (α : Form4) (J : Fin 16)
     (h : Z.eq (Z.mul (sgn (compl J) J) (sgn J (compl J))) (Z.neg Z.one)) :
     R.eq (star (star α) J) (R.neg (α J)) :=
   R.eq_trans (star_star_apply α J)
@@ -8613,7 +8613,7 @@ section RealResidualsSource
 
 namespace UEF.Num.R
 
-private theorem fraction_max_le {a b c : Q} (ha : Q.le a c) (hb : Q.le b c) :
+theorem fraction_max_le {a b c : Q} (ha : Q.le a c) (hb : Q.le b c) :
     Q.le (K7x.max a b) c := by
   unfold K7x.max
   split
@@ -8794,7 +8794,7 @@ def HasDerivAt (f : R → R) (d x : R) : Prop :=
   ∀ ε, Pos ε → ∃ δ, Nonempty (Pos δ) ∧
     ∀ h, le (abs h) δ → le (abs (sub (sub (f (add x h)) (f x)) (mul d h))) (mul ε (abs h))
 
-private theorem affine_remainder (a b d x h : R) :
+theorem affine_remainder (a b d x h : R) :
     eq (sub (sub (add (mul (add x h) a) b) (add (mul x a) b)) (mul d h)) (mul (sub a d) h) :=
   Alg.proveR [a, b, d, x, h]
     (((Alg.e 3 + Alg.e 4) * Alg.e 0 + Alg.e 1) - (Alg.e 3 * Alg.e 0 + Alg.e 1) - Alg.e 2 * Alg.e 4)
@@ -8824,7 +8824,7 @@ theorem affine_derivative_eq (a b d x : R) (hd : HasDerivAt (fun t => add (mul t
   exact Alg.eq_of_sub Alg.RR
     ((abs_eq_zero_iff _).mp (le_antisymm small (abs_nonneg _)))
 
-private theorem nonpos_of_square_zero {x : R} (h : eq (mul x x) zero) : le x zero :=
+theorem nonpos_of_square_zero {x : R} (h : eq (mul x x) zero) : le x zero :=
   le_zero_of_forall_positive fun ε hε => by
     let δ := sub x ε
     let half := ofQ (S6.fr 1 2)
@@ -9241,7 +9241,7 @@ structure Measure where
 def max7 (f : Fin 7 → Int) : Int :=
   max (f 0) (max (f 1) (max (f 2) (max (f 3) (max (f 4) (max (f 5) (f 6))))))
 
-private theorem sub_zero_iff_le {a b : Nat} : a - b = 0 ↔ a ≤ b := by
+theorem sub_zero_iff_le {a b : Nat} : a - b = 0 ↔ a ≤ b := by
   constructor
   · intro zero
     cases Nat.le_total a b with
@@ -9264,34 +9264,34 @@ private theorem sub_zero_iff_le {a b : Nat} : a - b = 0 ↔ a ≤ b := by
         rfl
     exact e ▸ allOffsets k
 
-private theorem subNatNat_nonneg (a b : Nat) : Int.NonNeg (Int.subNatNat a b) ↔ b ≤ a := by
+theorem subNatNat_nonneg (a b : Nat) : Int.NonNeg (Int.subNatNat a b) ↔ b ≤ a := by
   unfold Int.subNatNat
   cases h : b - a with
   | zero => exact ⟨fun _ => sub_zero_iff_le.mp h, fun _ => Int.NonNeg.mk _⟩
   | succ n =>
     exact ⟨(fun hp => nomatch hp), fun hh => Nat.noConfusion (h.symm.trans (sub_zero_iff_le.mpr hh))⟩
 
-private theorem le_ofNat_ofNat (a b : Nat) : Int.ofNat a ≤ Int.ofNat b ↔ a ≤ b := by
+theorem le_ofNat_ofNat (a b : Nat) : Int.ofNat a ≤ Int.ofNat b ↔ a ≤ b := by
   cases a with
   | zero =>
     exact ⟨fun _ => Nat.zero_le b, fun _ => by
       cases b <;> exact Int.NonNeg.mk _⟩
   | succ a => exact subNatNat_nonneg b a.succ
 
-private theorem le_negSucc_negSucc (a b : Nat) : Int.negSucc a ≤ Int.negSucc b ↔ b ≤ a :=
+theorem le_negSucc_negSucc (a b : Nat) : Int.negSucc a ≤ Int.negSucc b ↔ b ≤ a :=
   ⟨fun h => Nat.le_of_succ_le_succ ((subNatNat_nonneg a.succ b.succ).mp h),
     fun h => (subNatNat_nonneg a.succ b.succ).mpr (Nat.succ_le_succ h)⟩
 
-private theorem not_ofNat_le_negSucc (a b : Nat) : ¬ Int.ofNat a ≤ Int.negSucc b := by
+theorem not_ofNat_le_negSucc (a b : Nat) : ¬ Int.ofNat a ≤ Int.negSucc b := by
   intro h
   cases a with
   | zero => nomatch h
   | succ n => nomatch h
 
-private theorem negSucc_le_ofNat (a b : Nat) : Int.negSucc a ≤ Int.ofNat b :=
+theorem negSucc_le_ofNat (a b : Nat) : Int.negSucc a ≤ Int.ofNat b :=
   Int.NonNeg.mk _
 
-private theorem int_le_trans {a b c : Int} (hab : a ≤ b) (hbc : b ≤ c) : a ≤ c := by
+theorem int_le_trans {a b c : Int} (hab : a ≤ b) (hbc : b ≤ c) : a ≤ c := by
   cases a <;> cases b <;> cases c
   all_goals first
     | exact (le_ofNat_ofNat _ _).mpr (Nat.le_trans ((le_ofNat_ofNat _ _).mp hab) ((le_ofNat_ofNat _ _).mp hbc))
@@ -9301,7 +9301,7 @@ private theorem int_le_trans {a b c : Int} (hab : a ≤ b) (hbc : b ≤ c) : a �
     | exact (not_ofNat_le_negSucc _ _ hab).elim
     | exact (not_ofNat_le_negSucc _ _ hbc).elim
 
-private theorem int_le_total (a b : Int) : a ≤ b ∨ b ≤ a := by
+theorem int_le_total (a b : Int) : a ≤ b ∨ b ≤ a := by
   cases a with
   | ofNat a =>
     cases b with
@@ -9316,12 +9316,12 @@ private theorem int_le_total (a b : Int) : a ≤ b ∨ b ≤ a := by
       exact (Nat.le_total b a).elim
         (fun h => Or.inl ((le_negSucc_negSucc a b).mpr h)) (fun h => Or.inr ((le_negSucc_negSucc b a).mpr h))
 
-private theorem int_le_refl (a : Int) : a ≤ a :=
+theorem int_le_refl (a : Int) : a ≤ a :=
   match a with
   | .ofNat a => (le_ofNat_ofNat a a).mpr (Nat.le_refl a)
   | .negSucc a => (le_negSucc_negSucc a a).mpr (Nat.le_refl a)
 
-private theorem int_le_antisymm {a b : Int} (h : a ≤ b) (g : b ≤ a) : a = b := by
+theorem int_le_antisymm {a b : Int} (h : a ≤ b) (g : b ≤ a) : a = b := by
   cases a <;> cases b
   all_goals first
     | exact congrArg Int.ofNat (Nat.le_antisymm ((le_ofNat_ofNat _ _).mp h) ((le_ofNat_ofNat _ _).mp g))
@@ -9329,7 +9329,7 @@ private theorem int_le_antisymm {a b : Int} (h : a ≤ b) (g : b ≤ a) : a = b 
     | exact (not_ofNat_le_negSucc _ _ h).elim
     | exact (not_ofNat_le_negSucc _ _ g).elim
 
-private theorem int_max_le {a b c : Int} : max a b ≤ c ↔ a ≤ c ∧ b ≤ c := by
+theorem int_max_le {a b c : Int} : max a b ≤ c ↔ a ≤ c ∧ b ≤ c := by
   change (if a ≤ b then b else a) ≤ c ↔ _
   by_cases hab : a ≤ b
   · rw [if_pos hab]
@@ -9338,7 +9338,7 @@ private theorem int_max_le {a b c : Int} : max a b ≤ c ↔ a ≤ c ∧ b ≤ c
     have hba := (int_le_total a b).resolve_left hab
     exact ⟨fun h => ⟨h, int_le_trans hba h⟩, And.left⟩
 
-private theorem int_pos_of_nonneg_ne_zero {a : Int} (h : 0 ≤ a) (ne : a ≠ 0) : 0 < a := by
+theorem int_pos_of_nonneg_ne_zero {a : Int} (h : 0 ≤ a) (ne : a ≠ 0) : 0 < a := by
   cases a with
   | ofNat n =>
     cases n with
@@ -9786,15 +9786,15 @@ def coordinate (x : K7x.Seven α) : Fin 7 → α
   | ⟨6, _⟩ => x.x₇
   | ⟨n + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 n) h).elim
 
-private def first : Fin 7 := ⟨0, by decide⟩
-private def second : Fin 7 := ⟨1, by decide⟩
-private def third : Fin 7 := ⟨2, by decide⟩
-private def fourth : Fin 7 := ⟨3, by decide⟩
-private def fifth : Fin 7 := ⟨4, by decide⟩
-private def sixth : Fin 7 := ⟨5, by decide⟩
-private def seventh : Fin 7 := ⟨6, by decide⟩
+def first : Fin 7 := ⟨0, by decide⟩
+def second : Fin 7 := ⟨1, by decide⟩
+def third : Fin 7 := ⟨2, by decide⟩
+def fourth : Fin 7 := ⟨3, by decide⟩
+def fifth : Fin 7 := ⟨4, by decide⟩
+def sixth : Fin 7 := ⟨5, by decide⟩
+def seventh : Fin 7 := ⟨6, by decide⟩
 
-private theorem at_zero (x : Defects) (h : Zero x) : ∀ i, Q.eq (coordinate x i) Q.zero
+theorem at_zero (x : Defects) (h : Zero x) : ∀ i, Q.eq (coordinate x i) Q.zero
   | ⟨0, _⟩ => h.1
   | ⟨1, _⟩ => h.2.1
   | ⟨2, _⟩ => h.2.2.1
@@ -9804,7 +9804,7 @@ private theorem at_zero (x : Defects) (h : Zero x) : ∀ i, Q.eq (coordinate x i
   | ⟨6, _⟩ => h.2.2.2.2.2.2
   | ⟨n + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 n) h).elim
 
-private theorem zero_of_coordinates (x : Defects)
+theorem zero_of_coordinates (x : Defects)
     (h : ∀ i, Q.eq (coordinate x i) Q.zero) : Zero x :=
   ⟨h first, h second, h third, h fourth, h fifth, h sixth, h seventh⟩
 
@@ -9846,7 +9846,7 @@ def max7 (f : Fin 7 → Q) : Q :=
   K7x.max (f first) (K7x.max (f second) (K7x.max (f third) (K7x.max (f fourth)
     (K7x.max (f fifth) (K7x.max (f sixth) (f seventh))))))
 
-private theorem max_le {a b c : Q} : Q.le (K7x.max a b) c ↔ Q.le a c ∧ Q.le b c :=
+theorem max_le {a b c : Q} : Q.le (K7x.max a b) c ↔ Q.le a c ∧ Q.le b c :=
   ⟨fun h => ⟨Q.le_trans (K7x.le_max_left a b) h, Q.le_trans (K7x.le_max_right a b) h⟩,
    fun h => if hab : Q.le a b then
        by unfold K7x.max; rw [if_pos hab]; exact h.2
@@ -9880,7 +9880,7 @@ theorem le_max7 (f : Fin 7 → Q) (i : Fin 7) : Q.le (f i) (max7 f) :=
 
 def ground : Defects := ⟨Q.zero, Q.zero, Q.zero, Q.zero, Q.zero, Q.zero, Q.zero⟩
 
-private theorem ground_zero : Zero ground :=
+theorem ground_zero : Zero ground :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 structure Flow where
@@ -9950,27 +9950,27 @@ namespace UEF.Logic.K7
 
 open Num
 
-private abbrev integerRatio (a : Int) : Q := Q.ofZ (integerPair a)
+abbrev integerRatio (a : Int) : Q := Q.ofZ (integerPair a)
 
-private theorem integer_ratio_add (a b : Int) :
+theorem integer_ratio_add (a b : Int) :
     Q.eq (Q.add (integerRatio a) (integerRatio b)) (integerRatio (a + b)) := by
   have h := integer_pair_represents (Z.add (integerPair a) (integerPair b))
   rw [integer_value_add, integer_pair_value, integer_pair_value] at h
   exact Q.eq_of_num (Z.eq_trans (Z.add_congr (Z.scale_one _) (Z.scale_one _)) h) rfl
 
-private theorem integer_ratio_mul (a b : Int) :
+theorem integer_ratio_mul (a b : Int) :
     Q.eq (Q.mul (integerRatio a) (integerRatio b)) (integerRatio (a * b)) := by
   have h := integer_pair_represents (Z.mul (integerPair a) (integerPair b))
   rw [integer_value_mul, integer_pair_value, integer_pair_value] at h
   exact Q.eq_of_num h rfl
 
-private theorem integer_ratio_neg (a : Int) :
+theorem integer_ratio_neg (a : Int) :
     Q.eq (Q.neg (integerRatio a)) (integerRatio (-a)) := by
   have h := integer_pair_represents (Z.neg (integerPair a))
   rw [integer_value_neg, integer_pair_value] at h
   exact Q.eq_of_num h rfl
 
-private theorem integer_ratio_le (a b : Int) : a ≤ b ↔ Q.le (integerRatio a) (integerRatio b) := by
+theorem integer_ratio_le (a b : Int) : a ≤ b ↔ Q.le (integerRatio a) (integerRatio b) := by
   have subValue : integerValue (Z.sub (integerPair b) (integerPair a)) = b - a := by
     rw [Z.sub, integer_value_add, integer_value_neg, integer_pair_value, integer_pair_value,
       Int.sub_eq_add_neg]
@@ -9984,7 +9984,7 @@ private theorem integer_ratio_le (a b : Int) : a ≤ b ↔ Q.le (integerRatio a)
     fun h => Z.le_congr (Z.eq_symm (Z.scale_one _)) (Z.eq_symm (Z.scale_one _)) (ordered.mpr h),
     fun h => ordered.mp (Z.le_congr (Z.scale_one _) (Z.scale_one _) h)⟩
 
-private theorem integer_ratio_lt {a b : Int} (h : a < b) : Q.lt (integerRatio a) (integerRatio b) := by
+theorem integer_ratio_lt {a b : Int} (h : a < b) : Q.lt (integerRatio a) (integerRatio b) := by
   intro hba
   have shifted := (integer_ratio_le (a + 1) b).mp h
   have hadd := Q.le_congr (Q.eq_symm (integer_ratio_add a 1)) (Q.eq_refl _) (Q.le_trans shifted hba)
@@ -10024,9 +10024,9 @@ section RealDerivativeSource
 
 namespace UEF.Num.R
 
-private def half : R := ofQ (S6.fr 1 2)
+def half : R := ofQ (S6.fr 1 2)
 
-private def halfPos : Pos half := ⟨5, by decide⟩
+def halfPos : Pos half := ⟨5, by decide⟩
 
 theorem le_abs (x : R) : le x (abs x) := le_max_left _ _
 
@@ -10037,7 +10037,7 @@ theorem abs_add_le (x y : R) : le (abs (add x y)) (add (abs x) (abs y)) :=
     (le_congr (Alg.proveR [x, y] ((-Alg.e 0) + (-Alg.e 1)) (-(Alg.e 0 + Alg.e 1)) rfl)
       (eq_refl _) (add_le_add (neg_le_abs x) (neg_le_abs y)))
 
-private theorem mul_le_abs_mul (x y : R) : le (mul x y) (mul (abs x) (abs y)) := by
+theorem mul_le_abs_mul (x y : R) : le (mul x y) (mul (abs x) (abs y)) := by
   let a := abs x
   let b := abs y
   have hp₁ : le zero (add a x) := le_congr (eq_refl _)
@@ -10114,12 +10114,12 @@ theorem le_of_square_le_square {a b : R} (ha : le zero a) (hb : le zero b)
   exact le_congr (eq_refl _) (Alg.proveR [b, ε] ((Alg.e 0 + Alg.e 1) - Alg.e 0) (Alg.e 1) rfl)
     (add_le_add hac (le_refl (neg b)))
 
-private def scale_half_pos {x : R} (p : Pos x) : Pos (mul half x) := halfPos.mul p
+def scale_half_pos {x : R} (p : Pos x) : Pos (mul half x) := halfPos.mul p
 
-private theorem twice_half (x : R) : eq (add (mul half x) (mul half x)) x :=
+theorem twice_half (x : R) : eq (add (mul half x) (mul half x)) x :=
   Alg.proveR [x] (Alg.k (S6.fr 1 2) * Alg.e 0 + Alg.k (S6.fr 1 2) * Alg.e 0) (Alg.e 0) rfl
 
-private theorem bounded_radius {x y : R} (px : Pos x) (py : Pos y) :
+theorem bounded_radius {x y : R} (px : Pos x) (py : Pos y) :
     ∃ δ, Nonempty (Pos δ) ∧ le δ x ∧ le δ y :=
   let n := px.N + py.N
   ⟨ofQ (Q.inv n), ⟨positive_inv n⟩,
@@ -10190,10 +10190,10 @@ theorem HasDerivAt.constant_rule {f : R → R} (x c : R) (h : ∀ y, eq (f y) c)
   exact le_congr (eq_symm ((abs_eq_zero_iff _).mpr e)) (eq_refl _)
     (mul_nonneg hε.nonneg (abs_nonneg t))
 
-private theorem seq_bound (x : R) : le x (ofQ (Q.over (kbound x) 0)) :=
+theorem seq_bound (x : R) : le x (ofQ (Q.over (kbound x) 0)) :=
   fun n => Q.le_trans (seq_le x n) (le_refl (ofQ (Q.over (kbound x) 0)) n)
 
-private theorem radius_for_product (x ε : R) (hε : Pos ε) :
+theorem radius_for_product (x ε : R) (hε : Pos ε) :
     ∃ δ, Nonempty (Pos δ) ∧ le δ one ∧ le (mul δ x) ε := by
   let k := kbound x
   let n := k * (hε.N + 1)
@@ -10208,7 +10208,7 @@ private theorem radius_for_product (x ε : R) (hε : Pos ε) :
   intro m
   exact Q.le_trans hscale (le_refl (ofQ (Q.inv hε.N)) m)
 
-private theorem remainder_add (fx f₀ gx g₀ a b h : R) :
+theorem remainder_add (fx f₀ gx g₀ a b h : R) :
     eq (sub (sub (add fx gx) (add f₀ g₀)) (mul (add a b) h))
       (add (sub (sub fx f₀) (mul a h)) (sub (sub gx g₀) (mul b h))) :=
   Alg.proveR [fx, f₀, gx, g₀, a, b, h]
@@ -10234,7 +10234,7 @@ theorem HasDerivAt.add_rule {f g : R → R} {a b x : R}
     (eq_trans (eq_symm (Alg.right_distrib Alg.RR η η (abs h)))
       (mul_congr (twice_half ε) (eq_refl _))) (le_trans (abs_add_le r s) hb)
 
-private theorem increment_bound (u d h η : R) (hη : le η one)
+theorem increment_bound (u d h η : R) (hη : le η one)
     (hr : le (abs (sub u (mul d h))) (mul η (abs h))) :
     le (abs u) (mul (add (abs d) one) (abs h)) := by
   let r := sub u (mul d h)
@@ -10244,7 +10244,7 @@ private theorem increment_bound (u d h η : R) (hη : le η one)
   exact le_congr (abs_congr hs) (eq_symm (Alg.right_distrib Alg.RR (abs d) one (abs h)))
     (le_trans (abs_add_le (mul d h) r) ht)
 
-private theorem product_remainder (f₀ g₀ u v a b h : R) :
+theorem product_remainder (f₀ g₀ u v a b h : R) :
     eq (sub (sub (mul (add f₀ u) (add g₀ v)) (mul f₀ g₀)) (mul (add (mul a g₀) (mul f₀ b)) h))
       (add (add (mul (sub u (mul a h)) g₀) (mul f₀ (sub v (mul b h)))) (mul u v)) :=
   Alg.proveR [f₀, g₀, u, v, a, b, h]
@@ -10523,10 +10523,10 @@ namespace UEF.Fields
 open Num
 open Num.R (add neg mul sub le eq zero one finiteSum)
 
-private def half : R := R.ofQ (S6.fr 1 2)
-private def sq (x : R) : R := mul x x
+def half : R := R.ofQ (S6.fr 1 2)
+def sq (x : R) : R := mul x x
 
-private theorem abs_cross_bound (x y : R) :
+theorem abs_cross_bound (x y : R) :
     le (R.abs (mul x y)) (mul half (add (sq x) (sq y))) := by
   have half_nonneg : le zero half := R.ofQ_le_ofQ (by decide)
   apply R.max_le
@@ -10549,7 +10549,7 @@ theorem pair_bound (m x y : R) :
   exact R.le_congr (R.eq_refl _) (R.eq_symm (R.mul_assoc m x y))
     (R.le_trans (R.neg_le_neg h) (R.neg_abs_le mx))
 
-private def off [DecidableEq α] (a b : α) (x : R) : R := if b = a then zero else x
+def off [DecidableEq α] (a b : α) (x : R) : R := if b = a then zero else x
 
 theorem row_split [DecidableEq α] (xs : List α) (hn : xs.Nodup) (f : α → R) (a : α) (ha : a ∈ xs) :
     eq (finiteSum xs f) (add (f a) (finiteSum xs (fun b => off a b (f b)))) := by
@@ -10694,9 +10694,9 @@ def dot (xs : List α) (p A : α → R) : R := finiteSum xs (fun j => mul (p j) 
 def kernel (xs : List α) (p A : α → R) : α → R :=
   fun j => sub (mul (dot xs p p) (A j)) (mul (dot xs p A) (p j))
 
-private def square (x : R) : R := mul x x
+def square (x : R) : R := mul x x
 
-private theorem kernel_inner (xs : List α) (p A : α → R) :
+theorem kernel_inner (xs : List α) (p A : α → R) :
     eq (dot xs A (kernel xs p A))
       (sub (mul (dot xs p p) (dot xs A A)) (square (dot xs p A))) := by
   let P := dot xs p p
@@ -10710,13 +10710,13 @@ private theorem kernel_inner (xs : List α) (p A : α → R) :
     (R.eq_trans (R.finiteSum_sub xs _ _)
       (R.add_congr (R.finiteSum_mul_left xs _ P) (R.neg_congr (R.finiteSum_mul_left xs _ C))))
 
-private theorem separate (xs : List α) (p A : α → R) :
+theorem separate (xs : List α) (p A : α → R) :
     eq (finiteSum xs (fun i => finiteSum xs (fun j => mul (p i) (A j))))
       (mul (finiteSum xs p) (finiteSum xs A)) :=
   R.eq_trans (R.finiteSum_congr fun i _ => R.finiteSum_mul_left xs A (p i))
     (R.finiteSum_mul_right xs p _)
 
-private theorem gram_as_squares (xs : List α) (p A : α → R) :
+theorem gram_as_squares (xs : List α) (p A : α → R) :
     eq (mul (R.ofQ (S6.fr 1 2)) (finiteSum xs (fun i => finiteSum xs (fun j =>
       square (sub (mul (p i) (A j)) (mul (A i) (p j)))))))
       (sub (mul (dot xs p p) (dot xs A A)) (square (dot xs p A))) := by
@@ -11916,8 +11916,8 @@ namespace UEF.Predictions
 open Num
 open Num.R (add mul le zero one)
 
-private def two : R := R.ofQ (Q.over 2 0)
-private theorem two_nonneg : le zero two := R.ofQ_le_ofQ (by decide)
+def two : R := R.ofQ (Q.over 2 0)
+theorem two_nonneg : le zero two := R.ofQ_le_ofQ (by decide)
 
 theorem prod_lower (A B K S C A0 B0 S0 C0 : R)
     (hA0 : le A0 A) (hB0 : le B0 B) (hS0 : le S0 S) (hC0 : le C0 C)
@@ -12404,7 +12404,7 @@ section FinitePeriodSource
 
 namespace UEF
 
-private theorem bounded_find (f : Nat → Nat) (s : Nat) :
+theorem bounded_find (f : Nat → Nat) (s : Nat) :
     ∀ n, (∃ i, i ≤ n ∧ f i = s) ∨ (∀ i, i ≤ n → f i ≠ s)
   | 0 => if h : f 0 = s then .inl ⟨0, Nat.le_refl _, h⟩
          else .inr fun _ hi => Nat.eq_zero_of_le_zero hi ▸ h
@@ -12417,24 +12417,24 @@ private theorem bounded_find (f : Nat → Nat) (s : Nat) :
       | .inl e => e ▸ h
       | .inr e => h' i (Nat.le_of_lt_succ e)
 
-private theorem finite_difference {a b : Nat} (h : a ≤ b) : ∃ d, b = d + a := by
+theorem finite_difference {a b : Nat} (h : a ≤ b) : ∃ d, b = d + a := by
   induction h with
   | refl => exact ⟨0, (Nat.zero_add a).symm⟩
   | step h ih =>
     obtain ⟨d, e⟩ := ih
     exact ⟨d + 1, (congrArg Nat.succ e).trans (Nat.succ_add d a).symm⟩
 
-private theorem add_fin_difference {a b : Nat} (h : a ≤ b) : b - a + a = b := by
+theorem add_fin_difference {a b : Nat} (h : a ≤ b) : b - a + a = b := by
   obtain ⟨d, rfl⟩ := finite_difference h
   rw [Num.N.sub_cancel]
 
-private theorem le_pred_of_lt {a b : Nat} (h : a < b) : a ≤ b - 1 := by
+theorem le_pred_of_lt {a b : Nat} (h : a < b) : a ≤ b - 1 := by
   obtain ⟨d, rfl⟩ := finite_difference (show a + 1 ≤ b from h)
   change a ≤ (d + a + 1) - 1
   rw [Num.N.sub_cancel]
   exact Nat.le_add_left _ _
 
-private theorem pos_fin_difference {a b : Nat} (h : a < b) : 0 < b - a := by
+theorem pos_fin_difference {a b : Nat} (h : a < b) : 0 < b - a := by
   obtain ⟨d, rfl⟩ := finite_difference (Nat.le_of_lt h)
   rw [Num.N.sub_cancel]
   apply Nat.pos_of_ne_zero
@@ -12442,9 +12442,9 @@ private theorem pos_fin_difference {a b : Nat} (h : a < b) : 0 < b - a := by
   rw [e, Nat.zero_add] at h
   exact Nat.lt_irrefl a h
 
-private def compress (s x : Nat) : Nat := if x < s then x else x - 1
+def compress (s x : Nat) : Nat := if x < s then x else x - 1
 
-private theorem compress_injective {s x y : Nat} (hx : x ≠ s) (hy : y ≠ s)
+theorem compress_injective {s x y : Nat} (hx : x ≠ s) (hy : y ≠ s)
     (h : compress s x = compress s y) : x = y := by
   by_cases hxs : x < s
   · by_cases hys : y < s
@@ -12463,7 +12463,7 @@ private theorem compress_injective {s x y : Nat} (hx : x ≠ s) (hy : y ≠ s)
       exact (add_fin_difference (Nat.lt_of_le_of_lt (Nat.zero_le s) hsx)).symm.trans
         ((congrArg (· + 1) he).trans (add_fin_difference (Nat.lt_of_le_of_lt (Nat.zero_le s) hsy)))
 
-private theorem bounded_pigeonhole : ∀ (n : Nat) (f : Nat → Nat),
+theorem bounded_pigeonhole : ∀ (n : Nat) (f : Nat → Nat),
     (∀ i, i ≤ n → f i < n) → ∃ i j, i < j ∧ j ≤ n ∧ f i = f j
   | 0, f, h => (Nat.not_lt_zero (f 0) (h 0 (Nat.le_refl _))).elim
   | n + 1, f, h => by
@@ -12537,7 +12537,7 @@ end UEF.Erdos
 
 namespace UEF.Elliptic
 
-private theorem divisor_range_mem (p : Nat) :
+theorem divisor_range_mem (p : Nat) :
     ∀ (n : Nat) (acc : List Nat), p < n ∨ p ∈ acc → p ∈ List.range.loop n acc
   | 0, _, .inl h => (Nat.not_lt_zero p h).elim
   | 0, _, .inr h => h
@@ -12698,7 +12698,7 @@ def transportDefects (family : Fin 7 → IntegralTransport rank) : Fin 7 → Log
 def transportProduct (family : Fin 7 → IntegralTransport rank) : Nat :=
   product (List.ofFn fun i => (family i).weight)
 
-private theorem product_nat_one (weights : List Nat) :
+theorem product_nat_one (weights : List Nat) :
     product weights = 1 ↔ ∀ w ∈ weights, w = 1 := by
   induction weights with
   | nil => exact ⟨(fun _ _ h => nomatch h), fun _ => rfl⟩
@@ -13113,10 +13113,10 @@ def scalarCurvatureProduct [Add K] (base fibre : K) : K := base + fibre
 theorem flat_scalar_curvature [AddCommMonoid K] (base : K) :
     scalarCurvatureProduct base 0 = base := AddCommMonoid.add_zero base
 
-private theorem divide_mul [Field K] (a b : K) (hb : b ≠ 0) : a / b * b = a := by
+theorem divide_mul [Field K] (a b : K) (hb : b ≠ 0) : a / b * b = a := by
   rw [Field.div_eq_mul_inv, Semiring.mul_assoc, Field.inv_mul_cancel hb, Semiring.mul_one]
 
-private theorem cancel_right [Field K] {a b c : K} (hc : c ≠ 0) (h : a * c = b * c) :
+theorem cancel_right [Field K] {a b c : K} (hc : c ≠ 0) (h : a * c = b * c) :
     a = b := by
   have he := congrArg (fun x => x * c⁻¹) h
   change a * c * c⁻¹ = b * c * c⁻¹ at he
@@ -13161,7 +13161,7 @@ theorem planck_power_coefficient [Field K] (normalization volume G₈ G₄ : K)
 def kkMassSquared (radius : Vector 4 Rat) (n : Mode) : Rat :=
   sum 4 fun i => ((n i : Rat) / radius i) ^ 2
 
-private theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
+theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
   rw [Semiring.pow_two]
   rcases Rat.le_total (a := 0) (b := x) with h | h
   · exact Rat.mul_nonneg h h
@@ -13170,7 +13170,7 @@ private theorem square_nonneg (x : Rat) : 0 ≤ x ^ 2 := by
     rw [he]
     exact Rat.mul_nonneg hn hn
 
-private theorem nonnegative_sum (n : Nat) (f : Fin n → Rat) (hf : ∀ i, 0 ≤ f i) :
+theorem nonnegative_sum (n : Nat) (f : Fin n → Rat) (hf : ∀ i, 0 ≤ f i) :
     0 ≤ sum n f ∧ (sum n f = 0 ↔ ∀ i, f i = 0) := by
   induction n with
   | zero =>
@@ -13301,7 +13301,7 @@ theorem embedU2_injective [Field K] :
     ∀ {A B : Matrix2 K}, embedU2 A = embedU2 B → A = B :=
   fun h => congrArg Block.plane h
 
-private theorem inverse_mul [Field K] (a b : K) (ha : a ≠ 0) (hb : b ≠ 0) :
+theorem inverse_mul [Field K] (a b : K) (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b)⁻¹ = a⁻¹ * b⁻¹ := by
   symm
   apply inv_unique (field_mul_nonzero ha hb)
@@ -13629,7 +13629,7 @@ def nonnegSup (f : α → R) : UpperReal :=
 def subReal (v : UpperReal) (y : R) : UpperReal :=
   ⟨fun b => v.bounds (R.add b y), fun h hab => v.upwards h (R.add_le_add hab (R.le_refl _))⟩
 
-private theorem bounds_congr (x : UpperReal) {a b : R} (h : R.eq a b) :
+theorem bounds_congr (x : UpperReal) {a b : R} (h : R.eq a b) :
     x.bounds a ↔ x.bounds b :=
   ⟨fun ha => x.upwards ha (R.le_of_eq h), fun hb => x.upwards hb (R.le_of_eq (R.eq_symm h))⟩
 
@@ -13664,7 +13664,7 @@ namespace UEF.Channels
 open Num
 open UpperReal (Same ofReal)
 
-private theorem abs_sub_zero_iff (a b : R) :
+theorem abs_sub_zero_iff (a b : R) :
     R.eq (R.abs (R.sub a b)) R.zero ↔ R.eq a b :=
   (R.abs_eq_zero_iff _).trans
     ⟨Alg.eq_of_sub Alg.RR, fun he =>
@@ -13908,7 +13908,7 @@ theorem mem_indices : ∀ i : Fin 7, i ∈ indices :=
     (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))
     (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))
 
-private def firstChannel : Fin 7 := ⟨0, by decide⟩
+def firstChannel : Fin 7 := ⟨0, by decide⟩
 
 theorem counterfactual {ClassicalObject : Fin 7 → Type v} (bs : ∀ i, Bridge State (ClassicalObject i)) (s : State) (i : Fin 7)
     (fails : ¬ (bs i).claim ((bs i).proj s)) :
@@ -13954,7 +13954,7 @@ theorem K7.certifiable_iff (k : K7) {x : ChannelVector} (h : Nonneg x) (i : Fin 
 def LocallyZero (f : Num.R → Num.R) (t : Num.R) : Prop :=
   ∃ δ, Nonempty (Num.R.Pos δ) ∧ ∀ s, Num.R.le (Num.R.abs (Num.R.sub s t)) δ → Num.R.eq (f s) Num.R.zero
 
-private theorem LocallyZero.at_point {f : Num.R → Num.R} {t : Num.R} (h : LocallyZero f t) :
+theorem LocallyZero.at_point {f : Num.R → Num.R} {t : Num.R} (h : LocallyZero f t) :
     Num.R.eq (f t) Num.R.zero := by
   obtain ⟨δ, ⟨hδ⟩, hf⟩ := h
   exact hf t (Num.R.le_trans (Num.R.le_of_eq ((Num.R.abs_eq_zero_iff _).mpr (Num.R.add_neg t))) hδ.nonneg)
@@ -14025,7 +14025,7 @@ theorem sum_pos_of (x : ChannelVector) (hn : Nonneg x) (hne : ¬ IsZero x) :
   fun hs => hne fun i => R.le_antisymm
     (R.le_trans (R.le_finiteSum_of_mem (mem_indices i) (fun j _ => hn j)) hs) (hn i)
 
-private def sumFlow : K7 where
+def sumFlow : K7 where
   G x _ := R.finiteSum indices x
   congr _ _ h _ := R.finiteSum_congr fun i _ => h i
   rest _ := R.finiteSum_zero indices
@@ -14090,13 +14090,13 @@ namespace UEF.Bridges
 
 open Num
 
-private def ch0 : Fin 7 := ⟨0, by decide⟩
-private def ch1 : Fin 7 := ⟨1, by decide⟩
-private def ch2 : Fin 7 := ⟨2, by decide⟩
-private def ch3 : Fin 7 := ⟨3, by decide⟩
-private def ch4 : Fin 7 := ⟨4, by decide⟩
-private def ch5 : Fin 7 := ⟨5, by decide⟩
-private def ch6 : Fin 7 := ⟨6, by decide⟩
+def ch0 : Fin 7 := ⟨0, by decide⟩
+def ch1 : Fin 7 := ⟨1, by decide⟩
+def ch2 : Fin 7 := ⟨2, by decide⟩
+def ch3 : Fin 7 := ⟨3, by decide⟩
+def ch4 : Fin 7 := ⟨4, by decide⟩
+def ch5 : Fin 7 := ⟨5, by decide⟩
+def ch6 : Fin 7 := ⟨6, by decide⟩
 
 /-- Directed channel dependencies from Tests 1–7 in Chapter 24. -/
 def pushes : Fin 7 → List (Fin 7)
@@ -14113,11 +14113,11 @@ def spread : List (Fin 7) → List (Fin 7)
   | [] => []
   | i :: is => i :: (pushes i ++ spread is)
 
-private def checkIndex (k : Nat) : List (Fin 7) → Bool
+def checkIndex (k : Nat) : List (Fin 7) → Bool
   | [] => false
   | i :: is => if i.val = k then true else checkIndex k is
 
-private theorem mem_of_checkIndex (j : Fin 7) :
+theorem mem_of_checkIndex (j : Fin 7) :
     ∀ xs, checkIndex j.val xs = true → j ∈ xs
   | [], h => Bool.false_ne_true h |>.elim
   | i :: is, h => by
@@ -14133,7 +14133,7 @@ theorem one_opens_all : ∀ i j : Fin 7, j ∈ spread (spread (spread [i])) := b
   all_goals apply forAllIndices
   all_goals exact mem_of_checkIndex _ _ rfl
 
-private theorem unpackAppend {α : Type u} {a : α} {left right : List α} (h : a ∈ left ++ right) :
+theorem unpackAppend {α : Type u} {a : α} {left right : List α} (h : a ∈ left ++ right) :
     a ∈ left ∨ a ∈ right := by
   induction left with
   | nil => exact Or.inr h
@@ -14199,7 +14199,7 @@ theorem CF_step_3 (ξ : Nat → Bridges.ChannelVector)
 theorem CF_step_5_product (x : Transport.IndexVector) (h : x ≠ Transport.zeroIndices) :
     1 < Transport.weightProduct x := Channels.not_ground x h
 
-private theorem findOverOne (f : Fin 7 → Nat) :
+theorem findOverOne (f : Fin 7 → Nat) :
     (∃ i, 1 < f i) ∨ (∀ i, f i ≤ 1) := by
   have inspect : ∀ xs : List (Fin 7), (∃ i, 1 < f i) ∨ (∀ i ∈ xs, f i ≤ 1) := by
     intro xs
@@ -14302,10 +14302,10 @@ namespace UEF.Bell
 
 open Num
 
-private def two : R := R.ofQ (Const.nat 2)
-private def half : R := R.ofQ (S6.fr 1 2)
+def two : R := R.ofQ (Const.nat 2)
+def half : R := R.ofQ (S6.fr 1 2)
 
-private def expression (a a' b b' : R) : R :=
+def expression (a a' b b' : R) : R :=
   R.sub (R.add (R.add (R.mul a b) (R.mul a b')) (R.mul a' b)) (R.mul a' b')
 
 def Sign (a : R) : Prop := R.eq a R.one ∨ R.eq a (R.neg R.one)
@@ -14315,7 +14315,7 @@ theorem pm_one_abs {a : R} (h : Sign a) : R.eq (R.abs a) R.one := by
   exact h.elim (fun he => R.eq_trans (R.abs_congr he) h1)
     (fun he => R.eq_trans (R.abs_congr he) (R.eq_trans (R.abs_neg _) h1))
 
-private theorem signs_relation (b b' : R) (h : Sign b) (h' : Sign b') :
+theorem signs_relation (b b' : R) (h : Sign b) (h' : Sign b') :
     R.eq b' b ∨ R.eq b' (R.neg b) := by
   have hneg := Alg.proveR [] (-(-1)) 1 rfl
   rcases h with h | h <;> rcases h' with h' | h'
@@ -14324,7 +14324,7 @@ private theorem signs_relation (b b' : R) (h : Sign b) (h' : Sign b') :
   · exact .inr (R.eq_trans h' (R.eq_symm (R.eq_trans (R.neg_congr h) hneg)))
   · exact .inl (R.eq_trans h' (R.eq_symm h))
 
-private theorem expression_congr (a a' b : R) {p q : R} (h : R.eq p q) :
+theorem expression_congr (a a' b : R) {p q : R} (h : R.eq p q) :
     R.eq (expression a a' b p) (expression a a' b q) :=
   R.add_congr (R.add_congr (R.add_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _) h)) (R.eq_refl _))
     (R.neg_congr (R.mul_congr (R.eq_refl _) h))
@@ -14372,7 +14372,7 @@ def S (xs : List α) (w : α → R) (s : Strategy α) : R :=
   R.sub (R.add (R.add (correl xs w s.A s.B) (correl xs w s.A s.B')) (correl xs w s.A' s.B))
     (correl xs w s.A' s.B')
 
-private theorem sum_expression (xs : List α) (w : α → R) (s : Strategy α) :
+theorem sum_expression (xs : List α) (w : α → R) (s : Strategy α) :
     R.eq (S xs w s) (expectation xs w fun x => expression (s.A x) (s.A' x) (s.B x) (s.B' x)) := by
   let a := fun x => R.mul (s.A x) (s.B x)
   let b := fun x => R.mul (s.A x) (s.B' x)
@@ -14387,7 +14387,7 @@ private theorem sum_expression (xs : List α) (w : α → R) (s : Strategy α) :
       (R.eq_trans (R.finiteSum_add xs _ _) (R.add_congr (R.finiteSum_add xs _ _) (R.eq_refl _)))
       (R.eq_refl _))))
 
-private theorem abs_sum_le (xs : List α) (f : α → R) :
+theorem abs_sum_le (xs : List α) (f : α → R) :
     R.le (R.abs (R.finiteSum xs f)) (R.finiteSum xs (fun x => R.abs (f x))) := by
   induction xs with
   | nil => exact R.le_of_eq ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))
@@ -14500,18 +14500,18 @@ namespace UEF.Ch26
 
 open Num
 
-private def j0 : Fin 3 := ⟨0, Nat.succ_pos 2⟩
-private def j1 : Fin 3 := ⟨1, by decide⟩
-private def j2 : Fin 3 := ⟨2, by decide⟩
+def j0 : Fin 3 := ⟨0, Nat.succ_pos 2⟩
+def j1 : Fin 3 := ⟨1, by decide⟩
+def j2 : Fin 3 := ⟨2, by decide⟩
 
 abbrev Coord3 := Fin 3 → R
 abbrev Jet3 := Fin 3 → Coord3
 
 def sum3 (f : Coord3) : R := R.add (R.add (f j0) (f j1)) (f j2)
 
-private def components3 (u : Coord3) : List R := [u j0, u j1, u j2]
+def components3 (u : Coord3) : List R := [u j0, u j1, u j2]
 
-private def cyclic (i : Fin 3) : Fin 3 × Fin 3 :=
+def cyclic (i : Fin 3) : Fin 3 × Fin 3 :=
   match i with
   | ⟨0, _⟩ => (j1, j2)
   | ⟨1, _⟩ => (j2, j0)
@@ -14530,22 +14530,22 @@ theorem curl_grad (a : Jet3) (sym : ∀ j k, R.eq (a k j) (a j k)) (i : Fin 3) :
   let k := (cyclic i).2
   R.eq_trans (R.add_congr (sym j k) (R.eq_refl _)) (R.add_neg (a j k))
 
-private theorem sum3_congr {f g : Coord3} (h : ∀ i, R.eq (f i) (g i)) :
+theorem sum3_congr {f g : Coord3} (h : ∀ i, R.eq (f i) (g i)) :
     R.eq (sum3 f) (sum3 g) :=
   R.add_congr (R.add_congr (h j0) (h j1)) (h j2)
 
-private theorem sum3_mul_left (a : R) (f : Coord3) :
+theorem sum3_mul_left (a : R) (f : Coord3) :
     R.eq (R.mul a (sum3 f)) (sum3 fun i => R.mul a (f i)) :=
   R.eq_trans (R.left_distrib a (R.add (f j0) (f j1)) (f j2))
     (R.add_congr (R.left_distrib a (f j0) (f j1)) (R.eq_refl _))
 
-private def grid3 : List (Fin 3) := [j0, j1, j2]
+def grid3 : List (Fin 3) := [j0, j1, j2]
 
-private theorem same_sum (f : Coord3) : R.eq (sum3 f) (R.finiteSum grid3 f) :=
+theorem same_sum (f : Coord3) : R.eq (sum3 f) (R.finiteSum grid3 f) :=
   Alg.proveR (components3 f) (Alg.e 0 + Alg.e 1 + Alg.e 2)
     (Alg.e 0 + (Alg.e 1 + (Alg.e 2 + 0))) rfl
 
-private theorem sum3_swap (f : Jet3) :
+theorem sum3_swap (f : Jet3) :
     R.eq (sum3 fun i => sum3 (f i)) (sum3 fun j => sum3 fun i => f i j) := by
   have expand {f : Jet3} :
       R.eq (sum3 fun i => sum3 (f i)) (R.finiteSum grid3 fun i => R.finiteSum grid3 (f i)) :=
@@ -14597,19 +14597,19 @@ theorem transport_pointwise (Sx ux : Coord3) (dS : Jet3) :
         (Alg.k (S6.fr 1 2) * (Alg.e 0 * (2 * Alg.e 1))) (Alg.e 0 * Alg.e 1) rfl)
   exact R.eq_trans lhs (R.eq_symm rhs)
 
-private theorem sum3_add (f g : Coord3) :
+theorem sum3_add (f g : Coord3) :
     R.eq (sum3 (fun i => R.add (f i) (g i))) (R.add (sum3 f) (sum3 g)) :=
   Alg.proveR (components3 f ++ components3 g)
     ((Alg.e 0 + Alg.e 3) + (Alg.e 1 + Alg.e 4) + (Alg.e 2 + Alg.e 5))
     (((Alg.e 0 + Alg.e 1) + Alg.e 2) + ((Alg.e 3 + Alg.e 4) + Alg.e 5)) rfl
 
-private theorem curlJet_congr {a b : Jet3} (h : ∀ i j, R.eq (a i j) (b i j)) (i : Fin 3) :
+theorem curlJet_congr {a b : Jet3} (h : ∀ i j, R.eq (a i j) (b i j)) (i : Fin 3) :
     R.eq (curlJet a i) (curlJet b i) :=
   let j := (cyclic i).1
   let k := (cyclic i).2
   R.add_congr (h k j) (R.neg_congr (h j k))
 
-private theorem curlJet_add (a b : Jet3) (i : Fin 3) :
+theorem curlJet_add (a b : Jet3) (i : Fin 3) :
     R.eq (curlJet (fun j k => R.add (a j k) (b j k)) i) (R.add (curlJet a i) (curlJet b i)) :=
   let j := (cyclic i).1
   let k := (cyclic i).2
@@ -14667,7 +14667,7 @@ def Θ (c : Config p) : Coordinates p := (c.q, c.tape, c.h, Q.over c.t (p - 1))
 def SameCoordinates (x y : Coordinates p) : Prop :=
   x.1 = y.1 ∧ x.2.1 = y.2.1 ∧ x.2.2.1 = y.2.2.1 ∧ Q.eq x.2.2.2 y.2.2.2
 
-private theorem over_injective {a b m : Nat} (eq : Q.eq (Q.over a m) (Q.over b m)) : a = b := by
+theorem over_injective {a b m : Nat} (eq : Q.eq (Q.over a m) (Q.over b m)) : a = b := by
   have h := Z.scale_cancel (Nat.succ_pos m) eq
   change a + 0 = b + 0 at h
   rwa [Nat.add_zero, Nat.add_zero] at h
@@ -14691,11 +14691,11 @@ def decode (z : Coordinates p) : Config p := ⟨z.1, z.2.1, z.2.2.1, z.2.2.2.num
 
 theorem decode_Θ (c : Config p) : decode (Θ c) = c := by cases c; rfl
 
-private def square (x : Q) : Q := Q.mul x x
+def square (x : Q) : Q := Q.mul x x
 
-private theorem fraction_square_nonneg (x : Q) : Q.le Q.zero (square x) := K7x.sq_nonneg x
+theorem fraction_square_nonneg (x : Q) : Q.le Q.zero (square x) := K7x.sq_nonneg x
 
-private theorem square_zero {a b : Q} (h : Q.eq (square (Q.sub a b)) Q.zero) : Q.eq a b :=
+theorem square_zero {a b : Q} (h : Q.eq (square (Q.sub a b)) Q.zero) : Q.eq a b :=
   QO.eq_of_sub (K7x.term_zero h)
 
 def coordinateEnergy (c d : Config p) (i : Fin p) : Q :=
@@ -14706,21 +14706,21 @@ def tapeSum : (p : Nat) → (Fin p → Q) → Q
   | 0, _ => Q.zero
   | p + 1, f => Q.add (f ⟨0, Nat.succ_pos p⟩) (tapeSum p fun i => f i.succ)
 
-private theorem tapeSum_congr : ∀ (p : Nat) {f g : Fin p → Q},
+theorem tapeSum_congr : ∀ (p : Nat) {f g : Fin p → Q},
     (∀ i, Q.eq (f i) (g i)) → Q.eq (tapeSum p f) (tapeSum p g)
   | 0, _, _, _ => Q.eq_refl _
   | p + 1, _, _, h => Q.add_congr (h _) (tapeSum_congr p fun i => h i.succ)
 
-private theorem tapeSum_zero : ∀ p, Q.eq (tapeSum p (fun _ => Q.zero)) Q.zero
+theorem tapeSum_zero : ∀ p, Q.eq (tapeSum p (fun _ => Q.zero)) Q.zero
   | 0 => Q.eq_refl _
   | p + 1 => K7x.add_zeros (Q.eq_refl _) (tapeSum_zero p)
 
-private theorem tapeSum_nonneg : ∀ (p : Nat) (f : Fin p → Q),
+theorem tapeSum_nonneg : ∀ (p : Nat) (f : Fin p → Q),
     (∀ i, Q.le Q.zero (f i)) → Q.le Q.zero (tapeSum p f)
   | 0, _, _ => Q.le_refl _
   | p + 1, _, h => K7x.add_nonneg (h _) (tapeSum_nonneg p _ fun i => h i.succ)
 
-private theorem tapeSum_coordinate_le : ∀ (p : Nat) (f : Fin p → Q),
+theorem tapeSum_coordinate_le : ∀ (p : Nat) (f : Fin p → Q),
     (∀ i, Q.le Q.zero (f i)) → ∀ i, Q.le (f i) (tapeSum p f)
   | 0, _, _, i => i.elim0
   | p + 1, f, hn, ⟨0, _⟩ =>
@@ -14733,10 +14733,10 @@ def configurationEnergy {p : Nat} (c d : Config p) : Q :=
   Q.add (Q.add (Q.add (square (Q.sub (Q.over c.q 0) (Q.over d.q 0))) (tapeSum p (coordinateEnergy c d)))
     (square (Q.sub (Q.over c.h 0) (Q.over d.h 0)))) (square (Q.sub (Θ c).2.2.2 (Θ d).2.2.2))
 
-private theorem over_sq_zero {a b m : Nat} (h : Q.eq (square (Q.sub (Q.over a m) (Q.over b m))) Q.zero) : a = b :=
+theorem over_sq_zero {a b m : Nat} (h : Q.eq (square (Q.sub (Q.over a m) (Q.over b m))) Q.zero) : a = b :=
   over_injective (square_zero (a := Q.over a m) (b := Q.over b m) h)
 
-private theorem coordinateEnergy_zero {c d : Config p} {i : Fin p}
+theorem coordinateEnergy_zero {c d : Config p} {i : Fin p}
     (h : Q.eq (coordinateEnergy c d i) Q.zero) : c.tape i = d.tape i :=
   over_sq_zero (m := 0) h
 
@@ -14777,12 +14777,12 @@ theorem energy_zero_iff {p : Nat} (c d : Config p) : Q.eq (configurationEnergy c
 
 def timeUnit (p : Nat) : Q := Q.inv (p - 1)
 
-private theorem unit_le_one (p : Nat) : Q.le (timeUnit p) Q.one := by
+theorem unit_le_one (p : Nat) : Q.le (timeUnit p) Q.one := by
   change 1 * 1 + 0 * (p - 1 + 1) ≤ 1 * (p - 1 + 1) + 0 * 1
   rw [Nat.mul_one, Nat.zero_mul, Nat.zero_mul, Nat.add_zero, Nat.add_zero, Nat.one_mul]
   exact Nat.succ_pos (p - 1)
 
-private theorem sq_le_sq {x a : Q} (lo : Q.le (Q.neg a) x) (hi : Q.le x a) : Q.le (square x) (square a) := by
+theorem sq_le_sq {x a : Q} (lo : Q.le (Q.neg a) x) (hi : Q.le x a) : Q.le (square x) (square a) := by
   have diffNonneg {a b : Q} (h : Q.le a b) : Q.le Q.zero (Q.sub b a) :=
     Q.le_congr (Q.sub_self a) (Q.eq_refl _) (Q.add_le_add h (Q.le_refl (Q.neg a)))
   have h₁ := diffNonneg hi
@@ -14812,7 +14812,7 @@ def tableauSum (unit : Q) : Nat → Q
   | 0 => Q.zero
   | p + 1 => Q.add (tableauSum unit p) unit
 
-private theorem tableauSum_eq (unit : Q) : ∀ p, Q.eq (tableauSum unit p) (Q.mul (Q.over p 0) unit)
+theorem tableauSum_eq (unit : Q) : ∀ p, Q.eq (tableauSum unit p) (Q.mul (Q.over p 0) unit)
   | 0 => Q.eq_symm (Q.zero_mul _)
   | p + 1 => Q.eq_trans (Q.add_congr (tableauSum_eq unit p) (Q.eq_symm (Q.one_mul unit)))
     (Q.eq_trans (Q.eq_symm (Q.right_distrib _ _ _)) (Q.mul_congr (Q.over_add p 1 0) (Q.eq_refl _)))
@@ -14824,7 +14824,7 @@ def polynomialValue : List Q → Q → Q
   | [], _ => Q.zero
   | a :: coefficients, x => Q.add a (Q.mul x (polynomialValue coefficients x))
 
-private theorem scaled_value (c x : Q) : ∀ coefficients,
+theorem scaled_value (c x : Q) : ∀ coefficients,
     Q.eq (polynomialValue (coefficients.map (Q.mul c)) x) (Q.mul c (polynomialValue coefficients x))
   | [] => Q.eq_symm (Q.mul_zero c)
   | a :: coefficients => Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) (scaled_value c x coefficients)))
@@ -14857,7 +14857,7 @@ theorem statement_instance (Cv V poly : R) (np : R.le V poly)
   let hc := (Channels.residual1_eq_zero_iff Cv V).mp h
   ⟨hc, np, R.le_trans hc np⟩
 
-private theorem range_count : ∀ (p : Nat) (xs : List Nat), (List.range.loop p xs).length = p + xs.length
+theorem range_count : ∀ (p : Nat) (xs : List Nat), (List.range.loop p xs).length = p + xs.length
   | 0, _ => (Nat.zero_add _).symm
   | p + 1, xs => (range_count p (p :: xs)).trans (Nat.add_succ _ _ |>.trans (Nat.succ_add _ _).symm)
 
@@ -14939,11 +14939,11 @@ def binaryWords : Nat → List (List Bool)
   | 0 => [[]]
   | p + 1 => (binaryWords p).map (false :: ·) ++ (binaryWords p).map (true :: ·)
 
-private theorem words_map_length (f : α → β) : ∀ xs : List α, (xs.map f).length = xs.length
+theorem words_map_length (f : α → β) : ∀ xs : List α, (xs.map f).length = xs.length
   | [] => rfl
   | _ :: xs => congrArg Nat.succ (words_map_length f xs)
 
-private theorem words_append_length : ∀ xs ys : List α, (xs ++ ys).length = xs.length + ys.length
+theorem words_append_length : ∀ xs ys : List α, (xs ++ ys).length = xs.length + ys.length
   | [], ys => (Nat.zero_add ys.length).symm
   | _ :: xs, ys => (congrArg Nat.succ (words_append_length xs ys)).trans (Nat.succ_add _ _).symm
 
@@ -14986,31 +14986,31 @@ open Num
 abbrev RationalComplex := Q × Q
 abbrev TwoLevelState := RationalComplex × RationalComplex
 
-private def sameScalar (a b : RationalComplex) : Prop := Q.eq a.1 b.1 ∧ Q.eq a.2 b.2
+def sameScalar (a b : RationalComplex) : Prop := Q.eq a.1 b.1 ∧ Q.eq a.2 b.2
 
 def Same (a b : TwoLevelState) : Prop := sameScalar a.1 b.1 ∧ sameScalar a.2 b.2
 
-private def zeroScalar : RationalComplex := (Q.zero, Q.zero)
+def zeroScalar : RationalComplex := (Q.zero, Q.zero)
 def P : TwoLevelState := (zeroScalar, zeroScalar)
 
-private def times (a b : RationalComplex) : RationalComplex :=
+def times (a b : RationalComplex) : RationalComplex :=
   (Q.sub (Q.mul a.1 b.1) (Q.mul a.2 b.2), Q.add (Q.mul a.1 b.2) (Q.mul a.2 b.1))
 
-private def conjugate (a : RationalComplex) : RationalComplex := (a.1, Q.neg a.2)
+def conjugate (a : RationalComplex) : RationalComplex := (a.1, Q.neg a.2)
 
-private def plus (a b : RationalComplex) : RationalComplex := (Q.add a.1 b.1, Q.add a.2 b.2)
+def plus (a b : RationalComplex) : RationalComplex := (Q.add a.1 b.1, Q.add a.2 b.2)
 
 def innerProduct (a b : TwoLevelState) : RationalComplex :=
   plus (times (conjugate a.1) b.1) (times (conjugate a.2) b.2)
 
-private def componentSq (a : RationalComplex) : Q := Q.add (Q.mul a.1 a.1) (Q.mul a.2 a.2)
+def componentSq (a : RationalComplex) : Q := Q.add (Q.mul a.1 a.1) (Q.mul a.2 a.2)
 
 def normSquared (a : TwoLevelState) : Q := Q.add (componentSq a.1) (componentSq a.2)
 
-private theorem componentSq_nonneg (a : RationalComplex) : Q.le Q.zero (componentSq a) :=
+theorem componentSq_nonneg (a : RationalComplex) : Q.le Q.zero (componentSq a) :=
   K7x.add_nonneg (K7x.sq_nonneg _) (K7x.sq_nonneg _)
 
-private theorem componentSq_zero_iff (a : RationalComplex) : Q.eq (componentSq a) Q.zero ↔ sameScalar a zeroScalar :=
+theorem componentSq_zero_iff (a : RationalComplex) : Q.eq (componentSq a) Q.zero ↔ sameScalar a zeroScalar :=
   ⟨fun h => ⟨K7x.term_zero (K7x.left_zero (K7x.sq_nonneg a.1) (K7x.sq_nonneg a.2) h),
     K7x.term_zero (K7x.right_zero (K7x.sq_nonneg a.1) (K7x.sq_nonneg a.2) h)⟩,
     fun h => K7x.add_zeros (K7x.term_of_zero h.1) (K7x.term_of_zero h.2)⟩
@@ -15020,33 +15020,33 @@ theorem normSquared_zero_iff (a : TwoLevelState) : Q.eq (normSquared a) Q.zero �
     (componentSq_zero_iff a.2).mp (K7x.right_zero (componentSq_nonneg a.1) (componentSq_nonneg a.2) h)⟩,
     fun h => K7x.add_zeros ((componentSq_zero_iff a.1).mpr h.1) ((componentSq_zero_iff a.2).mpr h.2)⟩
 
-private theorem same_refl (a : TwoLevelState) : Same a a :=
+theorem same_refl (a : TwoLevelState) : Same a a :=
   ⟨⟨Q.eq_refl _, Q.eq_refl _⟩, ⟨Q.eq_refl _, Q.eq_refl _⟩⟩
 
-private theorem same_symm {a b : TwoLevelState} (h : Same a b) : Same b a :=
+theorem same_symm {a b : TwoLevelState} (h : Same a b) : Same b a :=
   ⟨⟨Q.eq_symm h.1.1, Q.eq_symm h.1.2⟩, ⟨Q.eq_symm h.2.1, Q.eq_symm h.2.2⟩⟩
 
-private theorem same_trans {a b c : TwoLevelState} (h : Same a b) (k : Same b c) : Same a c :=
+theorem same_trans {a b c : TwoLevelState} (h : Same a b) (k : Same b c) : Same a c :=
   ⟨⟨Q.eq_trans h.1.1 k.1.1, Q.eq_trans h.1.2 k.1.2⟩, ⟨Q.eq_trans h.2.1 k.2.1, Q.eq_trans h.2.2 k.2.2⟩⟩
 
-private theorem add_same {a b c d : RationalComplex} (h : sameScalar a b) (k : sameScalar c d) :
+theorem add_same {a b c d : RationalComplex} (h : sameScalar a b) (k : sameScalar c d) :
     sameScalar (plus a c) (plus b d) := ⟨Q.add_congr h.1 k.1, Q.add_congr h.2 k.2⟩
 
-private theorem left_zero (a b : RationalComplex) (ha : sameScalar a zeroScalar) :
+theorem left_zero (a b : RationalComplex) (ha : sameScalar a zeroScalar) :
     sameScalar (times a b) zeroScalar :=
   ⟨Q.sub_eq_zero_of (Q.eq_trans (Q.eq_trans (Q.mul_congr ha.1 (Q.eq_refl _)) (Q.zero_mul _))
       (Q.eq_symm (Q.eq_trans (Q.mul_congr ha.2 (Q.eq_refl _)) (Q.zero_mul _)))),
     K7x.add_zeros (Q.eq_trans (Q.mul_congr ha.1 (Q.eq_refl _)) (Q.zero_mul _))
       (Q.eq_trans (Q.mul_congr ha.2 (Q.eq_refl _)) (Q.zero_mul _))⟩
 
-private theorem inner_zero (a : TwoLevelState) : sameScalar (innerProduct P a) zeroScalar :=
+theorem inner_zero (a : TwoLevelState) : sameScalar (innerProduct P a) zeroScalar :=
   let h := add_same (left_zero _ _ ⟨Q.eq_refl _, Q.eq_refl _⟩) (left_zero _ _ ⟨Q.eq_refl _, Q.eq_refl _⟩)
   ⟨Q.eq_trans h.1 (Q.add_zero _), Q.eq_trans h.2 (Q.add_zero _)⟩
 
 theorem A1 (op : TwoLevelState → TwoLevelState) : sameScalar (innerProduct P (op P)) zeroScalar :=
   inner_zero (op P)
 
-private theorem innerSelf (a : RationalComplex) : Q.eq (times (conjugate a) a).1 (componentSq a) :=
+theorem innerSelf (a : RationalComplex) : Q.eq (times (conjugate a) a).1 (componentSq a) :=
   Alg.proveQ [a.1, a.2] (Alg.e 0 * Alg.e 0 - (-Alg.e 1) * Alg.e 1) (Alg.e 0 * Alg.e 0 + Alg.e 1 * Alg.e 1) rfl
 
 theorem A1_only_P (a : TwoLevelState)
@@ -15054,16 +15054,16 @@ theorem A1_only_P (a : TwoLevelState)
   (normSquared_zero_iff a).mp
     (Q.eq_trans (Q.eq_symm (Q.add_congr (innerSelf a.1) (innerSelf a.2))) (h id).1)
 
-private def negative (a : RationalComplex) : RationalComplex := (Q.neg a.1, Q.neg a.2)
+def negative (a : RationalComplex) : RationalComplex := (Q.neg a.1, Q.neg a.2)
 def negate (a : TwoLevelState) : TwoLevelState := (negative a.1, negative a.2)
 
-private theorem componentSq_neg (a : RationalComplex) : Q.eq (componentSq (negative a)) (componentSq a) :=
+theorem componentSq_neg (a : RationalComplex) : Q.eq (componentSq (negative a)) (componentSq a) :=
   Q.add_congr (Q.mul_neg_neg _ _) (Q.mul_neg_neg _ _)
 
 theorem neg_one_unitary (a : TwoLevelState) : Same (negate (negate a)) a ∧ Q.eq (normSquared (negate a)) (normSquared a) :=
   ⟨⟨⟨Q.neg_neg _, Q.neg_neg _⟩, ⟨Q.neg_neg _, Q.neg_neg _⟩⟩, Q.add_congr (componentSq_neg _) (componentSq_neg _)⟩
 
-private theorem eq_zero_of_sign {a : Q} (h : Q.eq (Q.neg a) a) : Q.eq a Q.zero := by
+theorem eq_zero_of_sign {a : Q} (h : Q.eq (Q.neg a) a) : Q.eq a Q.zero := by
   have cancel : Q.eq (Q.mul (Const.nat 2) a) (Q.sub a (Q.neg a)) :=
     Alg.proveQ [a] (2 * Alg.e 0) (Alg.e 0 - (-Alg.e 0)) rfl
   have hz := Q.eq_trans cancel (Q.sub_eq_zero_of (Q.eq_symm h))
@@ -15077,7 +15077,7 @@ theorem A1_not_realized : ¬ Q.eq (normSquared P) Q.one := by decide
 def scale (c : RationalComplex) (a : TwoLevelState) : TwoLevelState := (times c a.1, times c a.2)
 def Ray (a b : TwoLevelState) : Prop := ∃ c, Same (scale c a) b
 
-private theorem zeroScale (a : TwoLevelState) : Same (scale zeroScalar a) P :=
+theorem zeroScale (a : TwoLevelState) : Same (scale zeroScalar a) P :=
   ⟨left_zero _ _ ⟨Q.eq_refl _, Q.eq_refl _⟩, left_zero _ _ ⟨Q.eq_refl _, Q.eq_refl _⟩⟩
 
 theorem A1_9_every_ray (a : TwoLevelState) : Ray a P := ⟨zeroScalar, zeroScale a⟩
@@ -15093,7 +15093,7 @@ theorem A2_not_linear (f : TwoLevelState → TwoLevelState) (hf : RespectsScalar
 
 def rayWitness (m : Nat) : TwoLevelState := ((Q.one, Q.zero), (Q.over m 0, Q.zero))
 
-private theorem real_product (a : RationalComplex) (b : Q) : Q.eq (times a (b, Q.zero)).1 (Q.mul a.1 b) :=
+theorem real_product (a : RationalComplex) (b : Q) : Q.eq (times a (b, Q.zero)).1 (Q.mul a.1 b) :=
   Alg.proveQ [a.1, a.2, b] (Alg.e 0 * Alg.e 2 - Alg.e 1 * 0) (Alg.e 0 * Alg.e 2) rfl
 
 theorem A1_9_rays_distinct {m n : Nat} (h : Ray (rayWitness m) (rayWitness n)) : m = n := by
@@ -15107,7 +15107,7 @@ theorem A1_9_rays_distinct {m n : Nat} (h : Ray (rayWitness m) (rayWitness n)) :
 theorem A1_9 : (∀ m n, m ≠ n → ¬ Ray (rayWitness m) (rayWitness n)) ∧ ∀ m, Ray (rayWitness m) P :=
   ⟨fun _ _ hne hr => hne (A1_9_rays_distinct hr), fun _ => A1_9_every_ray _⟩
 
-private theorem first_transition (history : Nat → TwoLevelState) (start : Same (history 0) P) :
+theorem first_transition (history : Nat → TwoLevelState) (start : Same (history 0) P) :
     ∀ n, ¬ Same (history n) P → ∃ j, j < n ∧ Same (history j) P ∧ ¬ Same (history (j + 1)) P
   | 0, h => (h start).elim
   | n + 1, h =>
@@ -15116,7 +15116,7 @@ private theorem first_transition (history : Nat → TwoLevelState) (start : Same
     else let ⟨j, hj, hp, hq⟩ := first_transition history start n (fun hn => hz ((normSquared_zero_iff _).mpr hn))
          ⟨j, Nat.lt_trans hj (Nat.lt_succ_self _), hp, hq⟩
 
-private theorem realized_ne {a : TwoLevelState} (h : Q.eq (normSquared a) Q.one) : ¬ Same a P :=
+theorem realized_ne {a : TwoLevelState} (h : Q.eq (normSquared a) Q.one) : ¬ Same a P :=
   fun ha => (by decide : ¬ Q.eq Q.zero Q.one) (Q.eq_trans (Q.eq_symm ((normSquared_zero_iff _).mpr ha)) h)
 
 theorem A2 (history : Nat → TwoLevelState) (start : Same (history 0) P)
@@ -15207,7 +15207,7 @@ theorem roots (history : Nat → TwoLevelState) (start : Same (history 0) P)
     (∀ f, Equivariant f → ∃ j, Same (history j) P ∧ ¬ Same (history (j + 1)) (f (history j))) :=
   ⟨A1, A2 history start realized, exhaustion history start realized⟩
 
-private instance (a b : TwoLevelState) : Decidable (Same a b) :=
+instance (a b : TwoLevelState) : Decidable (Same a b) :=
   inferInstanceAs (Decidable ((Q.eq a.1.1 b.1.1 ∧ Q.eq a.1.2 b.1.2) ∧ (Q.eq a.2.1 b.2.1 ∧ Q.eq a.2.2 b.2.2)))
 
 def pointMass (a b : TwoLevelState) : Q := if Same b a then Q.one else Q.zero
@@ -16851,7 +16851,7 @@ def chargeIntegral (potential : X → R) (start : X) : List X → R
   | [] => R.zero
   | next :: rest => R.add (R.sub (potential next) (potential start)) (chargeIntegral potential next rest)
 
-private theorem telescopes (potential : X → R) : ∀ (start : X) (path : List X),
+theorem telescopes (potential : X → R) : ∀ (start : X) (path : List X),
     R.eq (chargeIntegral potential start path) (R.sub (potential (pathEndpoint start path)) (potential start))
   | start, [] => R.eq_symm (R.add_neg (potential start))
   | start, next :: rest => R.eq_trans (R.add_congr (R.eq_refl _) (telescopes potential next rest))
@@ -16975,19 +16975,19 @@ theorem abs_le_natBound (x : R) : le (abs x) (ofQ (Q.over (kbound x) 0)) := by
   · exact fun n => Q.le_trans (seq_le x n) (le_refl (ofQ (Q.over (kbound x) 0)) n)
   · exact fun n => Q.le_trans (neg_seq_le x n) (le_refl (ofQ (Q.over (kbound x) 0)) n)
 
-private def ofNatR (n : Nat) : R := ofQ (Q.over n 0)
+def ofNatR (n : Nat) : R := ofQ (Q.over n 0)
 
-private theorem add_natR (n : Nat) : eq (ofNatR (n + 1)) (add (ofNatR n) one) :=
+theorem add_natR (n : Nat) : eq (ofNatR (n + 1)) (add (ofNatR n) one) :=
   eq_of_seq fun _ => Q.eq_symm (Q.over_add n 1 0)
 
-private theorem ofQ_product (a b : Q) : eq (mul (ofQ a) (ofQ b)) (ofQ (Q.mul a b)) :=
+theorem ofQ_product (a b : Q) : eq (mul (ofQ a) (ofQ b)) (ofQ (Q.mul a b)) :=
   eq_of_seq fun _ => Q.eq_refl _
 
-private theorem pow_nonneg_of_nonneg {c : R} (hc : le zero c) : ∀ n, le zero (pow c n)
+theorem pow_nonneg_of_nonneg {c : R} (hc : le zero c) : ∀ n, le zero (pow c n)
   | 0 => (positive_inv 0).nonneg
   | n + 1 => mul_nonneg hc (pow_nonneg_of_nonneg hc n)
 
-private theorem geometric_factor (c : R) (hc : le zero c) (δ : R) (gap : eq δ (sub one c)) :
+theorem geometric_factor (c : R) (hc : le zero c) (δ : R) (gap : eq δ (sub one c)) :
     ∀ n, le (mul (add one (mul (ofNatR n) δ)) (pow c n)) one
   | 0 => le_of_eq (Alg.proveR [δ] ((1 + 0 * Alg.e 0) * 1) 1 rfl)
   | n + 1 => by
@@ -17153,12 +17153,12 @@ theorem ground_in_corridor (lower upper : Trajectory) (hL : ∀ t, Bridges.IsZer
 
 def segment (x y : Defects) (t : R) : Defects := fun i => R.add (R.mul t (R.sub (y i) (x i))) (x i)
 
-private theorem segment_balance (a b t : R) :
+theorem segment_balance (a b t : R) :
     R.eq (R.add (R.mul t (R.sub b a)) a) (R.add (R.mul (R.sub R.one t) a) (R.mul t b)) :=
   Alg.proveR [a, b, t] (Alg.e 2 * (Alg.e 1 - Alg.e 0) + Alg.e 0)
     ((1 - Alg.e 2) * Alg.e 0 + Alg.e 2 * Alg.e 1) rfl
 
-private theorem mix_same (a t : R) :
+theorem mix_same (a t : R) :
     R.eq (R.add (R.mul (R.sub R.one t) a) (R.mul t a)) a :=
   Alg.proveR [a, t] ((1 - Alg.e 1) * Alg.e 0 + Alg.e 1 * Alg.e 0) (Alg.e 0) rfl
 
@@ -17202,9 +17202,9 @@ theorem feasible_now (lower upper : Trajectory) (G : Defects → Defects) (x : D
   · exact fun t ht₁ ht₂ => compatible t (R.le_antisymm ht₂ ht₁) hx
   · exact fun t hl hr _ => (hl (R.le_of_not_reverse_le hr)).elim
 
-private def quadratic (x : Defects) : R := R.finiteSum Bridges.indices (fun i => R.mul (x i) (x i))
+def quadratic (x : Defects) : R := R.finiteSum Bridges.indices (fun i => R.mul (x i) (x i))
 
-private def dot (x y : Defects) : R := R.finiteSum Bridges.indices (fun i => R.mul (x i) (y i))
+def dot (x y : Defects) : R := R.finiteSum Bridges.indices (fun i => R.mul (x i) (y i))
 
 theorem rest_point_is_ground (G : Defects → Defects) (lam : R) (hlam : R.Pos lam)
     (lyap : ∀ x, R.le (R.mul (R.ofQ (Const.nat 2)) (dot x (G x))) (R.neg (R.mul lam (quadratic x))))
@@ -17327,10 +17327,10 @@ theorem no_uncollapse (realized : Nat → Ω → Prop) (record : Nat → Ω)
   | refl => exact hx
   | step _ ih => exact step _ x ih
 
-private def measure (points : List Ω) (weight : Ω → R) (set : Ω → Bool) : R :=
+def measure (points : List Ω) (weight : Ω → R) (set : Ω → Bool) : R :=
   R.finiteSum points fun x => if set x then weight x else R.zero
 
-private theorem measure_mono (points : List Ω) (weight : Ω → R) (pos : ∀ x ∈ points, R.le R.zero (weight x))
+theorem measure_mono (points : List Ω) (weight : Ω → R) (pos : ∀ x ∈ points, R.le R.zero (weight x))
     (a b : Ω → Bool) (incl : ∀ x, a x = true → b x = true) : R.le (measure points weight a) (measure points weight b) := by
   apply R.finiteSum_le
   intro x hx
@@ -17453,7 +17453,7 @@ theorem filtered (admissible : α → Prop) (energy : α → R) (a b : α)
     (hb : admissible b) (better : R.lt (energy b) (energy a)) :
     ¬ ∀ c, admissible c → R.le (energy a) (energy c) := fun h => better (h b hb)
 
-private def midpoint (x y : R) : R := R.mul (R.ofQ (S6.fr 1 2)) (R.add x y)
+def midpoint (x y : R) : R := R.mul (R.ofQ (S6.fr 1 2)) (R.add x y)
 
 theorem minimizer_unique (D : R → Prop) (energy : R → R)
     (closed : ∀ x y, D x → D y → D (midpoint x y))
@@ -17558,7 +17558,7 @@ theorem drift_step (m increment : R) (hm : R.Pos m) :
     (Alg.e 0 + (Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)
     (R.add_congr (R.eq_refl _) (R.eq_trans (R.mul_congr (R.mul_recipPos m hm) (R.eq_refl _)) (Alg.one_mul Alg.RR _)))
 
-private def sumIncrements (increments : Nat → R) : Nat → R
+def sumIncrements (increments : Nat → R) : Nat → R
   | 0 => R.zero
   | n + 1 => R.add (sumIncrements increments n) (increments n)
 
@@ -17592,11 +17592,11 @@ theorem inner_scale_right (xs : List α) (x y : α → R) (a : R) :
     Alg.proveR [x i, y i, a] (Alg.e 0 * (Alg.e 2 * Alg.e 1)) (Alg.e 2 * (Alg.e 0 * Alg.e 1)) rfl)
     (R.finiteSum_mul_left xs _ a)
 
-private theorem inner_neg_right (xs : List α) (x y : α → R) :
+theorem inner_neg_right (xs : List α) (x y : α → R) :
     R.eq (inner xs x (fun i => R.neg (y i))) (R.neg (inner xs x y)) :=
   R.eq_trans (R.finiteSum_congr (xs := xs) fun i _ => R.mul_neg_right (x i) (y i)) (R.finiteSum_neg xs _)
 
-private theorem norm_sum_sq (xs : List α) (x y : α → R) :
+theorem norm_sum_sq (xs : List α) (x y : α → R) :
     R.eq (inner xs (fun i => R.add (x i) (y i)) (fun i => R.add (x i) (y i)))
       (R.add (R.add (inner xs x x) (R.mul (R.ofQ (Const.nat 2)) (inner xs x y))) (inner xs y y)) := by
   have hpoint (i : α) : R.eq (R.mul (R.add (x i) (y i)) (R.add (x i) (y i)))
@@ -17607,7 +17607,7 @@ private theorem norm_sum_sq (xs : List α) (x y : α → R) :
     (R.eq_trans (R.finiteSum_add xs _ _) (R.add_congr
       (R.eq_trans (R.finiteSum_add xs _ _) (R.add_congr (R.eq_refl _) (R.finiteSum_mul_left xs _ _))) (R.eq_refl _)))
 
-private theorem norm_neg (xs : List α) (y : α → R) :
+theorem norm_neg (xs : List α) (y : α → R) :
     R.eq (inner xs (fun i => R.neg (y i)) (fun i => R.neg (y i))) (inner xs y y) :=
   R.finiteSum_congr (xs := xs) fun i _ =>
     Alg.proveR [y i] ((-Alg.e 0) * (-Alg.e 0)) (Alg.e 0 * Alg.e 0) rfl
@@ -17769,7 +17769,7 @@ theorem fiber_distance_bound (directions : List α) (radius displacement : α �
   have reorder := R.eq_trans (R.finiteSum_mul_right directions shell angular) (R.mul_comm _ _)
   exact R.le_congr (R.eq_refl _) reorder total
 
-private def fourProduct (r : FourVector) : R := R.mul (R.mul (R.mul (r ⟨0, by decide⟩) (r ⟨1, by decide⟩)) (r ⟨2, by decide⟩)) (r ⟨3, by decide⟩)
+def fourProduct (r : FourVector) : R := R.mul (R.mul (R.mul (r ⟨0, by decide⟩) (r ⟨1, by decide⟩)) (r ⟨2, by decide⟩)) (r ⟨3, by decide⟩)
 
 theorem fiber_volume (turn : R) (radius : FourVector) :
     R.eq (fourProduct (fun i => R.mul turn (radius i))) (R.mul (R.pow turn 4) (fourProduct radius)) :=
@@ -17785,7 +17785,7 @@ theorem torus_volume (turn : R) (radius : FourVector) :
   R.eq_trans (R.mul_congr (R.mul_congr (R.mul_congr (R.sub_zero _) (R.sub_zero _)) (R.sub_zero _)) (R.sub_zero _))
     (fiber_volume turn radius)
 
-private def integerInReal (k : Z) : R := R.ofQ (Q.ofZ k)
+def integerInReal (k : Z) : R := R.ofQ (Q.ofZ k)
 
 theorem kk_mass_zero_iff (directions : List α) (k : α → Z) (radius : α → R) (positive : ∀ i, R.Pos (radius i)) :
     let mode := fun i => R.mul (integerInReal (k i)) (R.recipPos (radius i) (positive i))
@@ -17803,7 +17803,7 @@ theorem kk_mass_zero_iff (directions : List α) (k : α → Z) (radius : α → 
     have hz : R.eq (mode i) R.zero := R.eq_trans (R.mul_congr (R.ofQ_congr hq) (R.eq_refl _)) (Alg.zero_mul Alg.RR _)
     exact R.eq_trans (R.mul_congr hz hz) (Alg.mul_zero Alg.RR _)
 
-private theorem areaCancel (F numerator p entanglement : R) (hF : R.Pos F) (hp : R.Pos p) :
+theorem areaCancel (F numerator p entanglement : R) (hF : R.Pos F) (hp : R.Pos p) :
     R.eq (R.mul (R.mul F numerator) (R.recipPos p hp)) (R.mul F entanglement) ↔
       R.eq numerator (R.mul p entanglement) := by
   let inverse := R.recipPos p hp
@@ -17896,17 +17896,17 @@ theorem interface_empty (sites : List α) (adjacent : α → α → Prop) (colla
     (empty : ∀ x, ¬ dark collapse x) : ∀ x, ¬ interface sites adjacent collapse x :=
   fun _ ⟨_, y, _, _, hy⟩ => empty y hy
 
-private def visibleSupport [DecidableEq α] (collapse : α → α) (x : α) : Bool := decide (collapse x = x)
+def visibleSupport [DecidableEq α] (collapse : α → α) (x : α) : Bool := decide (collapse x = x)
 
-private def darkSupport [DecidableEq α] (collapse : α → α) (x : α) : Bool := !(visibleSupport collapse x)
+def darkSupport [DecidableEq α] (collapse : α → α) (x : α) : Bool := !(visibleSupport collapse x)
 
-private theorem visible_of_realized [DecidableEq α] {collapse : α → α} {x : α} (h : realized collapse x) :
+theorem visible_of_realized [DecidableEq α] {collapse : α → α} {x : α} (h : realized collapse x) :
     visibleSupport collapse x = true := decide_eq_true h
 
-private theorem invisible_of_dark [DecidableEq α] {collapse : α → α} {x : α} (h : dark collapse x) :
+theorem invisible_of_dark [DecidableEq α] {collapse : α → α} {x : α} (h : dark collapse x) :
     visibleSupport collapse x = false := decide_eq_false h
 
-private def maskedSum (sites : List α) (field : α → R) (mask : α → Bool) : R :=
+def maskedSum (sites : List α) (field : α → R) (mask : α → Bool) : R :=
   R.finiteSum sites fun x => if mask x then field x else R.zero
 
 theorem dark_measure_pos [DecidableEq α] (sites : List α) (adjacent : α → α → Prop)
@@ -17968,7 +17968,7 @@ theorem action_splits [DecidableEq α] (sites : List α) (collapse : α → α) 
     · exact R.eq_symm (R.add_zero (L x))
   exact R.eq_trans (R.finiteSum_congr (xs := sites) fun x _ => point x) (R.finiteSum_add sites _ _)
 
-private def pressure (sites : List α) (inv3Volume : R) (invEnergy momentum : α → R) : R :=
+def pressure (sites : List α) (inv3Volume : R) (invEnergy momentum : α → R) : R :=
   R.mul inv3Volume (R.finiteSum sites fun x => R.mul (R.mul (momentum x) (momentum x)) (invEnergy x))
 
 theorem p_dark_zero [DecidableEq α] (sites : List α) (collapse : α → α) (p : α → R)
@@ -18005,7 +18005,7 @@ theorem dark_ratio (part whole : Q) (hpart : ¬ Q.eq part Q.zero) (hwhole : ¬ Q
     (Q.eq_trans (Alg.proveQ [whole, eta, Q.sub Q.one eta] ((Alg.e 0 * Alg.e 2) * Alg.e 1)
       (Alg.e 2 * (Alg.e 0 * Alg.e 1)) rfl) (Q.mul_congr (Q.eq_refl _) (QO.mul_div hwhole)))
 
-private theorem positive_nat_ne {n : Nat} (h : 0 < n) : ¬ Q.eq (Q.over n 0) Q.zero := by
+theorem positive_nat_ne {n : Nat} (h : 0 < n) : ¬ Q.eq (Q.over n 0) Q.zero := by
   intro he
   have hz := Q.eq_zero_num he
   change n = 0 at hz
@@ -18945,7 +18945,7 @@ theorem fractureClasses_size [DecidableEq G] (zero : G) (xs : List G) (hn : xs.N
       · rw [if_neg h]
         exact Nat.succ_le_succ (ih hn)
 
-private theorem natural_ceiling_bound {B : R} {k : Nat} (h : R.le (R.ofQ (Q.over k 0)) B) :
+theorem natural_ceiling_bound {B : R} {k : Nat} (h : R.le (R.ofQ (Q.over k 0)) B) :
     k ≤ B.kbound + 2 := by
   have h0 := h 0
   change Q.le (Q.over k 0) (Q.add (B.seq 0) (Q.add (Q.over 1 0) (Q.over 1 0))) at h0
@@ -18955,7 +18955,7 @@ private theorem natural_ceiling_bound {B : R} {k : Nat} (h : R.le (R.ofQ (Q.over
   rw [Nat.mul_one k, Nat.mul_one (B.kbound + 2), Nat.mul_one 0] at hk
   exact hk
 
-private theorem member_or_missing [DecidableEq G] (a : G) : ∀ xs : List G, a ∈ xs ∨ a ∉ xs
+theorem member_or_missing [DecidableEq G] (a : G) : ∀ xs : List G, a ∈ xs ∨ a ∉ xs
   | [] => .inr (fun h => nomatch h)
   | b :: bs => by
     by_cases h : a = b
@@ -18968,7 +18968,7 @@ private theorem member_or_missing [DecidableEq G] (a : G) : ∀ xs : List G, a �
         | head => exact h rfl
         | tail _ hm => exact hb hm
 
-private theorem bounded_finite_cover {G : Type u} [DecidableEq G] (n : Nat)
+theorem bounded_finite_cover {G : Type u} [DecidableEq G] (n : Nat)
     (bound : ∀ xs : List G, xs.Nodup → xs.length ≤ n) :
     ¬ ¬ ∃ xs : List G, xs.Nodup ∧ ∀ a : G, a ∈ xs := by
   intro noCover
@@ -19276,10 +19276,10 @@ theorem reconstruct {n : Nat} (b : Basis n) (hn : 0 < n) (f : Nat → Num.C)
     _ ≃ f j := Num.C.mul_one _
 
 
-private def signCharacter (j k : Nat) : Num.C :=
+def signCharacter (j k : Nat) : Num.C :=
   if j = 1 then if k = 1 then Num.C.neg Num.C.one else Num.C.one else Num.C.one
 
-private theorem index_below_two (j : Nat) (hj : j < 2) : j = 0 ∨ j = 1 := by
+theorem index_below_two (j : Nat) (hj : j < 2) : j = 0 ∨ j = 1 := by
   cases j with
   | zero => exact .inl rfl
   | succ j =>
@@ -19486,12 +19486,12 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private theorem conjugate_add (a b : Num.C) :
+theorem conjugate_add (a b : Num.C) :
     Num.C.conj (a +ᶜ b) ≃ Num.C.conj a +ᶜ Num.C.conj b :=
   ⟨R.eq_refl _, Alg.proveR [a.im, b.im]
     (-(Alg.e 0 + Alg.e 1)) (-Alg.e 0 + -Alg.e 1) rfl⟩
 
-private theorem conjugate_mul (a b : Num.C) :
+theorem conjugate_mul (a b : Num.C) :
     Num.C.conj (a *ᶜ b) ≃ Num.C.conj a *ᶜ Num.C.conj b :=
   ⟨Alg.proveR [a.re, a.im, b.re, b.im]
     (Alg.e 0 * Alg.e 2 - Alg.e 1 * Alg.e 3)
@@ -19499,7 +19499,7 @@ private theorem conjugate_mul (a b : Num.C) :
     Alg.proveR [a.re, a.im, b.re, b.im] (-(Alg.e 0 * Alg.e 3 + Alg.e 1 * Alg.e 2))
       (Alg.e 0 * (-Alg.e 3) + (-Alg.e 1) * Alg.e 2) rfl⟩
 
-private theorem conjugate_sum (f : Nat → Num.C) (n : Nat) :
+theorem conjugate_sum (f : Nat → Num.C) (n : Nat) :
     Num.C.conj (CyclicModes.sum f n) ≃ CyclicModes.sum (fun j => Num.C.conj (f j)) n := by
   induction n with
   | zero => exact ⟨R.eq_refl _, R.neg_zero⟩
@@ -19545,7 +19545,7 @@ structure KernelExponential where
 def K (e : KernelExponential) (x : R) : R :=
   e.evaluate (R.neg (R.mul (R.abs x) (R.ofQ (S6.fr 1 2))))
 
-private theorem kernel_congr (e : KernelExponential) {x y : R} (h : R.eq x y) :
+theorem kernel_congr (e : KernelExponential) {x y : R} (h : R.eq x y) :
     R.eq (K e x) (K e y) :=
   e.respects (R.neg_congr (R.mul_congr (R.abs_congr h) (R.eq_refl _)))
 
@@ -19616,11 +19616,11 @@ namespace UEF.Num.Z
 /-- Magnitude in the natural numbers, independent of the pair representing the integer. -/
 def magnitude (z : Z) : Nat := (z.p - z.n) + (z.n - z.p)
 
-private theorem difference_cancel (a : Nat) : ∀ b, a + b - b = a
+theorem difference_cancel (a : Nat) : ∀ b, a + b - b = a
   | 0 => rfl
   | b + 1 => (Nat.succ_sub_succ_eq_sub (a + b) b).trans (difference_cancel a b)
 
-private theorem reverse_difference_cancel (a : Nat) : ∀ b, b - (a + b) = 0
+theorem reverse_difference_cancel (a : Nat) : ∀ b, b - (a + b) = 0
   | 0 => Nat.zero_sub a
   | b + 1 => (Nat.succ_sub_succ_eq_sub b (a + b)).trans (reverse_difference_cancel a b)
 
@@ -19662,16 +19662,16 @@ theorem eq_unit_of_magnitude {z : Z} (h : magnitude z = 1) : eq z one ∨ eq z (
     rw [he] at hn
     exact .inr hn
 
-private theorem magnitude_mul_naturals (a b : Nat) :
+theorem magnitude_mul_naturals (a b : Nat) :
     magnitude (mul (ofNat a) (ofNat b)) = a * b := by
   apply magnitude_ofNat_eq
   change a * b + 0 * 0 = a * b + (a * 0 + 0 * b)
   rw [Nat.mul_zero a, Nat.zero_mul b]
 
-private theorem magnitude_mul_neg_left (x y : Z) : magnitude (mul (neg x) y) = magnitude (mul x y) :=
+theorem magnitude_mul_neg_left (x y : Z) : magnitude (mul (neg x) y) = magnitude (mul x y) :=
   (magnitude_congr (mul_neg_left x y)).trans (magnitude_neg _)
 
-private theorem magnitude_mul_neg_right (x y : Z) : magnitude (mul x (neg y)) = magnitude (mul x y) :=
+theorem magnitude_mul_neg_right (x y : Z) : magnitude (mul x (neg y)) = magnitude (mul x y) :=
   (magnitude_congr (mul_neg_right x y)).trans (magnitude_neg _)
 
 theorem magnitude_mul (x y : Z) : magnitude (mul x y) = magnitude x * magnitude y := by
@@ -19708,24 +19708,24 @@ local infixl:65 " +ᶻ " => Z.add
 local infixl:65 " -ᶻ " => Z.sub
 local infixl:70 " *ᶻ " => Z.mul
 
-private theorem scale_one_value (z : Z) : Z.scale z 1 = z := by
+theorem scale_one_value (z : Z) : Z.scale z 1 = z := by
   cases z with
   | mk p n =>
     change (⟨p * 1, n * 1⟩ : Z) = ⟨p, n⟩
     rw [Nat.mul_one p, Nat.mul_one n]
 
-private theorem ofZ_eq {a b : Z} : Q.eq (Q.ofZ a) (Q.ofZ b) ↔ (a ≈ᶻ b) := by
+theorem ofZ_eq {a b : Z} : Q.eq (Q.ofZ a) (Q.ofZ b) ↔ (a ≈ᶻ b) := by
   change Z.eq (Z.scale a 1) (Z.scale b 1) ↔ (a ≈ᶻ b)
   rw [scale_one_value, scale_one_value]
 
-private theorem ofZ_add (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
+theorem ofZ_add (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
   change Q.ofZ (a +ᶻ b) = Q.ofZ (Z.scale a 1 +ᶻ Z.scale b 1)
   rw [scale_one_value, scale_one_value]
 
-private theorem ofZ_sub (a b : Z) : Q.ofZ (a -ᶻ b) = Q.sub (Q.ofZ a) (Q.ofZ b) :=
+theorem ofZ_sub (a b : Z) : Q.ofZ (a -ᶻ b) = Q.sub (Q.ofZ a) (Q.ofZ b) :=
   ofZ_add a (Z.neg b)
 
-private theorem ofZ_mul (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
+theorem ofZ_mul (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
 
 structure Matrix where
   a : Z
@@ -19813,19 +19813,19 @@ theorem adjugate_right (A : Matrix) : Same (mul A (adjugate A)) (diagonal (det A
   · exact Alg.proveQ [Q.ofZ A.a, Q.ofZ A.b, Q.ofZ A.c, Q.ofZ A.d]
       (Alg.e 2 * (-Alg.e 1) + Alg.e 3 * Alg.e 0) (Alg.e 0 * Alg.e 3 - Alg.e 1 * Alg.e 2) rfl
 
-private theorem matrix_neg_left (A B : Matrix) : Same (mul (negative A) B) (negative (mul A B)) :=
+theorem matrix_neg_left (A B : Matrix) : Same (mul (negative A) B) (negative (mul A B)) :=
   ⟨Z.eq_trans (Z.add_congr (Z.mul_neg_left _ _) (Z.mul_neg_left _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_left _ _) (Z.mul_neg_left _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_left _ _) (Z.mul_neg_left _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_left _ _) (Z.mul_neg_left _ _)) (Z.eq_symm (Z.neg_add' _ _))⟩
 
-private theorem matrix_neg_right (A B : Matrix) : Same (mul A (negative B)) (negative (mul A B)) :=
+theorem matrix_neg_right (A B : Matrix) : Same (mul A (negative B)) (negative (mul A B)) :=
   ⟨Z.eq_trans (Z.add_congr (Z.mul_neg_right _ _) (Z.mul_neg_right _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_right _ _) (Z.mul_neg_right _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_right _ _) (Z.mul_neg_right _ _)) (Z.eq_symm (Z.neg_add' _ _)),
     Z.eq_trans (Z.add_congr (Z.mul_neg_right _ _) (Z.mul_neg_right _ _)) (Z.eq_symm (Z.neg_add' _ _))⟩
 
-private theorem same_neg {A B : Matrix} (h : Same A B) : Same (negative A) (negative B) :=
+theorem same_neg {A B : Matrix} (h : Same A B) : Same (negative A) (negative B) :=
   ⟨Z.neg_congr h.1, Z.neg_congr h.2.1, Z.neg_congr h.2.2.1, Z.neg_congr h.2.2.2⟩
 
 theorem same_trans {A B D : Matrix} (h : Same A B) (k : Same B D) : Same A D :=
@@ -19865,7 +19865,7 @@ theorem adjugate_act (A : Matrix) (x : Z × Z) :
         Alg.e 0 * (Alg.e 2 * Alg.e 4 + Alg.e 3 * Alg.e 5))
       ((Alg.e 0 * Alg.e 3 - Alg.e 1 * Alg.e 2) * Alg.e 5) rfl
 
-private theorem cancel_nonzero {z x y : Z} (hz : ¬ (z ≈ᶻ Z.zero))
+theorem cancel_nonzero {z x y : Z} (hz : ¬ (z ≈ᶻ Z.zero))
     (he : z *ᶻ x ≈ᶻ z *ᶻ y) : x ≈ᶻ y := by
   have poly : z *ᶻ (x -ᶻ y) ≈ᶻ z *ᶻ x -ᶻ z *ᶻ y := by
     apply ofZ_eq.mp
@@ -19937,7 +19937,7 @@ theorem mul_congr {A A' B B' : Matrix} (ha : Same A A') (hb : Same B B') :
     Z.add_congr (Z.mul_congr ha.2.2.1 hb.1) (Z.mul_congr ha.2.2.2 hb.2.2.1),
     Z.add_congr (Z.mul_congr ha.2.2.1 hb.2.1) (Z.mul_congr ha.2.2.2 hb.2.2.2)⟩
 
-private theorem row_column_assoc (a b c d e f x y : Z) :
+theorem row_column_assoc (a b c d e f x y : Z) :
     ((a *ᶻ c +ᶻ b *ᶻ e) *ᶻ x +ᶻ (a *ᶻ d +ᶻ b *ᶻ f) *ᶻ y) ≈ᶻ
       (a *ᶻ (c *ᶻ x +ᶻ d *ᶻ y) +ᶻ b *ᶻ (e *ᶻ x +ᶻ f *ᶻ y)) := by
   apply ofZ_eq.mp
@@ -19960,7 +19960,7 @@ theorem mul_assoc (A B D : Matrix) : Same (mul (mul A B) D) (mul A (mul B D)) :=
     row_column_assoc A.c A.d B.a B.b B.c B.d D.a D.c,
     row_column_assoc A.c A.d B.a B.b B.c B.d D.b D.d⟩
 
-private theorem diagonal_mul (a b c d : Z) :
+theorem diagonal_mul (a b c d : Z) :
     Same (mul (diagonal a b) (diagonal c d)) (diagonal (a *ᶻ c) (b *ᶻ d)) := by
   refine ⟨ofZ_eq.mp ?_, ofZ_eq.mp ?_, ofZ_eq.mp ?_, ofZ_eq.mp ?_⟩ <;>
     simp only [mul, diagonal, ofZ_add, ofZ_mul]
@@ -19969,12 +19969,12 @@ private theorem diagonal_mul (a b c d : Z) :
   · exact Alg.proveQ [Q.ofZ c, Q.ofZ b] (0 * Alg.e 0 + Alg.e 1 * 0) 0 rfl
   · exact Alg.proveQ [Q.ofZ b, Q.ofZ d] (0 * 0 + Alg.e 0 * Alg.e 1) (Alg.e 0 * Alg.e 1) rfl
 
-private theorem diagonal_nat_swapped_weight (p : Nat) :
+theorem diagonal_nat_swapped_weight (p : Nat) :
     weight (diagonal Z.one (Z.ofNat p)) = p := by
   rw [weight_diagonal, Z.magnitude_ofNat p]
   exact Nat.one_mul p
 
-private theorem proper_factor (A U V P D : Matrix) (hu : Unit U) (p : Nat) (hp : Prime p)
+theorem proper_factor (A U V P D : Matrix) (hu : Unit U) (p : Nat) (hp : Prime p)
     (hm : ¬ Prime (weight A)) (he : Same A (mul (mul U (mul P D)) V))
     (hw : weight P = p) :
     ∃ B C : Matrix, Same A (mul B C) ∧ ¬ Unit B ∧ ¬ Unit C := by
@@ -20160,15 +20160,15 @@ namespace UEF.K7
 
 open Num
 
-private def SameState (x y : Defects) : Prop :=
+def SameState (x y : Defects) : Prop :=
   Q.eq x.x₁ y.x₁ ∧ Q.eq x.x₂ y.x₂ ∧ Q.eq x.x₃ y.x₃ ∧ Q.eq x.x₄ y.x₄ ∧
     Q.eq x.x₅ y.x₅ ∧ Q.eq x.x₆ y.x₆ ∧ Q.eq x.x₇ y.x₇
 
-private instance decideSameState (x y : Defects) : Decidable (SameState x y) := by
+instance decideSameState (x y : Defects) : Decidable (SameState x y) := by
   unfold SameState
   infer_instance
 
-private theorem sameState_at {x y : Defects} (h : SameState x y) : ∀ i, Q.eq (coordinate x i) (coordinate y i)
+theorem sameState_at {x y : Defects} (h : SameState x y) : ∀ i, Q.eq (coordinate x i) (coordinate y i)
   | ⟨0, _⟩ => h.1
   | ⟨1, _⟩ => h.2.1
   | ⟨2, _⟩ => h.2.2.1
@@ -20178,12 +20178,12 @@ private theorem sameState_at {x y : Defects} (h : SameState x y) : ∀ i, Q.eq (
   | ⟨6, _⟩ => h.2.2.2.2.2.2
   | ⟨i + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 i) h).elim
 
-private theorem sameState_of {x y : Defects} (h : ∀ i, Q.eq (coordinate x i) (coordinate y i)) :
+theorem sameState_of {x y : Defects} (h : ∀ i, Q.eq (coordinate x i) (coordinate y i)) :
     SameState x y :=
   ⟨h ⟨0, by decide⟩, h ⟨1, by decide⟩, h ⟨2, by decide⟩, h ⟨3, by decide⟩,
     h ⟨4, by decide⟩, h ⟨5, by decide⟩, h ⟨6, by decide⟩⟩
 
-private theorem ground_coordinate : ∀ i, coordinate ground i = Q.zero
+theorem ground_coordinate : ∀ i, coordinate ground i = Q.zero
   | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ | ⟨4, _⟩ | ⟨5, _⟩ | ⟨6, _⟩ => rfl
   | ⟨i + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 i) h).elim
 
@@ -20205,13 +20205,13 @@ theorem nonneg_at_coordinate {x : Defects} (h : NonNeg x) : ∀ i, Q.le Q.zero (
   | ⟨6, _⟩ => h.2.2.2.2.2.2
   | ⟨i + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 i) h).elim
 
-private def repeatCoordinate (q : Q) : Defects := ⟨q, q, q, q, q, q, q⟩
+def repeatCoordinate (q : Q) : Defects := ⟨q, q, q, q, q, q, q⟩
 
-private theorem coordinate_repeat (q : Q) : ∀ i, coordinate (repeatCoordinate q) i = q
+theorem coordinate_repeat (q : Q) : ∀ i, coordinate (repeatCoordinate q) i = q
   | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ | ⟨4, _⟩ | ⟨5, _⟩ | ⟨6, _⟩ => rfl
   | ⟨i + 7, h⟩ => (Nat.not_lt_of_ge (Nat.le_add_left 7 i) h).elim
 
-private theorem max_coordinate_congr {x y : Defects}
+theorem max_coordinate_congr {x y : Defects}
     (h : ∀ i, Q.eq (coordinate x i) (coordinate y i)) :
     Q.eq (max7 (coordinate x)) (max7 (coordinate y)) :=
   Z.le_antisymm
@@ -20399,7 +20399,7 @@ def flux (S : FaceFlux) (a b width height : Nat) : R :=
     (R.finiteSum (FiniteWords.labels width) (fun i =>
       R.sub (S.vertical (a + i) (b + height)) (S.vertical (a + i) b)))
 
-private theorem telescoping_faces (f : Nat → R) (start length : Nat) :
+theorem telescoping_faces (f : Nat → R) (start length : Nat) :
     R.eq (R.finiteSum (FiniteWords.labels length) (fun i =>
       R.sub (f (start + i + 1)) (f (start + i)))) (R.sub (f (start + length)) (f start)) := by
   induction length with
@@ -20725,7 +20725,7 @@ def Diagonal.Resolvent (H : Diagonal n) (z : Num.C) : Prop :=
 
 def Diagonal.Spec (H : Diagonal n) (z : Num.C) : Prop := ¬ H.Resolvent z
 
-private theorem undo_shift_left (a : Num.C) (apart : Num.C.Apart a) (x : Num.C) :
+theorem undo_shift_left (a : Num.C) (apart : Num.C.Apart a) (x : Num.C) :
     Num.C.recip a apart *ᶜ (a *ᶜ x) ≃ x := by
   let r := Num.C.recip a apart
   exact Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_assoc _ _ _))
@@ -20900,13 +20900,13 @@ theorem theorem_xi4_5_spectral (H : Diagonal n) (ζ : Num.C → Num.C)
   fun z hz => (Channels.gamma_real_iff z).mp
     (Stone.UnitaryGroup.spectrum_real H (Channels.gamma z) (step3 z hz))
 
-private theorem energy_nonneg (n : Nat) (x : Coordinates) : R.le R.zero (energy n x) := by
+theorem energy_nonneg (n : Nat) (x : Coordinates) : R.le R.zero (energy n x) := by
   induction n with
   | zero => exact R.le_refl _
   | succ n ih =>
     exact R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add ih (normSq_nonneg _))
 
-private theorem sample_le_energy (n j : Nat) (hj : j < n) (x : Coordinates) :
+theorem sample_le_energy (n j : Nat) (hj : j < n) (x : Coordinates) :
     R.le (Num.C.normSq (x j)) (energy n x) := by
   induction n with
   | zero => exact (Nat.not_lt_zero _ hj).elim
@@ -21000,7 +21000,7 @@ theorem matrix_representation (T : CoordinateMap n m) (x : Coordinates) :
   exact Num.C.eq_trans he (Num.C.eq_trans (Num.C.eq_symm (map_sum T f n i hi))
     (T.respects (basis_expansion n x) i hi))
 
-private theorem inner_zero_right (n : Nat) (x : Coordinates) :
+theorem inner_zero_right (n : Nat) (x : Coordinates) :
     inner n x (fun _ => Num.C.zero) ≃ Num.C.zero := by
   induction n with
   | zero => exact Num.C.eq_refl _
@@ -21008,7 +21008,7 @@ private theorem inner_zero_right (n : Nat) (x : Coordinates) :
     exact Num.C.eq_trans (Num.C.add_congr ih ((Alg.mul_zero Alg.ComplexRing _) :
       Num.C.conj (x n) *ᶜ Num.C.zero ≃ Num.C.zero)) (Num.C.add_zero _)
 
-private theorem inner_zero_left (n : Nat) (x : Coordinates) :
+theorem inner_zero_left (n : Nat) (x : Coordinates) :
     inner n (fun _ => Num.C.zero) x ≃ Num.C.zero := by
   induction n with
   | zero => exact Num.C.eq_refl _
@@ -21099,7 +21099,7 @@ open Num
 /-- Coherence sampled at integer energy increments, from the factor for one increment. -/
 def sampledCoherence (factor : R) (energy : Nat) : R := R.pow factor energy
 
-private theorem factor_le_one {factor : R} (gap : R.Pos (R.sub R.one factor)) :
+theorem factor_le_one {factor : R} (gap : R.Pos (R.sub R.one factor)) :
     R.le factor R.one :=
   (R.le_iff_sub_nonneg factor R.one).mpr gap.nonneg
 
@@ -21114,19 +21114,19 @@ theorem coherence_range (factor : R) (positive : R.Pos factor) (gap : R.Pos (R.s
     exact R.le_trans (R.mul_le_mul_left positive.nonneg ih)
       (R.le_congr (R.eq_symm (R.mul_one factor)) (R.eq_refl _) (factor_le_one gap))
 
-private theorem sampled_step_le (factor : R) (positive : R.Pos factor)
+theorem sampled_step_le (factor : R) (positive : R.Pos factor)
     (gap : R.Pos (R.sub R.one factor)) (n : Nat) :
     R.le (sampledCoherence factor (n + 1)) (sampledCoherence factor n) :=
   R.le_congr (R.mul_comm _ _) (R.mul_one _) (R.mul_le_mul_left (positive.pow n).nonneg (factor_le_one gap))
 
-private theorem sampled_le (factor : R) (positive : R.Pos factor)
+theorem sampled_le (factor : R) (positive : R.Pos factor)
     (gap : R.Pos (R.sub R.one factor)) {a b : Nat} (h : a ≤ b) :
     R.le (sampledCoherence factor b) (sampledCoherence factor a) := by
   induction h with
   | refl => exact R.le_refl _
   | step _ ih => exact R.le_trans (sampled_step_le factor positive gap _) ih
 
-private theorem factor_lt_one {factor : R} (gap : R.Pos (R.sub R.one factor)) :
+theorem factor_lt_one {factor : R} (gap : R.Pos (R.sub R.one factor)) :
     R.lt factor R.one :=
   R.lt_of_le_of_ne (factor_le_one gap) fun h =>
     gap.ne_zero (R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr h)) (R.add_neg _))
@@ -21168,15 +21168,15 @@ theorem repair_restores (factor : R) (positive : R.Pos factor)
     R.lt (sampledCoherence factor before) (sampledCoherence factor after) :=
   coherence_strictAnti factor positive gap h
 
-private def weightedEnergy (w e : α → Nat) : List α → Nat
+def weightedEnergy (w e : α → Nat) : List α → Nat
   | [] => 0
   | i :: rest => w i * e i + weightedEnergy w e rest
 
-private theorem nat_sum_zero {a b : Nat} (h : a + b = 0) : a = 0 ∧ b = 0 :=
+theorem nat_sum_zero {a b : Nat} (h : a + b = 0) : a = 0 ∧ b = 0 :=
   ⟨Nat.le_antisymm (h ▸ Nat.le_add_right a b) (Nat.zero_le a),
     Nat.le_antisymm (h ▸ Nat.le_add_left b a) (Nat.zero_le b)⟩
 
-private theorem weightedEnergy_eq_zero (xs : List α) (w e : α → Nat) (hw : ∀ i ∈ xs, 0 < w i) :
+theorem weightedEnergy_eq_zero (xs : List α) (w e : α → Nat) (hw : ∀ i ∈ xs, 0 < w i) :
     weightedEnergy w e xs = 0 ↔ ∀ i ∈ xs, e i = 0 := by
   induction xs with
   | nil =>
@@ -21199,7 +21199,7 @@ private theorem weightedEnergy_eq_zero (xs : List α) (w e : α → Nat) (hw : �
       change w i * e i + weightedEnergy w e rest = 0
       rw [h i (List.Mem.head _), Nat.mul_zero, hr.mpr (fun j hj => h j (List.Mem.tail i hj))]
 
-private theorem sampled_eq_one (factor : R) (positive : R.Pos factor) (gap : R.Pos (R.sub R.one factor))
+theorem sampled_eq_one (factor : R) (positive : R.Pos factor) (gap : R.Pos (R.sub R.one factor))
     (n : Nat) : R.eq (sampledCoherence factor n) R.one ↔ n = 0 := by
   constructor
   · intro h
@@ -21242,18 +21242,18 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def square (x : R) : R := x *ᵣ x
+def square (x : R) : R := x *ᵣ x
 
-private def natReal (n : Nat) : R := R.ofQ (Q.over n 0)
+def natReal (n : Nat) : R := R.ofQ (Q.over n 0)
 
-private def windingSquares (k : ι → Z) : List ι → Nat
+def windingSquares (k : ι → Z) : List ι → Nat
   | [] => 0
   | i :: rest => Z.magnitude (k i) * Z.magnitude (k i) + windingSquares k rest
 
 def frequencyEnergy (indices : List ι) (k : ι → Z) : R :=
   natReal (windingSquares k indices)
 
-private theorem winding_square_le {indices : List ι} (k : ι → Z) {i : ι} (hi : i ∈ indices) :
+theorem winding_square_le {indices : List ι} (k : ι → Z) {i : ι} (hi : i ∈ indices) :
     Z.magnitude (k i) * Z.magnitude (k i) ≤ windingSquares k indices := by
   induction hi with
   | head => exact Nat.le_add_right _ _
@@ -21270,7 +21270,7 @@ theorem spectral_gap (indices : List ι) (k : ι → Z)
 def unitWinding [DecidableEq ι] (i : ι) (j : ι) : Z :=
   if j = i then Z.one else Z.zero
 
-private theorem unit_winding_absent [DecidableEq ι] (i : ι) (indices : List ι) (h : i ∉ indices) :
+theorem unit_winding_absent [DecidableEq ι] (i : ι) (indices : List ι) (h : i ∉ indices) :
     windingSquares (unitWinding i) indices = 0 := by
   induction indices with
   | nil => rfl
@@ -21390,7 +21390,7 @@ theorem mode_decay (initial rate : R) (step : Nat) :
     R.eq (R.pow rate (step + 1) *ᵣ initial) (rate *ᵣ (R.pow rate step *ᵣ initial)) :=
   R.mul_assoc _ _ _
 
-private theorem power_le_power {a b : R} (ha : R.le R.zero a) (hb : R.le R.zero b) (h : R.le a b)
+theorem power_le_power {a b : R} (ha : R.le R.zero a) (hb : R.le R.zero b) (h : R.le a b)
     (n : Nat) : R.le (R.pow a n) (R.pow b n) := by
   have nonneg : ∀ j, R.le R.zero (R.pow b j) := by
     intro j
@@ -21415,10 +21415,10 @@ theorem modes_bound (modes : List ι) (a rate : ι → R) (envelope : R)
   exact R.le_congr (R.eq_refl _) (R.mul_comm _ _)
     (R.mul_le_mul_left (R.sq_nonneg _) (power_le_power (R.sq_nonneg _) (R.sq_nonneg _) hsq steps))
 
-private def reciprocalPowers (r : R) (positive : R.Pos r) (k : Nat) : R :=
+def reciprocalPowers (r : R) (positive : R.Pos r) (k : Nat) : R :=
   R.pow (R.recipPos r positive) k
 
-private theorem power_inverse (r : R) (positive : R.Pos r) (n : Nat) :
+theorem power_inverse (r : R) (positive : R.Pos r) (n : Nat) :
     R.eq (R.pow r n *ᵣ reciprocalPowers r positive n) R.one := by
   induction n with
   | zero => exact R.mul_one _
@@ -21819,12 +21819,12 @@ local infixl:70 " *ᵣ " => R.mul
 
 def forwardDifference (f : Nat → R) (j : Nat) : R := f (j + 1) -ᵣ f j
 
-private theorem sum_congr_periodic (n : Nat) {f g : Nat → R} (h : ∀ j, j < n → R.eq (f j) (g j)) :
+theorem sum_congr_periodic (n : Nat) {f g : Nat → R} (h : ∀ j, j < n → R.eq (f j) (g j)) :
     R.eq (sumReal f n) (sumReal g n) :=
   R.le_antisymm (sumReal_le n fun j hj => R.le_of_eq (h j hj))
     (sumReal_le n fun j hj => R.le_of_eq (R.eq_symm (h j hj)))
 
-private theorem telescope (n : Nat) (f : Nat → R) :
+theorem telescope (n : Nat) (f : Nat → R) :
     R.eq (sumReal (forwardDifference f) n) (f n -ᵣ f 0) := by
   induction n with
   | zero => exact R.eq_symm (R.add_neg _)
@@ -21995,7 +21995,7 @@ namespace UEF.Ch30
 
 open Num
 
-private theorem support_agrees (whole part : Support) (n : Nat)
+theorem support_agrees (whole part : Support) (n : Nat)
     (bounded : ∀ i, n ≤ i → whole i = false ∧ part i = false)
     (sameBelow : ∀ i, i < n → part i = whole i) :
     ∀ x, (coordinatePart part).contains x ↔ (coordinatePart whole).contains x := by
@@ -22375,7 +22375,7 @@ theorem mul_congr {n : Nat} {A B D E : Matrix} (hA : Same n A B) (hD : Same n D 
 theorem trace_congr {n : Nat} {A B : Matrix} (h : Same n A B) : trace n A ≃ trace n B :=
   CyclicModes.sum_congr n fun i hi => h i hi i hi
 
-private theorem sum_mul_right (n : Nat) (f : Nat → Num.C) (a : Num.C) :
+theorem sum_mul_right (n : Nat) (f : Nat → Num.C) (a : Num.C) :
     CyclicModes.sum (fun j => f j *ᶜ a) n ≃ CyclicModes.sum f n *ᶜ a :=
   calc
     _ ≃ CyclicModes.sum (fun j => a *ᶜ f j) n := CyclicModes.sum_congr n fun _ _ => Num.C.mul_comm _ _
@@ -22563,7 +22563,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance squareEqTrans : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private def twoSquareApart (κ : Num.C) (hκ : Num.C.Apart κ) :
+def twoSquareApart (κ : Num.C) (hκ : Num.C.Apart κ) :
     Num.C.Apart (Num.C.ofQ (Q.over 2 0) *ᶜ (κ *ᶜ κ)) := by
   have htwo : Num.C.Apart (Num.C.ofQ (Q.over 2 0)) := ⟨2, by decide⟩
   have hsq := (hκ.mul hκ).of_le (R.le_of_eq (R.eq_symm (FiniteSpectral.normSq_mul κ κ)))
@@ -22755,7 +22755,7 @@ theorem E68 (n : Nat) (x y : Coordinates) :
     ⟨fun h => Num.C.eq_trans (Num.C.eq_symm (inner_swap n y x)) (Num.C.eq_trans (conj_congr h) conj_zero),
      fun h => Num.C.eq_trans (Num.C.eq_symm (inner_swap n x y)) (Num.C.eq_trans (conj_congr h) conj_zero)⟩
 
-private theorem inner_re_of_energy (n : Nat) (T : Coordinates → Coordinates)
+theorem inner_re_of_energy (n : Nat) (T : Coordinates → Coordinates)
     (map_add : ∀ x y, Same n (T (plus x y)) (plus (T x) (T y)))
     (preserves : ∀ x, R.eq (energy n (T x)) (energy n x)) (x y : Coordinates) :
     R.eq (inner n (T x) (T y)).re (inner n x y).re := by
@@ -22819,14 +22819,14 @@ end UEF.Erdos
 
 namespace UEF.Roots
 
-private def logThrough (value : Nat) : Nat → Nat
+def logThrough (value : Nat) : Nat → Nat
   | 0 => 0
   | k + 1 => if 2 ^ (k + 1) ≤ value then k + 1 else logThrough value k
 
 /-- The greatest binary exponent whose power fits the input. At zero it returns zero. -/
 def binaryLog (n : Nat) : Nat := logThrough n n
 
-private theorem logThrough_le (value : Nat) : ∀ k, logThrough value k ≤ k
+theorem logThrough_le (value : Nat) : ∀ k, logThrough value k ≤ k
   | 0 => Nat.le_refl 0
   | k + 1 => by
     change (if 2 ^ (k + 1) ≤ value then k + 1 else logThrough value k) ≤ k + 1
@@ -22836,22 +22836,22 @@ private theorem logThrough_le (value : Nat) : ∀ k, logThrough value k ≤ k
     · rw [if_neg h]
       exact Nat.le_trans (logThrough_le value k) (Nat.le_succ k)
 
-private theorem twoPow_strict (k : Nat) : 2 ^ k < 2 ^ (k + 1) := by
+theorem twoPow_strict (k : Nat) : 2 ^ k < 2 ^ (k + 1) := by
   change 2 ^ k < 2 ^ k * 2
   rw [Nat.mul_two]
   exact Nat.add_lt_add_left (Nat.pow_pos (by decide : 0 < 2)) _
 
-private theorem twoPow_monotone {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := by
+theorem twoPow_monotone {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := by
   induction h with
   | refl => exact Nat.le_refl _
   | step _ ih => exact Nat.le_trans ih (Nat.le_of_lt (twoPow_strict _))
 
-private theorem le_twoPow (k : Nat) : k ≤ 2 ^ k := by
+theorem le_twoPow (k : Nat) : k ≤ 2 ^ k := by
   induction k with
   | zero => exact Nat.zero_le _
   | succ k ih => exact Nat.lt_of_le_of_lt ih (twoPow_strict k)
 
-private theorem logThrough_spec (value : Nat) (h : 0 < value) (k : Nat) :
+theorem logThrough_spec (value : Nat) (h : 0 < value) (k : Nat) :
     2 ^ logThrough value k ≤ value ∧
       (logThrough value k < k → value < 2 ^ (logThrough value k + 1)) := by
   induction k with
@@ -22882,7 +22882,7 @@ theorem binaryLog_bounds (n : Nat) (hn : 0 < n) :
     rw [Nat.le_antisymm (logThrough_le n n) above]
     exact Nat.lt_of_le_of_lt (le_twoPow n) (twoPow_strict n)
 
-private theorem logThrough_power (k : Nat) : ∀ n, k ≤ n → logThrough (2 ^ k) n = k
+theorem logThrough_power (k : Nat) : ∀ n, k ≤ n → logThrough (2 ^ k) n = k
   | 0, h => by rw [Nat.le_antisymm h (Nat.zero_le k)]; rfl
   | j + 1, h => by
     change (if 2 ^ (j + 1) ≤ 2 ^ k then j + 1 else logThrough (2 ^ k) j) = k
@@ -22971,7 +22971,7 @@ def atom_positive (weights : α → Nat) (d : Nat) (i : α) (h : 0 < weights i) 
   change 1 * (d + 1) + 0 * (d + 1) ≤ weights i * (d + 1) + 0 * (d + 1)
   exact Nat.add_le_add_right (Nat.mul_le_mul_right _ h) _
 
-private theorem atom_zero {weights : α → Nat} (d : Nat) {i : α} (h : weights i = 0) :
+theorem atom_zero {weights : α → Nat} (d : Nat) {i : α} (h : weights i = 0) :
     R.eq (atom weights d i) R.zero := by
   apply R.ofQ_congr
   change Q.eq (Q.over (weights i) d) Q.zero
@@ -23286,24 +23286,24 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance poleEqTrans : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private def halfPole : R := R.ofQ (S6.fr 1 2)
-private def quarterPole : R := R.ofQ (S6.fr 1 4)
-private def polePairMagnitude (r : R) : R := R.add quarterPole (R.mul r r)
+def halfPole : R := R.ofQ (S6.fr 1 2)
+def quarterPole : R := R.ofQ (S6.fr 1 4)
+def polePairMagnitude (r : R) : R := R.add quarterPole (R.mul r r)
 
-private def polePairPositive (r : R) : R.Pos (polePairMagnitude r) :=
+def polePairPositive (r : R) : R.Pos (polePairMagnitude r) :=
   (show R.Pos quarterPole from ⟨11, by decide⟩).add_nonneg (R.sq_nonneg r)
 
-private def rightPoleApart (r : R) : Num.C.Apart (⟨halfPole, r⟩ : Num.C) :=
+def rightPoleApart (r : R) : Num.C.Apart (⟨halfPole, r⟩ : Num.C) :=
   (polePairPositive r).of_le (R.le_of_eq
     (Alg.proveR [r] (Alg.k (S6.fr 1 4) + Alg.e 0 * Alg.e 0)
       (Alg.k (S6.fr 1 2) * Alg.k (S6.fr 1 2) + Alg.e 0 * Alg.e 0) rfl))
 
-private def leftPoleApart (r : R) : Num.C.Apart (⟨R.neg halfPole, r⟩ : Num.C) :=
+def leftPoleApart (r : R) : Num.C.Apart (⟨R.neg halfPole, r⟩ : Num.C) :=
   (polePairPositive r).of_le (R.le_of_eq
     (Alg.proveR [r] (Alg.k (S6.fr 1 4) + Alg.e 0 * Alg.e 0)
       ((-Alg.k (S6.fr 1 2)) * (-Alg.k (S6.fr 1 2)) + Alg.e 0 * Alg.e 0) rfl))
 
-private def poleProductApart (r : R) : Num.C.Apart (Num.C.ofR (R.neg (polePairMagnitude r))) :=
+def poleProductApart (r : R) : Num.C.Apart (Num.C.ofR (R.neg (polePairMagnitude r))) :=
   let p := polePairPositive r
   (p.mul p).of_le (R.le_of_eq (Alg.proveR [polePairMagnitude r] (Alg.e 0 * Alg.e 0)
     ((-Alg.e 0) * (-Alg.e 0) + 0 * 0) rfl))
@@ -23360,25 +23360,25 @@ local infixl:65 " +ᵠ " => Q.add
 local infixl:65 " -ᵠ " => Q.sub
 local infixl:70 " *ᵠ " => Q.mul
 
-private theorem scale_one (z : Z) : Z.scale z 1 = z := by
+theorem scale_one (z : Z) : Z.scale z 1 = z := by
   cases z with
   | mk p n =>
     change (⟨p * 1, n * 1⟩ : Z) = ⟨p, n⟩
     rw [Nat.mul_one, Nat.mul_one]
 
-private theorem rat_eq {x y : Z} : (Q.ofZ x ≃ Q.ofZ y) ↔ Z.eq x y := by
+theorem rat_eq {x y : Z} : (Q.ofZ x ≃ Q.ofZ y) ↔ Z.eq x y := by
   change Z.eq (Z.scale x 1) (Z.scale y 1) ↔ Z.eq x y
   rw [scale_one, scale_one]
 
-private theorem rat_add (x y : Z) : Q.ofZ (Z.add x y) = Q.ofZ x +ᵠ Q.ofZ y := by
+theorem rat_add (x y : Z) : Q.ofZ (Z.add x y) = Q.ofZ x +ᵠ Q.ofZ y := by
   change Q.ofZ (Z.add x y) = Q.ofZ (Z.add (Z.scale x 1) (Z.scale y 1))
   rw [scale_one, scale_one]
 
-private theorem rat_sub (x y : Z) : Q.ofZ (Z.sub x y) = Q.ofZ x -ᵠ Q.ofZ y := rat_add x (Z.neg y)
+theorem rat_sub (x y : Z) : Q.ofZ (Z.sub x y) = Q.ofZ x -ᵠ Q.ofZ y := rat_add x (Z.neg y)
 
-private def sq (x : Q) : Q := x *ᵠ x
+def sq (x : Q) : Q := x *ᵠ x
 
-private theorem magnitude_repr (x : Z) :
+theorem magnitude_repr (x : Z) :
     Z.eq x (Z.ofNat x.magnitude) ∨ Z.eq x (Z.neg (Z.ofNat x.magnitude)) := by
   rcases Z.sign x with h | ⟨k, h⟩ | ⟨k, h⟩
   · exact Or.inl (Z.magnitude_ofNat_eq h ▸ h)
@@ -23387,7 +23387,7 @@ private theorem magnitude_repr (x : Z) :
       (Z.magnitude_neg x).symm.trans (Z.magnitude_ofNat_eq (Z.neg_congr h))
     exact Or.inr (hm ▸ h)
 
-private theorem square_magnitude (x : Z) :
+theorem square_magnitude (x : Z) :
     sq (Q.ofZ x) ≃ sq (Q.over x.magnitude 0) := by
   rcases magnitude_repr x with h | h
   · have h' : Q.ofZ x ≃ Q.over x.magnitude 0 := rat_eq.mpr h
@@ -23395,13 +23395,13 @@ private theorem square_magnitude (x : Z) :
   · have h' : Q.ofZ x ≃ Q.neg (Q.over x.magnitude 0) := rat_eq.mpr h
     exact Q.eq_trans (Q.mul_congr h' h') (Q.mul_neg_neg _ _)
 
-private theorem distance_square {x y : Z} (h : x.magnitude = y.magnitude) :
+theorem distance_square {x y : Z} (h : x.magnitude = y.magnitude) :
     sq (Q.ofZ x) ≃ sq (Q.ofZ y) := by
   have e := square_magnitude x
   rw [h] at e
   exact Q.eq_trans e (Q.eq_symm (square_magnitude y))
 
-private theorem product_from_two_radii (u v b : Q)
+theorem product_from_two_radii (u v b : Q)
     (zeroDist : sq u ≃ sq v) (unitDist : sq (u -ᵠ b) ≃ sq (v -ᵠ Q.one)) (unit : sq b ≃ Q.one) :
     u *ᵠ b ≃ v := by
   have split : (u *ᵠ b) -ᵠ v ≃
@@ -23511,7 +23511,7 @@ theorem phaseDivision_spec (p : Nat) (n : Nat) :
     · rw [if_neg wrap]
       exact ⟨Nat.add_assoc _ _ _ |>.symm.trans (congrArg Nat.succ hv), Nat.lt_of_le_of_ne hr wrap⟩
 
-private theorem phaseDivision_unique {p q q' r r' : Nat} (h : q * (p + 1) + r = q' * (p + 1) + r')
+theorem phaseDivision_unique {p q q' r r' : Nat} (h : q * (p + 1) + r = q' * (p + 1) + r')
     (hr : r < p + 1) (hr' : r' < p + 1) : q = q' ∧ r = r' := by
   have contradiction {a b x y : Nat} (ha : a < b) (hx : x < p + 1)
       (same : a * (p + 1) + x = b * (p + 1) + y) : False := by
@@ -23587,7 +23587,7 @@ namespace UEF.Record
 
 open Logic Num Roots
 
-private def transportIndices (family : K7x.Seven IntegralPlane.Transport) : Transport.IndexVector :=
+def transportIndices (family : K7x.Seven IntegralPlane.Transport) : Transport.IndexVector :=
   ⟨IntegralPlane.defect family.x₁, IntegralPlane.defect family.x₂, IntegralPlane.defect family.x₃,
     IntegralPlane.defect family.x₄, IntegralPlane.defect family.x₅, IntegralPlane.defect family.x₆,
     IntegralPlane.defect family.x₇⟩
@@ -23625,20 +23625,20 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def coordinateMax (f : α → R) : List α → R
+def coordinateMax (f : α → R) : List α → R
   | [] => R.zero
   | i :: rest => R.max (f i) (coordinateMax f rest)
 
 def coordinateDistance (xs : List α) (u v : α → R) : R :=
   coordinateMax (fun i => R.abs (u i -ᵣ v i)) xs
 
-private theorem coordinateMax_bound (f : α → R) (b : R) (positive : R.le R.zero b) :
+theorem coordinateMax_bound (f : α → R) (b : R) (positive : R.le R.zero b) :
     ∀ xs, (∀ i ∈ xs, R.le (f i) b) → R.le (coordinateMax f xs) b
   | [], _ => positive
   | i :: xs, h => R.max_le (h i (List.Mem.head _))
       (coordinateMax_bound f b positive xs (fun j hj => h j (List.Mem.tail _ hj)))
 
-private theorem coordinateMax_coordinate {f : α → R} {i : α} {xs : List α} (hi : i ∈ xs) :
+theorem coordinateMax_coordinate {f : α → R} {i : α} {xs : List α} (hi : i ∈ xs) :
     R.le (f i) (coordinateMax f xs) := by
   induction xs with
   | nil => nomatch hi
@@ -23681,7 +23681,7 @@ theorem coordinateDistance_triangle (xs : List α) (u v w : α → R) :
     coordinateMax_coordinate (f := fun j => R.abs (v j -ᵣ w j)) hi
   exact R.le_trans point (R.add_le_add left right)
 
-private theorem gap_of_succ_le {a b : Nat} (h : b + 1 ≤ a) :
+theorem gap_of_succ_le {a b : Nat} (h : b + 1 ≤ a) :
     R.le R.one (R.ofQ (Q.over a 0) -ᵣ R.ofQ (Q.over b 0)) := by
   let x := Q.over a 0
   let y := Q.over b 0
@@ -23715,9 +23715,9 @@ theorem mesh (xs : List α) (w w' : α → Nat) (different : ∃ i ∈ xs, w i �
   exact R.le_trans point (coordinateMax_coordinate (f := fun j =>
     R.abs (R.ofQ (Q.over (w j) 0) -ᵣ R.ofQ (Q.over (w' j) 0))) hi)
 
-private def displacement (factor : R) (g : α → R) : α → R := fun i => factor *ᵣ g i
+def displacement (factor : R) (g : α → R) : α → R := fun i => factor *ᵣ g i
 
-private theorem dot_displacement (xs : List α) (x g : α → R) (factor : R) :
+theorem dot_displacement (xs : List α) (x g : α → R) (factor : R) :
     R.eq (Gauge.dot xs x (displacement factor g)) (factor *ᵣ Gauge.dot xs x g) :=
   R.eq_trans (R.finiteSum_congr fun i _ => Alg.proveR [factor, x i, g i]
     (Alg.e 1 * (Alg.e 0 * Alg.e 2)) (Alg.e 0 * (Alg.e 1 * Alg.e 2)) rfl)
@@ -23778,17 +23778,17 @@ namespace UEF.Ch25
 
 open Num Complexity
 
-private def tapeIndices : (p : Nat) → List (Fin p)
+def tapeIndices : (p : Nat) → List (Fin p)
   | 0 => []
   | p + 1 => ⟨0, Nat.succ_pos p⟩ :: (tapeIndices p).map Fin.succ
 
-private theorem succ_in_map {p : Nat} {i : Fin p} {xs : List (Fin p)} (h : i ∈ xs) :
+theorem succ_in_map {p : Nat} {i : Fin p} {xs : List (Fin p)} (h : i ∈ xs) :
     i.succ ∈ xs.map Fin.succ := by
   induction h with
   | head => exact List.Mem.head _
   | tail j _ ih => exact List.Mem.tail j.succ ih
 
-private theorem index_in_tape : ∀ p (i : Fin p), i ∈ tapeIndices p
+theorem index_in_tape : ∀ p (i : Fin p), i ∈ tapeIndices p
   | 0, i => i.elim0
   | _ + 1, ⟨0, _⟩ => List.Mem.head _
   | p + 1, ⟨n + 1, hi⟩ =>
@@ -23937,9 +23937,9 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def cubeVolume (a : R) : R := (a *ᵣ a) *ᵣ a
+def cubeVolume (a : R) : R := (a *ᵣ a) *ᵣ a
 
-private def midpointVolumePositive {a b : R} (pa : R.Pos a) (pb : R.Pos b) :
+def midpointVolumePositive {a b : R} (pa : R.Pos a) (pb : R.Pos b) :
     R.Pos (scalarMidpoint (cubeVolume a) (cubeVolume b)) :=
   (R.positive_inv 1).mul (((pa.mul pa).mul pa).add_nonneg ((pb.mul pb).mul pb).nonneg)
 
@@ -23982,10 +23982,10 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def quantumMidpoint (x y : Coordinates) : Coordinates :=
+def quantumMidpoint (x y : Coordinates) : Coordinates :=
   scale (Num.C.ofQ (S6.fr 1 2)) (plus x y)
 
-private theorem energy_change (n : Nat) (x y : Coordinates) :
+theorem energy_change (n : Nat) (x y : Coordinates) :
     R.eq (energy n x -ᵣ energy n y)
       (R.ofQ (Q.over 2 0) *ᵣ (inner n (quantumMidpoint x y) (minus x y)).re) := by
   let two := R.ofQ (Q.over 2 0)
@@ -24143,9 +24143,9 @@ def lim0 (x : DomainWithLimit G) : Coordinates := x.val.2
 
 theorem tendsto_lim0 (x : DomainWithLimit G) : G.QuotientLimit x.val.1 (lim0 x) := x.property
 
-private def smallTime (k : Nat) : R := R.ofQ (Q.inv k)
+def smallTime (k : Nat) : R := R.ofQ (Q.inv k)
 
-private theorem smallTime_tends : R.TendsTo smallTime R.zero := by
+theorem smallTime_tends : R.TendsTo smallTime R.zero := by
   apply (R.TendsTo.zero_iff _).mpr
   intro ε positive
   refine ⟨positive.N, fun k hk => ?_⟩
@@ -24239,7 +24239,7 @@ theorem hasDerivAt_orbit (x : DomainWithLimit G) (t : R) :
     (C.mul_congr (C.eq_refl _) (C.add_congr
       (C.mul_congr (C.eq_symm (G.at_add t (times k) j)) (C.eq_refl _)) (C.eq_refl _)))
 
-private theorem reciprocal_neg (s : R) (hs : R.Apart s) (hn : R.Apart (R.neg s)) :
+theorem reciprocal_neg (s : R) (hs : R.Apart s) (hn : R.Apart (R.neg s)) :
     R.eq (R.recip (R.neg s) hn) (R.neg (R.recip s hs)) := by
   let a := R.recip (R.neg s) hn
   let b := R.recip s hs
@@ -24249,7 +24249,7 @@ private theorem reciprocal_neg (s : R) (hs : R.Apart s) (hn : R.Apart (R.neg s))
       ((-Alg.e 2) * ((-Alg.e 0) * Alg.e 1)) rfl)
       (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recip (R.neg s) hn)) (R.mul_one _))))
 
-private theorem phase_neg (s : R) (j : Nat) : C.eq (G.phase (R.neg s) j) (C.conj (G.phase s j)) := by
+theorem phase_neg (s : R) (j : Nat) : C.eq (G.phase (R.neg s) j) (C.conj (G.phase s j)) := by
   let a := G.phase s j
   let b := G.phase (R.neg s) j
   have ab : C.eq (C.mul a b) C.one :=
@@ -24261,10 +24261,10 @@ private theorem phase_neg (s : R) (j : Nat) : C.eq (G.phase (R.neg s) j) (C.conj
         (Alg.e 1 * (Alg.e 2 * Alg.e 0)) (Alg.e 2 * (Alg.e 0 * Alg.e 1)) rfl)
         (C.eq_trans (C.mul_congr (C.eq_refl _) ab) (C.mul_one _))))
 
-private theorem conj_sub (a b : Num.C) : C.eq (C.conj (C.sub a b)) (C.sub (C.conj a) (C.conj b)) :=
+theorem conj_sub (a b : Num.C) : C.eq (C.conj (C.sub a b)) (C.sub (C.conj a) (C.conj b)) :=
   ⟨R.eq_refl _, Alg.proveR [a.im, b.im] (-(Alg.e 0 - Alg.e 1)) ((-Alg.e 0) - (-Alg.e 1)) rfl⟩
 
-private theorem sum_neg (f : Nat → Num.C) (m : Nat) :
+theorem sum_neg (f : Nat → Num.C) (m : Nat) :
     C.eq (CyclicModes.sum (fun j => C.neg (f j)) m) (C.neg (CyclicModes.sum f m)) := by
   induction m with
   | zero => exact C.eq_symm (Alg.proveComplex [] (-0) 0 rfl)
@@ -24444,18 +24444,18 @@ theorem E2_pmap {domain : Coordinates → Prop} {n m : Nat}
   exact Num.C.eq_trans (respects z zeroScaled same j hj)
     (Num.C.eq_trans (linear Num.C.zero z j hj) (Alg.zero_mul Alg.ComplexRing _))
 
-private def RayRange := {S : Set Coordinates // ∃ t : Num.C, ∀ z, z ∈ S ↔ z ∈ bloch t}
+def RayRange := {S : Set Coordinates // ∃ t : Num.C, ∀ z, z ∈ S ↔ z ∈ bloch t}
 
 /-- The full regular complex coordinate space injects into its represented Bloch rays. -/
 theorem E10_continuum :
     ∃ f : Num.C → RayRange, ∀ s t, (∀ z, z ∈ (f s).val ↔ z ∈ (f t).val) → Num.C.eq s t :=
   ⟨fun t => ⟨bloch t, t, fun _ => Iff.rfl⟩, bloch_injective⟩
 
-private def rayBound : List Num.C → Nat
+def rayBound : List Num.C → Nat
   | [] => 0
   | x :: xs => R.kbound x.re + rayBound xs
 
-private theorem rayBound_of_mem {x : Num.C} {xs : List Num.C} (h : x ∈ xs) : R.kbound x.re ≤ rayBound xs := by
+theorem rayBound_of_mem {x : Num.C} {xs : List Num.C} (h : x ∈ xs) : R.kbound x.re ≤ rayBound xs := by
   induction h with
   | head => exact Nat.le_add_right _ _
   | tail y _ ih => exact Nat.le_trans ih (Nat.le_add_left _ _)
@@ -24572,7 +24572,7 @@ theorem gronwall (y : Nat → R) (a b : R) (ha : R.Pos a)
         ((Alg.e 0 * Alg.e 1 + Alg.e 0 * Alg.e 2) + (Alg.e 1 + Alg.e 2))
         ((1 + Alg.e 0) * (Alg.e 1 + Alg.e 2)) rfl)) step
 
-private theorem ratio_cancel (a b : R) (ha : R.Pos a) (hd : R.Pos (R.add a a)) :
+theorem ratio_cancel (a b : R) (ha : R.Pos a) (hd : R.Pos (R.add a a)) :
     R.eq (R.div (R.add b b) (R.add a a) (.pos hd)) (R.div b a (.pos ha)) := by
   let d := R.add a a
   let q := R.div b a (.pos ha)
@@ -24702,11 +24702,11 @@ def factorial : Nat → Nat
   | 0 => 1
   | n + 1 => factorial n * (n + 1)
 
-private theorem factorial_positive : ∀ n, 0 < factorial n
+theorem factorial_positive : ∀ n, 0 < factorial n
   | 0 => Nat.zero_lt_succ _
   | n + 1 => Nat.mul_pos (factorial_positive n) (Nat.succ_pos n)
 
-private theorem dvd_factorial {j : Nat} (positive : 0 < j) :
+theorem dvd_factorial {j : Nat} (positive : 0 < j) :
     ∀ n, j ≤ n → j ∣ factorial n
   | 0, h => False.elim ((Nat.not_lt_zero 0) (Nat.lt_of_lt_of_le positive h))
   | n + 1, h => by
@@ -24825,7 +24825,7 @@ def run : Nat → Code α β → α → Option β
       | 0 => some n
       | _ + 1 => run fuel (.search test) (x, n + 1))
 
-private theorem bind_extend {x x' : Option α} {f g : α → Option β} {v : β}
+theorem bind_extend {x x' : Option α} {f g : α → Option β} {v : β}
     (input : ∀ a, x = some a → x' = some a)
     (output : ∀ a b, f a = some b → g a = some b)
     (h : x.bind f = some v) : x'.bind g = some v := by
@@ -24986,13 +24986,13 @@ namespace UEF.Roots
 
 open Programs
 
-private def bitAt (c : Code Nat Bool) : Code ((Unit × Nat) × List Bool) Bool :=
+def bitAt (c : Code Nat Bool) : Code ((Unit × Nat) × List Bool) Bool :=
   .seq (.seq .first .second) c
 
-private def prefixCode (c : Code Nat Bool) : Code Nat (List Bool) :=
+def prefixCode (c : Code Nat Bool) : Code Nat (List Bool) :=
   .seq (.pair .unit .identity) (.recursion .emptyBits (.seq (.pair .second (bitAt c)) .appendBit))
 
-private theorem prefix_loop (c : Code Nat Bool) (x : Nat → Bool) (h : ∀ n, Evaluates c n (x n)) :
+theorem prefix_loop (c : Code Nat Bool) (x : Nat → Bool) (h : ∀ n, Evaluates c n (x n)) :
     ∀ n, Evaluates (.recursion .emptyBits (.seq (.pair .second (bitAt c)) .appendBit)) ((), n) (pre x n)
   | 0 => ⟨2, rfl⟩
   | n + 1 => by
@@ -25017,11 +25017,11 @@ theorem pre_computable {x : Nat → Bool} (hx : Computable x) : Computable (pre 
 
 open Num
 
-private def prefixWeight : Option (List Bool) → Q
+def prefixWeight : Option (List Bool) → Q
   | none => Q.zero
   | some bits => Q.over 1 (2 ^ bits.length - 1)
 
-private def testWeight (e : Nat → Nat → Option (List Bool)) (level : Nat) : Nat → Q
+def testWeight (e : Nat → Nat → Option (List Bool)) (level : Nat) : Nat → Q
   | 0 => Q.zero
   | k + 1 => Q.add (testWeight e level k) (prefixWeight (e level k))
 
@@ -25037,11 +25037,11 @@ def MLTest.catches (test : MLTest) (x : Nat → Bool) : Prop :=
 def MLRandom (x : Nat → Bool) : Prop :=
   ∀ test : MLTest, ¬ test.catches x
 
-private def ownPrefixes (x : Nat → Bool) (n : Nat) : Nat → Option (List Bool)
+def ownPrefixes (x : Nat → Bool) (n : Nat) : Nat → Option (List Bool)
   | 0 => some (pre x n)
   | _ + 1 => none
 
-private theorem ownPrefixes_small (x : Nat → Bool) (n : Nat) :
+theorem ownPrefixes_small (x : Nat → Bool) (n : Nat) :
     ∀ k, Q.le (testWeight (ownPrefixes x) n k) (Q.over 1 (2 ^ n - 1))
   | 0 => Q.over_nonneg 1 _
   | 1 => by
@@ -25248,7 +25248,7 @@ def visibleMass [DecidableEq α] (sites : List α) (collapse : α → α) (weigh
 
 def totalMass (sites : List α) (weights : α → Q) : Q := (sites.map weights).foldr Q.add Q.zero
 
-private theorem mass_partition [DecidableEq α] (sites : List α) (collapse : α → α) (weights : α → Q) :
+theorem mass_partition [DecidableEq α] (sites : List α) (collapse : α → α) (weights : α → Q) :
     Q.eq (Q.add (visibleMass sites collapse weights) (darkMass sites collapse weights)) (totalMass sites weights) := by
   induction sites with
   | nil => exact Q.eq_refl _
@@ -25268,7 +25268,7 @@ private theorem mass_partition [DecidableEq α] (sites : List α) (collapse : α
       exact Q.eq_trans (Alg.proveQ [w, a, b] ((0 + Alg.e 1) + (Alg.e 0 + Alg.e 2))
         (Alg.e 0 + (Alg.e 1 + Alg.e 2)) rfl) mix
 
-private theorem totalMass_nonneg (sites : List α) (weights : α → Q) (nonneg : ∀ i ∈ sites, Q.le Q.zero (weights i)) :
+theorem totalMass_nonneg (sites : List α) (weights : α → Q) (nonneg : ∀ i ∈ sites, Q.le Q.zero (weights i)) :
     Q.le Q.zero (totalMass sites weights) := by
   induction sites with
   | nil => exact Q.le_refl _
@@ -25311,7 +25311,7 @@ def interfaceMask [DecidableEq α] (sites : List α) (adjacent : α → α → B
     (collapse : α → α) (x : α) : Bool :=
   decide (collapse x = x) && sites.any (fun y => adjacent x y && !decide (collapse y = y))
 
-private theorem any_witness {f : α → Bool} {xs : List α} (h : xs.any f = true) :
+theorem any_witness {f : α → Bool} {xs : List α} (h : xs.any f = true) :
     ∃ y ∈ xs, f y = true := by
   induction xs with
   | nil => cases h
@@ -25324,10 +25324,10 @@ private theorem any_witness {f : α → Bool} {xs : List α} (h : xs.any f = tru
       obtain ⟨y, hy, hyf⟩ := ih h
       exact ⟨y, List.Mem.tail _ hy, hyf⟩
 
-private theorem both_true (x y : Bool) (h : (x && y) = true) : x = true ∧ y = true := by
+theorem both_true (x y : Bool) (h : (x && y) = true) : x = true ∧ y = true := by
   cases x <;> cases y <;> cases h <;> exact ⟨rfl, rfl⟩
 
-private theorem interface_of_mask [DecidableEq α] (sites : List α) (adjacent : α → α → Bool)
+theorem interface_of_mask [DecidableEq α] (sites : List α) (adjacent : α → α → Bool)
     (collapse : α → α) (x : α) (h : interfaceMask sites adjacent collapse x = true) :
     interface sites (fun x y => adjacent x y = true) collapse x := by
   obtain ⟨visible, has⟩ := both_true _ _ h
@@ -25381,12 +25381,12 @@ theorem fieldStrength_zero (x y z : α) :
     R.eq (fieldStrength (fun _ => R.zero) x y z) R.zero :=
   Alg.proveR [] (0 + 0 - 0) 0 rfl
 
-private def cayleyParameter (t : R) : Num.C :=
+def cayleyParameter (t : R) : Num.C :=
   let s := R.mul t t
   let inv := R.recipPos (R.add R.one s) ((R.positive_inv 0).add_nonneg (R.sq_nonneg t))
   ⟨R.mul (R.sub R.one s) inv, R.mul (R.add t t) inv⟩
 
-private theorem cayley_zero {t : R} (ht : R.eq t R.zero) : Num.C.eq (cayleyParameter t) Num.C.one := by
+theorem cayley_zero {t : R} (ht : R.eq t R.zero) : Num.C.eq (cayleyParameter t) Num.C.one := by
   let s := R.mul t t
   let h := (R.positive_inv 0).add_nonneg (R.sq_nonneg t)
   let inv := R.recipPos (R.add R.one s) h
@@ -25404,7 +25404,7 @@ def holonomy (A : β → R) : List β → Num.C
   | [] => Num.C.one
   | edge :: rest => Num.C.mul (cayleyParameter (A edge)) (holonomy A rest)
 
-private theorem holonomy_of_zero (A : β → R) (h : ∀ x, R.eq (A x) R.zero) :
+theorem holonomy_of_zero (A : β → R) (h : ∀ x, R.eq (A x) R.zero) :
     ∀ loop, Num.C.eq (holonomy A loop) Num.C.one
   | [] => Num.C.eq_refl _
   | x :: rest => Num.C.eq_trans (Num.C.mul_congr (cayley_zero (h x)) (holonomy_of_zero A h rest))
@@ -25532,11 +25532,11 @@ def includeLeft (m n : Nat) (i : Fin m) : Fin (m + n) :=
 def includeRight (m n : Nat) (j : Fin n) : Fin (m + n) :=
   ⟨m + j.val, Nat.add_lt_add_left j.isLt m⟩
 
-private theorem subtract_add {m k : Nat} (bound : m ≤ k) : k - m + m = k := by
+theorem subtract_add {m k : Nat} (bound : m ≤ k) : k - m + m = k := by
   obtain ⟨d, e⟩ := Nat.le.dest bound
   rw [← e, Nat.add_comm m d, Num.N.sub_cancel]
 
-private theorem remaining_lt {m n k : Nat} (h : m ≤ k) (bound : k < m + n) : k - m < n :=
+theorem remaining_lt {m n k : Nat} (h : m ≤ k) (bound : k < m + n) : k - m < n :=
   Nat.lt_of_add_lt_add_left (((Nat.add_comm m (k - m)).trans (subtract_add h)).symm ▸ bound)
 
 def index (m n : Nat) (k : Fin (m + n)) : Sum (Fin m) (Fin n) :=
@@ -25631,7 +25631,7 @@ open Num
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem tends_finiteSum (xs : List α) (f : Nat → α → R) (limit : α → R)
+theorem tends_finiteSum (xs : List α) (f : Nat → α → R) (limit : α → R)
     (h : ∀ i ∈ xs, R.TendsTo (fun n => f n i) (limit i)) :
     R.TendsTo (fun n => R.finiteSum xs (f n)) (R.finiteSum xs limit) := by
   induction xs with
@@ -25728,7 +25728,7 @@ theorem negMulLog_zero_iff (p : DyadicMass) :
         cases h
         exact Q.eq_refl _
 
-private theorem term_nonneg (p : DyadicMass) : Q.le Q.zero (negMulLog p) :=
+theorem term_nonneg (p : DyadicMass) : Q.le Q.zero (negMulLog p) :=
   match p with
   | none => Q.le_refl _
   | some k => Q.over_nonneg k _
@@ -25737,7 +25737,7 @@ theorem EF_nonneg : ∀ ps, Q.le Q.zero (EF ps)
   | [] => Q.le_refl _
   | p :: ps => K7x.add_nonneg (term_nonneg p) (EF_nonneg ps)
 
-private theorem all_terms_zero (ps : List DyadicMass) :
+theorem all_terms_zero (ps : List DyadicMass) :
     Q.eq (EF ps) Q.zero ↔ ∀ p ∈ ps, p = none ∨ p = some 0 := by
   induction ps with
   | nil => exact ⟨(fun _ _ h => nomatch h), fun _ => Q.eq_refl _⟩
@@ -25756,7 +25756,7 @@ def unitCount : List DyadicMass → Nat
   | some 0 :: ps => unitCount ps + 1
   | _ :: ps => unitCount ps
 
-private theorem mass_of_trivial (ps : List DyadicMass) (h : ∀ p ∈ ps, p = none ∨ p = some 0) :
+theorem mass_of_trivial (ps : List DyadicMass) (h : ∀ p ∈ ps, p = none ∨ p = some 0) :
     Q.eq (mass ps) (Q.over (unitCount ps) 0) := by
   induction ps with
   | nil => exact Q.eq_refl _
@@ -25783,7 +25783,7 @@ theorem EF_zero_iff (ps : List DyadicMass) (normalized : Q.eq (mass ps) Q.one) :
     exact ⟨terms, count⟩
   · exact fun h => (all_terms_zero ps).mpr h.1
 
-private theorem uniform_term (k n : Nat) :
+theorem uniform_term (k n : Nat) :
     Q.eq (EF (List.replicate n (some k))) (Q.mul (Q.over n 0) (negMulLog (some k))) := by
   induction n with
   | zero => exact Q.eq_symm (Q.zero_mul _)
@@ -25982,7 +25982,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem pow_bounds (q : R) (nonneg : R.le R.zero q) (upper : R.le q R.one) :
+theorem pow_bounds (q : R) (nonneg : R.le R.zero q) (upper : R.le q R.one) :
     ∀ k, R.le R.zero (R.pow q k) ∧ R.le (R.pow q k) R.one
   | 0 => ⟨(R.positive_inv 0).nonneg, R.le_refl _⟩
   | k + 1 =>
@@ -25990,27 +25990,27 @@ private theorem pow_bounds (q : R) (nonneg : R.le R.zero q) (upper : R.le q R.on
     ⟨R.mul_nonneg nonneg ih.1, R.le_trans (R.le_congr (R.eq_refl _) (R.mul_one _)
       (R.mul_le_mul_left nonneg ih.2)) upper⟩
 
-private def rate_gap (q : R) (hq : R.le R.zero q) (gap : R.Pos (R.one -ᵣ q)) (k : Nat) :
+def rate_gap (q : R) (hq : R.le R.zero q) (gap : R.Pos (R.one -ᵣ q)) (k : Nat) :
     R.Pos (R.one -ᵣ R.pow q (k + 1)) := by
   have upper : R.le q R.one := (R.le_iff_sub_nonneg _ _).mpr gap.nonneg
   have bound : R.le (R.pow q (k + 1)) q :=
     R.le_congr (R.eq_refl _) (R.mul_one _) (R.mul_le_mul_left hq (pow_bounds q hq upper k).2)
   exact gap.of_le (R.add_le_add (R.le_refl _) (R.neg_le_neg bound))
 
-private def relativeWeight (q : R) (level : α → Nat) (t : Nat) (a : α) : R :=
+def relativeWeight (q : R) (level : α → Nat) (t : Nat) (a : α) : R :=
   R.pow (R.pow q (level a + 1)) t
 
-private def partitionTail (states : List α) (q : R) (level : α → Nat) (t : Nat) : R :=
+def partitionTail (states : List α) (q : R) (level : α → Nat) (t : Nat) : R :=
   R.finiteSum states (relativeWeight q level t)
 
-private theorem tail_nonneg (states : List α) (q : R) (level : α → Nat)
+theorem tail_nonneg (states : List α) (q : R) (level : α → Nat)
     (hq : R.le R.zero q) (upper : R.le q R.one) (t : Nat) : R.le R.zero (partitionTail states q level t) := by
   apply R.finiteSum_nonneg
   intro a _
   have inner := pow_bounds q hq upper (level a + 1)
   exact (pow_bounds (R.pow q (level a + 1)) inner.1 inner.2 t).1
 
-private theorem tail_limit (states : List α) (q : R) (level : α → Nat)
+theorem tail_limit (states : List α) (q : R) (level : α → Nat)
     (hq : R.le R.zero q) (gap : R.Pos (R.one -ᵣ q)) :
     R.TendsTo (partitionTail states q level) R.zero := by
   have upper := (R.le_iff_sub_nonneg _ _).mpr gap.nonneg
@@ -26096,7 +26096,7 @@ theorem sum_zero : ∀ n, sum n (fun _ => Q.zero) ≈ₛ Q.zero
   | 0 => Q.eq_refl _
   | n + 1 => Q.eq_trans (Q.add_congr (Q.eq_refl _) (sum_zero n)) (Q.add_zero _)
 
-private theorem sum_sub (n : Nat) (f g : Vector) :
+theorem sum_sub (n : Nat) (f g : Vector) :
     sum n (fun i => f i -ₛ g i) ≈ₛ sum n f -ₛ sum n g := by
   induction n generalizing f g with
   | zero => exact Q.eq_symm (Q.sub_self _)
@@ -26106,7 +26106,7 @@ private theorem sum_sub (n : Nat) (f g : Vector) :
         ((Alg.e 0 - Alg.e 1) + (Alg.e 2 - Alg.e 3))
         ((Alg.e 0 + Alg.e 2) - (Alg.e 1 + Alg.e 3)) rfl)
 
-private theorem sum_scale (n : Nat) (a : Q) (f : Vector) :
+theorem sum_scale (n : Nat) (a : Q) (f : Vector) :
     sum n (fun i => a *ₛ f i) ≈ₛ a *ₛ sum n f := by
   induction n generalizing f with
   | zero => exact Q.eq_symm (Q.mul_zero _)
@@ -26115,10 +26115,10 @@ private theorem sum_scale (n : Nat) (a : Q) (f : Vector) :
       (Alg.proveQ [a, f 0, sum n (tail f)]
         (Alg.e 0 * Alg.e 1 + Alg.e 0 * Alg.e 2) (Alg.e 0 * (Alg.e 1 + Alg.e 2)) rfl)
 
-private def swapZero (pivot i : Nat) : Nat :=
+def swapZero (pivot i : Nat) : Nat :=
   if i = 0 then pivot else if i = pivot then 0 else i
 
-private theorem swap_bound {pivot i n : Nat} (hp : pivot < n + 1) (hi : i < n + 1) :
+theorem swap_bound {pivot i n : Nat} (hp : pivot < n + 1) (hi : i < n + 1) :
     swapZero pivot i < n + 1 := by
   unfold swapZero
   split
@@ -26127,7 +26127,7 @@ private theorem swap_bound {pivot i n : Nat} (hp : pivot < n + 1) (hi : i < n + 
     · exact Nat.succ_pos _
     · exact hi
 
-private theorem swap_involution (pivot i : Nat) : swapZero pivot (swapZero pivot i) = i := by
+theorem swap_involution (pivot i : Nat) : swapZero pivot (swapZero pivot i) = i := by
   by_cases hi : i = 0
   · cases hi
     by_cases hp : pivot = 0
@@ -26142,7 +26142,7 @@ private theorem swap_involution (pivot i : Nat) : swapZero pivot (swapZero pivot
     · unfold swapZero
       rw [if_neg hi, if_neg hp, if_neg hi, if_neg hp]
 
-private theorem pivot_or_zero (f : Vector) : ∀ n,
+theorem pivot_or_zero (f : Vector) : ∀ n,
     (∃ i, i < n ∧ ¬ f i ≈ₛ Q.zero) ∨ (∀ i, i < n → f i ≈ₛ Q.zero)
   | 0 => .inr (fun i h => (Nat.not_lt_zero i h).elim)
   | n + 1 => by
@@ -26157,10 +26157,10 @@ private theorem pivot_or_zero (f : Vector) : ∀ n,
           | .inr equal => equal.symm ▸ h)
       · exact .inl ⟨n, Nat.lt_succ_self _, h⟩
 
-private def reduced (M : Matrix) (i j : Nat) : Q :=
+def reduced (M : Matrix) (i j : Nat) : Q :=
   M (i + 1) (j + 1) -ₛ Q.div (M (i + 1) 0) (M 0 0) *ₛ M 0 (j + 1)
 
-private theorem reduced_action (n : Nat) (M : Matrix) (x : Vector) (i : Nat) :
+theorem reduced_action (n : Nat) (M : Matrix) (x : Vector) (i : Nat) :
     action n (reduced M) x i ≈ₛ action n (fun i => tail (M (i + 1))) x i -ₛ
       Q.div (M (i + 1) 0) (M 0 0) *ₛ action n (fun _ => tail (M 0)) x i := by
   let c := Q.div (M (i + 1) 0) (M 0 0)
@@ -26169,7 +26169,7 @@ private theorem reduced_action (n : Nat) (M : Matrix) (x : Vector) (i : Nat) :
     (Alg.e 0 * Alg.e 3 - Alg.e 1 * (Alg.e 2 * Alg.e 3)) rfl)
     (Q.eq_trans (sum_sub n _ _) (Q.sub_congr (Q.eq_refl _) (sum_scale n c _)))
 
-private theorem lifted_first (n : Nat) (M : Matrix) (x : Vector) (t : Q)
+theorem lifted_first (n : Nat) (M : Matrix) (x : Vector) (t : Q)
     (p : ¬ M 0 0 ≈ₛ Q.zero) :
     action (n + 1) M (prepend (Q.div (t -ₛ action n (fun _ => tail (M 0)) x 0) (M 0 0)) x) 0 ≈ₛ t := by
   let r := action n (fun _ => tail (M 0)) x 0
@@ -26177,7 +26177,7 @@ private theorem lifted_first (n : Nat) (M : Matrix) (x : Vector) (t : Q)
   exact Q.eq_trans (Q.add_congr (QO.mul_div p) (Q.eq_refl _))
     (Alg.proveQ [t, r] (Alg.e 0 - Alg.e 1 + Alg.e 1) (Alg.e 0) rfl)
 
-private theorem lifted_tail (n : Nat) (M : Matrix) (x : Vector) (t : Q) (i : Nat) :
+theorem lifted_tail (n : Nat) (M : Matrix) (x : Vector) (t : Q) (i : Nat) :
     action (n + 1) M (prepend (Q.div (t -ₛ action n (fun _ => tail (M 0)) x 0) (M 0 0)) x) (i + 1) ≈ₛ
       action n (reduced M) x i +ₛ Q.div (M (i + 1) 0) (M 0 0) *ₛ t := by
   let r := action n (fun _ => tail (M 0)) x 0
@@ -26296,39 +26296,39 @@ def frame (u x : Pair) : Pair :=
 def reverseFrame (u x : Pair) : Pair :=
   (Num.C.conj u.1 *ᶜ x.1 +ᶜ Num.C.conj u.2 *ᶜ x.2, Num.C.neg u.2 *ᶜ x.1 +ᶜ u.1 *ᶜ x.2)
 
-private theorem same_refl (x : Pair) : same x x :=
+theorem same_refl (x : Pair) : same x x :=
   ⟨Num.C.eq_refl _, Num.C.eq_refl _⟩
 
-private theorem same_trans {x y z : Pair} (h : same x y) (r : same y z) : same x z :=
+theorem same_trans {x y z : Pair} (h : same x y) (r : same y z) : same x z :=
   ⟨Num.C.eq_trans h.1 r.1, Num.C.eq_trans h.2 r.2⟩
 
-private theorem same_frames (u : Pair) {x y : Pair} (h : same x y) : same (frame u x) (frame u y) :=
+theorem same_frames (u : Pair) {x y : Pair} (h : same x y) : same (frame u x) (frame u y) :=
   ⟨Num.C.add_congr (Num.C.mul_congr (Num.C.eq_refl _) h.1)
     (Num.C.neg_congr (Num.C.mul_congr (Num.C.eq_refl _) h.2)),
     Num.C.add_congr (Num.C.mul_congr (Num.C.eq_refl _) h.1) (Num.C.mul_congr (Num.C.eq_refl _) h.2)⟩
 
-private theorem reverse_congr (u : Pair) {x y : Pair} (h : same x y) :
+theorem reverse_congr (u : Pair) {x y : Pair} (h : same x y) :
     same (reverseFrame u x) (reverseFrame u y) :=
   ⟨Num.C.add_congr (Num.C.mul_congr (Num.C.eq_refl _) h.1) (Num.C.mul_congr (Num.C.eq_refl _) h.2),
     Num.C.add_congr (Num.C.mul_congr (Num.C.eq_refl _) h.1) (Num.C.mul_congr (Num.C.eq_refl _) h.2)⟩
 
-private theorem inner_congr_pair {x x' y y' : Pair} (h : same x x') (k : same y y') :
+theorem inner_congr_pair {x x' y y' : Pair} (h : same x x') (k : same y y') :
     pairInner x y ≈ᶜ pairInner x' y' :=
   Num.C.add_congr (Num.C.mul_congr (conj_congr h.1) k.1) (Num.C.mul_congr (conj_congr h.2) k.2)
 
-private theorem conj_add (a b : Num.C) :
+theorem conj_add (a b : Num.C) :
     Num.C.conj (a +ᶜ b) ≈ᶜ Num.C.conj a +ᶜ Num.C.conj b :=
   ⟨R.eq_refl _, Alg.proveR [a.im, b.im] (-(Alg.e 0 + Alg.e 1)) ((-Alg.e 0) + (-Alg.e 1)) rfl⟩
 
-private theorem conj_sub (a b : Num.C) :
+theorem conj_sub (a b : Num.C) :
     Num.C.conj (a -ᶜ b) ≈ᶜ Num.C.conj a -ᶜ Num.C.conj b :=
   ⟨R.eq_refl _, Alg.proveR [a.im, b.im] (-(Alg.e 0 - Alg.e 1)) ((-Alg.e 0) - (-Alg.e 1)) rfl⟩
 
-private theorem frame_origin (u : Pair) : same (frame u (Num.C.one, Num.C.zero)) u :=
+theorem frame_origin (u : Pair) : same (frame u (Num.C.one, Num.C.zero)) u :=
   ⟨Alg.proveComplex [u.1, Num.C.conj u.2] (Alg.e 0 * 1 - Alg.e 1 * 0) (Alg.e 0) rfl,
     Alg.proveComplex [u.2, Num.C.conj u.1] (Alg.e 0 * 1 + Alg.e 1 * 0) (Alg.e 0) rfl⟩
 
-private theorem frame_adjoint (a x y : Pair) :
+theorem frame_adjoint (a x y : Pair) :
     pairInner (frame a x) y ≈ᶜ pairInner x (reverseFrame a y) := by
   have first : Num.C.conj (frame a x).1 ≈ᶜ
       Num.C.conj a.1 *ᶜ Num.C.conj x.1 -ᶜ a.2 *ᶜ Num.C.conj x.2 :=
@@ -26347,7 +26347,7 @@ private theorem frame_adjoint (a x y : Pair) :
       (Alg.e 4 * (Alg.e 2 * Alg.e 6 + Alg.e 3 * Alg.e 7) +
        Alg.e 5 * ((-Alg.e 1) * Alg.e 6 + Alg.e 0 * Alg.e 7)) rfl)
 
-private theorem left_inverse (a x : Pair) (unit : pairInner a a ≈ᶜ Num.C.one) :
+theorem left_inverse (a x : Pair) (unit : pairInner a a ≈ᶜ Num.C.one) :
     same (reverseFrame a (frame a x)) x := by
   let v := [a.1, a.2, Num.C.conj a.1, Num.C.conj a.2, x.1, x.2]
   refine ⟨Num.C.eq_trans (Alg.proveComplex v
@@ -26360,7 +26360,7 @@ private theorem left_inverse (a x : Pair) (unit : pairInner a a ≈ᶜ Num.C.one
     ((Alg.e 2 * Alg.e 0 + Alg.e 3 * Alg.e 1) * Alg.e 5) rfl) ?_⟩
   all_goals exact Num.C.eq_trans (Num.C.mul_congr unit (Num.C.eq_refl _)) (Alg.one_mul Alg.ComplexRing _)
 
-private theorem right_inverse (a x : Pair) (unit : pairInner a a ≈ᶜ Num.C.one) :
+theorem right_inverse (a x : Pair) (unit : pairInner a a ≈ᶜ Num.C.one) :
     same (frame a (reverseFrame a x)) x := by
   let v := [a.1, a.2, Num.C.conj a.1, Num.C.conj a.2, x.1, x.2]
   refine ⟨Num.C.eq_trans (Alg.proveComplex v
@@ -26422,7 +26422,7 @@ local infixl:70 " *ᵣ " => R.mul
 def weightedCoordinate (vertices : List ν) (weight field : ν → R) : R :=
   R.finiteSum vertices (fun v => weight v *ᵣ field v)
 
-private theorem weighted_bounds (xs : List α) (w f : α → R) (a b : R)
+theorem weighted_bounds (xs : List α) (w f : α → R) (a b : R)
     (hw : ∀ i ∈ xs, R.le R.zero (w i)) (total : R.eq (R.finiteSum xs w) R.one)
     (bound : ∀ i ∈ xs, R.le a (f i) ∧ R.le (f i) b) :
     R.le a (weightedCoordinate xs w f) ∧ R.le (weightedCoordinate xs w f) b := by
@@ -26434,7 +26434,7 @@ private theorem weighted_bounds (xs : List α) (w f : α → R) (a b : R)
     R.le_congr (R.eq_refl _) (const b)
       (R.finiteSum_le (fun i hi => R.mul_le_mul_left (hw i hi) (bound i hi).2))⟩
 
-private theorem blend_distance (xs : List α) (u v f : α → R)
+theorem blend_distance (xs : List α) (u v f : α → R)
     (hu : ∀ i ∈ xs, R.le R.zero (u i)) (hv : ∀ i ∈ xs, R.le R.zero (v i))
     (uOne : R.eq (R.finiteSum xs u) R.one) (vOne : R.eq (R.finiteSum xs v) R.one)
     (range : ∀ i ∈ xs, ∀ j ∈ xs, R.le (R.abs (f i -ᵣ f j)) R.one) :
@@ -26539,7 +26539,7 @@ local infixl:65 " +ᶻ " => Z.add
 local infixl:65 " -ᶻ " => Z.sub
 local infixl:70 " *ᶻ " => Z.mul
 
-private theorem scale_one_eq (x : Z) : Z.scale x 1 = x := by
+theorem scale_one_eq (x : Z) : Z.scale x 1 = x := by
   cases x
   dsimp only [Z.scale]
   rw [Nat.mul_one, Nat.mul_one]
@@ -26548,23 +26548,23 @@ theorem reflect_eq {x y : Z} (h : Q.eq (Q.ofZ x) (Q.ofZ y)) : x ≡ᶻ y := by
   change Z.eq (Z.scale x 1) (Z.scale y 1) at h
   rwa [scale_one_eq, scale_one_eq] at h
 
-private theorem embed_add (x y : Z) : Q.ofZ (x +ᶻ y) = Q.add (Q.ofZ x) (Q.ofZ y) := by
+theorem embed_add (x y : Z) : Q.ofZ (x +ᶻ y) = Q.add (Q.ofZ x) (Q.ofZ y) := by
   change Q.ofZ (x +ᶻ y) = Q.ofZ (Z.scale x 1 +ᶻ Z.scale y 1)
   rw [scale_one_eq, scale_one_eq]
 
-private theorem embed_sub (x y : Z) : Q.ofZ (x -ᶻ y) = Q.sub (Q.ofZ x) (Q.ofZ y) := embed_add x (Z.neg y)
+theorem embed_sub (x y : Z) : Q.ofZ (x -ᶻ y) = Q.sub (Q.ofZ x) (Q.ofZ y) := embed_add x (Z.neg y)
 
-private theorem embed_mul (x y : Z) : Q.ofZ (x *ᶻ y) = Q.mul (Q.ofZ x) (Q.ofZ y) := rfl
+theorem embed_mul (x y : Z) : Q.ofZ (x *ᶻ y) = Q.mul (Q.ofZ x) (Q.ofZ y) := rfl
 
-private theorem embed_neg (x : Z) : Q.ofZ (Z.neg x) = Q.neg (Q.ofZ x) := rfl
+theorem embed_neg (x : Z) : Q.ofZ (Z.neg x) = Q.neg (Q.ofZ x) := rfl
 
 theorem same_refl (M : Matrix) : Same M M :=
   ⟨Z.eq_refl _, Z.eq_refl _, Z.eq_refl _, Z.eq_refl _⟩
 
-private theorem sub_zero_eq {x y : Z} (h : y ≡ᶻ Z.zero) : (x -ᶻ y) ≡ᶻ x :=
+theorem sub_zero_eq {x y : Z} (h : y ≡ᶻ Z.zero) : (x -ᶻ y) ≡ᶻ x :=
   Z.eq_trans (Z.add_congr (Z.eq_refl _) (Z.neg_congr h)) (Z.add_zero _)
 
-private theorem sub_eq_zero_iff (x y : Z) : (x -ᶻ y) ≡ᶻ Z.zero ↔ x ≡ᶻ y := by
+theorem sub_eq_zero_iff (x y : Z) : (x -ᶻ y) ≡ᶻ Z.zero ↔ x ≡ᶻ y := by
   constructor
   · intro h
     have hq := Z.scale_congr 1 h
@@ -26575,15 +26575,15 @@ private theorem sub_eq_zero_iff (x y : Z) : (x -ᶻ y) ≡ᶻ Z.zero ↔ x ≡�
   · intro e
     exact Z.eq_trans (Z.add_congr e (Z.eq_refl _)) (Z.add_neg _)
 
-private theorem z_add_cancel (a b : Z) : (a -ᶻ b) +ᶻ b ≡ᶻ a := by
+theorem z_add_cancel (a b : Z) : (a -ᶻ b) +ᶻ b ≡ᶻ a := by
   apply reflect_eq
   rw [embed_add, embed_sub]
   exact Q.sub_add_cancel _ _
 
-private theorem congr_nat_add (a b : Nat) :
+theorem congr_nat_add (a b : Nat) :
     (Z.ofNat (a + b)) ≡ᶻ (Z.ofNat a +ᶻ Z.ofNat b) := Z.eq_refl _
 
-private theorem congr_nat_mul (a b : Nat) :
+theorem congr_nat_mul (a b : Nat) :
     (Z.ofNat (a * b)) ≡ᶻ (Z.ofNat a *ᶻ Z.ofNat b) := by
   apply Z.eq_symm
   change a * b + 0 * 0 = a * b + (a * 0 + 0 * b)
@@ -26649,13 +26649,13 @@ theorem division (x d : Z) (hd : ¬ d ≡ᶻ Z.zero) :
     exact ⟨Z.neg q, r, hr, Z.eq_trans e (Z.add_congr (Z.eq_symm (Z.eq_trans
       (Z.mul_congr neg (Z.eq_refl _)) (Z.mul_neg_neg _ _))) (Z.eq_refl _))⟩
 
-private theorem left_zero (x : Z) : Z.zero *ᶻ x ≡ᶻ Z.zero :=
+theorem left_zero (x : Z) : Z.zero *ᶻ x ≡ᶻ Z.zero :=
   Z.eq_trans (Z.mul_comm _ _) (Z.mul_zero _)
 
-private theorem left_one (x : Z) : Z.one *ᶻ x ≡ᶻ x :=
+theorem left_one (x : Z) : Z.one *ᶻ x ≡ᶻ x :=
   Z.eq_trans (Z.mul_comm _ _) (Z.mul_one _)
 
-private theorem zero_plus (x : Z) : Z.zero +ᶻ x ≡ᶻ x :=
+theorem zero_plus (x : Z) : Z.zero +ᶻ x ≡ᶻ x :=
   Z.eq_trans (Z.add_comm _ _) (Z.add_zero _)
 
 theorem mul_identity (A : Matrix) : Same (mul A identity) A :=
@@ -26672,12 +26672,12 @@ theorem identity_mul (A : Matrix) : Same (mul identity A) A :=
 
 def Equivalent (A B : Matrix) : Prop := ∃ U V, Unit U ∧ Unit V ∧ Same A (mul (mul U B) V)
 
-private theorem identity_unit : Unit identity := (unit_iff _).2 weight_identity
+theorem identity_unit : Unit identity := (unit_iff _).2 weight_identity
 
-private theorem unit_mul {U V : Matrix} (hU : Unit U) (hV : Unit V) : Unit (mul U V) :=
+theorem unit_mul {U V : Matrix} (hU : Unit U) (hV : Unit V) : Unit (mul U V) :=
   (unit_iff _).2 (by rw [weight_mul, (unit_iff _).1 hU, (unit_iff _).1 hV])
 
-private theorem equiv_of_same {A B : Matrix} (h : Same A B) : Equivalent A B :=
+theorem equiv_of_same {A B : Matrix} (h : Same A B) : Equivalent A B :=
   ⟨identity, identity, identity_unit, identity_unit,
     same_trans h (same_symm (same_trans (mul_identity _) (identity_mul _)))⟩
 
@@ -26698,15 +26698,15 @@ theorem equivalent_weight {A B : Matrix} (h : Equivalent A B) : weight A = weigh
   rw [weight_congr hAB, weight_mul, weight_mul, (unit_iff _).1 hU, (unit_iff _).1 hV,
     Nat.one_mul, Nat.mul_one]
 
-private def swapMatrix : Matrix := ⟨Z.zero, Z.one, Z.one, Z.zero⟩
+def swapMatrix : Matrix := ⟨Z.zero, Z.one, Z.one, Z.zero⟩
 
-private theorem swap_unit : Unit swapMatrix := (unit_iff _).2 (by decide)
+theorem swap_unit : Unit swapMatrix := (unit_iff _).2 (by decide)
 
-private def swapRows (A : Matrix) : Matrix := ⟨A.c, A.d, A.a, A.b⟩
+def swapRows (A : Matrix) : Matrix := ⟨A.c, A.d, A.a, A.b⟩
 
-private def swapCols (A : Matrix) : Matrix := ⟨A.b, A.a, A.d, A.c⟩
+def swapCols (A : Matrix) : Matrix := ⟨A.b, A.a, A.d, A.c⟩
 
-private theorem equiv_swap_rows (A : Matrix) : Equivalent A (swapRows A) :=
+theorem equiv_swap_rows (A : Matrix) : Equivalent A (swapRows A) :=
   ⟨swapMatrix, identity, swap_unit, identity_unit, same_symm
     (same_trans (mul_identity _) ⟨
       Z.eq_trans (Z.add_congr (left_zero A.c) (left_one A.a)) (zero_plus A.a),
@@ -26714,7 +26714,7 @@ private theorem equiv_swap_rows (A : Matrix) : Equivalent A (swapRows A) :=
       Z.eq_trans (Z.add_congr (left_one A.c) (left_zero A.a)) (Z.add_zero A.c),
       Z.eq_trans (Z.add_congr (left_one A.d) (left_zero A.b)) (Z.add_zero A.d)⟩)⟩
 
-private theorem equiv_swap_cols (A : Matrix) : Equivalent A (swapCols A) :=
+theorem equiv_swap_cols (A : Matrix) : Equivalent A (swapCols A) :=
   ⟨identity, swapMatrix, identity_unit, swap_unit, same_symm
     (same_trans (mul_congr (identity_mul _) (same_refl _)) ⟨
       Z.eq_trans (Z.add_congr (Z.mul_zero A.b) (Z.mul_one A.a)) (zero_plus A.a),
@@ -26722,30 +26722,30 @@ private theorem equiv_swap_cols (A : Matrix) : Equivalent A (swapCols A) :=
       Z.eq_trans (Z.add_congr (Z.mul_zero A.d) (Z.mul_one A.c)) (zero_plus A.c),
       Z.eq_trans (Z.add_congr (Z.mul_one A.d) (Z.mul_zero A.c)) (Z.add_zero A.d)⟩)⟩
 
-private def lowerStep (A : Matrix) (q : Z) (r : Nat) : Matrix :=
+def lowerStep (A : Matrix) (q : Z) (r : Nat) : Matrix :=
   ⟨A.a, A.b, Z.ofNat r, A.d -ᶻ q *ᶻ A.b⟩
 
-private def upperStep (A : Matrix) (q : Z) (r : Nat) : Matrix :=
+def upperStep (A : Matrix) (q : Z) (r : Nat) : Matrix :=
   ⟨A.a, Z.ofNat r, A.c, A.d -ᶻ A.c *ᶻ q⟩
 
-private theorem mul_add_back (d q b : Z) : (q *ᶻ b) +ᶻ (d -ᶻ q *ᶻ b) ≡ᶻ d :=
+theorem mul_add_back (d q b : Z) : (q *ᶻ b) +ᶻ (d -ᶻ q *ᶻ b) ≡ᶻ d :=
   Z.eq_trans (Z.add_comm _ _) (z_add_cancel _ _)
 
-private theorem lower_unit (q : Z) : Unit ⟨Z.one, Z.zero, q, Z.one⟩ := by
+theorem lower_unit (q : Z) : Unit ⟨Z.one, Z.zero, q, Z.one⟩ := by
   apply (unit_iff _).2
   unfold weight det
   have h : Z.sub (Z.mul Z.one Z.one) (Z.mul Z.zero q) ≡ᶻ Z.one :=
     Z.eq_trans (sub_zero_eq (left_zero q)) (Z.mul_one _)
   exact Z.magnitude_ofNat_eq h
 
-private theorem upper_unit (q : Z) : Unit ⟨Z.one, q, Z.zero, Z.one⟩ := by
+theorem upper_unit (q : Z) : Unit ⟨Z.one, q, Z.zero, Z.one⟩ := by
   apply (unit_iff _).2
   unfold weight det
   have h : Z.sub (Z.mul Z.one Z.one) (Z.mul q Z.zero) ≡ᶻ Z.one :=
     Z.eq_trans (sub_zero_eq (Z.mul_zero q)) (Z.mul_one _)
   exact Z.magnitude_ofNat_eq h
 
-private theorem equiv_lower (A : Matrix) (q : Z) (r : Nat)
+theorem equiv_lower (A : Matrix) (q : Z) (r : Nat)
     (he : A.c ≡ᶻ A.a *ᶻ q +ᶻ Z.ofNat r) : Equivalent A (lowerStep A q r) := by
   refine ⟨⟨Z.one, Z.zero, q, Z.one⟩, identity, lower_unit q, identity_unit, ?_⟩
   apply same_symm
@@ -26755,7 +26755,7 @@ private theorem equiv_lower (A : Matrix) (q : Z) (r : Nat)
     Z.eq_trans (Z.add_congr (Z.mul_comm q A.a) (left_one _)) (Z.eq_symm he),
     Z.eq_trans (Z.add_congr (Z.eq_refl _) (left_one _)) (mul_add_back _ _ _)⟩
 
-private theorem equiv_upper (A : Matrix) (q : Z) (r : Nat)
+theorem equiv_upper (A : Matrix) (q : Z) (r : Nat)
     (he : A.b ≡ᶻ A.a *ᶻ q +ᶻ Z.ofNat r) : Equivalent A (upperStep A q r) := by
   refine ⟨identity, ⟨Z.one, q, Z.zero, Z.one⟩, identity_unit, upper_unit q, ?_⟩
   apply same_symm
@@ -26766,7 +26766,7 @@ private theorem equiv_upper (A : Matrix) (q : Z) (r : Nat)
     Z.eq_trans (Z.add_congr (Z.eq_refl _) (Z.mul_one _))
       (Z.eq_trans (Z.add_comm _ _) (z_add_cancel _ _))⟩
 
-private theorem nat_nonzero {r : Nat} (hr : r ≠ 0) : ¬ Z.ofNat r ≡ᶻ Z.zero :=
+theorem nat_nonzero {r : Nat} (hr : r ≠ 0) : ¬ Z.ofNat r ≡ᶻ Z.zero :=
   fun h => hr (Z.magnitude_ofNat_eq h ▸ (Z.magnitude_ofNat r).symm)
 
 set_option maxHeartbeats 1000000 in
@@ -26894,12 +26894,12 @@ local infixl:65 " +ᶻ " => Z.add
 local infixl:65 " -ᶻ " => Z.sub
 local infixl:70 " *ᶻ " => Z.mul
 
-private theorem of_nat_mul (a b : Nat) : Z.ofNat (a*b) ≡ᶻ Z.ofNat a *ᶻ Z.ofNat b := by
+theorem of_nat_mul (a b : Nat) : Z.ofNat (a*b) ≡ᶻ Z.ofNat a *ᶻ Z.ofNat b := by
   apply Z.eq_symm
   change a*b + 0*0 = a*b + (a*0+0*b)
   rw [Nat.mul_zero a, Nat.zero_mul b]
 
-private theorem lift_divisor (a : Z) (p k : Nat) (h : p*k = a.magnitude) :
+theorem lift_divisor (a : Z) (p k : Nat) (h : p*k = a.magnitude) :
     ∃ z, a ≡ᶻ Z.ofNat p *ᶻ z := by
   have e : Z.ofNat a.magnitude ≡ᶻ Z.ofNat p *ᶻ Z.ofNat k := by
     rw [← h]
@@ -26936,27 +26936,27 @@ def vectorAdd (x y : LatticeVector) : LatticeVector :=
 def SameCoset (A : Matrix) (x y : LatticeVector) : Prop :=
   ∃ k : LatticeVector, VectorEq x (vectorAdd y (act A k))
 
-private theorem vecl (x : LatticeVector) : VectorEq x x := ⟨Z.eq_refl _, Z.eq_refl _⟩
-private theorem vecs {x y : LatticeVector} (h : VectorEq x y) : VectorEq y x :=
+theorem vecl (x : LatticeVector) : VectorEq x x := ⟨Z.eq_refl _, Z.eq_refl _⟩
+theorem vecs {x y : LatticeVector} (h : VectorEq x y) : VectorEq y x :=
   ⟨Z.eq_symm h.1, Z.eq_symm h.2⟩
-private theorem vect {x y z : LatticeVector} (h : VectorEq x y) (k : VectorEq y z) :
+theorem vect {x y z : LatticeVector} (h : VectorEq x y) (k : VectorEq y z) :
     VectorEq x z := ⟨Z.eq_trans h.1 k.1, Z.eq_trans h.2 k.2⟩
-private theorem add_vector_congr {x y z w : LatticeVector} (h : VectorEq x y) (k : VectorEq z w) :
+theorem add_vector_congr {x y z w : LatticeVector} (h : VectorEq x y) (k : VectorEq z w) :
     VectorEq (vectorAdd x z) (vectorAdd y w) := ⟨Z.add_congr h.1 k.1, Z.add_congr h.2 k.2⟩
 
-private theorem act_congr {A B : Matrix} (h : Same A B) {x y : LatticeVector} (k : VectorEq x y) :
+theorem act_congr {A B : Matrix} (h : Same A B) {x y : LatticeVector} (k : VectorEq x y) :
     VectorEq (act A x) (act B y) :=
   ⟨Z.add_congr (Z.mul_congr h.1 k.1) (Z.mul_congr h.2.1 k.2),
     Z.add_congr (Z.mul_congr h.2.2.1 k.1) (Z.mul_congr h.2.2.2 k.2)⟩
 
-private theorem act_identity (x : LatticeVector) : VectorEq (act identity x) x :=
+theorem act_identity (x : LatticeVector) : VectorEq (act identity x) x :=
   ⟨Z.eq_trans (Z.add_congr (Z.eq_trans (Z.mul_comm _ _) (Z.mul_one _))
       (Z.eq_trans (Z.mul_comm _ _) (Z.mul_zero _))) (Z.add_zero _),
     Z.eq_trans (Z.add_comm _ _) (Z.eq_trans (Z.add_congr
       (Z.eq_trans (Z.mul_comm _ _) (Z.mul_one _))
       (Z.eq_trans (Z.mul_comm _ _) (Z.mul_zero _))) (Z.add_zero _))⟩
 
-private theorem embed_plus (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
+theorem embed_plus (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
   change Q.ofZ (a +ᶻ b) = Q.ofZ (Z.scale a 1 +ᶻ Z.scale b 1)
   have h (x : Z) : Z.scale x 1 = x := by
     cases x
@@ -26964,14 +26964,14 @@ private theorem embed_plus (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ
     rw [Nat.mul_one, Nat.mul_one]
   rw [h, h]
 
-private theorem embed_times (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
+theorem embed_times (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
 
-private theorem act_mul (A B : Matrix) (x : LatticeVector) :
+theorem act_mul (A B : Matrix) (x : LatticeVector) :
     VectorEq (act (mul A B) x) (act A (act B x)) :=
   ⟨(mul_assoc A B ⟨x.1, Z.zero, x.2, Z.zero⟩).1,
     (mul_assoc A B ⟨x.1, Z.zero, x.2, Z.zero⟩).2.2.1⟩
 
-private theorem row_add (a b x y u v : Z) :
+theorem row_add (a b x y u v : Z) :
     a *ᶻ (x +ᶻ u) +ᶻ b *ᶻ (y +ᶻ v) ≡ᶻ
     (a *ᶻ x +ᶻ b *ᶻ y) +ᶻ (a *ᶻ u +ᶻ b *ᶻ v) := by
   apply reflect_eq
@@ -26980,21 +26980,21 @@ private theorem row_add (a b x y u v : Z) :
     (Alg.e 0 * (Alg.e 2 + Alg.e 4) + Alg.e 1 * (Alg.e 3 + Alg.e 5))
     ((Alg.e 0 * Alg.e 2 + Alg.e 1 * Alg.e 3) + (Alg.e 0 * Alg.e 4 + Alg.e 1 * Alg.e 5)) rfl
 
-private theorem act_add (A : Matrix) (x y : LatticeVector) :
+theorem act_add (A : Matrix) (x y : LatticeVector) :
     VectorEq (act A (vectorAdd x y)) (vectorAdd (act A x) (act A y)) :=
   ⟨row_add _ _ _ _ _ _, row_add _ _ _ _ _ _⟩
 
-private theorem act_diag (a d : Z) (x : LatticeVector) :
+theorem act_diag (a d : Z) (x : LatticeVector) :
     VectorEq (act (diagonal a d) x) (a *ᶻ x.1, d *ᶻ x.2) :=
   ⟨Z.eq_trans (Z.add_congr (Z.eq_refl _) (Z.eq_trans (Z.mul_comm _ _) (Z.mul_zero _))) (Z.add_zero _),
     Z.eq_trans (Z.add_comm _ _) (Z.eq_trans
       (Z.add_congr (Z.eq_refl _) (Z.eq_trans (Z.mul_comm _ _) (Z.mul_zero _))) (Z.add_zero _))⟩
 
-private theorem undo_action {U W : Matrix} (h : Same (mul U W) identity) (x : LatticeVector) :
+theorem undo_action {U W : Matrix} (h : Same (mul U W) identity) (x : LatticeVector) :
     VectorEq (act U (act W x)) x :=
   vect (vecs (act_mul U W x)) (vect (act_congr h (vecl x)) (act_identity x))
 
-private theorem sub_mag_bound {a b m : Nat} (ha : a < m) (hb : b < m) :
+theorem sub_mag_bound {a b m : Nat} (ha : a < m) (hb : b < m) :
     (Z.ofNat a -ᶻ Z.ofNat b).magnitude < m := by
   have nonneg (u v : Nat) (h : v ≤ u) :
       (Z.ofNat u -ᶻ Z.ofNat v).magnitude = u-v := by
@@ -27014,7 +27014,7 @@ private theorem sub_mag_bound {a b m : Nat} (ha : a < m) (hb : b < m) :
     rw [nonneg a b hba]
     exact Nat.lt_of_le_of_lt (bound a b hba) ha
 
-private theorem difference_add (a b c : Z) (h : a ≡ᶻ b +ᶻ c) : a -ᶻ b ≡ᶻ c := by
+theorem difference_add (a b c : Z) (h : a ≡ᶻ b +ᶻ c) : a -ᶻ b ≡ᶻ c := by
   apply reflect_eq
   change Q.eq (Q.ofZ (a +ᶻ Z.neg b)) (Q.ofZ c)
   rw [embed_plus]
@@ -27037,7 +27037,7 @@ theorem residue_unique (a q : Z) {r s : Nat}
     (Z.add_congr (Z.eq_refl _) (Z.eq_trans (Z.mul_congr (Z.eq_refl _) zero) (Z.mul_zero _))) (Z.add_zero _))
   exact Z.magnitude_ofNat_eq e ▸ (Z.magnitude_ofNat r).symm
 
-private theorem act_factored {A U D V : Matrix} (h : Same A (mul (mul U D) V)) (z : LatticeVector) :
+theorem act_factored {A U D V : Matrix} (h : Same A (mul (mul U D) V)) (z : LatticeVector) :
     VectorEq (act A z) (act U (act D (act V z))) :=
   vect (act_congr h (vecl z))
     (vect (act_mul (mul U D) V z) (act_mul U D (act V z)))
@@ -27138,25 +27138,25 @@ local infixl:70 " *ᶻ " => Z.mul
 
 local notation "ℤₙ" => Z.ofNat
 
-private theorem zsum (a b : Nat) : ℤₙ (a+b) ≡ᶻ ℤₙ a +ᶻ ℤₙ b := Z.eq_refl _
-private theorem zprod (a b : Nat) : ℤₙ (a*b) ≡ᶻ ℤₙ a *ᶻ ℤₙ b := by
+theorem zsum (a b : Nat) : ℤₙ (a+b) ≡ᶻ ℤₙ a +ᶻ ℤₙ b := Z.eq_refl _
+theorem zprod (a b : Nat) : ℤₙ (a*b) ≡ᶻ ℤₙ a *ᶻ ℤₙ b := by
   apply Z.eq_symm
   change a*b + 0*0 = a*b + (a*0+0*b)
   rw [Nat.mul_zero a, Nat.zero_mul b]
 
-private theorem qscale (a : Z) : Z.scale a 1 = a := by
+theorem qscale (a : Z) : Z.scale a 1 = a := by
   cases a
   dsimp only [Z.scale]
   rw [Nat.mul_one,Nat.mul_one]
 
-private theorem qsum (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
+theorem qsum (a b : Z) : Q.ofZ (a +ᶻ b) = Q.add (Q.ofZ a) (Q.ofZ b) := by
   change Q.ofZ (a +ᶻ b) = Q.ofZ (Z.scale a 1 +ᶻ Z.scale b 1)
   rw [qscale, qscale]
 
-private theorem qsub (a b : Z) : Q.ofZ (a -ᶻ b) = Q.sub (Q.ofZ a) (Q.ofZ b) := qsum a (Z.neg b)
-private theorem qprod (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
+theorem qsub (a b : Z) : Q.ofZ (a -ᶻ b) = Q.sub (Q.ofZ a) (Q.ofZ b) := qsum a (Z.neg b)
+theorem qprod (a b : Z) : Q.ofZ (a *ᶻ b) = Q.mul (Q.ofZ a) (Q.ofZ b) := rfl
 
-private theorem sub_rearrange {a b c : Z} (h : a ≡ᶻ b +ᶻ c) : c ≡ᶻ a -ᶻ b := by
+theorem sub_rearrange {a b c : Z} (h : a ≡ᶻ b +ᶻ c) : c ≡ᶻ a -ᶻ b := by
   apply IntegralPlane.reflect_eq
   rw [qsub]
   have h' : Q.eq (Q.ofZ a) (Q.add (Q.ofZ b) (Q.ofZ c)) := by
@@ -27164,7 +27164,7 @@ private theorem sub_rearrange {a b c : Z} (h : a ≡ᶻ b +ᶻ c) : c ≡ᶻ a -
     exact Z.scale_congr 1 h
   exact Q.eq_symm (Q.eq_trans (Q.sub_congr h' (Q.eq_refl _)) (Q.add_sub_cancel' _ _))
 
-private theorem bezout_rearrange (m n q u v : Z) :
+theorem bezout_rearrange (m n q u v : Z) :
     n *ᶻ u +ᶻ (m -ᶻ q *ᶻ n) *ᶻ v ≡ᶻ m *ᶻ v +ᶻ n *ᶻ (u -ᶻ q *ᶻ v) := by
   apply IntegralPlane.reflect_eq
   simp only [qsub, qsum, qprod]
@@ -27192,7 +27192,7 @@ theorem bezout (m n : Nat) :
           (Z.add_congr (Z.eq_refl _) (Z.mul_congr (sub_rearrange h) (Z.eq_refl _)))
           (bezout_rearrange _ _ _ _ _))⟩
 
-private theorem distribute (a u v x : Z) :
+theorem distribute (a u v x : Z) :
     (a *ᶻ u +ᶻ v) *ᶻ x ≡ᶻ a *ᶻ (u *ᶻ x) +ᶻ v *ᶻ x := by
   apply IntegralPlane.reflect_eq
   simp only [qsum,qprod]
@@ -27200,7 +27200,7 @@ private theorem distribute (a u v x : Z) :
     ((Alg.e 0 * Alg.e 1 + Alg.e 2) * Alg.e 3)
     (Alg.e 0 * (Alg.e 1 * Alg.e 3) + Alg.e 2 * Alg.e 3) rfl
 
-private theorem exchange (a b u v x : Z) :
+theorem exchange (a b u v x : Z) :
     a *ᶻ (u *ᶻ x) +ᶻ (b *ᶻ v) *ᶻ x ≡ᶻ a *ᶻ (u *ᶻ x) +ᶻ (b *ᶻ x) *ᶻ v := by
   apply IntegralPlane.reflect_eq
   simp only [qsum,qprod]
@@ -27208,14 +27208,14 @@ private theorem exchange (a b u v x : Z) :
     (Alg.e 0 * (Alg.e 2 * Alg.e 4) + (Alg.e 1 * Alg.e 3) * Alg.e 4)
     (Alg.e 0 * (Alg.e 2 * Alg.e 4) + (Alg.e 1 * Alg.e 4) * Alg.e 3) rfl
 
-private theorem collect (a v w : Z) :
+theorem collect (a v w : Z) :
     a *ᶻ v +ᶻ a *ᶻ w ≡ᶻ a *ᶻ (v +ᶻ w) := by
   apply IntegralPlane.reflect_eq
   simp only [qsum,qprod]
   exact Alg.proveQ [Q.ofZ a,Q.ofZ v,Q.ofZ w]
     (Alg.e 0 * Alg.e 1 + Alg.e 0 * Alg.e 2) (Alg.e 0 * (Alg.e 1 + Alg.e 2)) rfl
 
-private theorem multiple_zero {m : Nat} {x z : Z}
+theorem multiple_zero {m : Nat} {x z : Z}
     (hx : x ≡ᶻ ℤₙ m *ᶻ z) (hb : x.magnitude < m) : x ≡ᶻ Z.zero := by
   have e := Z.magnitude_congr hx
   rw [Z.magnitude_mul,Z.magnitude_ofNat] at e
@@ -27258,7 +27258,7 @@ theorem no_prime_torsion (m p : Nat) (hp : IntegralPlane.Prime p) (hm : ¬ p ∣
 def SameImageCoset (m n : Nat) (x y : Fin m) : Prop :=
   ∃ u v : Z, ℤₙ x.val ≡ᶻ ℤₙ y.val +ᶻ (ℤₙ m *ᶻ u +ᶻ ℤₙ n *ᶻ v)
 
-private theorem not_zero {n : Nat} (hn : 0 < n) : ¬ ℤₙ n ≡ᶻ Z.zero :=
+theorem not_zero {n : Nat} (hn : 0 < n) : ¬ ℤₙ n ≡ᶻ Z.zero :=
   fun h => Nat.ne_of_gt hn ((Z.magnitude_ofNat n).symm.trans (Z.magnitude_ofNat_eq h))
 
 set_option maxHeartbeats 900000 in
@@ -27368,17 +27368,17 @@ namespace UEF.Erdos
 
 open Num
 
-private def segmentSum (f : Nat → Q) (start : Nat) : Nat → Q
+def segmentSum (f : Nat → Q) (start : Nat) : Nat → Q
   | 0 => Q.zero
   | length+1 => Q.add (segmentSum f start length) (f (start+length))
 
-private theorem sum_congr_le {f g : Nat → Q}
+theorem sum_congr_le {f g : Nat → Q}
     (h : ∀ i, Q.le (f i) (g i)) (n : Nat) :
     ∀ m, Q.le (segmentSum f n m) (segmentSum g n m)
   | 0 => Q.le_of_eq (Q.eq_refl _)
   | m+1 => Q.add_le_add (sum_congr_le h n m) (h (n+m))
 
-private theorem sum_lower {f : Nat → Q} (b : Q) (n : Nat) :
+theorem sum_lower {f : Nat → Q} (b : Q) (n : Nat) :
     ∀ m, (∀ i, i < m → Q.le b (f (n+i))) →
     Q.le (Q.mul (Q.over m 0) b) (segmentSum f n m)
   | 0, _ => Q.le_of_eq (Q.zero_mul _)
@@ -27391,28 +27391,28 @@ private theorem sum_lower {f : Nat → Q} (b : Q) (n : Nat) :
       (sum_lower b n m (fun i hi => hb i (Nat.lt_trans hi (Nat.lt_succ_self _))))
       (hb m (Nat.lt_succ_self _)))
 
-private def invPower (n : Nat) : Nat → Q
+def invPower (n : Nat) : Nat → Q
   | 0 => Q.one
   | k+1 => Q.mul (Q.inv n) (invPower n k)
 
-private theorem inv_nonneg (n : Nat) : Q.le Q.zero (Q.inv n) :=
+theorem inv_nonneg (n : Nat) : Q.le Q.zero (Q.inv n) :=
   Q.zero_le_of rfl
 
-private theorem invPower_nonneg (n : Nat) : ∀ k, Q.le Q.zero (invPower n k)
+theorem invPower_nonneg (n : Nat) : ∀ k, Q.le Q.zero (invPower n k)
   | 0 => Q.zero_le_of rfl
   | k+1 => K7x.mul_nonneg (inv_nonneg n) (invPower_nonneg n k)
 
-private theorem invPower_decreasing (n : Nat) : ∀ k, Q.le (invPower n (k+1)) (invPower n k)
+theorem invPower_decreasing (n : Nat) : ∀ k, Q.le (invPower n (k+1)) (invPower n k)
   | 0 => Q.le_congr (Q.eq_symm (Q.mul_one _)) (Q.eq_refl _) (Q.inv_le (Nat.zero_le n))
   | k+1 => Q.mul_le_mul_left (inv_nonneg n) (invPower_decreasing n k)
 
-private theorem invPower_antitone (n : Nat) {a b : Nat} (h : a ≤ b) :
+theorem invPower_antitone (n : Nat) {a b : Nat} (h : a ≤ b) :
     Q.le (invPower n b) (invPower n a) := by
   induction h with
   | refl => exact Q.le_of_eq (Q.eq_refl _)
   | step _ ih => exact Q.le_trans (invPower_decreasing n _) ih
 
-private theorem inv_square_le_drop (n : Nat) :
+theorem inv_square_le_drop (n : Nat) :
     Q.le (invPower (n+1) 2) (Q.sub (Q.inv n) (Q.inv (n+1))) := by
   let a := Q.inv n
   let b := Q.inv (n+1)
@@ -27432,7 +27432,7 @@ private theorem inv_square_le_drop (n : Nat) :
     exact hd.symm.trans (congrArg (· * ((n+1)*(n+2))) (Nat.add_comm 1 (n+1)))
   exact Q.le_congr (Q.eq_symm (Q.mul_congr (Q.eq_refl _) (Q.mul_one _))) e h
 
-private theorem tail_upper (k n : Nat) (hk : 2 ≤ k) :
+theorem tail_upper (k n : Nat) (hk : 2 ≤ k) :
     ∀ m, Q.le (segmentSum (fun i => invPower i k) (n+1) m)
       (Q.sub (Q.inv n) (Q.inv (n+m)))
   | 0 => Q.le_of_eq (Q.eq_symm (Q.sub_self _))
@@ -27446,7 +27446,7 @@ private theorem tail_upper (k n : Nat) (hk : 2 ≤ k) :
       (Q.telescope (Q.inv n) (Q.inv (n+m)) (Q.inv (n+m+1)))
       (Q.add_le_add (tail_upper k n hk m) step)
 
-private theorem half_block (n : Nat) :
+theorem half_block (n : Nat) :
     Q.le (Q.inv 1) (segmentSum Q.inv n (n+1)) := by
   let bound := Q.inv ((n+n)+1)
   have hb := sum_lower (f := Q.inv) bound n (n+1) (fun i hi =>
@@ -27470,7 +27470,7 @@ def ReciprocalPowerCauchy (k : Nat) : Prop :=
   ∀ ε : Q, Q.lt Q.zero ε → ∃ start, ∀ n, start ≤ n → ∀ m,
     Q.le (segmentSum (fun i => invPower i k) n m) ε
 
-private theorem inv_le_positive {ε : Q} (hε : Q.lt Q.zero ε) : Q.le (Q.inv ε.den) ε := by
+theorem inv_le_positive {ε : Q} (hε : Q.lt Q.zero ε) : Q.le (Q.inv ε.den) ε := by
   have hp : ε.num.n < ε.num.p := Nat.lt_of_not_ge fun h => hε (by
     change ε.num.p*1+0*ε.d ≤ 0*ε.d+ε.num.n*1
     rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero, Nat.zero_add]
@@ -27506,7 +27506,7 @@ theorem critical_exponent (k : Nat) : ReciprocalPowerCauchy k ↔ 1 < k := by
         (Q.le_trans drop (Q.le_trans (Q.inv_le (Nat.le_of_succ_le_succ hn)) hj))
 
 
-private theorem sum_splice (f : Nat → Q) (n a : Nat) :
+theorem sum_splice (f : Nat → Q) (n a : Nat) :
     ∀ b, Q.eq (segmentSum f n (a+b)) (Q.add (segmentSum f n a) (segmentSum f (n+a) b))
   | 0 => Q.eq_symm (Q.add_zero _)
   | b+1 => by
@@ -27515,7 +27515,7 @@ private theorem sum_splice (f : Nat → Q) (n a : Nat) :
     rw [← Nat.add_assoc n a b]
     exact Q.eq_trans (Q.add_congr (sum_splice f n a b) (Q.eq_refl _)) (Q.add_assoc _ _ _)
 
-private def weightedReciprocal (member : Nat → Bool) (i : Nat) : Q :=
+def weightedReciprocal (member : Nat → Bool) (i : Nat) : Q :=
   if member (i+1) then Q.inv i else Q.zero
 
 def reciprocalMass (member : Nat → Bool) (n : Nat) : Q :=
@@ -27528,7 +27528,7 @@ def NonVanishingReciprocalTails (member : Nat → Bool) : Prop :=
 def GrowsWithoutBound (values : Nat → Q) : Prop :=
   ∀ t : Q, ∃ start, ∀ n, start ≤ n → Q.lt t (values n)
 
-private theorem finite_mass_monotone (member : Nat → Bool) {a b : Nat} (h : a ≤ b) :
+theorem finite_mass_monotone (member : Nat → Bool) {a b : Nat} (h : a ≤ b) :
     Q.le (reciprocalMass member a) (reciprocalMass member b) := by
   induction h with
   | refl => exact Q.le_of_eq (Q.eq_refl _)
@@ -27540,14 +27540,14 @@ private theorem finite_mass_monotone (member : Nat → Bool) {a b : Nat} (h : a 
         · exact inv_nonneg _
         · exact Q.le_of_eq (Q.eq_refl _))))
 
-private theorem nat_upper (t : Q) : Q.lt t (Q.over (t.num.p+1) 0) := by
+theorem nat_upper (t : Q) : Q.lt t (Q.over (t.num.p+1) 0) := by
   intro h
   change (t.num.p+1)*t.d+t.num.n*1 ≤ t.num.p*1+0*t.d at h
   rw [Nat.mul_one, Nat.mul_one, Nat.zero_mul, Nat.add_zero] at h
   exact Nat.not_lt_of_ge h (Nat.lt_of_lt_of_le (Nat.lt_succ_self _)
     (Nat.le_trans (Nat.le_mul_of_pos_right _ t.d_pos) (Nat.le_add_right _ _)))
 
-private theorem grow_by_recurrence (member : Nat → Bool) {ε : Q}
+theorem grow_by_recurrence (member : Nat → Bool) {ε : Q}
     (step : ∀ n, ∃ length, Q.le ε (segmentSum (weightedReciprocal member) n length)) :
     ∀ k, ∃ n, Q.le (Q.mul (Q.over k 0) ε) (reciprocalMass member n)
   | 0 => ⟨0,Q.le_of_eq (Q.zero_mul _)⟩
@@ -27606,19 +27606,19 @@ theorem erdos_AP (member : Nat → Bool) (c : Q) (hc : Q.lt Q.zero c)
   exact ⟨a, d, hd, fun i hi => (p i hi).1⟩
 
 
-private theorem segment_nonneg {f : Nat → Q} (hf : ∀ i, Q.le Q.zero (f i)) (start : Nat) :
+theorem segment_nonneg {f : Nat → Q} (hf : ∀ i, Q.le Q.zero (f i)) (start : Nat) :
     ∀ n, Q.le Q.zero (segmentSum f start n)
   | 0 => Q.le_of_eq (Q.eq_refl _)
   | n+1 => K7x.add_nonneg (segment_nonneg hf start n) (hf (start+n))
 
-private theorem prefix_mono {f : Nat → Q} (hf : ∀ i, Q.le Q.zero (f i)) {a b : Nat}
+theorem prefix_mono {f : Nat → Q} (hf : ∀ i, Q.le Q.zero (f i)) {a b : Nat}
     (hle : a ≤ b) : Q.le (segmentSum f 0 a) (segmentSum f 0 b) := by
   obtain ⟨m, rfl⟩ := Nat.le.dest hle
   have bound := Q.add_le_add (Q.le_of_eq (Q.eq_refl (segmentSum f 0 a)))
     (segment_nonneg hf (0+a) m)
   exact Q.le_congr (Q.add_zero _) (Q.eq_symm (sum_splice f 0 a m)) bound
 
-private theorem dirichlet_error (k : Nat) (hk : 2 ≤ k) (f : Nat → Q)
+theorem dirichlet_error (k : Nat) (hk : 2 ≤ k) (f : Nat → Q)
     (hf : ∀ i, Q.le Q.zero (f i) ∧ Q.le (f i) (invPower i k)) (a b : Nat) :
     Q.le (Q.sub (segmentSum f 0 (a+1)) (segmentSum f 0 (b+1))) (Q.inv b) := by
   cases Nat.le_total a b with
@@ -27696,11 +27696,11 @@ theorem dirichletSubseries_tends (k : Nat) (hk : 2 ≤ k) (f : Nat → Q)
   exact R.le_trans (R.max_le (R.le_trans hab (R.ofQ_le_ofQ (inv_nonneg _))) hba)
     (R.le_trans (R.ofQ_le_ofQ (Q.inv_le hn)) hε.lower)
 
-private def oddIndex : Nat → Bool
+def oddIndex : Nat → Bool
   | 0 => false
   | n+1 => !oddIndex n
 
-private theorem oddIndex_even : ∀ m, oddIndex (2*m) = false
+theorem oddIndex_even : ∀ m, oddIndex (2*m) = false
   | 0 => rfl
   | m+1 => by
     rw [Nat.mul_succ, show 2*m+2 = (2*m+1)+1 from rfl]
@@ -27708,22 +27708,22 @@ private theorem oddIndex_even : ∀ m, oddIndex (2*m) = false
     rw [oddIndex_even m]
     rfl
 
-private theorem oddIndex_odd (m : Nat) : oddIndex (2*m+1) = true := by
+theorem oddIndex_odd (m : Nat) : oddIndex (2*m+1) = true := by
   change (!oddIndex (2*m)) = true
   rw [oddIndex_even]
   rfl
 
-private def filteredTerm (p : Nat → Bool) (s i : Nat) : Q :=
+def filteredTerm (p : Nat → Bool) (s i : Nat) : Q :=
   if p i then invPower i s else Q.zero
 
-private theorem filteredTerm_bounds (p : Nat → Bool) (s i : Nat) :
+theorem filteredTerm_bounds (p : Nat → Bool) (s i : Nat) :
     Q.le Q.zero (filteredTerm p s i) ∧ Q.le (filteredTerm p s i) (invPower i s) := by
   unfold filteredTerm
   split
   · exact ⟨invPower_nonneg _ _, Q.le_of_eq (Q.eq_refl _)⟩
   · exact ⟨Q.le_of_eq (Q.eq_refl _), invPower_nonneg _ _⟩
 
-private theorem even_term (i : Nat) :
+theorem even_term (i : Nat) :
     Q.eq (Q.inv (2*i+1)) (Q.mul (Q.inv 1) (Q.inv i)) := by
   unfold Q.eq
   rw [Q.d_mul]
@@ -27732,7 +27732,7 @@ private theorem even_term (i : Nat) :
   simp only [Nat.mul_one, Nat.zero_mul, Nat.mul_zero, Nat.add_zero, Nat.one_mul]
   exact Nat.mul_succ 2 i
 
-private theorem even_power (i : Nat) :
+theorem even_power (i : Nat) :
     ∀ k, Q.eq (invPower (2*i+1) k) (Q.mul (invPower 1 k) (invPower i k))
   | 0 => Q.eq_symm (Q.mul_one _)
   | k+1 => Q.eq_trans (Q.mul_congr (even_term i) (even_power i k))
@@ -27740,7 +27740,7 @@ private theorem even_power (i : Nat) :
       ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3))
       ((Alg.e 0 * Alg.e 2) * (Alg.e 1 * Alg.e 3)) rfl)
 
-private theorem even_prefix (s : Nat) :
+theorem even_prefix (s : Nat) :
     ∀ m, Q.eq (segmentSum (filteredTerm oddIndex s) 0 (2*m))
       (Q.mul (invPower 1 s) (dirichletPartial s m))
   | 0 => Q.eq_symm (Q.mul_zero _)
@@ -27758,7 +27758,7 @@ private theorem even_prefix (s : Nat) :
       (Alg.proveQ [invPower 1 s,dirichletPartial s m,invPower m s]
         (Alg.e 0 * Alg.e 1 + Alg.e 0 * Alg.e 2) (Alg.e 0 * (Alg.e 1 + Alg.e 2)) rfl)
 
-private theorem split_prefix (s : Nat) : ∀ n,
+theorem split_prefix (s : Nat) : ∀ n,
     Q.eq (Q.add (segmentSum (filteredTerm (fun i => !oddIndex i) s) 0 n)
       (segmentSum (filteredTerm oddIndex s) 0 n)) (dirichletPartial s n)
   | 0 => Q.add_zero _
@@ -27839,7 +27839,7 @@ theorem H_isClosed (H : Diagonal n) (x y : Nat → Coordinates) (a b : Coordinat
   exact C.SequenceLimit.unique ((hx j hj).const_mul (C.ofR (H.value j)))
     ((hy j hj).congr (fun k => C.eq_symm (graph k j hj)) (C.eq_refl _))
 
-private theorem undo_imaginary (a : Num.C) :
+theorem undo_imaginary (a : Num.C) :
     C.eq (C.mul (C.neg C.i) (C.mul C.i a)) a :=
   ⟨Alg.proveR [a.re,a.im]
     ((-0) * (0 * Alg.e 0 - 1 * Alg.e 1) - (-1) * (0 * Alg.e 1 + 1 * Alg.e 0))
@@ -27865,7 +27865,7 @@ section ComplexDifferentiationSource
 
 namespace UEF.Num.R
 
-private theorem TendsTo.mul_zero_right {f g : Nat → R} {b : R}
+theorem TendsTo.mul_zero_right {f g : Nat → R} {b : R}
     (hf : TendsTo f zero) (hg : TendsTo g b) :
     TendsTo (fun n => R.mul (g n) (f n)) zero := by
   let B := R.add (abs b) one
@@ -27930,7 +27930,7 @@ theorem SequenceLimit.mul {f g : Nat → C} {a b : C}
     exact (hf.1.mul hg.1).add ng
   · exact (hf.1.mul hg.2).add (hf.2.mul hg.1)
 
-private def slope (f : C → C) (s h : C) (away : Apart h) : C :=
+def slope (f : C → C) (s h : C) (away : Apart h) : C :=
   (f (s +ᶜ h) -ᶜ f s) *ᶜ recip h away
 
 /-- Complex differentiability tested on every located sequence of nonzero increments. -/
@@ -27938,7 +27938,7 @@ def HasDerivAt (f : C → C) (d s : C) : Prop :=
   ∀ (h : Nat → C) (away : ∀ n, Apart (h n)), SequenceLimit h zero →
     SequenceLimit (fun n => slope f s (h n) (away n)) d
 
-private theorem recover_increment (f : C → C) (s h : C) (away : Apart h) :
+theorem recover_increment (f : C → C) (s h : C) (away : Apart h) :
     slope f s h away *ᶜ h ≃ᶜ f (s +ᶜ h) -ᶜ f s :=
   eq_trans (mul_assoc _ _ _) (eq_trans (mul_congr (eq_refl _)
     (eq_trans (mul_comm _ _) (mul_recip h away))) (mul_one _))
@@ -28003,9 +28003,9 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private def half : Num.C := Num.C.ofQ (S6.fr 1 2)
+def half : Num.C := Num.C.ofQ (S6.fr 1 2)
 
-private def zetaFactor (s : Num.C) : Num.C := s *ᶜ (s -ᶜ Num.C.one)
+def zetaFactor (s : Num.C) : Num.C := s *ᶜ (s -ᶜ Num.C.one)
 
 /-- Normalization of a regular part at the two simple poles. -/
 def ζc (regular : Num.C → Num.C) (s : Num.C) : Num.C :=
@@ -28024,7 +28024,7 @@ theorem ζc_zero_one (regular : Num.C → Num.C) :
   Alg.proveComplex [half, regular Num.C.one]
     (Alg.e 0 * (1 * (1 - 1) * Alg.e 1 + 1)) (Alg.e 0) rfl⟩
 
-private theorem left_pole_removed (s : Num.C) (hs : Num.C.Apart s) :
+theorem left_pole_removed (s : Num.C) (hs : Num.C.Apart s) :
     zetaFactor s *ᶜ Num.C.recip s hs ≃ᶜ Num.C.neg (Num.C.one -ᶜ s) := by
   let inv := Num.C.recip s hs
   exact Num.C.eq_trans
@@ -28033,7 +28033,7 @@ private theorem left_pole_removed (s : Num.C) (hs : Num.C.Apart s) :
     (Num.C.neg_congr (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.mul_recip s hs))
       (Num.C.mul_one _)))
 
-private theorem right_pole_removed (s : Num.C) (hr : Num.C.Apart (Num.C.one -ᶜ s)) :
+theorem right_pole_removed (s : Num.C) (hr : Num.C.Apart (Num.C.one -ᶜ s)) :
     zetaFactor s *ᶜ Num.C.recip (Num.C.one -ᶜ s) hr ≃ᶜ Num.C.neg s := by
   let inv := Num.C.recip (Num.C.one -ᶜ s) hr
   exact Num.C.eq_trans
@@ -28103,7 +28103,7 @@ section EulerTraceSource
 
 namespace UEF.Num.R
 
-private theorem sample_sub_le {a b : R} {d : Q} (h : le (sub a b) (ofQ d)) (i j : Nat) :
+theorem sample_sub_le {a b : R} {d : Q} (h : le (sub a b) (ofQ d)) (i j : Nat) :
     Q.le (Q.sub (a.seq i) (b.seq j)) (Q.add d (Q.add (Q.inv i) (Q.inv j))) := by
   apply Q.archimedean _ _ 4
   intro k
@@ -28194,17 +28194,17 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private theorem re_square_le_normSq (z : Num.C) :
+theorem re_square_le_normSq (z : Num.C) :
     R.le (R.mul z.re z.re) (Num.C.normSq z) :=
   R.le_congr (R.add_zero _) (R.eq_refl _)
     (R.add_le_add (R.le_refl _) (R.sq_nonneg _))
 
-private theorem im_square_le_normSq (z : Num.C) :
+theorem im_square_le_normSq (z : Num.C) :
     R.le (R.mul z.im z.im) (Num.C.normSq z) :=
   R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
     (R.add_le_add (R.sq_nonneg _) (R.le_refl _))
 
-private theorem squared_norm_power (z : Num.C) (n : Nat) :
+theorem squared_norm_power (z : Num.C) (n : Nat) :
     R.eq (Num.C.normSq (power z n)) (R.pow (Num.C.normSq z) n) := by
   induction n with
   | zero => exact Alg.proveR [] (1 * 1 + 0 * 0) 1 rfl
@@ -28264,13 +28264,13 @@ theorem euler_factor_geometric_series (z : Num.C) (gap : R.Pos (R.sub R.one (Num
     _ ≃ᶜ Num.C.one *ᶜ CyclicModes.sum (power z) n := Num.C.mul_congr hinv (Num.C.eq_refl _)
     _ ≃ᶜ CyclicModes.sum (power z) n := Alg.proveComplex [CyclicModes.sum (power z) n] (1 * Alg.e 0) (Alg.e 0) rfl
 
-private abbrev traceHalf : R := R.ofQ (Q.inv 1)
+abbrev traceHalf : R := R.ofQ (Q.inv 1)
 
-private theorem half_power_nonneg : ∀ n, R.le R.zero (R.pow traceHalf n)
+theorem half_power_nonneg : ∀ n, R.le R.zero (R.pow traceHalf n)
   | 0 => (R.positive_inv 0).nonneg
   | n + 1 => R.mul_nonneg (R.positive_inv 1).nonneg (half_power_nonneg n)
 
-private theorem normSq_power_le_half_power (z : Num.C)
+theorem normSq_power_le_half_power (z : Num.C)
     (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
     ∀ n, R.le (Num.C.normSq (power z n))
       (R.mul (R.pow traceHalf n) (R.pow traceHalf n))
@@ -28287,7 +28287,7 @@ private theorem normSq_power_le_half_power (z : Num.C)
 def localTraceTerm (z : Num.C) (n : Nat) : Num.C :=
   Num.C.mul (power z (n + 1)) (Num.C.ofQ (Q.inv n))
 
-private theorem trace_coordinate_le (z : Num.C)
+theorem trace_coordinate_le (z : Num.C)
     (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (n : Nat)
     (f : Num.C → R)
     (square_bound : ∀ w, R.le (R.mul (f w) (f w)) (Num.C.normSq w))
@@ -28305,7 +28305,7 @@ private theorem trace_coordinate_le (z : Num.C)
     (R.mul_one _) (R.le_trans (R.mul_le_mul_right (R.positive_inv n).nonneg hcoord)
       (R.mul_le_mul_left (half_power_nonneg _) qle))
 
-private theorem trace_tail_coordinate (z : Num.C) (m : Nat)
+theorem trace_tail_coordinate (z : Num.C) (m : Nat)
     (f : Num.C → R) (zero : R.eq (f Num.C.zero) R.zero)
     (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
     (bound : ∀ n, R.le (R.abs (f (localTraceTerm z n))) (R.pow traceHalf (n + 1))) :
@@ -28386,7 +28386,7 @@ theorem trace_exponential_coefficients (a : Nat → Num.C) :
         (Num.C.eq_symm (Num.C.eq_trans (CyclicModes.sum_congr (n + 1) (fun j _ => h j))
           (CyclicModes.sum_one (n + 1)))))
 
-private theorem inv_step_bound (n : Nat) :
+theorem inv_step_bound (n : Nat) :
     Q.le (Q.mul (Q.inv 1) (Q.inv n)) (Q.inv (n + 1)) := by
   unfold Q.le
   rw [Q.d_mul]
@@ -28395,14 +28395,14 @@ private theorem inv_step_bound (n : Nat) :
   simp only [Nat.zero_mul, Nat.one_mul, Nat.add_zero, Nat.two_mul]
   exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le n)) (n + 1)
 
-private theorem half_power_le_inv : ∀ n, R.le (R.pow traceHalf n) (R.ofQ (Q.inv n))
+theorem half_power_le_inv : ∀ n, R.le (R.pow traceHalf n) (R.ofQ (Q.inv n))
   | 0 => R.le_refl _
   | n + 1 =>
     R.le_trans (R.mul_le_mul_left (R.positive_inv 1).nonneg (half_power_le_inv n))
       (R.le_congr (R.eq_symm (Alg.RR.ofQ_mul (Q.inv 1) (Q.inv n))) (R.eq_refl _)
         (R.ofQ_le_ofQ (inv_step_bound n)))
 
-private theorem sum_range_splice (a : Nat → Num.C) (m n : Nat) :
+theorem sum_range_splice (a : Nat → Num.C) (m n : Nat) :
     Num.C.eq (CyclicModes.sum a (m+n))
       (Num.C.add (CyclicModes.sum a m) (CyclicModes.sum (fun j => a (m+j)) n)) := by
   induction n with
@@ -28410,7 +28410,7 @@ private theorem sum_range_splice (a : Nat → Num.C) (m n : Nat) :
   | succ n ih =>
     exact Num.C.eq_trans (Num.C.add_congr ih (Num.C.eq_refl _)) (Num.C.add_assoc _ _ _)
 
-private theorem trace_splice (z : Num.C) (m n : Nat) :
+theorem trace_splice (z : Num.C) (m n : Nat) :
     Num.C.eq (CyclicModes.sum (localTraceTerm z) (m + n))
       (Num.C.add (CyclicModes.sum (localTraceTerm z) m) (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)) :=
   sum_range_splice (localTraceTerm z) m n
@@ -28418,7 +28418,7 @@ private theorem trace_splice (z : Num.C) (m n : Nat) :
 /-- The weighted prime trace partial sum at a single complex weight. -/
 def localTracePartial (z : Num.C) (n : Nat) : Num.C := CyclicModes.sum (localTraceTerm z) n
 
-private theorem local_trace_cauchy (z : Num.C)
+theorem local_trace_cauchy (z : Num.C)
     (f : Num.C → R) (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
     (congr : ∀ u v, Num.C.eq u v → R.eq (f u) (f v))
     (tail : ∀ m n, R.le (R.abs (f (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)))
@@ -28457,14 +28457,14 @@ private theorem local_trace_cauchy (z : Num.C)
       (R.eq_trans (R.neg_congr (R.eq_symm (e ▸ splice m k))) swapped) (R.eq_refl _)
       (R.le_trans (R.neg_le_abs _) (tailBound m k))) (R.ofQ_le_ofQ order)
 
-private theorem trace_real_cauchy (z : Num.C)
+theorem trace_real_cauchy (z : Num.C)
     (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
     ∀ m n, R.le (R.sub (localTracePartial z m).re (localTracePartial z n).re)
       (R.ofQ (Q.add (Q.inv m) (Q.inv n))) :=
   local_trace_cauchy z Num.C.re (fun _ _ => R.eq_refl _) (fun _ _ h => h.1)
     (fun m n => (trace_tail_bound z bound m n).1)
 
-private theorem trace_imag_cauchy (z : Num.C)
+theorem trace_imag_cauchy (z : Num.C)
     (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
     ∀ m n, R.le (R.sub (localTracePartial z m).im (localTracePartial z n).im)
       (R.ofQ (Q.add (Q.inv m) (Q.inv n))) :=
@@ -28488,7 +28488,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem trace_coordinate_weight_bound
+theorem trace_coordinate_weight_bound
     (z : Num.C) (w : R) (hw : R.le R.zero w) (hwsq : R.le (Num.C.normSq z) (R.mul w w))
     (halfBound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (n : Nat)
     (f : Num.C → R)
@@ -28515,7 +28515,7 @@ private theorem trace_coordinate_weight_bound
     (R.abs_mul_pos (f t) _ (R.positive_inv n)))) (R.mul_one _)
     (R.le_trans (R.mul_le_mul_right (R.positive_inv n).nonneg coordinate) (R.mul_le_mul_left hr qle))
 
-private theorem weighted_geometric_prefix_bound (a : Nat → Num.C) (w : R)
+theorem weighted_geometric_prefix_bound (a : Nat → Num.C) (w : R)
     (f : Num.C → R) (zero : R.eq (f Num.C.zero) R.zero)
     (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
     (term : ∀ n, R.le (R.abs (f (a n))) (R.mul w (R.pow traceHalf n))) :
@@ -28537,7 +28537,7 @@ private theorem weighted_geometric_prefix_bound (a : Nat → Num.C) (w : R)
         ((Alg.e 0 + Alg.e 0) * (1 - Alg.e 1) + Alg.e 0 * Alg.e 1)
         ((Alg.e 0 + Alg.e 0) * (1 - Alg.k (Q.inv 1) * Alg.e 1)) rfl) h
 
-private theorem trace_prefix_weight_bound (z : Num.C) (w : R)
+theorem trace_prefix_weight_bound (z : Num.C) (w : R)
     (f : Num.C → R) (zero : R.eq (f Num.C.zero) R.zero)
     (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
     (term : ∀ n, R.le (R.abs (f (localTraceTerm z n))) (R.mul w (R.pow traceHalf n))) :
@@ -28651,12 +28651,12 @@ open Num
 def exponentialTerm (z : Num.C) (n : Nat) : Num.C :=
   Num.C.mul (CyclicModes.power z n) (Num.C.ofQ (Q.inv (Erdos.factorial n - 1)))
 
-private theorem factorial_denom {k : Nat} (positive : 0 < k) : k - 1 + 1 = k := by
+theorem factorial_denom {k : Nat} (positive : 0 < k) : k - 1 + 1 = k := by
   cases k with
   | zero => exact False.elim (Nat.not_lt_zero _ positive)
   | succ k => rfl
 
-private theorem reciprocal_factorial_step (n : Nat) :
+theorem reciprocal_factorial_step (n : Nat) :
     Q.eq (Q.inv (Erdos.factorial (n + 1) - 1))
       (Q.mul (Q.inv (Erdos.factorial n - 1)) (Q.inv n)) := by
   apply Q.eq_of_num
@@ -28692,11 +28692,11 @@ namespace UEF.Riemann
 
 open Num
 
-private def complexSize (z : Num.C) : Nat := R.kbound z.re + R.kbound z.im
+def complexSize (z : Num.C) : Nat := R.kbound z.re + R.kbound z.im
 
-private abbrev sizeAsReal (z : Num.C) : R := R.ofQ (Q.over (complexSize z) 0)
+abbrev sizeAsReal (z : Num.C) : R := R.ofQ (Q.over (complexSize z) 0)
 
-private theorem complex_size_bound (z : Num.C) :
+theorem complex_size_bound (z : Num.C) :
     R.le (Num.C.normSq z) (R.mul (sizeAsReal z) (sizeAsReal z)) := by
   let p := R.ofQ (Q.over (R.kbound z.re) 0)
   let q := R.ofQ (Q.over (R.kbound z.im) 0)
@@ -28719,7 +28719,7 @@ private theorem complex_size_bound (z : Num.C) :
       ((Alg.e 0 + Alg.e 1) * (Alg.e 0 + Alg.e 1)) rfl
   exact R.le_trans base (R.le_congr (R.eq_refl _) (R.eq_trans expand (R.mul_congr hs hs)) plus)
 
-private theorem half_ratio {r n : Nat} (h : 2*r ≤ n) :
+theorem half_ratio {r n : Nat} (h : 2*r ≤ n) :
     Q.le (Q.mul (Q.over r 0) (Q.inv n)) (Q.inv 1) := by
   unfold Q.le
   rw [Q.d_mul]
@@ -28728,7 +28728,7 @@ private theorem half_ratio {r n : Nat} (h : 2*r ≤ n) :
   simp only [Nat.mul_zero, Nat.zero_mul, Nat.mul_one, Nat.one_mul, Nat.add_zero]
   exact Nat.le_trans (Nat.mul_comm r 2 ▸ h) (Nat.le_succ n)
 
-private theorem exponential_ratio_sq_bound (z : Num.C) (n : Nat) (cutoff : 2 * complexSize z ≤ n) :
+theorem exponential_ratio_sq_bound (z : Num.C) (n : Nat) (cutoff : 2 * complexSize z ≤ n) :
     R.le (Num.C.normSq (Num.C.mul z (Num.C.ofQ (Q.inv n)))) (R.mul traceHalf traceHalf) := by
   let s := R.ofQ (Q.inv n)
   let w := sizeAsReal z
@@ -28777,7 +28777,7 @@ end UEF.Riemann
 
 namespace UEF.Num.R
 
-private theorem sampling_cauchy (f : Nat → R) (cut : Nat → Nat)
+theorem sampling_cauchy (f : Nat → R) (cut : Nat → Nat)
     (mono : ∀ m n, m ≤ n → cut m ≤ cut n)
     (approx : ∀ m n, cut m ≤ n → le (abs (sub (f n) (f (cut m)))) (ofQ (Q.inv m))) (m n : Nat) :
     le (sub (f (cut m)) (f (cut n))) (ofQ (Q.add (Q.inv m) (Q.inv n))) := by
@@ -28824,18 +28824,18 @@ namespace UEF.Riemann
 
 open Num
 
-private abbrev exponentialStart (z : Num.C) : Nat := 2 * complexSize z
+abbrev exponentialStart (z : Num.C) : Nat := 2 * complexSize z
 
-private abbrev exponentialWeight (z : Num.C) : Nat := complexSize (exponentialTerm z (exponentialStart z))
+abbrev exponentialWeight (z : Num.C) : Nat := complexSize (exponentialTerm z (exponentialStart z))
 
-private def exponentialCut (z : Num.C) (j : Nat) : Nat :=
+def exponentialCut (z : Num.C) (j : Nat) : Nat :=
   exponentialStart z + (2 * exponentialWeight z) * (j + 1)
 
-private theorem exponentialCut_mono (z : Num.C) (m n : Nat) (h : m ≤ n) :
+theorem exponentialCut_mono (z : Num.C) (m n : Nat) (h : m ≤ n) :
     exponentialCut z m ≤ exponentialCut z n :=
   Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.succ_le_succ h)) _
 
-private theorem half_square_power (n : Nat) :
+theorem half_square_power (n : Nat) :
     R.eq (R.pow (R.mul traceHalf traceHalf) n)
       (R.mul (R.pow traceHalf n) (R.pow traceHalf n)) := by
   induction n with
@@ -28845,7 +28845,7 @@ private theorem half_square_power (n : Nat) :
       (Alg.proveR [traceHalf,R.pow traceHalf n] ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1))
         ((Alg.e 0 * Alg.e 1) * (Alg.e 0 * Alg.e 1)) rfl)
 
-private theorem half_power_add (m n : Nat) :
+theorem half_power_add (m n : Nat) :
     R.eq (R.pow traceHalf (m+n)) (R.mul (R.pow traceHalf m) (R.pow traceHalf n)) := by
   induction n with
   | zero => exact R.eq_symm (R.mul_one _)
@@ -28854,7 +28854,7 @@ private theorem half_power_add (m n : Nat) :
       (Alg.proveR [traceHalf,R.pow traceHalf m,R.pow traceHalf n]
         (Alg.e 0 * (Alg.e 1 * Alg.e 2)) (Alg.e 1 * (Alg.e 0 * Alg.e 2)) rfl)
 
-private theorem exponential_term_coordinate (z : Num.C) (f : Num.C → R)
+theorem exponential_term_coordinate (z : Num.C) (f : Num.C → R)
     (square_bound : ∀ u, R.le (R.mul (f u) (f u)) (Num.C.normSq u)) (k : Nat) :
     R.le (R.abs (f (exponentialTerm z (exponentialStart z + k))))
       (R.mul (R.ofQ (Q.over (exponentialWeight z) 0)) (R.pow traceHalf k)) := by
@@ -28871,7 +28871,7 @@ private theorem exponential_term_coordinate (z : Num.C) (f : Num.C → R)
   exact R.le_of_square_le_square (R.abs_nonneg _) (R.mul_nonneg hw hp)
     (R.le_trans (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_refl _) (square_bound t)) h)
 
-private theorem reciprocal_majorant {r m k : Nat} (h : r * (m+1) ≤ k+1) :
+theorem reciprocal_majorant {r m k : Nat} (h : r * (m+1) ≤ k+1) :
     Q.le (Q.mul (Q.over r 0) (Q.inv k)) (Q.inv m) := by
   unfold Q.le
   rw [Q.d_mul]
@@ -28879,7 +28879,7 @@ private theorem reciprocal_majorant {r m k : Nat} (h : r * (m+1) ≤ k+1) :
     1 * (1 * (k+1)) + (r * 0 + 0 * 1) * (m+1)
   simpa only [Nat.mul_zero, Nat.zero_mul, Nat.mul_one, Nat.one_mul, Nat.add_zero] using h
 
-private theorem exponential_cut_error (z : Num.C) (f : Num.C → R)
+theorem exponential_cut_error (z : Num.C) (f : Num.C → R)
     (zero : R.eq (f Num.C.zero) R.zero)
     (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
     (congr : ∀ u v, Num.C.eq u v → R.eq (f u) (f v))
@@ -28949,7 +28949,7 @@ theorem complexExp_series (z : Num.C) :
     R.ofReciprocalSampling_limit _ _ (exponentialCut_mono z)
       (exponential_cut_error z Num.C.im (R.eq_refl _) (fun _ _ => R.eq_refl _) (fun _ _ h => h.2) im_square_le_normSq)⟩
 
-private theorem sum_exponential_zero (n : Nat) :
+theorem sum_exponential_zero (n : Nat) :
     Num.C.eq (CyclicModes.sum (exponentialTerm Num.C.zero) (n+1)) Num.C.one := by
   induction n with
   | zero =>
@@ -28962,7 +28962,7 @@ private theorem sum_exponential_zero (n : Nat) :
       (Alg.proveComplex [t,q] (Alg.e 0 * (0 * Alg.e 1)) 0 rfl)
     exact Num.C.eq_trans (Num.C.add_congr ih zeroTerm) (Num.C.add_zero _)
 
-private theorem exponential_zero_unique (a : Num.C)
+theorem exponential_zero_unique (a : Num.C)
     (lim : Num.C.SequenceLimit (CyclicModes.sum (exponentialTerm Num.C.zero)) a) :
     Num.C.eq a Num.C.one := by
   have shift (x : Nat → R) (r : R) (h : R.TendsTo x r) : R.TendsTo (fun n => x (n+1)) r := by
@@ -28980,14 +28980,14 @@ private theorem exponential_zero_unique (a : Num.C)
 theorem complexExp_zero : Num.C.eq (complexExp Num.C.zero) Num.C.one :=
   exponential_zero_unique (complexExp Num.C.zero) (complexExp_series Num.C.zero)
 
-private theorem conjugate_power (z : Num.C) (n : Nat) :
+theorem conjugate_power (z : Num.C) (n : Nat) :
     Num.C.eq (Num.C.conj (CyclicModes.power z n)) (CyclicModes.power (Num.C.conj z) n) := by
   induction n with
   | zero => exact FiniteSpectral.conj_real _
   | succ n ih =>
     exact Num.C.eq_trans (FiniteSpectral.conj_mul _ _) (Num.C.mul_congr ih (Num.C.eq_refl _))
 
-private theorem conjugate_exponentialTerm (z : Num.C) (n : Nat) :
+theorem conjugate_exponentialTerm (z : Num.C) (n : Nat) :
     Num.C.eq (Num.C.conj (exponentialTerm z n)) (exponentialTerm (Num.C.conj z) n) :=
   Num.C.eq_trans (FiniteSpectral.conj_mul _ _)
     (Num.C.mul_congr (conjugate_power z n) (FiniteSpectral.conj_real _))
@@ -29031,13 +29031,13 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private theorem factorial_multiplier (n : Nat) :
+theorem factorial_multiplier (n : Nat) :
     CyclicModes.count (n+1) *ᶜ Num.C.ofQ (Q.inv n) ≃ᶜ Num.C.one :=
   Num.C.eq_trans (Num.C.mul_comm _ _)
     (Num.C.eq_trans (Num.C.eq_symm (Alg.ComplexRing.ofQ_mul (Q.inv n) (Q.over (n+1) 0)))
       (Alg.ComplexRing.ofQ_congr (Q.inv_mul_over n)))
 
-private theorem term_successor_count (z : Num.C) (n : Nat) :
+theorem term_successor_count (z : Num.C) (n : Nat) :
     CyclicModes.count (n+1) *ᶜ exponentialTerm z (n+1) ≃ᶜ exponentialTerm z n *ᶜ z := by
   let a := exponentialTerm z n
   let d := Num.C.ofQ (Q.inv n)
@@ -29051,7 +29051,7 @@ private theorem term_successor_count (z : Num.C) (n : Nat) :
     _ ≃ᶜ Num.C.one *ᶜ (a *ᶜ z) := Num.C.mul_congr (factorial_multiplier n) (Num.C.eq_refl _)
     _ ≃ᶜ a *ᶜ z := Alg.proveComplex [a *ᶜ z] (1 * Alg.e 0) (Alg.e 0) rfl
 
-private theorem derivative_of_scaled_argument (d z : Num.C) :
+theorem derivative_of_scaled_argument (d z : Num.C) :
     Num.C.HasDerivAt (fun x => x *ᶜ d) d z :=
   ((Num.C.HasDerivAt.identity z).mul (Num.C.HasDerivAt.constant d z)).congr_slope
     (Alg.proveComplex [z,d] (1 * Alg.e 1 + Alg.e 0 * 0) (Alg.e 1) rfl)
@@ -29116,7 +29116,7 @@ local infix:50 " ≃ᶜ " => Num.C.eq
 local infixl:65 " +ᶜ " => Num.C.add
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem power_derivative_succ (z : Num.C) (n : Nat) :
+theorem power_derivative_succ (z : Num.C) (n : Nat) :
     Num.C.HasDerivAt (fun x => CyclicModes.power x (n+1))
       (CyclicModes.count (n+1) *ᶜ CyclicModes.power z n) z := by
   induction n with
@@ -29411,16 +29411,16 @@ namespace UEF.Riemann
 
 open Num
 
-private abbrev traceRadius : R := R.ofQ (Q.over 3 3)
+abbrev traceRadius : R := R.ofQ (Q.over 3 3)
 
-private theorem traceRadius_nonneg : R.le R.zero traceRadius :=
+theorem traceRadius_nonneg : R.le R.zero traceRadius :=
   R.ofQ_le_ofQ (Q.over_nonneg _ _)
 
-private theorem traceRadius_power_nonneg : ∀ n, R.le R.zero (R.pow traceRadius n)
+theorem traceRadius_power_nonneg : ∀ n, R.le R.zero (R.pow traceRadius n)
   | 0 => (R.positive_inv 0).nonneg
   | n+1 => R.mul_nonneg traceRadius_nonneg (traceRadius_power_nonneg n)
 
-private theorem power_coordinate_norm_bound (z : Num.C) (hz : R.le (Num.C.coordinateNorm z) traceRadius) :
+theorem power_coordinate_norm_bound (z : Num.C) (hz : R.le (Num.C.coordinateNorm z) traceRadius) :
     ∀ n, R.le (Num.C.coordinateNorm (CyclicModes.power z n)) (R.pow traceRadius n)
   | 0 => by
     have hone : R.eq (Num.C.coordinateNorm Num.C.one) R.one :=
@@ -29433,10 +29433,10 @@ private theorem power_coordinate_norm_bound (z : Num.C) (hz : R.le (Num.C.coordi
         (R.mul_mono (power_coordinate_norm_bound z hz n) hz
           (Num.C.coordinateNorm_nonneg _) (traceRadius_power_nonneg n)))
 
-private abbrev weightedNorm (z : Num.C) (n : Nat) : R :=
+abbrev weightedNorm (z : Num.C) (n : Nat) : R :=
   Num.C.coordinateNorm (Num.C.mul z (Num.C.ofQ (Q.inv n)))
 
-private theorem weightedNorm_formula (z : Num.C) (n : Nat) :
+theorem weightedNorm_formula (z : Num.C) (n : Nat) :
     R.eq (weightedNorm z n) (R.mul (Num.C.coordinateNorm z) (R.ofQ (Q.inv n))) := by
   let d := R.ofQ (Q.inv n)
   have hre : R.eq (Num.C.mul z (Num.C.ofQ (Q.inv n))).re (R.mul z.re d) :=
@@ -29448,11 +29448,11 @@ private theorem weightedNorm_formula (z : Num.C) (n : Nat) :
     (Alg.proveR [R.abs z.re,R.abs z.im,d] (Alg.e 0 * Alg.e 2 + Alg.e 1 * Alg.e 2)
       ((Alg.e 0 + Alg.e 1) * Alg.e 2) rfl)
 
-private theorem weightedNorm_step (z : Num.C) (n : Nat) : R.le (weightedNorm z (n+1)) (weightedNorm z n) :=
+theorem weightedNorm_step (z : Num.C) (n : Nat) : R.le (weightedNorm z (n+1)) (weightedNorm z n) :=
   R.le_congr (R.eq_symm (weightedNorm_formula z _)) (R.eq_symm (weightedNorm_formula z _))
     (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (R.ofQ_le_ofQ (Q.inv_le (Nat.le_succ _))))
 
-private theorem weighted_power_diagonal (z : Num.C) (n : Nat) :
+theorem weighted_power_diagonal (z : Num.C) (n : Nat) :
     Num.C.eq (Num.C.mul (powerDifferenceQuotient z z (n+1)) (Num.C.ofQ (Q.inv n))) (CyclicModes.power z n) := by
   let a := CyclicModes.count (n+1)
   let b := CyclicModes.power z n
@@ -29463,7 +29463,7 @@ private theorem weighted_power_diagonal (z : Num.C) (n : Nat) :
       (Num.C.eq_trans (Num.C.mul_congr (factorial_multiplier n) (Num.C.eq_refl _))
         (Alg.proveComplex [b] (1 * Alg.e 0) (Alg.e 0) rfl)))
 
-private theorem residual_step_bound (x y : Num.C)
+theorem residual_step_bound (x y : Num.C)
     (hx : R.le (Num.C.coordinateNorm x) traceRadius) (hy : R.le (Num.C.coordinateNorm y) traceRadius) (j : Nat) :
     R.le (weightedNorm (powerDifferenceResidual x y (j+2)) (j+1))
       (R.add (R.mul traceRadius (weightedNorm (powerDifferenceResidual x y (j+1)) j)) (R.pow traceRadius j)) := by
@@ -29485,7 +29485,7 @@ private theorem residual_step_bound (x y : Num.C)
   exact R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
     (Num.C.coordinateNorm_add_le _ _)) (R.add_le_add left right)
 
-private theorem sumReal_shift (f : Nat → R) (n : Nat) :
+theorem sumReal_shift (f : Nat → R) (n : Nat) :
     R.eq (FiniteSpectral.sumReal f (n+1))
       (R.add (f 0) (FiniteSpectral.sumReal (fun j => f (j+1)) n)) := by
   induction n with
@@ -29494,7 +29494,7 @@ private theorem sumReal_shift (f : Nat → R) (n : Nat) :
   | succ n ih =>
     exact R.eq_trans (R.add_congr ih (R.eq_refl _)) (R.add_assoc _ _ _)
 
-private theorem radius_sum_bound (n : Nat) :
+theorem radius_sum_bound (n : Nat) :
     R.le (FiniteSpectral.sumReal (R.pow traceRadius) n) (R.ofQ (Q.over 4 0)) := by
   induction n with
   | zero => exact R.ofQ_le_ofQ (Q.over_nonneg _ _)
@@ -29506,7 +29506,7 @@ private theorem radius_sum_bound (n : Nat) :
     exact R.le_congr (R.eq_symm eqn)
       (Alg.proveR [] (1 + Alg.k (Q.over 3 3) * 4) 4 rfl) upper
 
-private theorem residual_sum_bound (x y : Num.C)
+theorem residual_sum_bound (x y : Num.C)
     (hx : R.le (Num.C.coordinateNorm x) traceRadius) (hy : R.le (Num.C.coordinateNorm y) traceRadius) (n : Nat) :
     R.le (FiniteSpectral.sumReal (fun j => weightedNorm (powerDifferenceResidual x y (j+1)) j) n)
       (R.ofQ (Q.over 16 0)) := by
@@ -29534,7 +29534,7 @@ private theorem residual_sum_bound (x y : Num.C)
     exact R.le_trans (R.le_congr (R.eq_symm shift) distribute majorant)
       (R.le_congr (R.eq_refl _) (Alg.proveR [] (Alg.k (Q.over 3 3) * 16 + 4) 16 rfl) upper)
 
-private theorem coordinateNorm_sum_le (f : Nat → Num.C) (n : Nat) :
+theorem coordinateNorm_sum_le (f : Nat → Num.C) (n : Nat) :
     R.le (Num.C.coordinateNorm (CyclicModes.sum f n))
       (FiniteSpectral.sumReal (fun j => Num.C.coordinateNorm (f j)) n) := by
   induction n with
@@ -29556,7 +29556,7 @@ end UEF.Riemann
 
 namespace UEF.Num.R
 
-private theorem abs_difference_le (x y : R) :
+theorem abs_difference_le (x y : R) :
     le (abs (sub (abs x) (abs y))) (abs (sub x y)) := by
   have oneSide (a b : R) : le (sub (abs a) (abs b)) (abs (sub a b)) := by
     have hsum : le (abs a) (add (abs (sub a b)) (abs b)) :=
@@ -29606,11 +29606,11 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private theorem trace_half_square :
+theorem trace_half_square :
     R.eq (R.mul traceHalf traceHalf) (R.ofQ (Q.inv 3)) :=
   Alg.proveR [] (Alg.k (Q.inv 1) * Alg.k (Q.inv 1)) (Alg.k (Q.inv 3)) rfl
 
-private def trace_gap (z : Num.C)
+def trace_gap (z : Num.C)
     (hz : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
     R.Pos (R.sub R.one (Num.C.normSq z)) := by
   let q := R.ofQ (Q.inv 3)
@@ -29702,7 +29702,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem power_eq_of_eq {x y : Num.C} (h : Num.C.eq x y) (n : Nat) :
+theorem power_eq_of_eq {x y : Num.C} (h : Num.C.eq x y) (n : Nat) :
     Num.C.eq (CyclicModes.power x n) (CyclicModes.power y n) := by
   induction n with
   | zero => exact Num.C.eq_refl _
@@ -29714,7 +29714,7 @@ theorem complexExp_congr {x y : Num.C} (h : Num.C.eq x y) : Num.C.eq (complexExp
     CyclicModes.sum_congr n (fun j _ => Num.C.mul_congr (power_eq_of_eq h j) (Num.C.eq_refl _))
   exact ((complexExp_series x).congr each (Num.C.eq_refl _)).unique (complexExp_series y)
 
-private theorem adjacent_trace_bound (k : Nat) :
+theorem adjacent_trace_bound (k : Nat) :
     R.le (Num.C.normSq (Num.C.ofQ (Q.inv (k+1)))) (R.mul traceHalf traceHalf) := by
   let q := R.ofQ (Q.inv (k+1))
   have nonneg : R.le R.zero q := (R.positive_inv (k+1)).nonneg
@@ -29755,7 +29755,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem power_real (x : R) (n : Nat) :
+theorem power_real (x : R) (n : Nat) :
     Num.C.eq (CyclicModes.power (Num.C.ofR x) n) (Num.C.ofR (R.pow x n)) := by
   induction n with
   | zero => exact Num.C.eq_refl _
@@ -29763,12 +29763,12 @@ private theorem power_real (x : R) (n : Nat) :
     exact Num.C.eq_trans (Num.C.mul_congr ih (Num.C.eq_refl _))
       (Num.C.eq_trans (Num.C.eq_symm (Num.C.ofR_mul _ _)) ⟨R.mul_comm _ _, R.eq_refl _⟩)
 
-private theorem real_power_nonneg (x : R) (hx : R.le R.zero x) :
+theorem real_power_nonneg (x : R) (hx : R.le R.zero x) :
     ∀ n, R.le R.zero (R.pow x n)
   | 0 => (R.positive_inv 0).nonneg
   | n+1 => R.mul_nonneg hx (real_power_nonneg x hx n)
 
-private theorem real_trace_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
+theorem real_trace_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
     R.le R.zero (localTraceTerm (Num.C.ofR x) n).re := by
   have h : Num.C.eq (localTraceTerm (Num.C.ofR x) n)
       (Num.C.ofR (R.mul (R.pow x (n+1)) (R.ofQ (Q.inv n)))) :=
@@ -29777,7 +29777,7 @@ private theorem real_trace_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
   exact R.le_congr (R.eq_refl _) (R.eq_symm h.1)
     (R.mul_nonneg (real_power_nonneg x hx _) (R.positive_inv n).nonneg)
 
-private theorem real_trace_first_term_lower (x : R) (hx : R.le R.zero x) (n : Nat) :
+theorem real_trace_first_term_lower (x : R) (hx : R.le R.zero x) (n : Nat) :
     R.le x (localTracePartial (Num.C.ofR x) (n+1)).re := by
   induction n with
   | zero =>
@@ -29824,11 +29824,11 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private def sumByTotalDegree (f : Nat → Nat → Num.C) : Nat → Num.C
+def sumByTotalDegree (f : Nat → Nat → Num.C) : Nat → Num.C
   | 0 => f 0 0
   | n+1 => f 0 (n+1) +ᶜ sumByTotalDegree (fun i j => f (i+1) j) n
 
-private theorem sumByTotalDegree_congr {f g : Nat → Nat → Num.C} (n : Nat)
+theorem sumByTotalDegree_congr {f g : Nat → Nat → Num.C} (n : Nat)
     (h : ∀ i j, i+j = n → f i j ≃ᶜ g i j) : sumByTotalDegree f n ≃ᶜ sumByTotalDegree g n := by
   induction n generalizing f g with
   | zero => exact h 0 0 rfl
@@ -29836,7 +29836,7 @@ private theorem sumByTotalDegree_congr {f g : Nat → Nat → Num.C} (n : Nat)
     exact Num.C.add_congr (h 0 (n+1) (Nat.zero_add _)) (ih fun i j hij =>
       h (i+1) j ((Nat.succ_add i j).trans (congrArg Nat.succ hij)))
 
-private theorem sumByTotalDegree_add (f g : Nat → Nat → Num.C) (n : Nat) :
+theorem sumByTotalDegree_add (f g : Nat → Nat → Num.C) (n : Nat) :
     sumByTotalDegree (fun i j => f i j +ᶜ g i j) n ≃ᶜ sumByTotalDegree f n +ᶜ sumByTotalDegree g n := by
   induction n generalizing f g with
   | zero => exact Num.C.eq_refl _
@@ -29849,14 +29849,14 @@ private theorem sumByTotalDegree_add (f g : Nat → Nat → Num.C) (n : Nat) :
       (Alg.proveComplex [a,b,s,t] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
         ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
 
-private theorem sumByTotalDegree_scale (a : Num.C) (f : Nat → Nat → Num.C) (n : Nat) :
+theorem sumByTotalDegree_scale (a : Num.C) (f : Nat → Nat → Num.C) (n : Nat) :
     a *ᶜ sumByTotalDegree f n ≃ᶜ sumByTotalDegree (fun i j => a *ᶜ f i j) n := by
   induction n generalizing f with
   | zero => exact Num.C.eq_refl _
   | succ n ih =>
     exact Num.C.eq_trans (Num.C.left_distrib _ _ _) (Num.C.add_congr (Num.C.eq_refl _) (ih _))
 
-private theorem sumByTotalDegree_split_right (f : Nat → Nat → Num.C) (n : Nat) :
+theorem sumByTotalDegree_split_right (f : Nat → Nat → Num.C) (n : Nat) :
     sumByTotalDegree f (n+1) ≃ᶜ sumByTotalDegree (fun i j => f i (j+1)) n +ᶜ f (n+1) 0 := by
   induction n generalizing f with
   | zero => exact Num.C.eq_refl _
@@ -29864,7 +29864,7 @@ private theorem sumByTotalDegree_split_right (f : Nat → Nat → Num.C) (n : Na
     exact Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl _) (ih (fun i j => f (i+1) j)))
       (Num.C.eq_symm (Num.C.add_assoc _ _ _))
 
-private theorem count_add (i j : Nat) :
+theorem count_add (i j : Nat) :
     CyclicModes.count (i+j) ≃ᶜ CyclicModes.count i +ᶜ CyclicModes.count j :=
   Num.C.eq_trans (Alg.ComplexRing.ofQ_congr (Num.Q.eq_symm (Q.over_add i j 0)))
     (Alg.ComplexRing.ofQ_add _ _)
@@ -29874,7 +29874,7 @@ private theorem count_add (i j : Nat) :
 def exponentialConvolution (x y : Num.C) (n : Nat) : Num.C :=
   sumByTotalDegree (fun i j => exponentialTerm x i *ᶜ exponentialTerm y j) n
 
-private theorem exponentialConvolution_count (x y : Num.C) (n : Nat) :
+theorem exponentialConvolution_count (x y : Num.C) (n : Nat) :
     CyclicModes.count (n+1) *ᶜ exponentialConvolution x y (n+1)
       ≃ᶜ (x +ᶜ y) *ᶜ exponentialConvolution x y n := by
   let term := fun i j => exponentialTerm x i *ᶜ exponentialTerm y j
@@ -30009,27 +30009,27 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private abbrev normMass (a : Nat → Num.C) (n : Nat) : R :=
+abbrev normMass (a : Nat → Num.C) (n : Nat) : R :=
   FiniteSpectral.sumReal (fun i => Num.C.coordinateNorm (a i)) n
 
-private theorem normMass_nonneg (a : Nat → Num.C) : ∀ n, R.le R.zero (normMass a n)
+theorem normMass_nonneg (a : Nat → Num.C) : ∀ n, R.le R.zero (normMass a n)
   | 0 => R.le_refl _
   | n+1 => R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
     (R.add_le_add (normMass_nonneg a n) (Num.C.coordinateNorm_nonneg _))
 
-private theorem normMass_prefix_le (a : Nat → Num.C) (n : Nat) :
+theorem normMass_prefix_le (a : Nat → Num.C) (n : Nat) :
     ∀ k, R.le (normMass a n) (normMass a (n+k))
   | 0 => R.le_refl _
   | k+1 =>
     R.le_trans (normMass_prefix_le a n k) (R.le_congr (R.add_zero _) (R.eq_refl _)
       (R.add_le_add (R.le_refl _) (Num.C.coordinateNorm_nonneg _)))
 
-private theorem normMass_mono (a : Nat → Num.C) {m n : Nat} (h : m ≤ n) :
+theorem normMass_mono (a : Nat → Num.C) {m n : Nat} (h : m ≤ n) :
     R.le (normMass a m) (normMass a n) := by
   obtain ⟨k, e⟩ := Nat.le.dest h
   exact e ▸ normMass_prefix_le a m k
 
-private theorem sum_first (a : Nat → Num.C) (n : Nat) :
+theorem sum_first (a : Nat → Num.C) (n : Nat) :
     CyclicModes.sum a (n+1) ≃ᶜ a 0 +ᶜ CyclicModes.sum (fun j => a (j+1)) n := by
   have h := sum_range_splice a 1 n
   rw [Nat.add_comm 1 n] at h
@@ -30037,16 +30037,16 @@ private theorem sum_first (a : Nat → Num.C) (n : Nat) :
     (Alg.proveComplex [a 0] (0 + Alg.e 0) (Alg.e 0) rfl)
     (CyclicModes.sum_congr n (fun j _ => Nat.add_comm 1 j ▸ Num.C.eq_refl (a (1+j)))))
 
-private abbrev triangleProduct (a b : Nat → Num.C) (n : Nat) : Num.C :=
+abbrev triangleProduct (a b : Nat → Num.C) (n : Nat) : Num.C :=
   sumByTotalDegreeBelow (fun i j => a i *ᶜ b j) n
 
-private theorem triangle_product_first (a b : Nat → Num.C) (n : Nat) :
+theorem triangle_product_first (a b : Nat → Num.C) (n : Nat) :
     triangleProduct a b (n+1) ≃ᶜ
       (a 0 *ᶜ CyclicModes.sum b (n+1)) +ᶜ triangleProduct (fun i => a (i+1)) b n :=
   Num.C.eq_trans (sumByTotalDegreeBelow_first_row _ _)
     (Num.C.add_congr (CyclicModes.sum_smul b (n+1) (a 0)) (Num.C.eq_refl _))
 
-private theorem triangle_product_norm_bound (a b : Nat → Num.C) (n : Nat) :
+theorem triangle_product_norm_bound (a b : Nat → Num.C) (n : Nat) :
     R.le (Num.C.coordinateNorm (triangleProduct a b n)) (R.mul (normMass a n) (normMass b n)) := by
   induction n generalizing a with
   | zero =>
@@ -30069,7 +30069,7 @@ private theorem triangle_product_norm_bound (a b : Nat → Num.C) (n : Nat) :
 
 /-- The triangle of products differs from the rectangle by the suffixes
     of the first rows and a smaller triangle on the remaining rows. -/
-private theorem triangle_rectangle_bound (a b : Nat → Num.C) (m q : Nat) (δ : R)
+theorem triangle_rectangle_bound (a b : Nat → Num.C) (m q : Nat) (δ : R)
     (tail : ∀ j, R.le (Num.C.coordinateNorm (CyclicModes.sum (fun i => b (q+i)) j)) δ) :
     R.le (Num.C.coordinateNorm (triangleProduct a b (m+q) -ᶜ
       (CyclicModes.sum a m *ᶜ CyclicModes.sum b q)))
@@ -30153,14 +30153,14 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem sumReal_splice (a : Nat → R) (m n : Nat) :
+theorem sumReal_splice (a : Nat → R) (m n : Nat) :
     R.eq (FiniteSpectral.sumReal a (m+n))
       (R.add (FiniteSpectral.sumReal a m) (FiniteSpectral.sumReal (fun j => a (m+j)) n)) := by
   induction n with
   | zero => exact R.eq_symm (R.add_zero _)
   | succ n ih => exact R.eq_trans (R.add_congr ih (R.eq_refl _)) (R.add_assoc _ _ _)
 
-private theorem half_power_sum_bound (n : Nat) :
+theorem half_power_sum_bound (n : Nat) :
     R.le (FiniteSpectral.sumReal (R.pow traceHalf) n) (R.ofQ (Q.over 2 0)) := by
   induction n with
   | zero => exact R.ofQ_le_ofQ (Q.over_nonneg _ _)
@@ -30171,26 +30171,26 @@ private theorem half_power_sum_bound (n : Nat) :
     have next := R.add_le_add (R.le_refl R.one) (R.mul_le_mul_left (R.positive_inv 1).nonneg ih)
     exact R.le_congr (R.eq_symm shifted) (Alg.proveR [] (1+Alg.k (Q.inv 1)*2) 2 rfl) next
 
-private theorem half_power_le_one : ∀ n, R.le (R.pow traceHalf n) R.one
+theorem half_power_le_one : ∀ n, R.le (R.pow traceHalf n) R.one
   | 0 => R.le_refl _
   | n+1 => R.le_trans (R.mul_le_mul_left (R.positive_inv 1).nonneg (half_power_le_one n))
     (R.le_congr (R.eq_symm (R.mul_one _)) (R.eq_refl _) (R.ofQ_le_ofQ (by decide)))
 
-private abbrev exponentialTailConstant (z : Num.C) : R :=
+abbrev exponentialTailConstant (z : Num.C) : R :=
   R.ofQ (Q.over (4*exponentialWeight z) 0)
 
-private abbrev exponentialAbsoluteBound (z : Num.C) : R :=
+abbrev exponentialAbsoluteBound (z : Num.C) : R :=
   R.add (normMass (exponentialTerm z) (exponentialStart z)) (exponentialTailConstant z)
 
-private theorem exponential_tail_nonneg (z : Num.C) : R.le R.zero (exponentialTailConstant z) :=
+theorem exponential_tail_nonneg (z : Num.C) : R.le R.zero (exponentialTailConstant z) :=
   R.ofQ_le_ofQ (Q.over_nonneg _ _)
 
-private theorem exponential_absolute_nonneg (z : Num.C) : R.le R.zero (exponentialAbsoluteBound z) :=
+theorem exponential_absolute_nonneg (z : Num.C) : R.le R.zero (exponentialAbsoluteBound z) :=
   R.add_nonneg (normMass_nonneg _ _) (exponential_tail_nonneg z)
 
 /-- A uniform absolute bound on every finite tail of the factorial series
     beyond its computed cutoff. -/
-private theorem exponential_absolute_tail (z : Num.C) (k n : Nat) :
+theorem exponential_absolute_tail (z : Num.C) (k n : Nat) :
     R.le (normMass (fun j => exponentialTerm z ((exponentialStart z+k)+j)) n)
       (R.mul (exponentialTailConstant z) (R.pow traceHalf k)) := by
   let w := R.ofQ (Q.over (exponentialWeight z) 0)
@@ -30221,7 +30221,7 @@ private theorem exponential_absolute_tail (z : Num.C) (k n : Nat) :
     (R.eq_trans (Alg.proveR [w,p] (((Alg.e 0 + Alg.e 0) * Alg.e 1) * 2) ((4 * Alg.e 0) * Alg.e 1) rfl)
       (R.mul_congr four (R.eq_refl _))) sums
 
-private theorem exponential_absolute_prefix (z : Num.C) (n : Nat) :
+theorem exponential_absolute_prefix (z : Num.C) (n : Nat) :
     R.le (normMass (exponentialTerm z) n) (exponentialAbsoluteBound z) := by
   let a := exponentialTerm z
   let s := exponentialStart z
@@ -30258,7 +30258,7 @@ theorem SequenceLimit.reindex {f : Nat → C} {a : C} (h : SequenceLimit f a)
     SequenceLimit (fun n => f (index n)) a :=
   ⟨h.1.reindex index lower, h.2.reindex index lower⟩
 
-private theorem SequenceLimit.zero_of_coordinate_bound {f : Nat → C} {g : Nat → R}
+theorem SequenceLimit.zero_of_coordinate_bound {f : Nat → C} {g : Nat → R}
     (hg : R.TendsTo g R.zero) (bound : ∀ n, R.le (Num.C.coordinateNorm (f n)) (g n)) :
     SequenceLimit f zero := by
   have re (n : Nat) : R.le (R.abs (f n).re) (g n) :=
@@ -30280,10 +30280,10 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private def commonExponentialCut (x y : Num.C) (n : Nat) : Nat :=
+def commonExponentialCut (x y : Num.C) (n : Nat) : Nat :=
   exponentialStart x + exponentialStart y + n
 
-private theorem exponential_tail_common (x y : Num.C) (n len : Nat) :
+theorem exponential_tail_common (x y : Num.C) (n len : Nat) :
     R.le (normMass (fun j => exponentialTerm x (commonExponentialCut x y n + j)) len)
       (R.mul (exponentialTailConstant x) (R.pow traceHalf n)) := by
   have same : commonExponentialCut x y n = exponentialStart x+(exponentialStart y+n) :=
@@ -30298,20 +30298,20 @@ private theorem exponential_tail_common (x y : Num.C) (n len : Nat) :
       (R.mul_le_mul_right (half_power_nonneg n) (half_power_le_one (exponentialStart y)))
   exact R.le_trans tail (R.mul_le_mul_left (exponential_tail_nonneg x) power_le)
 
-private theorem commonCut_swap (x y : Num.C) (n : Nat) :
+theorem commonCut_swap (x y : Num.C) (n : Nat) :
     commonExponentialCut x y n = commonExponentialCut y x n :=
   congrArg (· + n) (Nat.add_comm _ _)
 
-private abbrev exponentialTriangleError (x y : Num.C) (n : Nat) : Num.C :=
+abbrev exponentialTriangleError (x y : Num.C) (n : Nat) : Num.C :=
   let m := commonExponentialCut x y n
   triangleProduct (exponentialTerm x) (exponentialTerm y) (m+m) -ᶜ
     (CyclicModes.sum (exponentialTerm x) m *ᶜ CyclicModes.sum (exponentialTerm y) m)
 
-private abbrev exponentialErrorConstant (x y : Num.C) : R :=
+abbrev exponentialErrorConstant (x y : Num.C) : R :=
   R.add (R.mul (exponentialAbsoluteBound x) (exponentialTailConstant y))
     (R.mul (exponentialTailConstant x) (exponentialAbsoluteBound y))
 
-private theorem scaled_pair_bound {A A' B B' C D p : R}
+theorem scaled_pair_bound {A A' B B' C D p : R}
     (a : R.le A' A) (b : R.le B' B) (c : R.le R.zero C)
     (d : R.le R.zero D) (pn : R.le R.zero p) (b' : R.le R.zero B') :
     R.le (R.add (R.mul A' (R.mul D p)) (R.mul (R.mul C p) B'))
@@ -30324,7 +30324,7 @@ private theorem scaled_pair_bound {A A' B B' C D p : R}
       (R.mul_mono (R.le_refl (R.mul C p)) b b' (R.mul_nonneg c pn)))
 
 set_option maxHeartbeats 1200000 in
-private theorem exponential_triangle_error (x y : Num.C) (n : Nat) :
+theorem exponential_triangle_error (x y : Num.C) (n : Nat) :
     R.le (Num.C.coordinateNorm (exponentialTriangleError x y n))
       (R.mul (R.pow traceHalf n) (exponentialErrorConstant x y)) := by
   let m := commonExponentialCut x y n
@@ -30454,7 +30454,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem exponential_real_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
+theorem exponential_real_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
     R.le R.zero (exponentialTerm (Num.C.ofR x) n).re := by
   let q := Q.inv (Erdos.factorial n - 1)
   have h : Num.C.eq (exponentialTerm (Num.C.ofR x) n)
@@ -30464,7 +30464,7 @@ private theorem exponential_real_term_nonneg (x : R) (hx : R.le R.zero x) (n : N
   exact R.le_congr (R.eq_refl _) (R.eq_symm h.1)
     (R.mul_nonneg (real_power_nonneg x hx n) (R.positive_inv _).nonneg)
 
-private theorem exponential_real_partial_ge_one (x : R) (hx : R.le R.zero x) :
+theorem exponential_real_partial_ge_one (x : R) (hx : R.le R.zero x) :
     ∀ n, R.le R.one (CyclicModes.sum (exponentialTerm (Num.C.ofR x)) (n+1)).re
   | 0 => by
     have h := Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl Num.C.zero)
@@ -30520,7 +30520,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem logNatSucc_nonneg : ∀ n, R.le R.zero (logNatSucc n)
+theorem logNatSucc_nonneg : ∀ n, R.le R.zero (logNatSucc n)
   | 0 => R.le_congr (R.eq_refl _) (R.eq_symm logNatSucc_zero) (R.le_refl _)
   | n+1 => R.le_trans (R.positive_inv 1).nonneg (logNatSucc_positive n)
 
@@ -30545,7 +30545,7 @@ local infix:50 " ≃ᶜ " => Num.C.eq
 local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 
-private theorem power_norm_self (w : Num.C) : ∀ n,
+theorem power_norm_self (w : Num.C) : ∀ n,
     R.le (Num.C.coordinateNorm (CyclicModes.power w n)) (R.pow (Num.C.coordinateNorm w) n)
   | 0 => R.le_of_eq (R.eq_trans
       (R.add_congr (R.abs_of_nonneg (R.positive_inv 0).nonneg)
@@ -30554,7 +30554,7 @@ private theorem power_norm_self (w : Num.C) : ∀ n,
       (R.le_congr (R.eq_refl _) (R.mul_comm _ _)
         (R.mul_le_mul_right (Num.C.coordinateNorm_nonneg w) (power_norm_self w n)))
 
-private theorem exponentialTerm_norm_le_power (w : Num.C) (n : Nat) :
+theorem exponentialTerm_norm_le_power (w : Num.C) (n : Nat) :
     R.le (Num.C.coordinateNorm (exponentialTerm w n)) (R.pow (Num.C.coordinateNorm w) n) := by
   let v := CyclicModes.power w n
   let k := Erdos.factorial n - 1
@@ -30568,12 +30568,12 @@ private theorem exponentialTerm_norm_le_power (w : Num.C) (n : Nat) :
       (R.mul_mono (power_norm_self w n) qbound (R.positive_inv k).nonneg
         (real_power_nonneg (Num.C.coordinateNorm w) (Num.C.coordinateNorm_nonneg w) n)))
 
-private theorem power_le_half_power {p : R} (hp : R.le R.zero p) (h : R.le p traceHalf) :
+theorem power_le_half_power {p : R} (hp : R.le R.zero p) (h : R.le p traceHalf) :
     ∀ n, R.le (R.pow p n) (R.pow traceHalf n)
   | 0 => R.le_refl _
   | n+1 => R.mul_mono h (power_le_half_power hp h n) (real_power_nonneg p hp n) (R.positive_inv 1).nonneg
 
-private theorem power_add_two (p : R) (n : Nat) :
+theorem power_add_two (p : R) (n : Nat) :
     R.eq (R.pow p (2+n)) (R.mul (R.mul p p) (R.pow p n)) := by
   induction n with
   | zero => exact Alg.proveR [p] (Alg.e 0 * (Alg.e 0 * 1)) ((Alg.e 0 * Alg.e 0) * 1) rfl
@@ -30582,7 +30582,7 @@ private theorem power_add_two (p : R) (n : Nat) :
       (Alg.proveR [p,R.pow p n] (Alg.e 0 * ((Alg.e 0 * Alg.e 0) * Alg.e 1))
         ((Alg.e 0 * Alg.e 0) * (Alg.e 0 * Alg.e 1)) rfl)
 
-private theorem exponential_tangent_term_bound (w : Num.C)
+theorem exponential_tangent_term_bound (w : Num.C)
     (half : R.le (Num.C.coordinateNorm w) traceHalf) (n : Nat) :
     R.le (Num.C.coordinateNorm (exponentialTerm w (2+n)))
       (R.mul (R.mul (Num.C.coordinateNorm w) (Num.C.coordinateNorm w)) (R.pow traceHalf n)) := by
@@ -30591,7 +30591,7 @@ private theorem exponential_tangent_term_bound (w : Num.C)
   exact R.le_trans (exponentialTerm_norm_le_power w (2+n))
     (R.le_congr (R.eq_symm (power_add_two p n)) (R.eq_refl _) h)
 
-private theorem exponential_tangent_tail (w : Num.C)
+theorem exponential_tangent_tail (w : Num.C)
     (half : R.le (Num.C.coordinateNorm w) traceHalf) (n : Nat) :
     R.le (Num.C.coordinateNorm (CyclicModes.sum (fun j => exponentialTerm w (2+j)) n))
       (R.mul (R.mul (Num.C.coordinateNorm w) (Num.C.coordinateNorm w)) (R.ofQ (Q.over 2 0))) := by
@@ -30604,7 +30604,7 @@ private theorem exponential_tangent_tail (w : Num.C)
       (R.mul_le_mul_left (R.sq_nonneg _) (half_power_sum_bound n)))
   exact R.le_trans (coordinateNorm_sum_le t n) bound
 
-private theorem exponential_partial_two (w : Num.C) :
+theorem exponential_partial_two (w : Num.C) :
     CyclicModes.sum (exponentialTerm w) 2 ≃ᶜ Num.C.one +ᶜ w := by
   have first := exponentialTerm_zero w
   have second : exponentialTerm w 1 ≃ᶜ w := by
@@ -30615,7 +30615,7 @@ private theorem exponential_partial_two (w : Num.C) :
     (Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl Num.C.zero) first)
       (Alg.proveComplex [] (0+1) 1 rfl)) second
 
-private theorem exponential_tail_sequence (w : Num.C) :
+theorem exponential_tail_sequence (w : Num.C) :
     Num.C.SequenceLimit (fun n => CyclicModes.sum (fun j => exponentialTerm w (2+j)) n)
       (complexExp w -ᶜ (Num.C.one +ᶜ w)) := by
   let a := exponentialTerm w
@@ -30646,7 +30646,7 @@ local infix:50 " ≃ᶜ " => eq
 local infixl:65 " +ᶜ " => add
 local infixl:65 " -ᶜ " => sub
 
-private theorem path_displacement_le (a : Nat → C) (δ : R) (n : Nat)
+theorem path_displacement_le (a : Nat → C) (δ : R) (n : Nat)
     (step : ∀ j, j < n → R.le (coordinateNorm (a (j+1) -ᶜ a j)) δ) :
     R.le (coordinateNorm (a n -ᶜ a 0)) (R.mul (R.ofQ (Q.over n 0)) δ) := by
   induction n with
@@ -30716,10 +30716,10 @@ local infix:50 " ≃ᶜ " => Num.C.eq
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private abbrev traceDisk (z : Num.C) : Prop :=
+abbrev traceDisk (z : Num.C) : Prop :=
     R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)
 
-private abbrev traceRemainder (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y) : Num.C :=
+abbrev traceRemainder (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y) : Num.C :=
     (localTrace x hx -ᶜ localTrace y hy) -ᶜ (x -ᶜ y) *ᶜ localTraceSlope y hy
 
 /-- The local trace has a uniform quadratic remainder throughout the closed
@@ -30772,9 +30772,9 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private abbrev naturalReal (n : Nat) : R := R.ofQ (Q.over n 0)
+abbrev naturalReal (n : Nat) : R := R.ofQ (Q.over n 0)
 
-private theorem coordinateNorm_sub_one_le_two (z : Num.C) (hz : traceDisk z) :
+theorem coordinateNorm_sub_one_le_two (z : Num.C) (hz : traceDisk z) :
     R.le (Num.C.coordinateNorm (Num.C.one -ᶜ z)) (naturalReal 2) := by
   have size := Num.C.coordinateNorm_le_three_quarters z (R.le_congr (R.eq_refl _) trace_half_square hz)
   have normOne : R.eq (Num.C.coordinateNorm Num.C.one) R.one :=
@@ -30786,7 +30786,7 @@ private theorem coordinateNorm_sub_one_le_two (z : Num.C) (hz : traceDisk z) :
     (R.le_congr (R.eq_symm (R.add_congr normOne neg)) (Alg.proveR [] (1+1) 2 rfl)
       (R.add_le_add (R.le_refl _) (R.le_trans size (R.ofQ_le_ofQ (by decide)))))
 
-private theorem trace_delta_norm_le (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y)
+theorem trace_delta_norm_le (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y)
     (small : R.le (Num.C.coordinateNorm (x -ᶜ y)) (R.ofQ (Q.inv 31))) :
     R.le (Num.C.coordinateNorm (localTrace x hx -ᶜ localTrace y hy))
       (R.mul (naturalReal 5) (Num.C.coordinateNorm (x -ᶜ y))) := by
@@ -30814,9 +30814,9 @@ private theorem trace_delta_norm_le (x y : Num.C) (hx : traceDisk x) (hy : trace
     (R.le_congr (R.eq_refl _) (Alg.proveR [p] (Alg.e 0 * 4 + Alg.e 0) (5 * Alg.e 0) rfl)
       (R.add_le_add linear quadratic))
 
-private abbrev localEulerConstant : R := sizeAsReal (complexExp Num.C.one)
+abbrev localEulerConstant : R := sizeAsReal (complexExp Num.C.one)
 
-private theorem exp_trace_coordinate_norm_bound (z : Num.C) (hz : traceDisk z) :
+theorem exp_trace_coordinate_norm_bound (z : Num.C) (hz : traceDisk z) :
     R.le (Num.C.coordinateNorm (complexExp (localTrace z hz))) (R.add localEulerConstant localEulerConstant) := by
   let a := localTrace z hz
   let b := complexExp a
@@ -30837,14 +30837,14 @@ private theorem exp_trace_coordinate_norm_bound (z : Num.C) (hz : traceDisk z) :
       (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_refl _) hu) normBound)
   exact R.add_le_add (coordinate b.re (re_square_le_normSq b)) (coordinate b.im (im_square_le_normSq b))
 
-private abbrev localEulerProduct (z : Num.C) (hz : traceDisk z) : Num.C :=
+abbrev localEulerProduct (z : Num.C) (hz : traceDisk z) : Num.C :=
   complexExp (localTrace z hz) *ᶜ (Num.C.one -ᶜ z)
 
-private abbrev localEulerStepConstant : R :=
+abbrev localEulerStepConstant : R :=
   R.mul (R.add localEulerConstant localEulerConstant) (naturalReal 137)
 
 set_option maxHeartbeats 1500000 in
-private theorem localEulerProduct_step (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y)
+theorem localEulerProduct_step (x y : Num.C) (hx : traceDisk x) (hy : traceDisk y)
     (small : R.le (Num.C.coordinateNorm (x -ᶜ y)) (R.ofQ (Q.inv 31))) :
     R.le (Num.C.coordinateNorm (localEulerProduct x hx -ᶜ localEulerProduct y hy))
       (R.mul localEulerStepConstant (R.mul (Num.C.coordinateNorm (x -ᶜ y)) (Num.C.coordinateNorm (x -ᶜ y)))) := by
@@ -30959,22 +30959,22 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem localTrace_congr {x y : Num.C} (hx : traceDisk x) (hy : traceDisk y) (h : x ≃ᶜ y) :
+theorem localTrace_congr {x y : Num.C} (hx : traceDisk x) (hy : traceDisk y) (h : x ≃ᶜ y) :
     localTrace x hx ≃ᶜ localTrace y hy := by
   have part (n : Nat) : localTracePartial x n ≃ᶜ localTracePartial y n :=
     CyclicModes.sum_congr n (fun j _ => Num.C.mul_congr (power_eq_of_eq h (j+1)) (Num.C.eq_refl _))
   exact ((localTrace_limit x hx).congr part (Num.C.eq_refl _)).unique (localTrace_limit y hy)
 
-private theorem localEulerProduct_congr {x y : Num.C} (hx : traceDisk x) (hy : traceDisk y)
+theorem localEulerProduct_congr {x y : Num.C} (hx : traceDisk x) (hy : traceDisk y)
     (h : x ≃ᶜ y) : localEulerProduct x hx ≃ᶜ localEulerProduct y hy :=
   Num.C.mul_congr (complexExp_congr (localTrace_congr hx hy h))
     (Num.C.add_congr (Num.C.eq_refl Num.C.one) (Num.C.neg_congr h))
 
-private theorem traceDisk_zero : traceDisk Num.C.zero :=
+theorem traceDisk_zero : traceDisk Num.C.zero :=
   R.le_congr (Alg.proveR [] 0 (0*0+0*0) rfl) (R.eq_refl _)
     (R.sq_nonneg traceHalf)
 
-private theorem localEulerProduct_zero : localEulerProduct Num.C.zero traceDisk_zero ≃ᶜ Num.C.one := by
+theorem localEulerProduct_zero : localEulerProduct Num.C.zero traceDisk_zero ≃ᶜ Num.C.one := by
   have zeros : R.eq (R.mul R.zero R.zero) (Num.C.normSq Num.C.zero) :=
     Alg.proveR [] (0*0) (0*0+0*0) rfl
   have b := localTrace_coordinate_bounds Num.C.zero R.zero (R.le_refl _)
@@ -30986,21 +30986,21 @@ private theorem localEulerProduct_zero : localEulerProduct Num.C.zero traceDisk_
   exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_trans (complexExp_congr tr) complexExp_zero)
     (Alg.proveComplex [] (1 - 0) 1 rfl)) (Num.C.mul_one Num.C.one)
 
-private def eulerGridIndex (j k : Nat) : Nat := if j ≤ k then j else k
+def eulerGridIndex (j k : Nat) : Nat := if j ≤ k then j else k
 
-private theorem eulerGridIndex_upper (j k : Nat) : eulerGridIndex j k ≤ k := by
+theorem eulerGridIndex_upper (j k : Nat) : eulerGridIndex j k ≤ k := by
   unfold eulerGridIndex
   if h : j ≤ k then
     exact (if_pos h).symm ▸ h
   else
     exact (if_neg h).symm ▸ Nat.le_refl k
 
-private theorem eulerGridIndex_exact {j k : Nat} (h : j ≤ k) : eulerGridIndex j k = j := if_pos h
+theorem eulerGridIndex_exact {j k : Nat} (h : j ≤ k) : eulerGridIndex j k = j := if_pos h
 
-private def eulerGridPoint (z : Num.C) (n j : Nat) : Num.C :=
+def eulerGridPoint (z : Num.C) (n j : Nat) : Num.C :=
   z *ᶜ Num.C.ofQ (Q.over (eulerGridIndex j (n+1)) n)
 
-private theorem eulerGridPoint_admissible (z : Num.C) (hz : traceDisk z) (n j : Nat) :
+theorem eulerGridPoint_admissible (z : Num.C) (hz : traceDisk z) (n j : Nat) :
     traceDisk (eulerGridPoint z n j) := by
   let k := eulerGridIndex j (n+1)
   let q := Q.over k n
@@ -31021,7 +31021,7 @@ private theorem eulerGridPoint_admissible (z : Num.C) (hz : traceDisk z) (n j : 
     R.le_congr (R.eq_refl _) (R.mul_one _) (R.mul_le_mul_left (FiniteSpectral.normSq_nonneg z) sqBound)
   exact R.le_trans (R.le_congr (R.eq_symm normProduct) (R.eq_refl _) bound) hz
 
-private theorem eulerGridPoint_zero (z : Num.C) (n : Nat) :
+theorem eulerGridPoint_zero (z : Num.C) (n : Nat) :
     eulerGridPoint z n 0 ≃ᶜ Num.C.zero := by
   have exactZero : Q.eq (Q.over (eulerGridIndex 0 (n+1)) n) Q.zero := by
     rw [eulerGridIndex_exact (Nat.zero_le _)]
@@ -31031,7 +31031,7 @@ private theorem eulerGridPoint_zero (z : Num.C) (n : Nat) :
   exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Alg.ComplexRing.ofQ_congr exactZero))
     (Alg.proveComplex [z] (Alg.e 0 * 0) 0 rfl)
 
-private theorem eulerGridPoint_end (z : Num.C) (n : Nat) :
+theorem eulerGridPoint_end (z : Num.C) (n : Nat) :
     eulerGridPoint z n (n+1) ≃ᶜ z := by
   have exactOne : Q.eq (Q.over (eulerGridIndex (n+1) (n+1)) n) Q.one := by
     rw [eulerGridIndex_exact (Nat.le_refl _)]
@@ -31041,7 +31041,7 @@ private theorem eulerGridPoint_end (z : Num.C) (n : Nat) :
   exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Alg.ComplexRing.ofQ_congr exactOne))
     (Num.C.mul_one z)
 
-private theorem eulerGridPoint_difference (z : Num.C) (n j : Nat) (below : j < n+1) :
+theorem eulerGridPoint_difference (z : Num.C) (n j : Nat) (below : j < n+1) :
     eulerGridPoint z n (j+1) -ᶜ eulerGridPoint z n j ≃ᶜ z *ᶜ Num.C.ofQ (Q.inv n) := by
   let a := Num.C.ofQ (Q.over j n)
   let q := Num.C.ofQ (Q.inv n)
@@ -31060,7 +31060,7 @@ private theorem eulerGridPoint_difference (z : Num.C) (n j : Nat) (below : j < n
   exact Num.C.eq_trans (Num.C.add_congr next (Num.C.neg_congr hfirst))
     (Alg.proveComplex [z,a,q] (Alg.e 0 * (Alg.e 1 + Alg.e 2) - Alg.e 0 * Alg.e 1) (Alg.e 0 * Alg.e 2) rfl)
 
-private theorem eulerGridPoint_step_norm (z : Num.C) (hz : traceDisk z) (n j : Nat)
+theorem eulerGridPoint_step_norm (z : Num.C) (hz : traceDisk z) (n j : Nat)
     (below : j < n+1) :
     R.le (Num.C.coordinateNorm (eulerGridPoint z n (j+1) -ᶜ eulerGridPoint z n j)) (R.ofQ (Q.inv n)) := by
   have h := Num.C.coordinateNorm_le_three_quarters z (R.le_congr (R.eq_refl _) trace_half_square hz)
@@ -31069,7 +31069,7 @@ private theorem eulerGridPoint_step_norm (z : Num.C) (hz : traceDisk z) (n j : N
     (weightedNorm_formula z n))) (Alg.one_mul Alg.RR _)
     (R.mul_le_mul_right (R.positive_inv n).nonneg small)
 
-private theorem eulerGridProduct_step (z : Num.C) (hz : traceDisk z) (n j : Nat)
+theorem eulerGridProduct_step (z : Num.C) (hz : traceDisk z) (n j : Nat)
     (hn : 31 ≤ n) (hj : j < n+1) :
     R.le (Num.C.coordinateNorm
       (localEulerProduct (eulerGridPoint z n (j+1)) (eulerGridPoint_admissible z hz n (j+1)) -ᶜ
@@ -31141,7 +31141,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
   trans := Num.C.eq_trans
 
-private theorem trace_real_im_zero (x : R) (h : traceDisk (Num.C.ofR x)) :
+theorem trace_real_im_zero (x : R) (h : traceDisk (Num.C.ofR x)) :
     R.eq (localTrace (Num.C.ofR x) h).im R.zero := by
   have realTerm (n : Nat) : R.eq (localTraceTerm (Num.C.ofR x) n).im R.zero := by
     have h' : localTraceTerm (Num.C.ofR x) n ≃ᶜ Num.C.ofR (R.mul (R.pow x (n+1)) (R.ofQ (Q.inv n))) :=
@@ -31154,7 +31154,7 @@ private theorem trace_real_im_zero (x : R) (h : traceDisk (Num.C.ofR x)) :
     | succ k ih => exact R.eq_trans (R.add_congr ih (realTerm k)) (R.add_zero _)
   exact ((localTrace_limit _ h).2.congr realPrefixes (R.eq_refl _)).unique (R.TendsTo.constant R.zero)
 
-private theorem adjacent_factor_inverse (n : Nat) :
+theorem adjacent_factor_inverse (n : Nat) :
     (Num.C.one -ᶜ Num.C.ofQ (Q.inv (n+1))) *ᶜ
       (CyclicModes.count (n+2) *ᶜ Num.C.ofQ (Q.inv n)) ≃ᶜ Num.C.one := by
   let H := CyclicModes.count (n+2)
@@ -31292,7 +31292,7 @@ local infix:50 " ≃ᶜ " => Num.C.eq
 local infixl:65 " +ᶜ " => Num.C.add
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private abbrev PrimeIndex := {p : Nat // IntegralPlane.Prime p}
+abbrev PrimeIndex := {p : Nat // IntegralPlane.Prime p}
 
 def finitePrimeTrace (s : Num.C) (hs : R.le R.one s.re) : List PrimeIndex → Num.C
   | [] => Num.C.zero
@@ -31325,7 +31325,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem exp_real_increment_bound (a : R) (small : R.le (R.abs a) traceHalf) :
+theorem exp_real_increment_bound (a : R) (small : R.le (R.abs a) traceHalf) :
     R.le (R.abs ((complexExp (Num.C.ofR a)).re -ᵣ R.one))
       (R.abs a +ᵣ R.abs a) := by
   let w := Num.C.ofR a
@@ -31366,11 +31366,11 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private abbrev kernelDisplacement (s : R) : R :=
+abbrev kernelDisplacement (s : R) : R :=
   R.ofQ (Q.over 2 0) *ᵣ (R.one -ᵣ
     (Riemann.complexExp (Num.C.ofR (R.neg (R.abs s *ᵣ R.ofQ (Q.inv 1))))).re)
 
-private theorem kernelDisplacement_bound (s : R) (small : R.le (R.abs s) R.one) :
+theorem kernelDisplacement_bound (s : R) (small : R.le (R.abs s) R.one) :
     R.le (R.abs (kernelDisplacement s)) (R.ofQ (Q.over 2 0) *ᵣ R.abs s) := by
   let p := R.abs s
   let h := R.ofQ (Q.inv 1)
@@ -31396,7 +31396,7 @@ private theorem kernelDisplacement_bound (s : R) (small : R.le (R.abs s) R.one) 
   exact R.le_congr (R.eq_symm absProduct) (R.eq_refl _)
     (R.mul_le_mul_left twoPos.nonneg edge)
 
-private theorem kernelDisplacement_zero : R.eq (kernelDisplacement R.zero) R.zero := by
+theorem kernelDisplacement_zero : R.eq (kernelDisplacement R.zero) R.zero := by
   have a : Num.C.eq (Num.C.ofR (R.neg (R.abs R.zero *ᵣ R.ofQ (Q.inv 1)))) Num.C.zero :=
     ⟨R.eq_trans (R.neg_congr (R.mul_congr ((R.abs_eq_zero_iff _).mpr (R.eq_refl _)) (R.eq_refl _)))
       (Alg.proveR [] (-(0 * Alg.k (Q.inv 1))) 0 rfl), R.eq_refl _⟩
@@ -31435,7 +31435,7 @@ namespace UEF.Riemann
 
 open Num
 
-private theorem adjacent_block_inverse (m : Nat) :
+theorem adjacent_block_inverse (m : Nat) :
     Q.eq (Q.mul (Q.over (m+1) 0) (Q.inv (m+m+1))) (Q.inv 1) := by
   unfold Q.eq
   rw [Q.d_mul]
@@ -31448,7 +31448,7 @@ private theorem adjacent_block_inverse (m : Nat) :
   · change ((m+1)*0 + 0*1)*2 = 0*(1*((m+m+1)+1))
     rw [Nat.mul_zero, Nat.zero_mul, Nat.zero_mul]
 
-private theorem count_real_sum_one (n : Nat) :
+theorem count_real_sum_one (n : Nat) :
     R.eq (FiniteSpectral.sumReal (fun _ => R.one) n) (R.ofQ (Q.over n 0)) := by
   induction n with
   | zero => exact R.eq_refl _
@@ -31495,11 +31495,11 @@ namespace UEF.Riemann
 
 open Num
 
-private def dyadicIndex : Nat → Nat
+def dyadicIndex : Nat → Nat
   | 0 => 0
   | k+1 => dyadicIndex k + (dyadicIndex k + 1)
 
-private theorem dyadicIndex_plus_one : ∀ k, dyadicIndex k + 1 = 2^k
+theorem dyadicIndex_plus_one : ∀ k, dyadicIndex k + 1 = 2^k
   | 0 => rfl
   | k+1 => by
     let m := dyadicIndex k
@@ -31507,7 +31507,7 @@ private theorem dyadicIndex_plus_one : ∀ k, dyadicIndex k + 1 = 2^k
     rw [Nat.mul_two, ← dyadicIndex_plus_one k]
     exact Nat.add_right_comm m (m+1) 1
 
-private theorem log_dyadicIndex_lower : ∀ k,
+theorem log_dyadicIndex_lower : ∀ k,
     R.le (R.mul (R.ofQ (Q.over k 0)) traceHalf) (logNatSucc (dyadicIndex k))
   | 0 => R.le_of_eq (Alg.proveR [] (0*Alg.k (Q.inv 1)) 0 rfl)
   | k+1 => by
@@ -31533,9 +31533,9 @@ namespace UEF.Riemann
 
 open Num
 
-private def expReal (x : R) : R := (complexExp (Num.C.ofR x)).re
+def expReal (x : R) : R := (complexExp (Num.C.ofR x)).re
 
-private theorem expReal_add (x y : R) :
+theorem expReal_add (x y : R) :
     R.eq (expReal (R.add x y)) (R.mul (expReal x) (expReal y)) := by
   let a := expReal x
   let b := expReal y
@@ -31547,7 +31547,7 @@ private theorem expReal_add (x y : R) :
       (R.mul_congr (complexExp_ofR_real x) (complexExp_ofR_real y))))
       (Alg.proveR [a,b] (Alg.e 0 * Alg.e 1-0*0) (Alg.e 0*Alg.e 1) rfl))
 
-private theorem expReal_one_add_le {x : R} (hx : R.le R.zero x) :
+theorem expReal_one_add_le {x : R} (hx : R.le R.zero x) :
     R.le (R.add R.one x) (expReal x) := by
   let a := exponentialTerm (Num.C.ofR x)
   have prefixes (n : Nat) : R.le (R.add R.one x) (CyclicModes.sum a (2+n)).re := by
@@ -31560,7 +31560,7 @@ private theorem expReal_one_add_le {x : R} (hx : R.le R.zero x) :
     (fun n => Nat.le_add_left _ _)).upper_of_le prefixes
 
 set_option maxHeartbeats 1200000 in
-private theorem expReal_neg_mul (x : R) :
+theorem expReal_neg_mul (x : R) :
     R.eq (R.mul (expReal (R.neg x)) (expReal x)) R.one := by
   have h := expReal_add (R.neg x) x
   have sum : R.eq (R.add (R.neg x) x) R.zero :=
@@ -31615,14 +31615,14 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private abbrev natReal (n : Nat) : R := R.ofQ (Q.over n 0)
+abbrev natReal (n : Nat) : R := R.ofQ (Q.over n 0)
 
-private theorem expReal_congr {x y : R} (h : R.eq x y) :
+theorem expReal_congr {x y : R} (h : R.eq x y) :
     R.eq (expReal x) (expReal y) := by
   have z : Num.C.eq (Num.C.ofR x) (Num.C.ofR y) := ⟨h, R.eq_refl R.zero⟩
   exact (complexExp_congr z).1
 
-private theorem expReal_nat_mul (x : R) (n : Nat) :
+theorem expReal_nat_mul (x : R) (n : Nat) :
     R.eq (expReal (natReal n *ᵣ x)) (R.pow (expReal x) n) := by
   induction n with
   | zero =>
@@ -31710,7 +31710,7 @@ open Num
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem mass_of_bounded_block (f : Nat → Num.C) (n : Nat) (B : R)
+theorem mass_of_bounded_block (f : Nat → Num.C) (n : Nat) (B : R)
     (bound : ∀ j, j < n → R.le (Num.C.coordinateNorm (f j)) B) :
     R.le (normMass f n) (natReal n *ᵣ B) := by
   have h : R.le (normMass f n) (FiniteSpectral.sumReal (fun _ => B) n) :=
@@ -31725,7 +31725,7 @@ private theorem mass_of_bounded_block (f : Nat → Num.C) (n : Nat) (B : R)
       (R.eq_trans (R.mul_congr (R.eq_refl _) (count_real_sum_one n)) (R.mul_comm _ _)))
   exact R.le_congr (R.eq_refl _) effect h
 
-private theorem reciprocal_block_total (n : Nat) (B : R) :
+theorem reciprocal_block_total (n : Nat) (B : R) :
     R.eq (natReal (n+1) *ᵣ ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ B)) (natReal 2 *ᵣ B) := by
   let q := R.ofQ (Q.inv n)
   let len := natReal (n+1)
@@ -31767,11 +31767,11 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def dyadicSpan (k : Nat) : Nat → Nat
+def dyadicSpan (k : Nat) : Nat → Nat
   | 0 => 0
   | j+1 => (dyadicIndex k + 1) + dyadicSpan (k+1) j
 
-private theorem dyadicSpan_end (k j : Nat) :
+theorem dyadicSpan_end (k j : Nat) :
     dyadicIndex k + dyadicSpan k j = dyadicIndex (k+j) := by
   induction j generalizing k with
   | zero => rfl
@@ -31781,14 +31781,14 @@ private theorem dyadicSpan_end (k j : Nat) :
       ih (k+1), Nat.succ_add]
     rfl
 
-private theorem dyadicIndex_ge_index (k : Nat) : k ≤ dyadicIndex k := by
+theorem dyadicIndex_ge_index (k : Nat) : k ≤ dyadicIndex k := by
   induction k with
   | zero => exact Nat.zero_le _
   | succ k ih =>
     change k+1 ≤ dyadicIndex k + (dyadicIndex k+1)
     exact Nat.le_trans (Nat.succ_le_succ ih) (Nat.le_add_left _ _)
 
-private theorem geometric_block_step (p q i : R) (cancel : R.eq ((R.one -ᵣ q) *ᵣ i) R.one) :
+theorem geometric_block_step (p q i : R) (cancel : R.eq ((R.one -ᵣ q) *ᵣ i) R.one) :
     R.eq ((natReal 2 *ᵣ p) +ᵣ ((natReal 2 *ᵣ (q *ᵣ p)) *ᵣ i))
       ((natReal 2 *ᵣ p) *ᵣ i) := by
   have expand : R.eq ((natReal 2 *ᵣ p) +ᵣ ((natReal 2 *ᵣ (q *ᵣ p)) *ᵣ i))
@@ -31800,7 +31800,7 @@ private theorem geometric_block_step (p q i : R) (cancel : R.eq ((R.one -ᵣ q) 
   exact R.eq_trans expand (R.mul_congr (R.eq_refl _)
     (R.eq_trans (R.add_congr (R.eq_symm cancel) (R.eq_refl _)) restore))
 
-private theorem dyadic_span_mass (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+theorem dyadic_span_mass (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
     (gap : R.Pos (R.sub R.one q))
     (bound : ∀ n k, 2^k ≤ n+1 →
       R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
@@ -31870,23 +31870,23 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem dyadicIndex_mono {m n : Nat} (h : m ≤ n) : dyadicIndex m ≤ dyadicIndex n := by
+theorem dyadicIndex_mono {m n : Nat} (h : m ≤ n) : dyadicIndex m ≤ dyadicIndex n := by
   induction h with
   | refl => exact Nat.le_refl _
   | step _ ih => exact Nat.le_trans ih (Nat.le_add_right _ _)
 
-private abbrev dyadicScale (q : R) (gap : R.Pos (R.one -ᵣ q)) : R :=
+abbrev dyadicScale (q : R) (gap : R.Pos (R.one -ᵣ q)) : R :=
   natReal 2 *ᵣ R.recipPos (R.one -ᵣ q) gap
 
-private def dyadicSeriesCut (q : R) (gap : R.Pos (R.one -ᵣ q)) (m : Nat) : Nat :=
+def dyadicSeriesCut (q : R) (gap : R.Pos (R.one -ᵣ q)) (m : Nat) : Nat :=
   dyadicIndex (((gap.N+1)*(3*(m+1)+1)) * R.kbound (dyadicScale q gap))
 
-private theorem dyadicSeriesCut_mono (q : R) (gap : R.Pos (R.one -ᵣ q))
+theorem dyadicSeriesCut_mono (q : R) (gap : R.Pos (R.one -ᵣ q))
     (m n : Nat) (h : m ≤ n) : dyadicSeriesCut q gap m ≤ dyadicSeriesCut q gap n :=
   dyadicIndex_mono (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.succ_le_succ
     (Nat.mul_le_mul_left _ (Nat.succ_le_succ h)))))
 
-private theorem dyadic_tail_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+theorem dyadic_tail_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
     (gap : R.Pos (R.one -ᵣ q))
     (bound : ∀ n k, 2^k ≤ n+1 →
       R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
@@ -31905,7 +31905,7 @@ private theorem dyadic_tail_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero 
   exact R.le_trans (R.le_congr (R.eq_refl _) move (dyadic_tail_mass a q hq gap bound k n))
     (R.le_trans (R.le_abs _) decays)
 
-private theorem dyadic_sample_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+theorem dyadic_sample_error (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
     (gap : R.Pos (R.one -ᵣ q))
     (bound : ∀ n k, 2^k ≤ n+1 →
       R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
@@ -31925,7 +31925,7 @@ private theorem dyadic_sample_error (a : Nat → Num.C) (q : R) (hq : R.le R.zer
     (R.le_trans (coordinateNorm_sum_le (fun j => a (start+j)) d)
       (dyadic_tail_error a q hq gap bound m d))
 
-private theorem dyadic_sample_re (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+theorem dyadic_sample_re (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
     (gap : R.Pos (R.one -ᵣ q))
     (bound : ∀ n k, 2^k ≤ n+1 →
       R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
@@ -31937,7 +31937,7 @@ private theorem dyadic_sample_re (a : Nat → Num.C) (q : R) (hq : R.le R.zero q
     R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
   R.le_trans h (dyadic_sample_error a q hq gap bound m n cut)
 
-private theorem dyadic_sample_im (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
+theorem dyadic_sample_im (a : Nat → Num.C) (q : R) (hq : R.le R.zero q)
     (gap : R.Pos (R.one -ᵣ q))
     (bound : ∀ n k, 2^k ≤ n+1 →
       R.le (Num.C.coordinateNorm (a n)) ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k))
@@ -31976,19 +31976,19 @@ namespace UEF.Riemann
 
 open Num
 
-private abbrev halfPlaneGap (s : Num.C) : R :=
+abbrev halfPlaneGap (s : Num.C) : R :=
   R.mul (R.sub s.re R.one) traceHalf
 
-private abbrev dyadicRate (s : Num.C) : R := expReal (R.neg (halfPlaneGap s))
+abbrev dyadicRate (s : Num.C) : R := expReal (R.neg (halfPlaneGap s))
 
-private theorem dyadicRate_nonneg (s : Num.C) : R.le R.zero (dyadicRate s) :=
+theorem dyadicRate_nonneg (s : Num.C) : R.le R.zero (dyadicRate s) :=
   complexExp_ofR_nonneg (R.neg (halfPlaneGap s))
 
-private def dyadicRate_gap (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+def dyadicRate_gap (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
     R.Pos (R.sub R.one (dyadicRate s)) :=
   expReal_neg_gap (hs.mul (R.positive_inv 1))
 
-private theorem dirichletWeight_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem dirichletWeight_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (n k : Nat) (hk : 2^k ≤ n+1) :
     R.le (Num.C.coordinateNorm (dirichletWeight s n))
       (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
@@ -32086,7 +32086,7 @@ def maskedDirichlet (s : Nat) (hs : 2 ≤ s) (mask : Nat → Bool) : R :=
 /-- Each finite Euler factor is an exact real with a rational representative. -/
 def eulerFactor (s p : Nat) : R := R.sub R.one (R.ofQ (reciprocalPower s p))
 
-private def dividesDec (p n : Nat) : Decidable (p ∣ n) :=
+def dividesDec (p n : Nat) : Decidable (p ∣ n) :=
   if hn : n = 0 then .isTrue ⟨0, hn.trans (Nat.mul_zero p).symm⟩
   else if hp : p = 0 then .isFalse fun ⟨q, h⟩ => hn (h.trans (hp ▸ Nat.zero_mul q))
   else
@@ -32106,12 +32106,12 @@ theorem isMultiple_true {p n : Nat} : isMultiple p n = true ↔ p ∣ n :=
   ⟨fun h => @of_decide_eq_true _ (dividesDec p n) h,
    fun h => @decide_eq_true _ (dividesDec p n) h⟩
 
-private theorem isMultiple_false {p n : Nat} (h : ¬ p ∣ n) : isMultiple p n = false :=
+theorem isMultiple_false {p n : Nat} (h : ¬ p ∣ n) : isMultiple p n = false :=
   match e : isMultiple p n with
   | false => rfl
   | true => (h (isMultiple_true.mp e)).elim
 
-private theorem no_multiple_between (p k r : Nat) (hr : 0 < r)
+theorem no_multiple_between (p k r : Nat) (hr : 0 < r)
     (hrp : r < p) : ¬ p ∣ p*k+r := by
   intro h
   obtain ⟨q,e⟩ := h
@@ -32122,7 +32122,7 @@ private theorem no_multiple_between (p k r : Nat) (hr : 0 < r)
   exact (Nat.not_le_of_gt (Eq.mp (congrArg (· < p*(k+1)) e) hi))
     (Nat.mul_le_mul_left _ lo')
 
-private theorem inv_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
+theorem inv_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
     Q.eq (Q.inv j) (Q.mul (Q.inv (p-1)) (Q.inv k)) := by
   unfold Q.eq
   rw [Q.d_mul]
@@ -32131,7 +32131,7 @@ private theorem inv_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
     (1*1+0*0)*(j+1) + 0*((p-1+1)*(k+1))
   rw [ep, h]
 
-private theorem powers_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
+theorem powers_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
     ∀ s, Q.eq (invPower j s) (Q.mul (reciprocalPower s p) (invPower k s))
   | 0 => Q.eq_symm (Q.mul_one _)
   | s+1 => Q.eq_trans (Q.mul_congr (inv_product hp h) (powers_product hp h s))
@@ -32139,7 +32139,7 @@ private theorem powers_product {p k j : Nat} (hp : 0 < p) (h : j+1 = p*(k+1)) :
       ((Alg.e 0 * Alg.e 1) * (Alg.e 2 * Alg.e 3))
       ((Alg.e 0 * Alg.e 2) * (Alg.e 1 * Alg.e 3)) rfl)
 
-private theorem empty_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 0 < p) :
+theorem empty_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 0 < p) :
     ∀ r, r < p → Q.eq (segmentSum (filteredTerm (fun i => mask (i+1) && isMultiple p (i+1)) s)
       (p*k) r) Q.zero
   | 0, _ => Q.eq_refl _
@@ -32156,7 +32156,7 @@ private theorem empty_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 
       rw [misses, Bool.and_false]
       exact Q.eq_refl _
 
-private theorem all_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 0 < p)
+theorem all_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 0 < p)
     (h : mask (p*(k+1)) = mask (k+1)) :
     Q.eq (segmentSum (filteredTerm (fun i => mask (i+1) && isMultiple p (i+1)) s)
       (p*k) p) (Q.mul (reciprocalPower s p) (filteredTerm (fun i => mask (i+1)) s k)) := by
@@ -32180,7 +32180,7 @@ private theorem all_multiples_block (mask : Nat → Bool) (p k s : Nat) (hp : 0 
   · exact Q.eq_symm (Q.mul_zero _)
   · exact powers_product hp hj s
 
-private theorem multiples_prefix (mask : Nat → Bool) (p s : Nat) (hp : 0 < p)
+theorem multiples_prefix (mask : Nat → Bool) (p s : Nat) (hp : 0 < p)
     (stable : ∀ k, mask (p*(k+1)) = mask (k+1)) : ∀ n,
     Q.eq (segmentSum (filteredTerm (fun i => mask (i+1) && isMultiple p (i+1)) s)
       0 (p*n)) (Q.mul (reciprocalPower s p) (segmentSum (filteredTerm (fun i => mask (i+1)) s) 0 n))
@@ -32199,7 +32199,7 @@ private theorem multiples_prefix (mask : Nat → Bool) (p s : Nat) (hp : 0 < p)
     exact Alg.proveQ [c,u,term n]
       (Alg.e 0 * Alg.e 1 + Alg.e 0 * Alg.e 2) (Alg.e 0 * (Alg.e 1 + Alg.e 2)) rfl
 
-private theorem partition_prefix (mask : Nat → Bool) (p s : Nat) : ∀ n,
+theorem partition_prefix (mask : Nat → Bool) (p s : Nat) : ∀ n,
     Q.eq (Q.add (segmentSum (filteredTerm (fun i => mask (i+1) && !isMultiple p (i+1)) s) 0 n)
       (segmentSum (filteredTerm (fun i => mask (i+1) && isMultiple p (i+1)) s) 0 n))
       (segmentSum (filteredTerm (fun i => mask (i+1)) s) 0 n)
@@ -32264,7 +32264,7 @@ namespace UEF.Erdos
 
 open Num
 
-private def primeDec (n : Nat) : Decidable (IntegralPlane.Prime n) := by
+def primeDec (n : Nat) : Decidable (IntegralPlane.Prime n) := by
   by_cases hn : 1 < n
   · let P := fun k => 1 < k ∧ k < n ∧ k ∣ n
     let test (k : Nat) : Decidable (P k) :=
@@ -32308,20 +32308,20 @@ def primeMask : Nat → Nat → Bool
       then primeMask k n && !isMultiple (k+1) n
       else primeMask k n
 
-private theorem prime_test_true {p : Nat} (h : IntegralPlane.Prime p) :
+theorem prime_test_true {p : Nat} (h : IntegralPlane.Prime p) :
     @decide (IntegralPlane.Prime p) (primeDec p) = true := @decide_eq_true _ (primeDec p) h
 
-private theorem prime_test_false {p : Nat} (h : ¬ IntegralPlane.Prime p) :
+theorem prime_test_false {p : Nat} (h : ¬ IntegralPlane.Prime p) :
     @decide (IntegralPlane.Prime p) (primeDec p) = false := @decide_eq_false _ (primeDec p) h
 
-private theorem true_and (a b : Bool) : (a && b) = true ↔ a = true ∧ b = true := by
+theorem true_and (a b : Bool) : (a && b) = true ↔ a = true ∧ b = true := by
   cases a <;> cases b
   · exact ⟨fun h => (Bool.noConfusion h : False).elim, fun h => h.1⟩
   · exact ⟨fun h => (Bool.noConfusion h : False).elim, fun h => h.1⟩
   · exact ⟨fun h => (Bool.noConfusion h : False).elim, fun h => h.2⟩
   · exact ⟨fun _ => ⟨rfl,rfl⟩, fun _ => rfl⟩
 
-private theorem not_test_eq_true {p n : Nat} :
+theorem not_test_eq_true {p n : Nat} :
     (!isMultiple p n) = true ↔ ¬ p ∣ n := by
   constructor
   · intro h hd
@@ -32360,7 +32360,7 @@ theorem primeMask_spec (x : Nat) :
       · intro h
         exact (primeMask_spec x k).2 (fun p hp => h p (Nat.le_succ_of_le hp))
 
-private theorem prime_not_divides_prime {p q : Nat} (hp : IntegralPlane.Prime p)
+theorem prime_not_divides_prime {p q : Nat} (hp : IntegralPlane.Prime p)
     (hq : IntegralPlane.Prime q) (hlt : q < p) : ¬ q ∣ p := by
   intro hd
   obtain ⟨v,e⟩ := hd
@@ -32370,14 +32370,14 @@ private theorem prime_not_divides_prime {p q : Nat} (hp : IntegralPlane.Prime p)
     rw [h, Nat.mul_one] at e
     exact Nat.ne_of_lt hlt e.symm
 
-private theorem same_test_of_iff {p a b : Nat} (h : p ∣ a ↔ p ∣ b) :
+theorem same_test_of_iff {p a b : Nat} (h : p ∣ a ↔ p ∣ b) :
     isMultiple p a = isMultiple p b := by
   cases he : isMultiple p a
   · exact (isMultiple_false fun hb => Bool.noConfusion
         (he.symm.trans (isMultiple_true.mpr (h.mpr hb)))).symm
   · exact (isMultiple_true.mpr (h.mp (isMultiple_true.mp he))).symm
 
-private theorem mask_stable (p : Nat) (hp : IntegralPlane.Prime p) (x : Nat) :
+theorem mask_stable (p : Nat) (hp : IntegralPlane.Prime p) (x : Nat) :
     ∀ k, k < p → primeMask k (p*x) = primeMask k x
   | 0, _ => rfl
   | k+1, hk => by
@@ -32446,7 +32446,7 @@ namespace UEF.Erdos
 
 open Num
 
-private theorem prime_mask_one (n : Nat) : primeMask n 1 = true := by
+theorem prime_mask_one (n : Nat) : primeMask n 1 = true := by
   apply (primeMask_spec 1 n).2
   intro p _ hp h
   obtain ⟨a, he⟩ := h
@@ -32455,7 +32455,7 @@ private theorem prime_mask_one (n : Nat) : primeMask n 1 = true := by
   have ple := Eq.mp (congrArg (p ≤ ·) he.symm) (Nat.le_mul_of_pos_right p ap)
   exact Nat.not_le_of_gt hp.1 ple
 
-private theorem prime_mask_small (n k : Nat) (hk : 1 < k) (hkn : k ≤ n) :
+theorem prime_mask_small (n k : Nat) (hk : 1 < k) (hkn : k ≤ n) :
     primeMask n k = false := by
   cases h : primeMask n k
   · rfl
@@ -32466,11 +32466,11 @@ private theorem prime_mask_small (n k : Nat) (hk : 1 < k) (hkn : k ≤ n) :
     have pl := Eq.mp (congrArg (p ≤ ·) he) (Nat.le_mul_of_pos_right p ap)
     exact ((primeMask_spec k n).1 h p (Nat.le_trans pl hkn) hp ⟨a, he.symm⟩).elim
 
-private theorem invPower_one : ∀ s, Q.eq (invPower 0 s) Q.one
+theorem invPower_one : ∀ s, Q.eq (invPower 0 s) Q.one
   | 0 => Q.eq_refl _
   | s+1 => Q.eq_trans (Q.mul_congr (Q.eq_refl _) (invPower_one s)) (Q.mul_one _)
 
-private theorem sieve_prefix (s k : Nat) :
+theorem sieve_prefix (s k : Nat) :
     ∀ j, j+1 ≤ k →
       Q.eq (segmentSum (filteredTerm (fun i => primeMask k (i+1)) s) 0 (j+1)) Q.one
   | 0, _ => by
@@ -32502,7 +32502,7 @@ theorem eulerSieve_enclosure (s : Nat) (hs : 2 ≤ s) (n : Nat) :
   change R.le R.one d ∧ R.le d (R.add R.one (R.ofQ (Q.inv n)))
   exact ⟨R.le_congr ea (R.eq_refl d) enc.1, R.le_congr (R.eq_refl d) add_e enc.2⟩
 
-private def eulerFactor_pos (s p : Nat) (hs : 2 ≤ s) (hp : 1 < p) : R.Pos (eulerFactor s p) := by
+def eulerFactor_pos (s p : Nat) (hs : 2 ≤ s) (hp : 1 < p) : R.Pos (eulerFactor s p) := by
   have ep := NaturalArithmetic.sub_add (Nat.le_of_lt hp)
   have least : 1 ≤ p-1 := Nat.le_of_succ_le_succ (Eq.mp (congrArg (1 < ·) ep.symm) hp)
   have hq : Q.le (reciprocalPower s p) (Q.inv 1) :=
@@ -32585,29 +32585,29 @@ namespace UEF.Erdos
 
 open Num
 
-private theorem neg_q_le_neg {a b : Q} (h : Q.le a b) : Q.le (Q.neg b) (Q.neg a) :=
+theorem neg_q_le_neg {a b : Q} (h : Q.le a b) : Q.le (Q.neg b) (Q.neg a) :=
   Z.neg_le_neg h
 
 local instance (n : Nat) : Decidable (IntegralPlane.Prime n) := primeDec n
 
-private def primeTest (n : Nat) : Bool := @decide (IntegralPlane.Prime n) (primeDec n)
+def primeTest (n : Nat) : Bool := @decide (IntegralPlane.Prime n) (primeDec n)
 
-private def rationalEulerFactor (s p : Nat) : Q := Q.sub Q.one (reciprocalPower s p)
+def rationalEulerFactor (s p : Nat) : Q := Q.sub Q.one (reciprocalPower s p)
 
-private def rationalEulerProduct (s : Nat) : Nat → Q
+def rationalEulerProduct (s : Nat) : Nat → Q
   | 0 => Q.one
   | k+1 => if primeTest (k+1)
       then Q.mul (rationalEulerFactor s (k+1)) (rationalEulerProduct s k)
       else rationalEulerProduct s k
 
-private theorem reciprocal_le_one (s p : Nat) : Q.le (reciprocalPower s p) Q.one :=
+theorem reciprocal_le_one (s p : Nat) : Q.le (reciprocalPower s p) Q.one :=
   invPower_antitone (p-1) (Nat.zero_le s)
 
-private theorem rationalEulerFactor_nonneg (s p : Nat) : Q.le Q.zero (rationalEulerFactor s p) :=
+theorem rationalEulerFactor_nonneg (s p : Nat) : Q.le Q.zero (rationalEulerFactor s p) :=
   Q.le_congr (Q.add_neg _) (Q.eq_refl _)
     (Q.add_le_add (reciprocal_le_one s p) (Q.le_of_eq (Q.eq_refl _)))
 
-private theorem rationalEulerProduct_pos : ∀ n, Q.lt Q.zero (rationalEulerProduct 1 n)
+theorem rationalEulerProduct_pos : ∀ n, Q.lt Q.zero (rationalEulerProduct 1 n)
   | 0 => by decide
   | k+1 => by
     change Q.lt Q.zero (if primeTest (k+1)
@@ -32627,7 +32627,7 @@ private theorem rationalEulerProduct_pos : ∀ n, Q.lt Q.zero (rationalEulerProd
     · rw [show primeTest (k+1) = false from prime_test_false h, if_neg (by decide : ¬ false = true)]
       exact rationalEulerProduct_pos k
 
-private theorem truncated_sieve_step (s : Nat) (mask : Nat → Bool) (p : Nat) (hp : 0 < p)
+theorem truncated_sieve_step (s : Nat) (mask : Nat → Bool) (p : Nat) (hp : 0 < p)
     (stable : ∀ i, mask (p*(i+1)) = mask (i+1)) (N : Nat) :
     Q.le (Q.mul (rationalEulerFactor s p) (segmentSum (filteredTerm (fun i => mask (i+1)) s) 0 N))
       (segmentSum (filteredTerm (fun i => mask (i+1) && !isMultiple p (i+1)) s) 0 N) := by
@@ -32659,7 +32659,7 @@ private theorem truncated_sieve_step (s : Nat) (mask : Nat → Bool) (p : Nat) (
       (Alg.proveQ [keep,hit] (Alg.e 0 + Alg.e 1 - Alg.e 1) (Alg.e 0) rfl))
     (Q.add_le_add (Q.le_of_eq (Q.eq_refl _)) (neg_q_le_neg upper))
 
-private theorem truncated_euler_bound (s N : Nat) : ∀ k,
+theorem truncated_euler_bound (s N : Nat) : ∀ k,
     Q.le (Q.mul (rationalEulerProduct s k) (dirichletPartial s N))
       (segmentSum (filteredTerm (fun i => primeMask k (i+1)) s) 0 N)
   | 0 => Q.le_of_eq (Q.one_mul _)
@@ -32691,12 +32691,12 @@ private theorem truncated_euler_bound (s N : Nat) : ∀ k,
       rw [hc, if_neg (by decide : ¬ false = true), hm]
       exact truncated_euler_bound s N k
 
-private theorem finite_reciprocal_prime_bound (n : Nat) :
+theorem finite_reciprocal_prime_bound (n : Nat) :
     Q.le (Q.mul (rationalEulerProduct 1 (n+1)) (dirichletPartial 1 (n+1))) Q.one :=
   Q.le_congr (Q.eq_refl _) (sieve_prefix 1 (n+1) n (Nat.le_refl _))
     (truncated_euler_bound 1 (n+1) (n+1))
 
-private theorem rational_product_step (n : Nat) :
+theorem rational_product_step (n : Nat) :
     Q.eq (rationalEulerProduct 1 (n+1))
       (Q.mul (Q.sub Q.one (weightedReciprocal primeTest n)) (rationalEulerProduct 1 n)) := by
   change Q.eq (if primeTest (n+1) then Q.mul (rationalEulerFactor 1 (n+1))
@@ -32711,14 +32711,14 @@ private theorem rational_product_step (n : Nat) :
       exact Q.mul_one _
     exact Q.mul_congr (Q.sub_congr (Q.eq_refl _) e) (Q.eq_refl _)
 
-private theorem reciprocal_weight_bounds (i : Nat) :
+theorem reciprocal_weight_bounds (i : Nat) :
     Q.le Q.zero (weightedReciprocal primeTest i) ∧ Q.le (weightedReciprocal primeTest i) Q.one := by
   unfold weightedReciprocal
   split
   · exact ⟨inv_nonneg i, Q.inv_le (Nat.zero_le i)⟩
   · exact ⟨Q.le_of_eq (Q.eq_refl _),Q.zero_le_of rfl⟩
 
-private theorem prime_tail_product (n : Nat) : ∀ m,
+theorem prime_tail_product (n : Nat) : ∀ m,
     Q.le (Q.mul (rationalEulerProduct 1 n)
       (Q.sub Q.one (segmentSum (weightedReciprocal primeTest) n m))) (rationalEulerProduct 1 (n+m))
   | 0 => Q.le_of_eq (Q.eq_trans (Q.mul_congr (Q.eq_refl _)
@@ -32749,10 +32749,10 @@ namespace UEF.Erdos
 
 open Num
 
-private theorem all_terms_tails : NonVanishingReciprocalTails (fun _ => true) :=
+theorem all_terms_tails : NonVanishingReciprocalTails (fun _ => true) :=
   ⟨Q.inv 1, by decide, fun n => ⟨n+1,half_block n⟩⟩
 
-private theorem harmonic_prefix_eq : ∀ n,
+theorem harmonic_prefix_eq : ∀ n,
     Q.eq (reciprocalMass (fun _ => true) n) (dirichletPartial 1 n)
   | 0 => Q.eq_refl _
   | n+1 => Q.add_congr (harmonic_prefix_eq n) (Q.eq_symm (Q.mul_one _))
@@ -32827,7 +32827,7 @@ theorem recipPos_difference (u v : R) (hu : Pos u) (hv : Pos v) :
   exact add_congr (eq_trans (mul_congr (eq_refl r) (mul_recipPos v hv)) (mul_one r))
     (neg_congr (eq_trans (mul_congr (mul_recipPos u hu) (eq_refl q)) (Alg.one_mul Alg.RR q)))
 
-private theorem recipPos_le_one {u : R} (hu : Pos u) (h : le one u) :
+theorem recipPos_le_one {u : R} (hu : Pos u) (h : le one u) :
     le (recipPos u hu) one :=
   le_congr (eq_refl _) (eq_trans (eq_symm (Alg.one_mul Alg.RR _)) (mul_recipPos one (positive_inv 0)))
     (recip_le_recip (positive_inv 0) hu h)
@@ -33014,23 +33014,23 @@ theorem angular_const_mul {f : R → R} {a t : R}
 theorem denominator_reciprocal (t : R) : denom[t] *ʳ rinv[t] ≃ʳ R.one :=
   R.mul_recipPos (denom[t]) (((R.positive_inv 0).of_le (denominator_ge_one t)))
 
-private theorem denominator_derivative (t : R) :
+theorem denominator_derivative (t : R) :
     R.HasDerivAt (fun x => denom[x]) (𝟚ʳ *ʳ t) t := by
   have h := (R.HasDerivAt.constant_rule t R.one (fun _ => R.eq_refl _)).add_rule
     (R.HasDerivAt.identity t).square_rule
   exact h.congr_slope (Alg.proveR [t] (0 + 2 * (Alg.e 0 * 1)) (2 * Alg.e 0) rfl)
 
-private theorem numerator_derivative (t : R) :
+theorem numerator_derivative (t : R) :
     R.HasDerivAt (fun x => R.one -ʳ x *ʳ x) (R.neg (𝟚ʳ *ʳ t)) t := by
   have h := (R.HasDerivAt.constant_rule t R.one (fun _ => R.eq_refl _)).add_rule
     ((R.HasDerivAt.identity t).square_rule.neg_rule)
   exact h.congr_slope (Alg.proveR [t] (0 + (-(2 * (Alg.e 0 * 1)))) (-(2 * Alg.e 0)) rfl)
 
-private theorem reciprocal_derivative (t : R) :
+theorem reciprocal_derivative (t : R) :
     R.HasDerivAt (fun x => rinv[x]) (R.neg ((𝟚ʳ *ʳ t) *ʳ (rinv[t] *ʳ rinv[t]))) t :=
   (denominator_derivative t).recip_one_le denominator_ge_one
 
-private theorem reciprocal_zero : rinv[R.zero] ≃ʳ R.one :=
+theorem reciprocal_zero : rinv[R.zero] ≃ʳ R.one :=
   R.eq_trans (R.eq_symm (Alg.one_mul Alg.RR _)) (R.eq_trans
     (R.mul_congr (R.eq_symm (Alg.proveR [] (1 + 0 * 0) 1 rfl)) (R.eq_refl _))
     (denominator_reciprocal R.zero))
@@ -33194,7 +33194,7 @@ theorem action_unitary (n : Nat) (k : Nat → Nat) (t : R) (x y : Coordinates) :
     Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.eq_trans (Num.C.mul_conj _)
       ⟨mode_unit (k j) t, R.eq_refl _⟩)
 
-private theorem angular_mul_const {f : R → R} {a t : R}
+theorem angular_mul_const {f : R → R} {a t : R}
     (h : oriented[f,a,t]) (c : R) : oriented[(fun y => f y *ʳ c),a *ʳ c,t] :=
   angular_congr_slope (angular_mul h (angular_constant c t))
     (Alg.proveR [a,c,f t] (Alg.e 0 * Alg.e 1 + Alg.e 2 * 0) (Alg.e 0 * Alg.e 1) rfl)
@@ -33262,7 +33262,7 @@ namespace UEF.Stone.UnitaryGroup
 
 open Num FiniteSpectral
 
-private theorem atomic_sub {α : Type _} (xs : List α) (w : α → Nat) (d : Nat) (a b c : α → R)
+theorem atomic_sub {α : Type _} (xs : List α) (w : α → Nat) (d : Nat) (a b c : α → R)
     (point : ∀ i ∈ xs, R.eq (R.sub (a i) (b i)) (c i)) :
     R.eq (R.sub (FiniteMeasure.integral xs w d a) (FiniteMeasure.integral xs w d b))
       (FiniteMeasure.integral xs w d c) := by
@@ -33287,7 +33287,7 @@ theorem integral_U_sub {α : Type _} {n : Nat} (G : UnitaryGroup n)
   exact ⟨atomic_sub xs w d _ _ _ (fun i _ => (h i).1),
     atomic_sub xs w d _ _ _ (fun i _ => (h i).2)⟩
 
-private theorem scale_atom {α : Type _} (w : α → Nat) (d u v : Nat) (i : α) :
+theorem scale_atom {α : Type _} (w : α → Nat) (d u v : Nat) (i : α) :
     R.eq (FiniteMeasure.atom (fun j => u * w j) ((v+1)*(d+1)-1) i)
       (R.mul (R.ofQ (Q.over u v)) (FiniteMeasure.atom w d i)) := by
   apply R.eq_of_seq
@@ -33347,7 +33347,7 @@ end ExactIntegrationIdentitiesCayleySource
 
 section RealDerivativeExactGrowthSource
 namespace UEF.Num.R
-private theorem le_of_mul_right_le_of_pos {a b c : R} (p : Pos c)
+theorem le_of_mul_right_le_of_pos {a b c : R} (p : Pos c)
     (h : le (mul a c) (mul b c)) : le a b :=
   le_congr (mul_div_cancel a c (.pos p)) (mul_div_cancel b c (.pos p))
     (mul_le_mul_right p.recip_nonneg h)
@@ -33437,7 +33437,7 @@ theorem HasDerivAt.of_nonnegative_square {f g : R → R} {d x : R}
     (le_congr (eq_trans (eq_symm (abs_congr residual_eq)) (abs_mul_pos squareErr sum psum))
       (eq_refl _) err_bound)
 
-private theorem nonnegative_pos_of_square_pos {u : R} (hu : le zero u) (hp : Pos (mul u u)) :
+theorem nonnegative_pos_of_square_pos {u : R} (hu : le zero u) (hp : Pos (mul u u)) :
     Nonempty (Pos u) := by
   let k := kbound u
   let K := ofQ (Q.over (k + 1) 0)
@@ -33451,7 +33451,7 @@ private theorem nonnegative_pos_of_square_pos {u : R} (hu : le zero u) (hp : Pos
   exact ⟨(hp.mul (positive_inv k)).of_le (le_congr (eq_refl _) product
     (mul_le_mul_right (positive_inv k).nonneg (mul_le_mul_left hu hK)))⟩
 
-private theorem increment_le_near {f : R → R} {d x : R}
+theorem increment_le_near {f : R → R} {d x : R}
     (df : HasDerivAt f d x) {b : R} (hb : Pos b) :
     ∃ r, Nonempty (Pos r) ∧ ∀ h, le (abs h) r → le (abs (sub (f (add x h)) (f x))) b := by
   obtain ⟨r₁, ⟨hr₁⟩, dh⟩ := df one (positive_inv 0)
@@ -33565,7 +33565,7 @@ section SquaredEnergyDerivativeSource
 
 namespace UEF.Num.R
 
-private theorem bounded_model_increment (increment model size tolerance bound : R)
+theorem bounded_model_increment (increment model size tolerance bound : R)
     (hsize : le zero size) (htolerance : le tolerance one)
     (hmodel : le (abs model) (mul bound size))
     (hremainder : le (abs (sub increment model)) (mul tolerance size)) :
@@ -33577,7 +33577,7 @@ private theorem bounded_model_increment (increment model size tolerance bound : 
       (add_le_add hmodel (le_trans hremainder (mul_le_mul_right hsize htolerance))))
 
 set_option maxHeartbeats 1600000 in
-private theorem square_model_remainder (u v increment model size bound budget : R)
+theorem square_model_remainder (u v increment model size bound budget : R)
     (p : Pos v) (hu : le zero u) (hs : le zero size) (hb : le zero bound)
     (hsquare : eq (mul (sub u v) (add u v)) increment)
     (hmodel : le (abs model) (mul bound size))
@@ -33780,7 +33780,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem half_reciprocal_le_next (n : Nat) :
+theorem half_reciprocal_le_next (n : Nat) :
     Q.le (S6.fr 1 2 *ᵩ Q.inv n) (Q.inv (n + 1)) := by
   unfold Q.le
   rw [Q.d_mul]
@@ -33790,7 +33790,7 @@ private theorem half_reciprocal_le_next (n : Nat) :
   rw [Nat.two_mul]
   exact Nat.add_le_add_left (Nat.succ_pos n) (n + 1)
 
-private theorem quarter_square_reciprocal_le_next (n : Nat) :
+theorem quarter_square_reciprocal_le_next (n : Nat) :
     Q.le ((Q.inv n *ᵩ Q.inv n) *ᵩ S6.fr 1 4) (Q.inv (n + 1) *ᵩ Q.inv (n + 1)) := by
   let r := S6.fr 1 2 *ᵩ Q.inv n
   have hr : Q.le Q.zero r := K7x.mul_nonneg (Q.over_nonneg 1 1) (Q.over_nonneg 1 n)
@@ -33801,7 +33801,7 @@ private theorem quarter_square_reciprocal_le_next (n : Nat) :
     ((Alg.k (S6.fr 1 2) * Alg.e 0) * (Alg.k (S6.fr 1 2) * Alg.e 0))
     ((Alg.e 0 * Alg.e 0) * Alg.k (S6.fr 1 4)) rfl) (Q.eq_refl _) sq
 
-private theorem phase_tail_bound (x : Q) (hx : Q.le (x *ᵩ x) (S6.fr 3 2)) :
+theorem phase_tail_bound (x : Q) (hx : Q.le (x *ᵩ x) (S6.fr 3 2)) :
     let tail := Nat.rec (motive := fun _ => Q) Q.one
       (fun n prev => prev *ᵩ ((x *ᵩ x) *ᵩ Q.inv ((2 * n + 8) * (2 * n + 9) - 1)))
     ∀ n, Q.le Q.zero (tail n) ∧ Q.le (tail n) (Q.inv n *ᵩ Q.inv n) := by
@@ -33824,7 +33824,7 @@ private theorem phase_tail_bound (x : Q) (hx : Q.le (x *ᵩ x) (S6.fr 3 2)) :
       Q.le_trans (Q.mul_le_mul_right nonnegative ih.2)
         (Q.le_trans (Q.mul_le_mul_left sq_nonnegative hratio) (quarter_square_reciprocal_le_next n))⟩
 
-private theorem phase_tail_selected {tail : Nat → Q}
+theorem phase_tail_selected {tail : Nat → Q}
     (bound : ∀ n, Q.le Q.zero (tail n) ∧ Q.le (tail n) (Q.inv n *ᵩ Q.inv n))
     (keep : Nat → Bool) (n : Nat) :
     Q.le Q.zero (if keep n then tail n else Q.zero) ∧
@@ -33947,15 +33947,15 @@ local infixl:70 " *ᶜ " => C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem normSq_congr {x y : Num.C} (h : C.eq x y) : R.eq (C.normSq x) (C.normSq y) :=
+theorem normSq_congr {x y : Num.C} (h : C.eq x y) : R.eq (C.normSq x) (C.normSq y) :=
   R.add_congr (R.mul_congr h.1 h.1) (R.mul_congr h.2 h.2)
 
-private theorem phase_normSq (G : UnitaryGroup n) (t : R) (i : Nat) :
+theorem phase_normSq (G : UnitaryGroup n) (t : R) (i : Nat) :
     R.eq (C.normSq (G.phase t i)) R.one :=
   (C.eq_trans (C.eq_symm (C.mul_conj (G.phase t i)))
     (C.eq_trans (C.mul_comm _ _) (G.phase_unit t i))).1
 
-private theorem double_phase_gap (G G' : UnitaryGroup n) (t : R) (i : Nat) :
+theorem double_phase_gap (G G' : UnitaryGroup n) (t : R) (i : Nat) :
     R.le (C.normSq (G.phase (t +ᵣ t) i -ᶜ G'.phase (t +ᵣ t) i))
       (R.ofQ (Q.over 4 0) *ᵣ C.normSq (G.phase t i -ᶜ G'.phase t i)) := by
   let a := G.phase t i
@@ -33981,7 +33981,7 @@ private theorem double_phase_gap (G G' : UnitaryGroup n) (t : R) (i : Nat) :
   exact R.le_congr (R.eq_symm (R.eq_trans (normSq_congr hgap) (normSq_mul _ _)))
     (R.mul_comm _ _) (R.mul_le_mul_left (normSq_nonneg (a -ᶜ b)) hp)
 
-private theorem dyadic_phase_gap (G G' : UnitaryGroup n) (i : Nat) (h e : R)
+theorem dyadic_phase_gap (G G' : UnitaryGroup n) (i : Nat) (h e : R)
     (bound : R.le (C.normSq (G.phase h i -ᶜ G'.phase h i)) (e *ᵣ e)) (k : Nat) :
     let scale := R.ofQ (Q.over (2 ^ k) 0)
     R.le (C.normSq (G.phase (scale *ᵣ h) i -ᶜ G'.phase (scale *ᵣ h) i))
@@ -34012,7 +34012,7 @@ private theorem dyadic_phase_gap (G G' : UnitaryGroup n) (i : Nat) (h e : R)
     exact R.le_congr (R.eq_symm (normSq_congr (C.add_congr (G.time_congr (distribute h) i)
       (C.neg_congr (G'.time_congr (distribute h) i))))) he step
 
-private theorem component_gap_near {f g : R → R} {d : R}
+theorem component_gap_near {f g : R → R} {d : R}
     (f_congr : ∀ {x y}, R.eq x y → R.eq (f x) (f y))
     (g_congr : ∀ {x y}, R.eq x y → R.eq (g x) (g y))
     (at_zero : R.eq (f R.zero) (g R.zero))
@@ -34034,7 +34034,7 @@ private theorem component_gap_near {f g : R → R} {d : R}
   apply R.le_congr ?_ (R.eq_refl _) (local_bound h hh)
   exact R.abs_congr (R.eq_trans (cancel _ _) (R.add_congr (f_congr zero_time) (R.neg_congr (g_congr zero_time))))
 
-private theorem local_phase_gap (G G' : UnitaryGroup n) (i : Nat) (d : Num.C)
+theorem local_phase_gap (G G' : UnitaryGroup n) (i : Nat) (d : Num.C)
     (dg : R.HasDerivAt (fun t => (G.phase t i).re) d.re R.zero ∧
       R.HasDerivAt (fun t => (G.phase t i).im) d.im R.zero)
     (dg' : R.HasDerivAt (fun t => (G'.phase t i).re) d.re R.zero ∧
@@ -34071,13 +34071,13 @@ private theorem local_phase_gap (G G' : UnitaryGroup n) (i : Nat) (d : Num.C)
   exact R.le_trans both (R.le_congr (R.eq_symm hb) (Alg.one_mul Alg.RR _)
     (R.mul_le_mul_right (R.sq_nonneg e) half_le_one))
 
-private theorem dyadic_ge : ∀ k : Nat, k + 1 ≤ 2 ^ k
+theorem dyadic_ge : ∀ k : Nat, k + 1 ≤ 2 ^ k
   | 0 => Nat.le_refl _
   | k + 1 => by
     rw [Nat.pow_succ, Nat.mul_two]
     exact Nat.add_le_add (dyadic_ge k) (Nat.le_trans (Nat.succ_pos k) (dyadic_ge k))
 
-private theorem global_phase_gap (G G' : UnitaryGroup n) (i : Nat) (t ε : R)
+theorem global_phase_gap (G G' : UnitaryGroup n) (i : Nat) (t ε : R)
     (local_bound : ∃ δ, Nonempty (R.Pos δ) ∧ ∀ h, R.le (R.abs h) δ →
       R.le (C.normSq (G.phase h i -ᶜ G'.phase h i)) ((ε *ᵣ R.abs h) *ᵣ (ε *ᵣ R.abs h))) :
     R.le (C.normSq (G.phase t i -ᶜ G'.phase t i)) ((ε *ᵣ R.abs t) *ᵣ (ε *ᵣ R.abs t)) := by
@@ -34165,7 +34165,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem normSq_le_coordinateNorm_sq (z : Num.C) :
+theorem normSq_le_coordinateNorm_sq (z : Num.C) :
     R.le (Num.C.normSq z) ((Num.C.coordinateNorm z *ᵣ Num.C.coordinateNorm z)) := by
   let u := R.abs z.re
   let v := R.abs z.im
@@ -34179,7 +34179,7 @@ private theorem normSq_le_coordinateNorm_sq (z : Num.C) :
       ((Alg.e 0+Alg.e 1)*(Alg.e 0+Alg.e 1)) rfl
   exact R.le_congr (R.eq_trans (R.add_zero _) ps) expand (R.add_le_add (R.le_refl P) cross)
 
-private theorem trace_coordinateNorm_le (z : Num.C) (hz : traceDisk z) :
+theorem trace_coordinateNorm_le (z : Num.C) (hz : traceDisk z) :
     R.le (Num.C.coordinateNorm (localTrace z hz)) (natReal 4 *ᵣ Num.C.coordinateNorm z) := by
   let w := Num.C.coordinateNorm z
   have h := localTrace_coordinate_bounds z w (Num.C.coordinateNorm_nonneg z)
@@ -34187,10 +34187,10 @@ private theorem trace_coordinateNorm_le (z : Num.C) (hz : traceDisk z) :
   exact R.le_congr (R.eq_refl _) (Alg.proveR [w] ((Alg.e 0+Alg.e 0)+(Alg.e 0+Alg.e 0))
     (4*Alg.e 0) rfl) (R.add_le_add h.1 h.2)
 
-private abbrev fullTraceScale : Num.C := Num.C.ofQ (Q.over 4 0)
-private abbrev quarterTraceScale : Num.C := Num.C.ofQ (Q.inv 3)
+abbrev fullTraceScale : Num.C := Num.C.ofQ (Q.over 4 0)
+abbrev quarterTraceScale : Num.C := Num.C.ofQ (Q.inv 3)
 
-private theorem quarterTraceScale_norm :
+theorem quarterTraceScale_norm :
     R.eq (Num.C.coordinateNorm quarterTraceScale) (R.ofQ (Q.inv 3)) := by
   have hz : R.eq (R.abs R.zero) R.zero := R.abs_of_nonneg (R.le_refl _)
   have q : R.eq (R.abs (R.ofQ (Q.inv 3))) (R.ofQ (Q.inv 3)) :=
@@ -34206,10 +34206,10 @@ def primeTraceAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :
     localTrace (primeWeight s p) (primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p)
   else Num.C.zero
 
-private abbrev scaledPrimeTraceAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
+abbrev scaledPrimeTraceAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
   quarterTraceScale *ᶜ primeTraceAt s hs n
 
-private theorem scaledPrimeTraceAt_norm_le (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem scaledPrimeTraceAt_norm_le (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (n : Nat) :
     R.le (Num.C.coordinateNorm (scaledPrimeTraceAt s hs n))
       (Num.C.coordinateNorm (dirichletWeight s n)) := by
@@ -34237,13 +34237,13 @@ private theorem scaledPrimeTraceAt_norm_le (s : Num.C) (hs : R.Pos (R.sub s.re R
         (R.add_congr (R.abs_of_nonneg (R.le_refl _)) (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _))
     exact R.le_congr (R.eq_symm norm) (R.eq_refl _) (Num.C.coordinateNorm_nonneg _)
 
-private theorem scaledPrimeTraceAt_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem scaledPrimeTraceAt_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (n k : Nat) (hk : 2^k ≤ n+1) :
     R.le (Num.C.coordinateNorm (scaledPrimeTraceAt s hs n))
       (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
   R.le_trans (scaledPrimeTraceAt_norm_le s hs n) (dirichletWeight_dyadic_bound s hs n k hk)
 
-private abbrev scaledPrimeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
+abbrev scaledPrimeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
   dyadicSeriesLimit (scaledPrimeTraceAt s hs) (dyadicRate s) (dyadicRate_nonneg s)
     (dyadicRate_gap s hs) (scaledPrimeTraceAt_dyadic_bound s hs)
 
@@ -34252,7 +34252,7 @@ private abbrev scaledPrimeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
 def primeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
   fullTraceScale *ᶜ scaledPrimeTraceLimit s hs
 
-private theorem scaledPrimeTrace_sum (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) :
+theorem scaledPrimeTrace_sum (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) :
     Num.C.eq (fullTraceScale *ᶜ CyclicModes.sum (scaledPrimeTraceAt s hs) n)
       (CyclicModes.sum (primeTraceAt s hs) n) := by
   let f := scaledPrimeTraceAt s hs
@@ -34279,7 +34279,7 @@ local infixl:70 " *ᵣ " => R.mul
 local infixl:65 " +ᶜ " => Num.C.add
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem expReal_one_excludes_pos {x : R} (e : R.eq (expReal x) R.one)
+theorem expReal_one_excludes_pos {x : R} (e : R.eq (expReal x) R.one)
     (hx : R.Pos x) : False := by
   have bound : R.le (R.one +ᵣ x) R.one :=
     R.le_trans (expReal_one_add_le hx.nonneg) (R.le_of_eq e)
@@ -34288,7 +34288,7 @@ private theorem expReal_one_excludes_pos {x : R} (e : R.eq (expReal x) R.one)
     R.le_congr (Alg.proveR [x] ((1+Alg.e 0)-1) (Alg.e 0) rfl) (R.add_neg _) sub
   exact hx.ne_zero (R.le_antisymm nonpos hx.nonneg)
 
-private theorem expReal_injective {x y : R} (h : R.eq (expReal x) (expReal y)) : R.eq x y := by
+theorem expReal_injective {x y : R} (h : R.eq (expReal x) (expReal y)) : R.eq x y := by
   let d := x -ᵣ y
   have hd : R.eq (expReal d) R.one :=
     R.eq_trans (expReal_add x (R.neg y))
@@ -34341,10 +34341,10 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private def maskedDirichletTerm (s : Num.C) (mask : Nat → Bool) (n : Nat) : Num.C :=
+def maskedDirichletTerm (s : Num.C) (mask : Nat → Bool) (n : Nat) : Num.C :=
   if mask (n+1) then dirichletWeight s n else Num.C.zero
 
-private theorem maskedDirichletTerm_norm_le (s : Num.C) (mask : Nat → Bool) (n : Nat) :
+theorem maskedDirichletTerm_norm_le (s : Num.C) (mask : Nat → Bool) (n : Nat) :
     R.le (Num.C.coordinateNorm (maskedDirichletTerm s mask n))
       (Num.C.coordinateNorm (dirichletWeight s n)) := by
   unfold maskedDirichletTerm
@@ -34355,25 +34355,25 @@ private theorem maskedDirichletTerm_norm_le (s : Num.C) (mask : Nat → Bool) (n
     exact R.le_congr (R.eq_symm h) (R.eq_refl _) (Num.C.coordinateNorm_nonneg _)
   · exact R.le_refl _
 
-private theorem maskedDirichletTerm_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem maskedDirichletTerm_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (mask : Nat → Bool) (n k : Nat) (hk : 2^k ≤ n+1) :
     R.le (Num.C.coordinateNorm (maskedDirichletTerm s mask n))
       (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
   R.le_trans (maskedDirichletTerm_norm_le s mask n) (dirichletWeight_dyadic_bound s hs n k hk)
 
-private def complexMaskedDirichlet (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+def complexMaskedDirichlet (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (mask : Nat → Bool) : Num.C :=
   dyadicSeriesLimit (maskedDirichletTerm s mask) (dyadicRate s) (dyadicRate_nonneg s)
     (dyadicRate_gap s hs) (maskedDirichletTerm_bound s hs mask)
 
-private theorem complexMaskedDirichlet_tends (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem complexMaskedDirichlet_tends (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (mask : Nat → Bool) :
     Num.C.SequenceLimit (CyclicModes.sum (maskedDirichletTerm s mask))
       (complexMaskedDirichlet s hs mask) :=
   dyadicSeriesLimit_converges (maskedDirichletTerm s mask) (dyadicRate s) (dyadicRate_nonneg s)
     (dyadicRate_gap s hs) (maskedDirichletTerm_bound s hs mask)
 
-private theorem dirichletWeight_product_at (s : Num.C) (p k j : Nat) (hp : 0 < p)
+theorem dirichletWeight_product_at (s : Num.C) (p k j : Nat) (hp : 0 < p)
     (hj : j+1 = p*(k+1)) :
     dirichletWeight s j ≃ᶜ dirichletWeight s (p-1) *ᶜ dirichletWeight s k := by
   let m := p-1
@@ -34382,13 +34382,13 @@ private theorem dirichletWeight_product_at (s : Num.C) (p k j : Nat) (hp : 0 < p
     Nat.succ.inj (hj.trans ((congrArg (·*(k+1)) base).symm.trans (N.succ_mul_succ m k)))
   exact ej.symm ▸ dirichletWeight_mul s m k
 
-private abbrev multipleMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
+abbrev multipleMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
   fun i => mask i && UEF.Erdos.isMultiple p i
 
-private abbrev otherMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
+abbrev otherMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
   fun i => mask i && !UEF.Erdos.isMultiple p i
 
-private theorem complex_empty_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat) :
+theorem complex_empty_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat) :
     ∀ r, r < p → CyclicModes.sum
       (fun i => maskedDirichletTerm s (multipleMask mask p) (p*k+i)) r ≃ᶜ Num.C.zero
   | 0, _ => Num.C.eq_refl _
@@ -34406,7 +34406,7 @@ private theorem complex_empty_multiples_block (s : Num.C) (mask : Nat → Bool) 
       (complex_empty_multiples_block s mask p k r (Nat.lt_trans (Nat.lt_succ_self r) hr)) next)
       (Num.C.add_zero _)
 
-private theorem complex_all_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat)
+theorem complex_all_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat)
     (hp : 0 < p) (stable : mask (p*(k+1)) = mask (k+1)) :
     CyclicModes.sum (fun i => maskedDirichletTerm s (multipleMask mask p) (p*k+i)) p
       ≃ᶜ dirichletWeight s (p-1) *ᶜ maskedDirichletTerm s mask k := by
@@ -34433,7 +34433,7 @@ private theorem complex_all_multiples_block (s : Num.C) (mask : Nat → Bool) (p
     · exact dirichletWeight_product_at s p k j hp hj
   exact Num.C.eq_trans block hit
 
-private theorem complex_multiples_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat)
+theorem complex_multiples_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat)
     (hp : 0 < p) (stable : ∀ k, mask (p*(k+1)) = mask (k+1)) : ∀ n,
     CyclicModes.sum (maskedDirichletTerm s (multipleMask mask p)) (p*n)
       ≃ᶜ dirichletWeight s (p-1) *ᶜ CyclicModes.sum (maskedDirichletTerm s mask) n
@@ -34450,7 +34450,7 @@ private theorem complex_multiples_prefix (s : Num.C) (mask : Nat → Bool) (p : 
       (Alg.proveComplex [c,u,v] (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 2)
         (Alg.e 0*(Alg.e 1+Alg.e 2)) rfl))
 
-private theorem bool_mask_partition (a b : Bool) (z : Num.C) :
+theorem bool_mask_partition (a b : Bool) (z : Num.C) :
     (if a && !b then z else Num.C.zero) +ᶜ (if a && b then z else Num.C.zero)
       ≃ᶜ (if a then z else Num.C.zero) := by
   cases a <;> cases b
@@ -34459,7 +34459,7 @@ private theorem bool_mask_partition (a b : Bool) (z : Num.C) :
   · exact Num.C.add_zero _
   · exact Alg.proveComplex [z] (0+Alg.e 0) (Alg.e 0) rfl
 
-private theorem complex_partition_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat) : ∀ n,
+theorem complex_partition_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat) : ∀ n,
     (CyclicModes.sum (maskedDirichletTerm s (otherMask mask p)) n +ᶜ
      CyclicModes.sum (maskedDirichletTerm s (multipleMask mask p)) n)
       ≃ᶜ CyclicModes.sum (maskedDirichletTerm s mask) n
@@ -34524,7 +34524,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem complexExp_zero_local_bound (z : Num.C)
+theorem complexExp_zero_local_bound (z : Num.C)
     (hz : R.le (Num.C.coordinateNorm z) traceHalf) :
     R.le (Num.C.coordinateNorm (complexExp z -ᶜ Num.C.one))
       (natReal 2 *ᵣ Num.C.coordinateNorm z) := by
@@ -34546,7 +34546,7 @@ private theorem complexExp_zero_local_bound (z : Num.C)
     (Alg.proveR [h] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl)
     (R.le_trans parts (R.add_le_add rh (R.le_refl h)))
 
-private theorem complexExp_limit_at_zero {f : Nat → Num.C}
+theorem complexExp_limit_at_zero {f : Nat → Num.C}
     (h : Num.C.SequenceLimit f Num.C.zero) :
     Num.C.SequenceLimit (fun n => complexExp (f n)) Num.C.one := by
   let g := fun n => Num.C.coordinateNorm (f n)
@@ -34603,7 +34603,7 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem complexExp_neg_localTrace (z : Num.C) (hz : traceDisk z) :
+theorem complexExp_neg_localTrace (z : Num.C) (hz : traceDisk z) :
     complexExp (Num.C.neg (localTrace z hz)) ≃ᶜ Num.C.one -ᶜ z := by
   let t := localTrace z hz
   let u := complexExp t
@@ -34621,10 +34621,10 @@ private theorem complexExp_neg_localTrace (z : Num.C) (hz : traceDisk z) :
         (Num.C.eq_trans (Num.C.mul_congr vu (Num.C.eq_refl _))
           (Alg.proveComplex [d] (1*Alg.e 0) (Alg.e 0) rfl))))
 
-private abbrev primeTracePrefix (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
+abbrev primeTracePrefix (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
   CyclicModes.sum (primeTraceAt s hs) n
 
-private theorem negTracePrefix_succ (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) :
+theorem negTracePrefix_succ (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) :
     complexExp (Num.C.neg (primeTracePrefix s hs (k+1)))
       ≃ᶜ complexExp (Num.C.neg (primeTraceAt s hs k)) *ᶜ
          complexExp (Num.C.neg (primeTracePrefix s hs k)) :=
@@ -34632,14 +34632,14 @@ private theorem negTracePrefix_succ (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) 
     (-(Alg.e 0+Alg.e 1)) (-Alg.e 1 + -Alg.e 0) rfl))
     (complexExp_add _ _)
 
-private theorem complexMaskedDirichlet_all (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+theorem complexMaskedDirichlet_all (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
     complexMaskedDirichlet s hs (fun _ => true) ≃ᶜ zetaDirichlet s hs :=
   Num.C.SequenceLimit.unique
     ((complexMaskedDirichlet_tends s hs (fun _ => true)).congr
       (fun n => CyclicModes.sum_congr n fun _ _ => Num.C.eq_refl _) (Num.C.eq_refl _))
     (zetaDirichlet_series s hs)
 
-private theorem primeTrace_sieve (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : ∀ k,
+theorem primeTrace_sieve (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : ∀ k,
     complexExp (Num.C.neg (primeTracePrefix s hs k)) *ᶜ zetaDirichlet s hs
       ≃ᶜ complexMaskedDirichlet s hs (UEF.Erdos.primeMask k)
   | 0 => by
@@ -34687,7 +34687,7 @@ private theorem primeTrace_sieve (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : �
       exact Num.C.eq_trans peel (Num.C.eq_trans (Num.C.mul_congr e (Num.C.eq_refl _))
         (Alg.proveComplex [complexMaskedDirichlet s hs old] (1*Alg.e 0) (Alg.e 0) rfl))
 
-private theorem dirichletWeight_base_one (s : Num.C) :
+theorem dirichletWeight_base_one (s : Num.C) :
     dirichletWeight s 0 ≃ᶜ Num.C.one := by
   have arg : Num.C.eq (Num.C.ofR (logNatSucc 0)) Num.C.zero :=
     ⟨logNatSucc_zero, R.eq_refl _⟩
@@ -34695,7 +34695,7 @@ private theorem dirichletWeight_base_one (s : Num.C) :
     (Num.C.mul_congr (Num.C.eq_refl _) arg)
     (Alg.proveComplex [Num.C.neg s] (Alg.e 0*0) 0 rfl))) complexExp_zero
 
-private theorem complexPrimeMask_prefix (s : Num.C) (k : Nat) :
+theorem complexPrimeMask_prefix (s : Num.C) (k : Nat) :
     ∀ j, j+1 ≤ k → CyclicModes.sum (maskedDirichletTerm s (UEF.Erdos.primeMask k)) (j+1)
       ≃ᶜ Num.C.one
   | 0, _ => by
@@ -34712,7 +34712,7 @@ private theorem complexPrimeMask_prefix (s : Num.C) (k : Nat) :
     exact Num.C.eq_trans (Num.C.add_congr ih (e.symm ▸ Num.C.eq_refl Num.C.zero))
       (Num.C.add_zero _)
 
-private theorem dyadicSeriesCut_pos (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
+theorem dyadicSeriesCut_pos (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
     0 < dyadicSeriesCut q gap m := by
   let n := ((gap.N+1)*(3*(m+1)+1))*R.kbound (dyadicScale q gap)
   have scale : 0 < R.kbound (dyadicScale q gap) :=
@@ -34720,7 +34720,7 @@ private theorem dyadicSeriesCut_pos (q : R) (gap : R.Pos (R.sub R.one q)) (m : N
   have hp : 0 < n := Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)) scale
   exact Nat.lt_of_lt_of_le hp (dyadicIndex_ge_index n)
 
-private theorem boundedCoordinateLimitsAtOne (f : Nat → Num.C) (u : Num.C) (δ : R)
+theorem boundedCoordinateLimitsAtOne (f : Nat → Num.C) (u : Num.C) (δ : R)
     (hf : Num.C.SequenceLimit f u)
     (hRe : ∀ n, R.le (R.abs (R.sub (f n).re R.one)) δ)
     (hIm : ∀ n, R.le (R.abs (R.sub (f n).im R.zero)) δ) :
@@ -34732,7 +34732,7 @@ private theorem boundedCoordinateLimitsAtOne (f : Nat → Num.C) (u : Num.C) (δ
   exact ⟨reLim.abs.lower_of_le hRe, imLim.abs.lower_of_le hIm⟩
 
 set_option maxHeartbeats 1200000 in
-private theorem complexPrimeMask_tends_one (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+theorem complexPrimeMask_tends_one (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
     Num.C.SequenceLimit (fun k => complexMaskedDirichlet s hs (UEF.Erdos.primeMask k)) Num.C.one := by
   let q := dyadicRate s
   let g := dyadicRate_gap s hs
@@ -34805,14 +34805,14 @@ open Num
 local infix:50 " ≃ᶜ " => Num.C.eq
 local infixl:65 " +ᶜ " => Num.C.add
 
-private def primesThrough : Nat → List PrimeIndex
+def primesThrough : Nat → List PrimeIndex
   | 0 => []
   | n+1 =>
     letI := UEF.Erdos.primeDec (n+1)
     if h : IntegralPlane.Prime (n+1) then ⟨n+1,h⟩ :: primesThrough n
     else primesThrough n
 
-private theorem primeTracePrefix_primes (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+theorem primeTracePrefix_primes (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
     ∀ n, primeTracePrefix s hs n ≃ᶜ
       finitePrimeTrace s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) (primesThrough n)
   | 0 => Num.C.eq_refl _
@@ -34866,7 +34866,7 @@ def primeTraceDegreeAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n k : Nat) :
     localTraceTerm (primeWeight s ⟨n+1,h⟩) k
   else Num.C.zero
 
-private theorem localTraceTerm_norm_weighted (z : Num.C) (hz : traceDisk z) (k : Nat) :
+theorem localTraceTerm_norm_weighted (z : Num.C) (hz : traceDisk z) (k : Nat) :
     R.le (Num.C.coordinateNorm (localTraceTerm z k))
       ((natReal 2 *ᵣ Num.C.coordinateNorm z) *ᵣ R.pow traceHalf k) := by
   let w := Num.C.coordinateNorm z
@@ -34901,7 +34901,7 @@ theorem primeTraceDegreeAt_norm_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one)
       (half_power_nonneg k)
     exact R.le_congr (R.eq_symm zeroNorm) (R.eq_refl _) boundNonneg
 
-private theorem primeTraceDegreeAt_row_limit (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem primeTraceDegreeAt_row_limit (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (n : Nat) :
     Num.C.SequenceLimit (CyclicModes.sum (primeTraceDegreeAt s hs n)) (primeTraceAt s hs n) := by
   letI := UEF.Erdos.primeDec (n+1)
@@ -34926,13 +34926,13 @@ private theorem primeTraceDegreeAt_row_limit (s : Num.C) (hs : R.Pos (R.sub s.re
           (Num.C.add_congr ih (e.symm ▸ Num.C.eq_refl Num.C.zero))
     exact (Num.C.SequenceLimit.constant Num.C.zero).congr all (Num.C.eq_refl _)
 
-private abbrev halfTraceScale : Num.C := Num.C.ofQ (Q.inv 1)
-private abbrev doubleTraceScale : Num.C := Num.C.ofQ (Q.over 2 0)
+abbrev halfTraceScale : Num.C := Num.C.ofQ (Q.inv 1)
+abbrev doubleTraceScale : Num.C := Num.C.ofQ (Q.over 2 0)
 
-private def halfTraceDegreeAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n : Nat) : Num.C :=
+def halfTraceDegreeAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n : Nat) : Num.C :=
   halfTraceScale *ᶜ primeTraceDegreeAt s hs n k
 
-private theorem halfTraceDegreeAt_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n b : Nat)
+theorem halfTraceDegreeAt_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n b : Nat)
     (hn : 2^b ≤ n+1) :
     R.le (Num.C.coordinateNorm (halfTraceDegreeAt s hs k n))
       ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow (dyadicRate s) b) := by
@@ -34952,7 +34952,7 @@ private theorem halfTraceDegreeAt_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.on
   exact R.le_trans (R.le_trans (R.le_congr (R.eq_refl _) e h) d)
     (dirichletWeight_dyadic_bound s hs n b hn)
 
-private abbrev halfTraceDegreeLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) : Num.C :=
+abbrev halfTraceDegreeLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) : Num.C :=
   dyadicSeriesLimit (halfTraceDegreeAt s hs k) (dyadicRate s) (dyadicRate_nonneg s)
     (dyadicRate_gap s hs) (halfTraceDegreeAt_bound s hs k)
 
@@ -34985,13 +34985,13 @@ local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem finiteNorm_scale_bound (f : Nat → Num.C) (a : Nat → R) (d : R) (n : Nat)
+theorem finiteNorm_scale_bound (f : Nat → Num.C) (a : Nat → R) (d : R) (n : Nat)
     (terms : ∀ i, i < n → R.le (Num.C.coordinateNorm (f i)) (d *ᵣ a i)) :
     R.le (normMass f n) (d *ᵣ FiniteSpectral.sumReal a n) :=
   R.le_congr (R.eq_refl _) (FiniteSpectral.sumReal_scale n d a)
     (FiniteSpectral.sumReal_le n terms)
 
-private theorem finiteComplexSum_sub (f g : Nat → Num.C) (n : Nat) :
+theorem finiteComplexSum_sub (f g : Nat → Num.C) (n : Nat) :
     CyclicModes.sum f n -ᶜ CyclicModes.sum g n ≃ᶜ CyclicModes.sum (fun i => f i -ᶜ g i) n := by
   induction n with
   | zero => exact Alg.proveComplex [] (0-0) 0 rfl
@@ -35005,7 +35005,7 @@ private theorem finiteComplexSum_sub (f g : Nat → Num.C) (n : Nat) :
         ((Alg.e 0-Alg.e 2)+(Alg.e 1-Alg.e 3)) rfl)
       (Num.C.add_congr ih (Num.C.eq_refl _))
 
-private theorem futureSuffix_limit {a : Nat → Num.C} {u : Num.C}
+theorem futureSuffix_limit {a : Nat → Num.C} {u : Num.C}
     (h : Num.C.SequenceLimit (CyclicModes.sum a) u) (start : Nat) :
     Num.C.SequenceLimit (fun n => CyclicModes.sum (fun j => a (start+j)) n)
       (u -ᶜ CyclicModes.sum a start) := by
@@ -35019,9 +35019,9 @@ private theorem futureSuffix_limit {a : Nat → Num.C} {u : Num.C}
       (Alg.proveComplex [S,T n] (Alg.e 0+Alg.e 1-Alg.e 0) (Alg.e 1) rfl)
   exact h'.congr same (Num.C.eq_refl _)
 
-private abbrev positiveBaseNorm (s : Num.C) (n : Nat) : R := Num.C.coordinateNorm (dirichletWeight s n)
+abbrev positiveBaseNorm (s : Num.C) (n : Nat) : R := Num.C.coordinateNorm (dirichletWeight s n)
 
-private theorem primeTrace_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem primeTrace_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (i k : Nat) :
     R.le (Num.C.coordinateNorm (primeTraceAt s hs i -ᶜ CyclicModes.sum (primeTraceDegreeAt s hs i) k))
       ((natReal 4 *ᵣ R.pow traceHalf k) *ᵣ positiveBaseNorm s i) := by
@@ -35045,7 +35045,7 @@ private theorem primeTrace_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
       (Alg.proveR [w,r] (((2*Alg.e 0)*Alg.e 1)*2) ((4*Alg.e 1)*Alg.e 0) rfl) cap)
   exact ((futureSuffix_limit (primeTraceDegreeAt_row_limit s hs i) k).coordinateNorm).lower_of_le tail
 
-private theorem primeTrace_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem primeTrace_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (m k : Nat) :
     R.le (Num.C.coordinateNorm (primeTraceDegreeLimit s hs k -ᶜ
        CyclicModes.sum (fun i => primeTraceDegreeAt s hs i k) (dyadicSeriesCut (dyadicRate s)
@@ -35069,11 +35069,11 @@ private theorem primeTrace_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.on
       (Alg.proveR [R.ofQ (Q.inv m),p] ((2*Alg.e 1)*Alg.e 0) ((2*Alg.e 0)*Alg.e 1) rfl) cap)
   exact ((futureSuffix_limit (primeTraceDegreeLimit_series s hs k) start).coordinateNorm).lower_of_le tail
 
-private abbrev traceRectangle (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) : Num.C :=
+abbrev traceRectangle (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) : Num.C :=
   CyclicModes.sum (fun i => CyclicModes.sum (primeTraceDegreeAt s hs i) k) m
 
 set_option maxHeartbeats 1200000 in
-private theorem traceRectangle_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) :
+theorem traceRectangle_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) :
     R.le (Num.C.coordinateNorm
       (CyclicModes.sum (primeTraceAt s hs) m -ᶜ traceRectangle s hs m k))
       (R.pow traceHalf k *ᵣ (natReal 4 *ᵣ dyadicScale (dyadicRate s) (dyadicRate_gap s hs))) := by
@@ -35107,7 +35107,7 @@ private theorem traceRectangle_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.o
   exact R.le_congr (R.eq_refl _) (Alg.proveR [p,C] ((4*Alg.e 0)*((2*1)*Alg.e 1))
       (Alg.e 0 * (4*(2*Alg.e 1))) rfl) bound
 
-private theorem traceRectangle_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+theorem traceRectangle_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
     (m k : Nat) :
     R.le (Num.C.coordinateNorm (CyclicModes.sum (primeTraceDegreeLimit s hs) k -ᶜ
       traceRectangle s hs (dyadicSeriesCut (dyadicRate s) (dyadicRate_gap s hs) m) k))
@@ -35139,7 +35139,7 @@ local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem dyadicSeriesCut_ge_index (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
+theorem dyadicSeriesCut_ge_index (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
     m ≤ dyadicSeriesCut q gap m := by
   let d := R.kbound (dyadicScale q gap)
   let b := 3*(m+1)+1
@@ -35154,18 +35154,18 @@ private theorem dyadicSeriesCut_ge_index (q : R) (gap : R.Pos (R.sub R.one q)) (
     (Nat.le_trans next (Nat.le_trans (Nat.le_mul_of_pos_right _ dp)
       (dyadicIndex_ge_index (((gap.N+1)*b)*d))))))
 
-private theorem reciprocal_tends_zero : R.TendsTo (fun m => R.ofQ (Q.inv m)) R.zero := by
+theorem reciprocal_tends_zero : R.TendsTo (fun m => R.ofQ (Q.inv m)) R.zero := by
   apply (R.TendsTo.zero_iff _).mpr
   intro ε hε
   exact ⟨hε.N, fun m hm => R.le_trans (R.le_congr
     (R.eq_symm (R.abs_of_nonneg (R.positive_inv m).nonneg)) (R.eq_refl _)
     (R.ofQ_le_ofQ (Q.inv_le hm))) hε.lower⟩
 
-private theorem coordinateNorm_neg_eq (x : Num.C) :
+theorem coordinateNorm_neg_eq (x : Num.C) :
     R.eq (Num.C.coordinateNorm (Num.C.neg x)) (Num.C.coordinateNorm x) :=
   R.add_congr (R.abs_neg _) (R.abs_neg _)
 
-private theorem three_way_trace_bound (a b c e : Num.C) (δ : R)
+theorem three_way_trace_bound (a b c e : Num.C) (δ : R)
     (ha : R.le (Num.C.coordinateNorm (a -ᶜ b)) δ)
     (hb : R.le (Num.C.coordinateNorm (c -ᶜ b)) δ)
     (hc : R.le (Num.C.coordinateNorm (c -ᶜ e)) δ) :
@@ -35263,7 +35263,7 @@ def primePowerAt (s : Num.C) (i k : Nat) : Num.C :=
   if h : IntegralPlane.Prime (i+1) then CyclicModes.power (primeWeight s ⟨i+1,h⟩) (k+1)
   else Num.C.zero
 
-private theorem primePowerAt_from_degree (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (i k : Nat) :
+theorem primePowerAt_from_degree (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (i k : Nat) :
     CyclicModes.count (k+1) *ᶜ primeTraceDegreeAt s hs i k ≃ᶜ primePowerAt s i k := by
   letI := UEF.Erdos.primeDec (i+1)
   by_cases hp : IntegralPlane.Prime (i+1)
@@ -35363,10 +35363,10 @@ local infixl:70 " *ᶜ " => Num.C.mul
 def unitarityExponent (p : Nat) (ρ : Num.C) : Num.C :=
   Num.C.i *ᶜ Num.C.ofR (logNatSucc (p-1)) *ᶜ Channels.gamma ρ
 
-private def unitarityRealExponent (p : Nat) (ρ : Num.C) : R :=
+def unitarityRealExponent (p : Nat) (ρ : Num.C) : R :=
   (ρ.re -ᵣ R.ofQ (S6.fr 1 2)) *ᵣ logNatSucc (p-1)
 
-private theorem unitarityExponent_re (p : Nat) (ρ : Num.C) :
+theorem unitarityExponent_re (p : Nat) (ρ : Num.C) :
     R.eq (unitarityExponent p ρ).re (unitarityRealExponent p ρ) := by
   let L := logNatSucc (p-1)
   let g := Channels.gamma ρ
@@ -35435,10 +35435,10 @@ local infixl:70 " *ᵣ " => R.mul
 def etaPair (s : Num.C) (j : Nat) : Num.C :=
   dirichletWeight s (j+j) -ᶜ dirichletWeight s (j+j+1)
 
-private abbrev etaMultiplier (s : Num.C) : Num.C :=
+abbrev etaMultiplier (s : Num.C) : Num.C :=
   dirichletWeight s 1 +ᶜ dirichletWeight s 1
 
-private theorem dirichletWeight_even_base (s : Num.C) (n : Nat) :
+theorem dirichletWeight_even_base (s : Num.C) (n : Nat) :
     dirichletWeight s (n+n+1) ≃ᶜ dirichletWeight s 1 *ᶜ dirichletWeight s n := by
   have h := dirichletWeight_mul s 1 n
   rw [Nat.one_mul, Nat.add_right_comm n 1 n] at h
@@ -35505,15 +35505,15 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem realCoordinateNorm (x : R) :
+theorem realCoordinateNorm (x : R) :
     R.eq (Num.C.coordinateNorm (Num.C.ofR x)) (R.abs x) :=
   R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
 
-private theorem negCoordinateNorm (s : Num.C) :
+theorem negCoordinateNorm (s : Num.C) :
     R.eq (Num.C.coordinateNorm (Num.C.neg s)) (Num.C.coordinateNorm s) :=
   R.add_congr (R.abs_neg _) (R.abs_neg _)
 
-private theorem coordinateNorm_complexSize (s : Num.C) :
+theorem coordinateNorm_complexSize (s : Num.C) :
     R.le (Num.C.coordinateNorm s) (sizeAsReal s) :=
   R.le_congr (R.eq_refl _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_add _ _))
     (R.ofQ_congr (Q.over_add _ _ _)))
@@ -35533,7 +35533,7 @@ theorem adjacentNaturalLog_abs_le (n : Nat) :
   exact R.le_trans logLe (R.le_congr (R.eq_refl _) (Alg.proveR [b] (Alg.e 0+Alg.e 0)
     (2*Alg.e 0) rfl) (R.add_le_add order order))
 
-private theorem complexExp_increment_from_one (w : Num.C)
+theorem complexExp_increment_from_one (w : Num.C)
     (small : R.le (Num.C.coordinateNorm w) traceHalf) :
     R.le (Num.C.coordinateNorm (complexExp w -ᶜ Num.C.one))
       (natReal 2 *ᵣ Num.C.coordinateNorm w) := by
@@ -35615,7 +35615,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem norm_mul_positiveReal (z : Num.C) (r : R) (hr : R.Pos r) :
+theorem norm_mul_positiveReal (z : Num.C) (r : R) (hr : R.Pos r) :
     R.eq (Num.C.coordinateNorm (z *ᶜ Num.C.ofR r)) (Num.C.coordinateNorm z *ᵣ r) := by
   have re : R.eq (z *ᶜ Num.C.ofR r).re (z.re *ᵣ r) :=
     Alg.proveR [z.re,z.im,r] (Alg.e 0*Alg.e 2-Alg.e 1*0) (Alg.e 0*Alg.e 2) rfl
@@ -35626,7 +35626,7 @@ private theorem norm_mul_positiveReal (z : Num.C) (r : R) (hr : R.Pos r) :
     (Alg.proveR [R.abs z.re,R.abs z.im,r] (Alg.e 0*Alg.e 2+Alg.e 1*Alg.e 2)
       ((Alg.e 0+Alg.e 1)*Alg.e 2) rfl)
 
-private theorem dirichletWeight_shift (s : Num.C) (n : Nat) :
+theorem dirichletWeight_shift (s : Num.C) (n : Nat) :
     dirichletWeight (s +ᶜ Num.C.one) n ≃ᶜ dirichletWeight s n *ᶜ Num.C.ofQ (Q.inv n) := by
   let L := Num.C.ofR (logNatSucc n)
   let t := Num.C.mul (Num.C.neg s) L
@@ -35635,18 +35635,18 @@ private theorem dirichletWeight_shift (s : Num.C) (n : Nat) :
   exact Num.C.eq_trans (complexExp_congr exponent) (Num.C.eq_trans (complexExp_add t (Num.C.neg L))
     (Num.C.mul_congr (Num.C.eq_refl _) (complexExp_neg_logNatSucc n)))
 
-private abbrev etaStart (s : Num.C) := 2*(2*complexSize s)
-private abbrev etaScaleIndex (s : Num.C) := 4*complexSize s
+abbrev etaStart (s : Num.C) := 2*(2*complexSize s)
+abbrev etaScaleIndex (s : Num.C) := 4*complexSize s
 
-private def etaScaledTail (s : Num.C) (n : Nat) : Num.C :=
+def etaScaledTail (s : Num.C) (n : Nat) : Num.C :=
   etaPair s (etaStart s+n) *ᶜ Num.C.ofQ (Q.inv (etaScaleIndex s))
 
-private def etaShiftPos (s : Num.C) (hs : R.Pos s.re) :
+def etaShiftPos (s : Num.C) (hs : R.Pos s.re) :
     R.Pos (R.sub (s +ᶜ Num.C.one).re R.one) :=
   hs.of_le (R.le_of_eq (Alg.proveR [s.re] (Alg.e 0) (Alg.e 0+1-1) rfl))
 
 set_option maxHeartbeats 1200000 in
-private theorem etaScaledTail_bound (s : Num.C) (hs : R.Pos s.re)
+theorem etaScaledTail_bound (s : Num.C) (hs : R.Pos s.re)
     (n k : Nat) (hk : 2^k ≤ n+1) :
     let q := dyadicRate (s +ᶜ Num.C.one)
     R.le (Num.C.coordinateNorm (etaScaledTail s n))
@@ -35690,7 +35690,7 @@ private theorem etaScaledTail_bound (s : Num.C) (hs : R.Pos s.re)
   exact R.le_trans scaled (R.le_trans (dirichletWeight_dyadic_bound S (etaShiftPos s hs) i k
     (Nat.le_trans hk (Nat.succ_le_succ iLe))) (R.mul_le_mul_right p0 compare))
 
-private def etaScaledLimit (s : Num.C) (hs : R.Pos s.re) : Num.C :=
+def etaScaledLimit (s : Num.C) (hs : R.Pos s.re) : Num.C :=
   let S := s +ᶜ Num.C.one
   dyadicSeriesLimit (etaScaledTail s) (dyadicRate S) (dyadicRate_nonneg S)
     (dyadicRate_gap S (etaShiftPos s hs)) (etaScaledTail_bound s hs)
@@ -35701,7 +35701,7 @@ def zetaEta (s : Num.C) (hs : R.Pos s.re) : Num.C :=
   CyclicModes.sum (etaPair s) (etaStart s) +ᶜ
     Num.C.ofQ (Q.over (etaScaleIndex s+1) 0) *ᶜ etaScaledLimit s hs
 
-private theorem restoreEtaTail (s : Num.C) (n : Nat) :
+theorem restoreEtaTail (s : Num.C) (n : Nat) :
     Num.C.ofQ (Q.over (etaScaleIndex s+1) 0) *ᶜ etaScaledTail s n ≃ᶜ etaPair s (etaStart s+n) := by
   let j := etaScaleIndex s
   let p := Num.C.ofQ (Q.over (j+1) 0)
@@ -35714,7 +35714,7 @@ private theorem restoreEtaTail (s : Num.C) (n : Nat) :
     ((Alg.e 0*Alg.e 2)*Alg.e 1) rfl) (Num.C.eq_trans (Num.C.mul_congr unit (Num.C.eq_refl _))
       (Alg.proveComplex [t] (1*Alg.e 0) (Alg.e 0) rfl))
 
-private theorem allAfter_add_start (P : Nat → Prop) (start cutoff : Nat)
+theorem allAfter_add_start (P : Nat → Prop) (start cutoff : Nat)
     (tail : ∀ k, cutoff ≤ k → P (start+k)) (n : Nat) (hn : start+cutoff ≤ n) : P n := by
   obtain ⟨k,hk⟩ := Nat.le.dest (Nat.le_trans (Nat.le_add_right start cutoff) hn)
   have ordered : start+cutoff ≤ start+k :=
@@ -35724,7 +35724,7 @@ private theorem allAfter_add_start (P : Nat → Prop) (start cutoff : Nat)
       (Nat.le_trans ordered (Nat.le_of_eq (Nat.add_comm start k)))
   exact Eq.mp (congrArg P hk) (tail k (UEF.Num.N.le_of_add_le_add_right commuted))
 
-private theorem removeInitialCut {f : Nat → Num.C} {a : Num.C}
+theorem removeInitialCut {f : Nat → Num.C} {a : Num.C}
     (start : Nat) (h : Num.C.SequenceLimit (fun n => f (start+n)) a) :
     Num.C.SequenceLimit f a := by
   constructor
@@ -35777,7 +35777,7 @@ local infixl:70 " *ᵣ " => R.mul
 /-- The multiplier of the alternating Dirichlet series. -/
 def etaFactor (s : Num.C) : Num.C := Num.C.one -ᶜ etaMultiplier s
 
-private theorem etaMultiplier_shift (s : Num.C) :
+theorem etaMultiplier_shift (s : Num.C) :
     etaMultiplier s ≃ᶜ dirichletWeight (s -ᶜ Num.C.one) 1 := by
   let w := dirichletWeight s 1
   let L := Num.C.ofR (logNatSucc 1)
@@ -35790,20 +35790,20 @@ private theorem etaMultiplier_shift (s : Num.C) :
       (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl w) expL)
         (Alg.proveComplex [w] (Alg.e 0*2) (Alg.e 0+Alg.e 0) rfl))))
 
-private theorem doubledShiftExponent (x L : R) :
+theorem doubledShiftExponent (x L : R) :
     R.eq (R.mul (R.neg (R.add (x -ᵣ R.one) (x -ᵣ R.one))) L)
       ((natReal 2 *ᵣ (R.one -ᵣ x)) *ᵣ L) :=
   Alg.proveR [x,L] ((-((Alg.e 0-1)+(Alg.e 0-1)))*Alg.e 1)
     ((2*(1-Alg.e 0))*Alg.e 1) rfl
 
-private theorem reversedEtaExponent (x L : R) :
+theorem reversedEtaExponent (x L : R) :
     R.eq ((natReal 2 *ᵣ (R.one -ᵣ x)) *ᵣ L)
       (R.neg ((natReal 2 *ᵣ (x -ᵣ R.one)) *ᵣ L)) :=
   Alg.proveR [x,L] ((2*(1-Alg.e 0))*Alg.e 1)
     (-((2*(Alg.e 0-1))*Alg.e 1)) rfl
 
 set_option maxRecDepth 4000 in
-private theorem etaMultiplier_normSq (s : Num.C) :
+theorem etaMultiplier_normSq (s : Num.C) :
     R.eq (Num.C.normSq (etaMultiplier s))
       (expReal ((natReal 2 *ᵣ (R.one -ᵣ s.re)) *ᵣ logNatSucc 1)) :=
   have e := etaMultiplier_shift s
@@ -35811,11 +35811,11 @@ private theorem etaMultiplier_normSq (s : Num.C) :
     (R.eq_trans (dirichletWeight_normSq (s -ᶜ Num.C.one) 1)
       (expReal_congr (doubledShiftExponent s.re (logNatSucc 1))))
 
-private def logTwoPositive : R.Pos (logNatSucc 1) :=
+def logTwoPositive : R.Pos (logNatSucc 1) :=
   (R.positive_inv 1).of_le (logNatSucc_positive 0)
 
 set_option maxRecDepth 4000 in
-private def etaFactor_apart_right (s : Num.C) (hs : R.Pos (s.re -ᵣ R.one)) :
+def etaFactor_apart_right (s : Num.C) (hs : R.Pos (s.re -ᵣ R.one)) :
     Num.C.Apart (etaFactor s) := by
   let v := (natReal 2 *ᵣ (s.re -ᵣ R.one)) *ᵣ logNatSucc 1
   have hTwo : R.Pos (natReal 2) :=
@@ -35826,7 +35826,7 @@ private def etaFactor_apart_right (s : Num.C) (hs : R.Pos (s.re -ᵣ R.one)) :
   exact geometric_denominator_apart _ ((expReal_neg_gap p).of_le
     (R.le_of_eq (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_symm e)))))
 
-private def outsideCircle_apart (z : Num.C) (hg : R.Pos (Num.C.normSq z -ᵣ R.one)) :
+def outsideCircle_apart (z : Num.C) (hg : R.Pos (Num.C.normSq z -ᵣ R.one)) :
     Num.C.Apart (Num.C.one -ᶜ z) := by
   let d := Num.C.one -ᶜ z
   let b := Num.C.conj z +ᶜ Num.C.one
@@ -35935,14 +35935,14 @@ local infixl:65 " +ᶜ " => Num.C.add
 local infixl:65 " -ᶜ " => Num.C.sub
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private theorem conjugateOfLimit {f : Nat → Num.C} {v : Num.C}
+theorem conjugateOfLimit {f : Nat → Num.C} {v : Num.C}
     (h : Num.C.SequenceLimit f v) :
     Num.C.SequenceLimit (fun n => Num.C.conj (f n)) (Num.C.conj v) := by
   have sign (x : R) : R.eq (R.mul (R.neg R.one) x) (R.neg x) :=
     Alg.proveR [x] ((-1)*Alg.e 0) (-Alg.e 0) rfl
   exact ⟨h.1, (h.2.const_mul (R.neg R.one)).congr (fun n => sign (f n).im) (sign v.im)⟩
 
-private theorem conjugateSub (a b : Num.C) :
+theorem conjugateSub (a b : Num.C) :
     Num.C.conj (a -ᶜ b) ≃ᶜ Num.C.conj a -ᶜ Num.C.conj b :=
   ⟨R.eq_refl _, Alg.proveR [a.im,b.im] (-(Alg.e 0-Alg.e 1)) (-Alg.e 0- -Alg.e 1) rfl⟩
 
@@ -35956,7 +35956,7 @@ theorem dirichletWeight_conj (s : Num.C) (n : Nat) :
     (complexExp_congr (Num.C.eq_trans (FiniteSpectral.conj_mul a L)
       (Num.C.mul_congr cn (FiniteSpectral.conj_real (logNatSucc n)))))
 
-private theorem etaPair_conj (s : Num.C) (n : Nat) :
+theorem etaPair_conj (s : Num.C) (n : Nat) :
     Num.C.conj (etaPair s n) ≃ᶜ etaPair (Num.C.conj s) n :=
   Num.C.eq_trans (conjugateSub _ _) (Num.C.add_congr (dirichletWeight_conj s _)
     (Num.C.neg_congr (dirichletWeight_conj s _)))
@@ -35970,13 +35970,13 @@ theorem zetaEta_conj (s : Num.C) (hs : R.Pos s.re) :
       (CyclicModes.sum_congr n (fun i _ => etaPair_conj s i))) (Num.C.eq_refl _))
     (zetaEta_series (Num.C.conj s) hs)
 
-private theorem conjOneMinusDouble (w : Num.C) :
+theorem conjOneMinusDouble (w : Num.C) :
     Num.C.conj (Num.C.one -ᶜ (w +ᶜ w)) ≃ᶜ
       Num.C.one -ᶜ (Num.C.conj w +ᶜ Num.C.conj w) :=
   ⟨R.eq_refl _, Alg.proveR [w.im] (-(0-(Alg.e 0+Alg.e 0)))
     (0-(-Alg.e 0+-Alg.e 0)) rfl⟩
 
-private theorem etaFactor_conj (s : Num.C) :
+theorem etaFactor_conj (s : Num.C) :
     Num.C.conj (etaFactor s) ≃ᶜ etaFactor (Num.C.conj s) := by
   let w := dirichletWeight s 1
   let z := dirichletWeight (Num.C.conj s) 1
@@ -35986,7 +35986,7 @@ private theorem etaFactor_conj (s : Num.C) :
       (Num.C.neg_congr (Num.C.add_congr h h)))
   exact output
 
-private theorem conjugateInverse (x y : Num.C) (hx : Num.C.Apart x) (hy : Num.C.Apart y)
+theorem conjugateInverse (x y : Num.C) (hx : Num.C.Apart x) (hy : Num.C.Apart y)
     (e : Num.C.conj x ≃ᶜ y) :
     Num.C.conj (Num.C.recip x hx) ≃ᶜ Num.C.recip y hy := by
   let u := Num.C.conj (Num.C.recip x hx)
@@ -36023,7 +36023,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem dirichletWeight_real (x : R) (n : Nat) :
+theorem dirichletWeight_real (x : R) (n : Nat) :
     dirichletWeight (Num.C.ofR x) n
       ≃ᶜ Num.C.ofR (expReal (R.neg (x *ᵣ logNatSucc n))) := by
   let L := logNatSucc n
@@ -36033,7 +36033,7 @@ private theorem dirichletWeight_real (x : R) (n : Nat) :
       Alg.proveR [x,L] ((-Alg.e 0)*0+(-0)*Alg.e 1) 0 rfl⟩
   exact Num.C.eq_trans (complexExp_congr e) ⟨R.eq_refl _, complexExp_ofR_real v⟩
 
-private theorem realEtaPair_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
+theorem realEtaPair_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
     R.le R.zero (etaPair (Num.C.ofR x) n).re := by
   let m := n+n
   let a := R.neg (x *ᵣ logNatSucc m)
@@ -36044,7 +36044,7 @@ private theorem realEtaPair_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
   exact R.le_congr (R.eq_refl _) (R.eq_symm (R.add_congr (dirichletWeight_real x m).1
     (R.neg_congr (dirichletWeight_real x (m+1)).1))) ((R.le_iff_sub_nonneg _ _).mp bounded)
 
-private def realEtaPair_firstPositive (x : R) (hx : R.Pos x) :
+def realEtaPair_firstPositive (x : R) (hx : R.Pos x) :
     R.Pos (etaPair (Num.C.ofR x) 0).re := by
   let a := R.neg (x *ᵣ logNatSucc 0)
   let b := R.neg (x *ᵣ logNatSucc 1)
@@ -36082,7 +36082,7 @@ namespace UEF.Riemann
 
 open Num
 
-private def criticalStripArgumentApart (s : Num.C) (hs : R.Pos s.re) : Num.C.Apart s :=
+def criticalStripArgumentApart (s : Num.C) (hs : R.Pos s.re) : Num.C.Apart s :=
   (hs.mul hs).of_le (re_square_le_normSq s)
 
 /-- For zeros of the exact critical-strip quotient, the critical-line
@@ -36110,7 +36110,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem expIncrement_half (x : R) :
+theorem expIncrement_half (x : R) :
     R.le (expReal (traceHalf *ᵣ x) -ᵣ R.one)
       (traceHalf *ᵣ (expReal x -ᵣ R.one)) := by
   let t := traceHalf *ᵣ x
@@ -36127,7 +36127,7 @@ private theorem expIncrement_half (x : R) :
     (R.mul_congr (R.eq_refl _) (R.add_congr expSquare (R.eq_refl _))) formula))
     (R.add_le_add (R.le_refl _) (R.mul_nonneg (R.positive_inv 1).nonneg (R.sq_nonneg _)))
 
-private theorem expIncrement_halfPower (x : R) : ∀ n,
+theorem expIncrement_halfPower (x : R) : ∀ n,
     R.le (expReal (R.pow traceHalf n *ᵣ x) -ᵣ R.one)
       (R.pow traceHalf n *ᵣ (expReal x -ᵣ R.one))
   | 0 => R.le_of_eq (R.eq_trans (R.add_congr (expReal_congr (Alg.one_mul Alg.RR x)) (R.eq_refl _))
@@ -36140,7 +36140,7 @@ private theorem expIncrement_halfPower (x : R) : ∀ n,
       (R.eq_symm (R.mul_assoc traceHalf p e))
       (R.le_trans step (R.mul_le_mul_left (R.positive_inv 1).nonneg (expIncrement_halfPower x n)))
 
-private theorem expReal_small_linear_lower (v : R) (h : R.le (R.abs v) traceHalf) :
+theorem expReal_small_linear_lower (v : R) (h : R.le (R.abs v) traceHalf) :
     R.le (v -ᵣ (expReal v -ᵣ R.one)) ((R.abs v *ᵣ R.abs v) *ᵣ natReal 2) := by
   let b := Num.C.ofR v
   let e := Num.C.sub (complexExp b) (Num.C.add Num.C.one b)
@@ -36227,24 +36227,24 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem ofNatural_add (m n : Nat) :
+theorem ofNatural_add (m n : Nat) :
     R.eq (natReal (m+n)) (natReal m +ᵣ natReal n) :=
   R.eq_trans (R.ofQ_congr (Q.eq_symm (Q.over_add m n 0))) (Alg.RR.ofQ_add _ _)
 
-private theorem ofNatural_mul (m n : Nat) :
+theorem ofNatural_mul (m n : Nat) :
     R.eq (natReal (m*n)) (natReal m *ᵣ natReal n) :=
   R.eq_trans (R.ofQ_congr (Q.eq_symm (Q.over_mul m n))) (Alg.RR.ofQ_mul _ _)
 
-private theorem naturalReal_nonneg (m : Nat) : R.le R.zero (natReal m) :=
+theorem naturalReal_nonneg (m : Nat) : R.le R.zero (natReal m) :=
   R.ofQ_le_ofQ (Q.over_nonneg _ _)
 
-private def positiveNaturalReal (m : Nat) (hm : 0 < m) : R.Pos (natReal m) :=
+def positiveNaturalReal (m : Nat) (hm : 0 < m) : R.Pos (natReal m) :=
   (R.positive_inv 0).of_le (R.ofQ_le_ofQ (Q.over_le hm))
 
-private def logGridMass (x : R) (m j : Nat) : R :=
+def logGridMass (x : R) (m j : Nat) : R :=
   natReal (m-j) +ᵣ natReal j *ᵣ x
 
-private theorem logGridMass_lower (x δ : R) (hδ : R.le δ R.one) (hx : R.le δ x)
+theorem logGridMass_lower (x δ : R) (hδ : R.le δ R.one) (hx : R.le δ x)
     {m j : Nat} (hj : j ≤ m) :
     R.le (natReal m *ᵣ δ) (logGridMass x m j) := by
   let a := natReal (m-j)
@@ -36260,7 +36260,7 @@ private theorem logGridMass_lower (x δ : R) (hδ : R.le δ R.one) (hx : R.le δ
   exact R.le_congr (R.eq_symm expansion) (R.eq_refl _)
     (R.add_le_add left (R.mul_le_mul_left (naturalReal_nonneg j) hx))
 
-private theorem logGridMass_step (x : R) {m j : Nat} (hj : j < m) :
+theorem logGridMass_step (x : R) {m j : Nat} (hj : j < m) :
     R.eq (logGridMass x m (j+1) -ᵣ logGridMass x m j) (x -ᵣ R.one) := by
   let a := natReal (m-(j+1))
   let b := natReal j
@@ -36282,13 +36282,13 @@ private theorem logGridMass_step (x : R) {m j : Nat} (hj : j < m) :
   exact R.eq_trans g (Alg.proveR [a,b,x]
     ((Alg.e 0+(Alg.e 1+1)*Alg.e 2)-((Alg.e 0+1)+Alg.e 1*Alg.e 2)) (Alg.e 2-1) rfl)
 
-private abbrev logGridSize (x : R) (hx : R.Pos x) : Nat :=
+abbrev logGridSize (x : R) (hx : R.Pos x) : Nat :=
   (2*(R.kbound (x -ᵣ R.one)+1)) * (hx.N+1)
 
-private theorem logGridSize_pos (x : R) (hx : R.Pos x) : 0 < logGridSize x hx :=
+theorem logGridSize_pos (x : R) (hx : R.Pos x) : 0 < logGridSize x hx :=
   Nat.mul_pos (Nat.mul_pos (by decide) (Nat.succ_pos _)) (Nat.succ_pos _)
 
-private theorem logGridMass_control (x : R) (hx : R.Pos x)
+theorem logGridMass_control (x : R) (hx : R.Pos x)
     {j : Nat} (hj : j ≤ logGridSize x hx) :
     R.le (natReal 2 *ᵣ R.abs (x -ᵣ R.one)) (logGridMass x (logGridSize x hx) j) := by
   let b := R.kbound (x -ᵣ R.one)
@@ -36308,7 +36308,7 @@ private theorem logGridMass_control (x : R) (hx : R.Pos x)
   exact R.le_trans upper (R.le_congr scale (R.eq_refl _)
     (logGridMass_lower x c (R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le _))) hx.lower hj))
 
-private def logGridMass_positive (x : R) (hx : R.Pos x)
+def logGridMass_positive (x : R) (hx : R.Pos x)
     {j : Nat} (hj : j ≤ logGridSize x hx) : R.Pos (logGridMass x (logGridSize x hx) j) :=
   ((positiveNaturalReal (logGridSize x hx) (logGridSize_pos x hx)).mul (R.positive_inv hx.N)).of_le
     (logGridMass_lower x _ (R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le _))) hx.lower hj)
@@ -36324,11 +36324,11 @@ local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 local infixl:70 " *ᶜ " => Num.C.mul
 
-private def logGridWeight (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) : R :=
+def logGridWeight (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) : R :=
   let b := logGridMass x (logGridSize x hx) (j+1)
   (x -ᵣ R.one) *ᵣ R.recipPos b (logGridMass_positive x hx (Nat.succ_le_of_lt hj))
 
-private theorem logRatio_small (v b : R) (hb : R.Pos b)
+theorem logRatio_small (v b : R) (hb : R.Pos b)
     (control : R.le (natReal 2 *ᵣ R.abs v) b) :
     R.le (R.abs (v *ᵣ R.recipPos b hb)) traceHalf := by
   let i := R.recipPos b hb
@@ -36342,27 +36342,27 @@ private theorem logRatio_small (v b : R) (hb : R.Pos b)
     (R.abs_mul_le v i)
   exact R.le_trans h (R.le_congr (R.eq_refl _) clean (R.mul_le_mul_right hb.recip_nonneg divided))
 
-private theorem logGridWeight_small (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
+theorem logGridWeight_small (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
     R.le (R.abs (logGridWeight x hx hj)) traceHalf :=
   logRatio_small (x -ᵣ R.one) (logGridMass x (logGridSize x hx) (j+1))
     (logGridMass_positive x hx (Nat.succ_le_of_lt hj)) (logGridMass_control x hx (Nat.succ_le_of_lt hj))
 
-private theorem real_traceDisk_of_abs (x : R) (h : R.le (R.abs x) traceHalf) :
+theorem real_traceDisk_of_abs (x : R) (h : R.le (R.abs x) traceHalf) :
     traceDisk (Num.C.ofR x) :=
   R.le_congr (R.eq_trans (R.square_abs x)
     (Alg.proveR [x] (Alg.e 0*Alg.e 0) (Alg.e 0*Alg.e 0+0*0) rfl))
     (R.eq_refl _) (R.mul_mono h h (R.abs_nonneg _) (R.positive_inv 1).nonneg)
 
-private def logGridStep (x : R) (hx : R.Pos x) (j : Nat) : R :=
+def logGridStep (x : R) (hx : R.Pos x) (j : Nat) : R :=
   if hj : j < logGridSize x hx then
     (localTrace (Num.C.ofR (logGridWeight x hx hj)) (real_traceDisk_of_abs _ (logGridWeight_small x hx hj))).re
   else R.zero
 
-private theorem mulOneMinusReal_re (v : Num.C) (w : R) :
+theorem mulOneMinusReal_re (v : Num.C) (w : R) :
     R.eq (v *ᶜ Num.C.sub Num.C.one (Num.C.ofR w)).re (v.re *ᵣ (R.one -ᵣ w)) :=
   Alg.proveR [v.re,v.im,w] (Alg.e 0*(1-Alg.e 2)-Alg.e 1*(0-0)) (Alg.e 0*(1-Alg.e 2)) rfl
 
-private theorem realExp_trace_factor (w : R) (hw : traceDisk (Num.C.ofR w)) :
+theorem realExp_trace_factor (w : R) (hw : traceDisk (Num.C.ofR w)) :
     R.eq (expReal (localTrace (Num.C.ofR w) hw).re *ᵣ (R.one -ᵣ w)) R.one := by
   let z := Num.C.ofR w
   let d := Num.C.sub Num.C.one z
@@ -36378,7 +36378,7 @@ private theorem realExp_trace_factor (w : R) (hw : traceDisk (Num.C.ofR w)) :
     R.eq_trans (R.eq_symm (mulOneMinusReal_re (complexExp t) w)) prod.1
   exact R.eq_trans (R.mul_congr (complexExp_congr realTrace).1 (R.eq_refl _)) projection
 
-private theorem expTrace_adjacentMass (a b d : R) (hb : R.Pos b) (diff : R.eq (b -ᵣ a) d)
+theorem expTrace_adjacentMass (a b d : R) (hb : R.Pos b) (diff : R.eq (b -ᵣ a) d)
     (hw : traceDisk (Num.C.ofR (d *ᵣ R.recipPos b hb))) :
     R.eq (expReal (localTrace (Num.C.ofR (d *ᵣ R.recipPos b hb)) hw).re *ᵣ a) b := by
   let i := R.recipPos b hb
@@ -36397,7 +36397,7 @@ private theorem expTrace_adjacentMass (a b d : R) (hb : R.Pos b) (diff : R.eq (b
     (R.eq_trans (R.eq_symm (R.mul_assoc _ _ _))
       (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR b)))
 
-private theorem exp_logGridStep (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
+theorem exp_logGridStep (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
     R.eq (expReal (logGridStep x hx j) *ᵣ logGridMass x (logGridSize x hx) j)
       (logGridMass x (logGridSize x hx) (j+1)) := by
   let a := logGridMass x (logGridSize x hx) j
@@ -36416,7 +36416,7 @@ private theorem exp_logGridStep (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGr
 def logPositive (x : R) (hx : R.Pos x) : R :=
   FiniteSpectral.sumReal (logGridStep x hx) (logGridSize x hx)
 
-private theorem exp_logGridPrefix (x : R) (hx : R.Pos x) : ∀ j, j ≤ logGridSize x hx →
+theorem exp_logGridPrefix (x : R) (hx : R.Pos x) : ∀ j, j ≤ logGridSize x hx →
     R.eq (expReal (FiniteSpectral.sumReal (logGridStep x hx) j) *ᵣ natReal (logGridSize x hx))
       (logGridMass x (logGridSize x hx) j)
   | 0, _ =>
@@ -36479,7 +36479,7 @@ theorem logPositive_le_sub_one (a : R) (ha : R.Pos a) :
   exact R.le_congr (Alg.proveR [t] (1+Alg.e 0-1) (Alg.e 0) rfl) (R.eq_refl _)
     (R.add_le_add b (R.le_refl (R.neg R.one)))
 
-private theorem expReal_le_reflect {a b : R} (h : R.le (expReal a) (expReal b)) :
+theorem expReal_le_reflect {a b : R} (h : R.le (expReal a) (expReal b)) :
     R.le a b := by
   have d : R.le (expReal (a -ᵣ b)) R.one :=
     R.le_congr (R.eq_symm (expReal_add a (R.neg b)))
@@ -36500,7 +36500,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def positiveFour : R.Pos (natReal 4) :=
+def positiveFour : R.Pos (natReal 4) :=
   positiveNaturalReal 4 (by decide)
 
 /-- Steps 6–7. The original real threshold holds with the exact logarithm
@@ -36541,10 +36541,10 @@ open Num Riemann
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private def fourTimesPositive (K : R) (hK : R.Pos K) : R.Pos (natReal 4 *ᵣ K) :=
+def fourTimesPositive (K : R) (hK : R.Pos K) : R.Pos (natReal 4 *ᵣ K) :=
   (positiveNaturalReal 4 (by decide)).mul hK
 
-private def atLeastOnePositive (p : R) (hp : R.le R.one p) : R.Pos p :=
+def atLeastOnePositive (p : R) (hp : R.le R.one p) : R.Pos p :=
   (R.positive_inv 0).of_le hp
 
 /-- Step 8. The logarithmic iteration bound follows from the exact
@@ -36621,7 +36621,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem reciprocals_unique (a u : R) (ha : R.Pos a)
+theorem reciprocals_unique (a u : R) (ha : R.Pos a)
     (unit : R.eq (u *ᵣ a) R.one) : R.eq u (R.recipPos a ha) := by
   let i := R.recipPos a ha
   exact R.eq_trans (R.eq_symm (R.mul_one u))
@@ -36629,20 +36629,20 @@ private theorem reciprocals_unique (a u : R) (ha : R.Pos a)
       (R.eq_trans (R.eq_symm (R.mul_assoc _ _ _))
         (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR i))))
 
-private theorem exp_neg_logPositive (x : R) (hx : R.Pos x) :
+theorem exp_neg_logPositive (x : R) (hx : R.Pos x) :
     R.eq (expReal (R.neg (logPositive x hx))) (R.recipPos x hx) :=
   reciprocals_unique x _ hx (R.eq_trans
     (R.mul_congr (R.eq_refl _) (R.eq_symm (exp_logPositive x hx))) (expReal_neg_mul _))
 
-private theorem exp_logPositive_sub (x y : R) (hx : R.Pos x) (hy : R.Pos y) :
+theorem exp_logPositive_sub (x y : R) (hx : R.Pos x) (hy : R.Pos y) :
     R.eq (expReal (logPositive y hy -ᵣ logPositive x hx)) (y *ᵣ R.recipPos x hx) :=
   R.eq_trans (expReal_add _ _) (R.mul_congr (exp_logPositive y hy) (exp_neg_logPositive x hx))
 
-private theorem expIncrement_ge (t : R) : R.le t (expReal t -ᵣ R.one) :=
+theorem expIncrement_ge (t : R) : R.le t (expReal t -ᵣ R.one) :=
   R.le_congr (Alg.proveR [t] (1+Alg.e 0-1) (Alg.e 0) rfl) (R.eq_refl _)
     (R.add_le_add (expReal_add_one_le t) (R.le_refl _))
 
-private theorem halfBaseLe (x h : R) (hx : R.Pos x)
+theorem halfBaseLe (x h : R) (hx : R.Pos x)
     (small : R.le (R.abs h) (R.ofQ (Q.inv 3) *ᵣ x)) :
     R.le (traceHalf *ᵣ x) (x +ᵣ h) := by
   have quarterLe : R.le (R.ofQ (Q.inv 3) *ᵣ x) (traceHalf *ᵣ x) :=
@@ -36652,7 +36652,7 @@ private theorem halfBaseLe (x h : R) (hx : R.Pos x)
   exact R.le_congr (Alg.proveR [x] (Alg.e 0-Alg.k (Q.inv 1)*Alg.e 0)
     (Alg.k (Q.inv 1)*Alg.e 0) rfl) (R.eq_refl _) (R.add_le_add (R.le_refl _) negLe)
 
-private theorem halfBase_recip (x : R) (hx : R.Pos x) (h : R.Pos (traceHalf *ᵣ x)) :
+theorem halfBase_recip (x : R) (hx : R.Pos x) (h : R.Pos (traceHalf *ᵣ x)) :
     R.eq (R.recipPos (traceHalf *ᵣ x) h) (natReal 2 *ᵣ R.recipPos x hx) := by
   let i := R.recipPos x hx
   have e : R.eq ((natReal 2 *ᵣ i) *ᵣ (traceHalf *ᵣ x)) R.one :=
@@ -36660,7 +36660,7 @@ private theorem halfBase_recip (x : R) (hx : R.Pos x) (h : R.Pos (traceHalf *ᵣ
       (Alg.e 1*Alg.e 0) rfl) (R.mul_recipPos x hx)
   exact R.eq_symm (reciprocals_unique _ _ h e)
 
-private theorem log_displacement_le (x h : R) (hx : R.Pos x) (hy : R.Pos (x +ᵣ h))
+theorem log_displacement_le (x h : R) (hx : R.Pos x) (hy : R.Pos (x +ᵣ h))
     (small : R.le (R.abs h) (R.ofQ (Q.inv 3) *ᵣ x)) :
     R.le (R.abs (logPositive (x +ᵣ h) hy -ᵣ logPositive x hx))
       ((natReal 2 *ᵣ R.abs h) *ᵣ R.recipPos x hx) := by
@@ -36752,7 +36752,7 @@ namespace UEF.Riemann
 open Num
 local infixl:70 " *ᵣ " => R.mul
 
-private def reciprocal_positive (x : R) (hx : R.Pos x) : R.Pos (R.recipPos x hx) := by
+def reciprocal_positive (x : R) (hx : R.Pos x) : R.Pos (R.recipPos x hx) := by
   let n := R.kbound x
   let b := natReal (n+1)
   let hb := positiveNaturalReal (n+1) (Nat.succ_pos n)
@@ -36766,10 +36766,10 @@ private def reciprocal_positive (x : R) (hx : R.Pos x) : R.Pos (R.recipPos x hx)
     (R.le_congr (R.eq_symm (reciprocals_unique b y hb one)) (R.eq_refl _)
       (R.recip_le_recip hx hb upper))
 
-private def positiveCommonRadius {a b : R} (ha : R.Pos a) (hb : R.Pos b) : R :=
+def positiveCommonRadius {a b : R} (ha : R.Pos a) (hb : R.Pos b) : R :=
   R.ofQ (Q.inv (ha.N+hb.N))
 
-private theorem positiveCommonRadius_le {a b : R} (ha : R.Pos a) (hb : R.Pos b) :
+theorem positiveCommonRadius_le {a b : R} (ha : R.Pos a) (hb : R.Pos b) :
     R.le (positiveCommonRadius ha hb) a ∧ R.le (positiveCommonRadius ha hb) b :=
   ⟨R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_right _ _))) ha.lower,
     R.le_trans (R.ofQ_le_ofQ (Q.inv_le (Nat.le_add_left _ _))) hb.lower⟩
@@ -36783,29 +36783,29 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def twiceMass (m : R) := natReal 2 *ᵣ m
+def twiceMass (m : R) := natReal 2 *ᵣ m
 
-private def twiceMass_pos (m : R) (hm : R.Pos m) : R.Pos (twiceMass m) :=
+def twiceMass_pos (m : R) (hm : R.Pos m) : R.Pos (twiceMass m) :=
   (positiveNaturalReal 2 (by decide)).mul hm
 
-private def tortoiseArgument (a r : R) (ha : R.Pos a) : R :=
+def tortoiseArgument (a r : R) (ha : R.Pos a) : R :=
   (r -ᵣ a) *ᵣ R.recipPos a ha
 
-private def tortoiseArgument_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+def tortoiseArgument_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     R.Pos (tortoiseArgument a r ha) :=
   hr.mul (reciprocal_positive a ha)
 
-private def tortoiseCoordinate (a r : R) (ha : R.Pos a)
+def tortoiseCoordinate (a r : R) (ha : R.Pos a)
     (hr : R.Pos (tortoiseArgument a r ha)) : R :=
   r +ᵣ a *ᵣ logPositive (tortoiseArgument a r ha) hr
 
-private theorem tortoiseArgument_add (a r h : R) (ha : R.Pos a) :
+theorem tortoiseArgument_add (a r h : R) (ha : R.Pos a) :
     R.eq (tortoiseArgument a (r +ᵣ h) ha)
       (tortoiseArgument a r ha +ᵣ h *ᵣ R.recipPos a ha) :=
   Alg.proveR [r,h,a,R.recipPos a ha] (((Alg.e 0+Alg.e 1)-Alg.e 2)*Alg.e 3)
     ((Alg.e 0-Alg.e 2)*Alg.e 3+Alg.e 1*Alg.e 3) rfl
 
-private theorem tortoiseSlope (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+theorem tortoiseSlope (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     R.eq (r *ᵣ R.recipPos (r -ᵣ a) hr)
       (R.one +ᵣ R.recipPos (tortoiseArgument a r ha) (tortoiseArgument_pos a r ha hr)) := by
   let v := r -ᵣ a
@@ -36822,26 +36822,26 @@ private theorem tortoiseSlope (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     ((Alg.e 0-Alg.e 1)*Alg.e 2+Alg.e 1*Alg.e 2) rfl)
     (R.add_congr (R.mul_recipPos v hr) reciprocal)
 
-private def outsideRadius_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R.Pos r :=
+def outsideRadius_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R.Pos r :=
   hr.of_le (R.le_congr (R.eq_refl _) (R.add_zero _)
     (R.add_le_add (R.le_refl _) (R.le_congr (R.eq_refl _) R.neg_zero (R.neg_le_neg ha.nonneg))))
 
-private def tortoiseMetric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R :=
+def tortoiseMetric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) : R :=
   R.one -ᵣ a *ᵣ R.recipPos r (outsideRadius_pos a r ha hr)
 
-private theorem tortoiseMetric_eq (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+theorem tortoiseMetric_eq (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     R.eq (tortoiseMetric a r ha hr) ((r -ᵣ a) *ᵣ R.recipPos r (outsideRadius_pos a r ha hr)) := by
   let k := R.recipPos r (outsideRadius_pos a r ha hr)
   exact R.eq_trans (R.add_congr (R.eq_symm (R.mul_recipPos r _)) (R.eq_refl _))
     (Alg.proveR [a,r,k] (Alg.e 1*Alg.e 2-Alg.e 0*Alg.e 2)
       ((Alg.e 1-Alg.e 0)*Alg.e 2) rfl)
 
-private def tortoiseMetric_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+def tortoiseMetric_pos (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     R.Pos (tortoiseMetric a r ha hr) :=
   (hr.mul (reciprocal_positive r (outsideRadius_pos a r ha hr))).of_le
     (R.le_of_eq (R.eq_symm (tortoiseMetric_eq a r ha hr)))
 
-private theorem tortoiseSlope_metric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
+theorem tortoiseSlope_metric (a r : R) (ha : R.Pos a) (hr : R.Pos (r -ᵣ a)) :
     R.eq (r *ᵣ R.recipPos (r -ᵣ a) hr) (R.recipPos (tortoiseMetric a r ha hr) (tortoiseMetric_pos a r ha hr)) := by
   let b := r -ᵣ a
   let j := R.recipPos b hr
@@ -36944,7 +36944,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private abbrev naturalLog (n : Nat) : R := logNatSucc (n-1)
+abbrev naturalLog (n : Nat) : R := logNatSucc (n-1)
 
 /-- The integer logarithm and the positive-real logarithm agree
     exactly on every positive integer. -/
@@ -36955,7 +36955,7 @@ theorem naturalLog_eq_logPositive (n : Nat) (hn : 0 < n) :
     Eq.mp (congrArg (fun k => R.eq (expReal (naturalLog n)) (natReal k)) (NaturalArithmetic.sub_add hn)) v
   exact expReal_injective (R.eq_trans eqn (R.eq_symm (exp_logPositive _ _)))
 
-private theorem naturalLog_additive (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
+theorem naturalLog_additive (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
     R.eq (naturalLog (m*n)) (naturalLog m +ᵣ naturalLog n) := by
   let a := m-1
   let b := n-1
@@ -36967,7 +36967,7 @@ private theorem naturalLog_additive (m n : Nat) (hm : 0 < m) (hn : 0 < n) :
   exact Eq.mp (congrArg (fun k => R.eq (logNatSucc k) (naturalLog m +ᵣ naturalLog n)) moved)
     (logNatSucc_mul a b)
 
-private theorem naturalLog_increasing (m n : Nat) (hm : 0 < m) (order : m ≤ n) :
+theorem naturalLog_increasing (m n : Nat) (hm : 0 < m) (order : m ≤ n) :
     R.le (naturalLog m) (naturalLog n) := by
   have hn := Nat.lt_of_lt_of_le hm order
   have left : (m-1)+1 ≤ n :=
@@ -36976,7 +36976,7 @@ private theorem naturalLog_increasing (m n : Nat) (hm : 0 < m) (order : m ≤ n)
     Eq.mp (congrArg (fun k => (m-1)+1 ≤ k) (NaturalArithmetic.sub_add hn).symm) left
   exact logNatSucc_mono (Nat.le_of_succ_le_succ h)
 
-private theorem additiveAtNaturalPowers (g : Nat → R)
+theorem additiveAtNaturalPowers (g : Nat → R)
     (one : R.eq (g 1) R.zero)
     (add : ∀ m n, 0 < m → 0 < n → R.eq (g (m*n)) (g m +ᵣ g n))
     (n : Nat) (hn : 0 < n) :
@@ -36990,7 +36990,7 @@ private theorem additiveAtNaturalPowers (g : Nat → R)
         ((Alg.e 0+1)*Alg.e 1) rfl)
         (R.mul_congr (R.eq_symm (ofNatural_add k 1)) (R.eq_refl _))))
 
-private theorem uniformNaturalMultiples_le_zero (d C : R)
+theorem uniformNaturalMultiples_le_zero (d C : R)
     (uniform : ∀ k, R.le (natReal (k+1) *ᵣ d) C) : R.le d R.zero := by
   have bound (k : Nat) : R.le d (C *ᵣ R.ofQ (Q.inv k)) := by
     let q := R.ofQ (Q.inv k)
@@ -37004,7 +37004,7 @@ private theorem uniformNaturalMultiples_le_zero (d C : R)
     exact R.le_congr e (R.eq_refl _) (R.mul_le_mul_right (R.positive_inv k).nonneg (uniform k))
   exact (reciprocal_tends_zero.const_mul_zero C).upper_of_le bound
 
-private theorem logSandwich (g : Nat → R)
+theorem logSandwich (g : Nat → R)
     (gOne : R.eq (g 1) R.zero)
     (gAdd : ∀ m n, 0 < m → 0 < n → R.eq (g (m*n)) (g m +ᵣ g n))
     (gMono : ∀ m n, 0 < m → m ≤ n → R.le (g m) (g n))
@@ -37020,7 +37020,7 @@ private theorem logSandwich (g : Nat → R)
   have U := gMono (n^k) (2^(d+1)) (Nat.pow_pos hn) (Nat.le_of_lt h.2)
   exact ⟨R.le_congr (A d) B L, R.le_congr B (A (d+1)) U⟩
 
-private theorem crossSandwichBounds (p q a b L l K : R)
+theorem crossSandwichBounds (p q a b L l K : R)
     (step : R.eq l (L +ᵣ R.one)) (az : R.le R.zero a) (bz : R.le R.zero b)
     (gpLo : R.le (L *ᵣ a) (K *ᵣ p)) (gpHi : R.le (K *ᵣ p) (l *ᵣ a))
     (qLo : R.le (L *ᵣ b) (K *ᵣ q)) (qHi : R.le (K *ᵣ q) (l *ᵣ b)) :
@@ -37043,7 +37043,7 @@ private theorem crossSandwichBounds (p q a b L l K : R)
       R.le_congr (Alg.proveR [K,p,q,a,b] ((Alg.e 0*Alg.e 2)*Alg.e 3-(Alg.e 0*Alg.e 1)*Alg.e 4)
         (Alg.e 0*(-(Alg.e 1*Alg.e 4-Alg.e 3*Alg.e 2))) rfl) lower left⟩
 
-private theorem realEquality_of_zero_difference (x y : R) (h : R.eq (x -ᵣ y) R.zero) :
+theorem realEquality_of_zero_difference (x y : R) (h : R.eq (x -ᵣ y) R.zero) :
     R.eq x y :=
   Alg.eq_of_sub Alg.RR h
 
@@ -37092,7 +37092,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def expReal_positive (x : R) : R.Pos (expReal x) := by
+def expReal_positive (x : R) : R.Pos (expReal x) := by
   let w := expReal (R.neg x)
   let n := R.kbound w
   let K := natReal (n+1)
@@ -37110,12 +37110,12 @@ private def expReal_positive (x : R) : R.Pos (expReal x) := by
   exact (R.positive_inv n).of_le (R.le_congr (Alg.one_mul Alg.RR _) eqn
     (R.mul_le_mul_right (R.positive_inv n).nonneg lower))
 
-private theorem logPositive_mono {a b : R} (ha : R.Pos a) (hb : R.Pos b) (h : R.le a b) :
+theorem logPositive_mono {a b : R} (ha : R.Pos a) (hb : R.Pos b) (h : R.le a b) :
     R.le (logPositive a ha) (logPositive b hb) :=
   expReal_le_reflect (R.le_congr (R.eq_symm (exp_logPositive a ha))
     (R.eq_symm (exp_logPositive b hb)) h)
 
-private def expIncrement_positive_argument (x : R) (h : R.Pos (expReal x -ᵣ R.one)) : R.Pos x := by
+def expIncrement_positive_argument (x : R) (h : R.Pos (expReal x -ᵣ R.one)) : R.Pos x := by
   let E := expReal x
   let he := expReal_positive x
   let i := R.recipPos E he
@@ -37141,7 +37141,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem positiveWeight_antitone (u : Nat → R)
+theorem positiveWeight_antitone (u : Nat → R)
     (step : ∀ n, 0 < n → R.Pos (u n -ᵣ u (n+1))) {m n : Nat} (hm : 0 < m) (h : m ≤ n) :
     R.le (u n) (u m) := by
   induction h with
@@ -37151,7 +37151,7 @@ private theorem positiveWeight_antitone (u : Nat → R)
       (R.le_iff_sub_nonneg _ _).mpr (step n (Nat.lt_of_lt_of_le hm h)).nonneg
     exact R.le_trans order ih
 
-private def naturalRealPower (n : Nat) (t : R) : R :=
+def naturalRealPower (n : Nat) (t : R) : R :=
   expReal (t *ᵣ naturalLog n)
 
 /-- A positive, strictly decreasing multiplicative weight on the
@@ -37236,7 +37236,7 @@ local infixl:65 " +ᵣ " => R.add
 local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
-private def laplaceRate (a t : R) : Num.C :=
+def laplaceRate (a t : R) : Num.C :=
   ⟨R.neg a,t⟩
 
 /-- The real part of the complex kernel is the damped real part of
@@ -37258,20 +37258,20 @@ theorem laplaceExp_real_factor (a t x : R) :
     (R.add_congr (R.eq_refl _) (R.neg_congr (R.mul_congr (complexExp_ofR_real f) (R.eq_refl _))))
     (Alg.proveR [v.re,w.re,w.im] (Alg.e 0*Alg.e 1-0*Alg.e 2) (Alg.e 0*Alg.e 1) rfl))
 
-private theorem laplaceRate_normSq (a t : R) :
+theorem laplaceRate_normSq (a t : R) :
     R.eq (Num.C.normSq (laplaceRate a t)) (a *ᵣ a +ᵣ t *ᵣ t) :=
   Alg.proveR [a,t] ((-Alg.e 0)*(-Alg.e 0)+Alg.e 1*Alg.e 1)
     (Alg.e 0*Alg.e 0+Alg.e 1*Alg.e 1) rfl
 
-private def laplaceDen_pos (a t : R) (ha : R.Pos a) :
+def laplaceDen_pos (a t : R) (ha : R.Pos a) :
     R.Pos (a *ᵣ a +ᵣ t *ᵣ t) :=
   (ha.mul ha).add_nonneg (R.sq_nonneg t)
 
-private def laplaceRate_apart (a t : R) (ha : R.Pos a) :
+def laplaceRate_apart (a t : R) (ha : R.Pos a) :
     Num.C.Apart (laplaceRate a t) :=
   (laplaceDen_pos a t ha).of_le (R.le_of_eq (R.eq_symm (laplaceRate_normSq a t)))
 
-private theorem laplaceExp_gap (a t : R) (ha : R.Pos a) :
+theorem laplaceExp_gap (a t : R) (ha : R.Pos a) :
     Nonempty (R.Pos (R.one -ᵣ Num.C.normSq (complexExp (laplaceRate a t)))) := by
   let c := laplaceRate a t
   let x := a +ᵣ a
@@ -37282,7 +37282,7 @@ private theorem laplaceExp_gap (a t : R) (ha : R.Pos a) :
   exact ⟨(expReal_neg_gap pos).of_le
     (R.le_of_eq (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_symm same))))⟩
 
-private theorem exp_at_natural_times (c : Num.C) : ∀ n,
+theorem exp_at_natural_times (c : Num.C) : ∀ n,
     complexExp (c *ᶜ CyclicModes.count n) ≃ᶜ CyclicModes.power (complexExp c) n
   | 0 =>
     Num.C.eq_trans (complexExp_congr (Alg.proveComplex [c] (Alg.e 0*0) 0 rfl)) complexExp_zero
@@ -37298,7 +37298,7 @@ private theorem exp_at_natural_times (c : Num.C) : ∀ n,
     exact Num.C.eq_trans (complexExp_congr adv)
       (Num.C.eq_trans (complexExp_add _ _) (Num.C.mul_congr (exp_at_natural_times c n) (Num.C.eq_refl w)))
 
-private theorem laplaceExp_tendsZero (a t : R) (ha : R.Pos a) :
+theorem laplaceExp_tendsZero (a t : R) (ha : R.Pos a) :
     Num.C.SequenceLimit (fun n => complexExp (laplaceRate a t *ᶜ CyclicModes.count n)) Num.C.zero := by
   obtain ⟨gap⟩ := laplaceExp_gap a t ha
   exact (power_tends_zero _ gap).congr
@@ -37311,7 +37311,7 @@ def laplacePrimitive (a t : R) (ha : R.Pos a) (x : R) : Num.C :=
   Num.C.recip c (laplaceRate_apart a t ha) *ᶜ
     (complexExp (c *ᶜ Num.C.ofR x) -ᶜ Num.C.one)
 
-private theorem laplacePrimitive_real_at_infinity (a t : R) (ha : R.Pos a) :
+theorem laplacePrimitive_real_at_infinity (a t : R) (ha : R.Pos a) :
     R.eq (Num.C.neg (Num.C.recip (laplaceRate a t) (laplaceRate_apart a t ha))).re
       (a *ᵣ R.recipPos (a *ᵣ a +ᵣ t *ᵣ t) (laplaceDen_pos a t ha)) := by
   let c := laplaceRate a t
@@ -37351,11 +37351,11 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem coordinateNorm_ofReal (h : R) :
+theorem coordinateNorm_ofReal (h : R) :
     R.eq (Num.C.coordinateNorm (Num.C.ofR h)) (R.abs h) :=
   R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
 
-private theorem dampedExp_norm_le_two (a t x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+theorem dampedExp_norm_le_two (a t x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
     R.le (Num.C.coordinateNorm (complexExp (laplaceRate a t *ᶜ Num.C.ofR x))) (natReal 2) := by
   let c := laplaceRate a t *ᶜ Num.C.ofR x
   let u := complexExp c
@@ -37375,7 +37375,7 @@ private theorem dampedExp_norm_le_two (a t x : R) (ha : R.le R.zero a) (hx : R.l
   exact R.le_congr (R.eq_refl _) (Alg.proveR [] (1+1) 2 rfl)
     (R.add_le_add (component u.re (re_square_le_normSq u)) (component u.im (im_square_le_normSq u)))
 
-private theorem laplace_primitive_step_algebra (c : Num.C) (hc : Num.C.Apart c) (x h : R) :
+theorem laplace_primitive_step_algebra (c : Num.C) (hc : Num.C.Apart c) (x h : R) :
     let j := Num.C.recip c hc
     let e := complexExp (c *ᶜ Num.C.ofR x)
     let v := c *ᶜ Num.C.ofR h
@@ -37458,7 +37458,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem cumulativeSum_error (u term : Nat → Num.C) (D : R)
+theorem cumulativeSum_error (u term : Nat → Num.C) (D : R)
     (start : u 0 ≃ᶜ Num.C.zero)
     (step : ∀ k, R.le (Num.C.coordinateNorm (u (k+1) -ᶜ u k -ᶜ term k)) D) :
     ∀ n, R.le (Num.C.coordinateNorm (u n -ᶜ CyclicModes.sum term n)) (natReal n *ᵣ D)
@@ -37486,9 +37486,9 @@ private theorem cumulativeSum_error (u term : Nat → Num.C) (D : R)
     exact R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
       (Num.C.coordinateNorm_add_le _ _)) (R.le_congr (R.eq_refl _) square limit)
 
-private abbrev laplaceMesh (T : R) (n : Nat) : R := T *ᵣ R.ofQ (Q.inv n)
+abbrev laplaceMesh (T : R) (n : Nat) : R := T *ᵣ R.ofQ (Q.inv n)
 
-private def laplaceTerm (a t : R) (T : R) (n j : Nat) : Num.C :=
+def laplaceTerm (a t : R) (T : R) (n j : Nat) : Num.C :=
   let h := laplaceMesh T n
   Num.C.ofR h *ᶜ complexExp (laplaceRate a t *ᶜ Num.C.ofR (natReal j *ᵣ h))
 
@@ -37496,7 +37496,7 @@ private def laplaceTerm (a t : R) (T : R) (n j : Nat) : Num.C :=
 def laplaceRiemannSum (a t T : R) (n : Nat) : Num.C :=
   CyclicModes.sum (laplaceTerm a t T n) (n+1)
 
-private def laplaceRealTerm (a t T : R) (n j : Nat) : R :=
+def laplaceRealTerm (a t T : R) (n j : Nat) : R :=
   let h := laplaceMesh T n
   let x := natReal j *ᵣ h
   h *ᵣ (expReal (R.neg a *ᵣ x) *ᵣ (complexExp (⟨R.zero,t *ᵣ x⟩ : Num.C)).re)
@@ -37506,7 +37506,7 @@ private def laplaceRealTerm (a t T : R) (n j : Nat) : R :=
 def laplaceRealRiemannSum (a t T : R) (n : Nat) : R :=
   FiniteSpectral.sumReal (laplaceRealTerm a t T n) (n+1)
 
-private theorem laplaceTerm_re (a t T : R) (n j : Nat) :
+theorem laplaceTerm_re (a t T : R) (n j : Nat) :
     R.eq (laplaceTerm a t T n j).re (laplaceRealTerm a t T n j) := by
   let h := laplaceMesh T n
   let x := natReal j *ᵣ h
@@ -37515,7 +37515,7 @@ private theorem laplaceTerm_re (a t T : R) (n j : Nat) :
     Alg.proveR [h,u.re,u.im] (Alg.e 0*Alg.e 1-0*Alg.e 2) (Alg.e 0*Alg.e 1) rfl
   exact R.eq_trans term (R.mul_congr (R.eq_refl _) (laplaceExp_real_factor a t x))
 
-private theorem laplaceRiemannSum_re (a t T : R) (n : Nat) :
+theorem laplaceRiemannSum_re (a t T : R) (n : Nat) :
     R.eq (laplaceRiemannSum a t T n).re (laplaceRealRiemannSum a t T n) := by
   have atCount (k : Nat) : R.eq (CyclicModes.sum (laplaceTerm a t T n) k).re
       (FiniteSpectral.sumReal (laplaceRealTerm a t T n) k) := by
@@ -37524,7 +37524,7 @@ private theorem laplaceRiemannSum_re (a t T : R) (n : Nat) :
     | succ k ih => exact R.add_congr ih (laplaceTerm_re a t T n k)
   exact atCount (n+1)
 
-private theorem laplacePrimitive_zero (a t : R) (ha : R.Pos a) :
+theorem laplacePrimitive_zero (a t : R) (ha : R.Pos a) :
     laplacePrimitive a t ha R.zero ≃ᶜ Num.C.zero := by
   let c := laplaceRate a t
   let j := Num.C.recip c (laplaceRate_apart a t ha)
@@ -37533,19 +37533,19 @@ private theorem laplacePrimitive_zero (a t : R) (ha : R.Pos a) :
   exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl j) (Num.C.add_congr q (Num.C.eq_refl _)))
     (Alg.proveComplex [j] (Alg.e 0*(1-1)) 0 rfl)
 
-private theorem laplacePrimitive_congr (a t : R) (ha : R.Pos a) {x y : R} (h : R.eq x y) :
+theorem laplacePrimitive_congr (a t : R) (ha : R.Pos a) {x y : R} (h : R.eq x y) :
     laplacePrimitive a t ha x ≃ᶜ laplacePrimitive a t ha y :=
   Num.C.mul_congr (Num.C.eq_refl _) (Num.C.add_congr
     (complexExp_congr (Num.C.mul_congr (Num.C.eq_refl _) ⟨h,R.eq_refl _⟩)) (Num.C.eq_refl _))
 
-private theorem laplaceMesh_endpoint (T : R) (n : Nat) :
+theorem laplaceMesh_endpoint (T : R) (n : Nat) :
     R.eq (natReal (n+1) *ᵣ laplaceMesh T n) T :=
   R.eq_trans (Alg.proveR [natReal (n+1),T,R.ofQ (Q.inv n)]
     (Alg.e 0*(Alg.e 1*Alg.e 2)) (Alg.e 1*(Alg.e 2*Alg.e 0)) rfl)
     (R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
       (R.ofQ_congr (Q.inv_mul_over n)))) (R.mul_one _))
 
-private theorem laplaceMesh_error (a t T : R) (ha : R.Pos a) (hT : R.le R.zero T)
+theorem laplaceMesh_error (a t T : R) (ha : R.Pos a) (hT : R.le R.zero T)
     (n : Nat)
     (small : R.le (Num.C.coordinateNorm (laplaceRate a t *ᶜ Num.C.ofR (laplaceMesh T n))) traceHalf) :
     let c := laplaceRate a t
@@ -37665,7 +37665,7 @@ local infixl:70 " *ᶜ " => Num.C.mul
 local infixl:65 " +ᵣ " => R.add
 local infixl:70 " *ᵣ " => R.mul
 
-private theorem dampedExp_abs_real (a t x : R) :
+theorem dampedExp_abs_real (a t x : R) :
     R.le (R.abs (complexExp (laplaceRate a t *ᶜ Num.C.ofR x)).re)
       (expReal (R.neg (a *ᵣ x))) := by
   let c := laplaceRate a t *ᶜ Num.C.ofR x
@@ -37680,11 +37680,11 @@ private theorem dampedExp_abs_real (a t x : R) :
   exact R.le_of_square_le_square (R.abs_nonneg _) (complexExp_ofR_nonneg v)
     (R.le_congr (R.eq_symm (R.square_abs _)) square (re_square_le_normSq u))
 
-private def positiveLaplaceEnvelopeDen (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+def positiveLaplaceEnvelopeDen (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
     R.Pos (R.one +ᵣ traceHalf *ᵣ (a *ᵣ x)) :=
   (R.positive_inv 0).add_nonneg (R.mul_nonneg (R.positive_inv 1).nonneg (R.mul_nonneg ha hx))
 
-private theorem expNeg_halfSquare_bound (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
+theorem expNeg_halfSquare_bound (a x : R) (ha : R.le R.zero a) (hx : R.le R.zero x) :
     let d := R.one +ᵣ traceHalf *ᵣ (a *ᵣ x)
     let v := R.recipPos d (positiveLaplaceEnvelopeDen a x ha hx)
     R.le (expReal (R.neg (a *ᵣ x))) (v *ᵣ v) := by
@@ -37728,10 +37728,10 @@ local infixl:65 " -ᵣ " => R.sub
 local infixl:70 " *ᵣ " => R.mul
 
 /-- The existing scalar kernel evaluated by the exact factorial-series exponential. -/
-private def exactKernelExponential : KernelExponential :=
+def exactKernelExponential : KernelExponential :=
   ⟨expReal, fun h => expReal_congr h, complexExp_zero.1⟩
 
-private abbrev exactKernel (x : R) : R :=
+abbrev exactKernel (x : R) : R :=
   K exactKernelExponential x
 
 theorem K_zero_exact : R.eq (exactKernel R.zero) R.one :=
@@ -37753,30 +37753,30 @@ theorem strong_continuity_kernel_exact (s : R) :
       (natReal 2 *ᵣ (R.one -ᵣ expReal (R.neg (R.abs s *ᵣ R.ofQ (S6.fr 1 2))))) :=
   strong_continuity_kernel exactKernelExponential s
 
-private def phaseArgument (t x : R) : Num.C :=
+def phaseArgument (t x : R) : Num.C :=
   ⟨R.zero, t *ᵣ x⟩
 
-private def phaseValue (t x : R) : Num.C := complexExp (phaseArgument t x)
+def phaseValue (t x : R) : Num.C := complexExp (phaseArgument t x)
 
-private theorem phaseArgument_difference (t x y : R) :
+theorem phaseArgument_difference (t x y : R) :
     phaseArgument t (x -ᵣ y) ≃ᶜ phaseArgument t x +ᶜ Num.C.conj (phaseArgument t y) :=
   ⟨Alg.proveR [] 0 (0+0) rfl,
     Alg.proveR [t,x,y] (Alg.e 0*(Alg.e 1-Alg.e 2))
       (Alg.e 0*Alg.e 1+-(Alg.e 0*Alg.e 2)) rfl⟩
 
-private def exactPhase (t : R) : Phase :=
+def exactPhase (t : R) : Phase :=
   ⟨phaseValue t, fun x y =>
     Num.C.eq_trans (complexExp_congr (phaseArgument_difference t x y))
       (Num.C.eq_trans (complexExp_add _ _)
         (Num.C.mul_congr (Num.C.eq_refl _) (complexExp_conj _)))⟩
 
-private def extendFinite {A : Type} (n : Nat) (zero : A) (f : Fin n → A) (i : Nat) : A :=
+def extendFinite {A : Type} (n : Nat) (zero : A) (f : Fin n → A) (i : Nat) : A :=
   if h : i < n then f ⟨i,h⟩ else zero
 
-private def sumFinite (n : Nat) (f : Fin n → Num.C) : Num.C :=
+def sumFinite (n : Nat) (f : Fin n → Num.C) : Num.C :=
   CyclicModes.sum (extendFinite n Num.C.zero f) n
 
-private theorem sumFinite_extend (n : Nat) (f : Fin n → Num.C) (g : Nat → Num.C)
+theorem sumFinite_extend (n : Nat) (f : Fin n → Num.C) (g : Nat → Num.C)
     (h : ∀ i (hi : i < n), f ⟨i,hi⟩ ≃ᶜ g i) :
     sumFinite n f ≃ᶜ CyclicModes.sum g n := by
   unfold sumFinite
@@ -37785,7 +37785,7 @@ private theorem sumFinite_extend (n : Nat) (f : Fin n → Num.C) (g : Nat → Nu
   rw [show extendFinite n Num.C.zero f i = f ⟨i,hi⟩ from dif_pos hi]
   exact h i hi
 
-private theorem gram_eq_normSq_fin (χ : Phase) (n : Nat) (c : Fin n → Num.C) (x : Fin n → R) :
+theorem gram_eq_normSq_fin (χ : Phase) (n : Nat) (c : Fin n → Num.C) (x : Fin n → R) :
     sumFinite n (fun i => sumFinite n (fun j =>
       (c i *ᶜ Num.C.conj (c j)) *ᶜ χ.value (x i -ᵣ x j))) ≃ᶜ
     Num.C.ofR (Num.C.normSq (sumFinite n (fun i => c i *ᶜ χ.value (x i)))) := by
@@ -37927,14 +37927,14 @@ namespace UEF
 
 open Num
 
-private def medianAxisAt (v m t : Q) : Q :=
+def medianAxisAt (v m t : Q) : Q :=
   Q.add (Q.mul (Q.sub Q.one t) v) (Q.mul t m)
 
-private theorem medianAxis_center (v m : Q) :
+theorem medianAxis_center (v m : Q) :
     Q.eq (medianAxisAt v m (S6.fr 2 3)) (Q.add (Q.mul (S6.fr 1 3) v) (Q.mul (S6.fr 2 3) m)) := by
   exact Q.add_congr (Q.mul_congr (by decide) (Q.eq_refl _)) (Q.eq_refl _)
 
-private theorem medianAxis_legs (v m o : Q) (through : Q.eq (medianAxisAt v m (S6.fr 2 3)) o)
+theorem medianAxis_legs (v m o : Q) (through : Q.eq (medianAxisAt v m (S6.fr 2 3)) o)
     (t : Q) :
     Q.eq (medianAxisAt v m (Q.mul (S6.fr 2 3) t)) (medianAxisAt v o t) ∧
     Q.eq (medianAxisAt v m (Q.add (S6.fr 2 3) (Q.mul (S6.fr 1 3) t))) (medianAxisAt o m t) := by
@@ -38020,28 +38020,28 @@ namespace UEF
 
 open Num
 
-private abbrev ExactLocus := Q × Q
-private def locusEq (p q : ExactLocus) : Prop := Q.eq p.1 q.1 ∧ Q.eq p.2 q.2
+abbrev ExactLocus := Q × Q
+def locusEq (p q : ExactLocus) : Prop := Q.eq p.1 q.1 ∧ Q.eq p.2 q.2
 
 /-- The manuscript's doubled coordinates, computed by the three full medians. -/
-private def exactSeedLocus (i : Point) : ExactLocus :=
+def exactSeedLocus (i : Point) : ExactLocus :=
   let x := doubledP i
   let y := doubledQ i
   (Q.ofZ ⟨x.toNat, (-x).toNat⟩, Q.ofZ ⟨y.toNat, (-y).toNat⟩)
 
-private def locusDistanceSq (a b : ExactLocus) : Q :=
+def locusDistanceSq (a b : ExactLocus) : Q :=
   let x := Q.sub a.1 b.1
   let y := Q.sub a.2 b.2
   Q.add (Q.sub (Q.mul x x) (Q.mul x y)) (Q.mul y y)
 
-private theorem locusDistance_congr {a a' b b' : ExactLocus}
+theorem locusDistance_congr {a a' b b' : ExactLocus}
     (ha : locusEq a a') (hb : locusEq b b') :
     Q.eq (locusDistanceSq a b) (locusDistanceSq a' b') := by
   have hx := Q.sub_congr ha.1 hb.1
   have hy := Q.sub_congr ha.2 hb.2
   exact Q.add_congr (Q.sub_congr (Q.mul_congr hx hx) (Q.mul_congr hx hy)) (Q.mul_congr hy hy)
 
-private theorem six_cancel {a b : Q}
+theorem six_cancel {a b : Q}
     (h : Q.eq (Q.mul (Q.over 6 0) a) (Q.mul (Q.over 6 0) b)) : Q.eq a b := by
   let inv := Q.inv 5
   have cancels (t : Q) : Q.eq (Q.mul inv (Q.mul (Q.over 6 0) t)) t :=
@@ -38050,7 +38050,7 @@ private theorem six_cancel {a b : Q}
   exact Q.eq_trans (Q.eq_symm (cancels a)) (Q.eq_trans (Q.mul_congr (Q.eq_refl _) h) (cancels b))
 
 set_option maxHeartbeats 1400000 in
-private theorem distances_determine_locus (a b : ExactLocus)
+theorem distances_determine_locus (a b : ExactLocus)
     (ha : Q.eq (locusDistanceSq a (exactSeedLocus A)) (locusDistanceSq b (exactSeedLocus A)))
     (hb : Q.eq (locusDistanceSq a (exactSeedLocus B)) (locusDistanceSq b (exactSeedLocus B)))
     (hc : Q.eq (locusDistanceSq a (exactSeedLocus C)) (locusDistanceSq b (exactSeedLocus C))) :
@@ -38087,10 +38087,10 @@ private theorem distances_determine_locus (a b : ExactLocus)
 
 /-- One geometric channel for each of the seven points: its displacement
     from the locus constructed by the three full medians. -/
-private def geometricChannel (points : Point → ExactLocus) (i : Point) : Q :=
+def geometricChannel (points : Point → ExactLocus) (i : Point) : Q :=
   locusDistanceSq (points i) (exactSeedLocus i)
 
-private theorem exactSeed_distances :
+theorem exactSeed_distances :
     ∀ i j : Point, Q.eq (locusDistanceSq (exactSeedLocus i) (exactSeedLocus j))
       (Q.ofZ ⟨(squaredDistance i j).toNat, (-(squaredDistance i j)).toNat⟩) := by decide
 
@@ -38122,360 +38122,2165 @@ theorem seven_geometric_channels_at_every_event {Event : Type u}
 
 end UEF
 
-/-! ## The nest: every level is the same seven, from the three points
+/-! ## The triangle first: the complete volume, in exact integers
 
-Everything in this section is generated from the three equidistant vertices
-`coordinate A`, `coordinate B` and `coordinate C`. The midpoints of one triangle are the
-corners of the next triangle in, and the corners of one triangle are the midpoints of
-the next triangle out. The nest goes in and out without end. Every level balances on
-the one center, every level is closed by the 120° turn, and every point of every level
-sits on the three medians. -/
+Everything in this section is computed from the three equidistant vertices in the integer
+120° coordinates `doubledP`, `doubledQ`: A = (2, 0), B = (0, 2), C = (−2, −2), with the three
+midpoints and the center generated from them. Every statement is checked by exact integer
+arithmetic, with no hypotheses. -/
 
-namespace UEF
+namespace UEF.TriangleFirst
 
-/-- A triangle, given by its three corners. -/
-abbrev NestCorners := Coordinate × Coordinate × Coordinate
+/-- The seven loci by number: the center O = 0, the vertices A = 1, B = 2, C = 3, and the
+    midpoints Ma = 4, Mb = 5, Mc = 6. -/
+def O : Point := ⟨0, by decide⟩
+def A : Point := ⟨1, by decide⟩
+def B : Point := ⟨2, by decide⟩
+def C : Point := ⟨3, by decide⟩
+def Ma : Point := ⟨4, by decide⟩
+def Mb : Point := ⟨5, by decide⟩
+def Mc : Point := ⟨6, by decide⟩
 
-/-- The starting triangle: the three equidistant vertices. -/
-def nestSeed : NestCorners := (coordinate A, coordinate B, coordinate C)
+/-! ### Points of the integer lattice -/
 
-/-- The corner of the next triangle out that sits opposite `a`. -/
-def nestReflect (a b c : Coordinate) : Coordinate := (b.1 + c.1 - a.1, b.2 + c.2 - a.2)
+abbrev LPt := Int × Int
 
-/-- The next triangle in: its corners are the three midpoints. -/
-def nestInward (t : NestCorners) : NestCorners :=
-  (midpoint t.2.1 t.2.2, midpoint t.2.2 t.1, midpoint t.1 t.2.1)
+/-- The seven loci in the integer 120° coordinates. -/
+def lpt (i : Point) : LPt := (doubledP i, doubledQ i)
+def ladd (p q : LPt) : LPt := (p.1 + q.1, p.2 + q.2)
+def lsub (p q : LPt) : LPt := (p.1 - q.1, p.2 - q.2)
+def lsc (s : Int) (p : LPt) : LPt := (s * p.1, s * p.2)
+/-- The 120° turn. -/
+def lrot (p : LPt) : LPt := (-p.2, p.1 - p.2)
+/-- The squared length in the 120° coordinates. -/
+def lsq (p : LPt) : Int := p.1 * p.1 - p.1 * p.2 + p.2 * p.2
 
-/-- The next triangle out: its midpoints are the three corners. -/
-def nestOutward (t : NestCorners) : NestCorners :=
-  (nestReflect t.1 t.2.1 t.2.2, nestReflect t.2.1 t.2.2 t.1, nestReflect t.2.2 t.1 t.2.1)
+theorem lsq_is_squaredDistance :
+    ∀ i j : Point, lsq (lsub (lpt i) (lpt j)) = squaredDistance i j := by decide +kernel
 
-/-- The midpoints of the next triangle out are the corners of this one. -/
-theorem nest_inward_outward (t : NestCorners) : nestInward (nestOutward t) = t := by
-  obtain ⟨a, b, c⟩ := t
-  refine Prod.ext (Prod.ext ?_ ?_) (Prod.ext (Prod.ext ?_ ?_) (Prod.ext ?_ ?_)) <;>
-    simp only [nestInward, nestOutward, nestReflect, midpoint] <;> grind only
+/-- The four squared lengths of the triangle: side, vertex to center, center to midpoint,
+    and the full median. -/
+theorem seed_twelve_four_one_nine :
+    squaredDistance A B = 12 ∧ squaredDistance O A = 4 ∧
+      squaredDistance O Ma = 1 ∧ squaredDistance A Ma = 9 := by decide +kernel
 
-/-- The corners of this triangle are the midpoints of the next triangle out. -/
-theorem nest_outward_inward (t : NestCorners) : nestOutward (nestInward t) = t := by
-  obtain ⟨a, b, c⟩ := t
-  refine Prod.ext (Prod.ext ?_ ?_) (Prod.ext (Prod.ext ?_ ?_) (Prod.ext ?_ ?_)) <;>
-    simp only [nestInward, nestOutward, nestReflect, midpoint] <;> grind only
+theorem seed_balance :
+    squaredDistance A B - squaredDistance O A + squaredDistance O Ma - squaredDistance A Ma = 0 ∧
+      squaredDistance A B + squaredDistance O Ma = squaredDistance O A + squaredDistance A Ma ∧
+      squaredDistance A B + squaredDistance O Ma = 13 := by decide +kernel
 
-theorem nestInward_injective {t u : NestCorners} (h : nestInward t = nestInward u) : t = u := by
-  have h' := congrArg nestOutward h
-  rwa [nest_outward_inward, nest_outward_inward] at h'
+/-- Nine minus four is four plus one is five. -/
+theorem seed_five :
+    squaredDistance A Ma - squaredDistance O A = 5 ∧
+      squaredDistance O A + squaredDistance O Ma = 5 := by decide +kernel
 
-theorem nestOutward_injective {t u : NestCorners} (h : nestOutward t = nestOutward u) : t = u := by
-  have h' := congrArg nestInward h
-  rwa [nest_inward_outward, nest_inward_outward] at h'
+/-- The 120° turn carries every locus to the next and comes back after three turns. -/
+theorem turn_closes :
+    lrot (lpt A) = lpt B ∧ lrot (lpt B) = lpt C ∧ lrot (lpt C) = lpt A ∧
+      lrot (lpt Ma) = lpt Mb ∧ lrot (lpt Mb) = lpt Mc ∧ lrot (lpt Mc) = lpt Ma ∧
+      lrot (lpt O) = lpt O ∧ ∀ i : Point, lrot (lrot (lrot (lpt i))) = lpt i := by decide +kernel
 
-/-- The levels going in. -/
-def nestIn (t : NestCorners) : Nat → NestCorners
-  | 0 => t
-  | n + 1 => nestInward (nestIn t n)
+/-! ### Every level of the nest
 
-/-- The levels going out. -/
-def nestOut (t : NestCorners) : Nat → NestCorners
-  | 0 => t
-  | n + 1 => nestOutward (nestOut t n)
+At level `n` the three corners are `corner n A`, `corner n B`, `corner n C`, each over `2 ^ n`.
+The midpoints of level `n` are over `2 ^ (n + 1)`. The sign `sgn n` is `1` at even levels and
+`−1` at odd levels. -/
 
-/-- Nothing new is ever added: each level in comes back out to the level before it,
-    and each level out comes back in to the level before it. -/
-theorem nothing_new_is_added (t : NestCorners) (n : Nat) :
-    nestOutward (nestIn t (n + 1)) = nestIn t n ∧ nestInward (nestOut t (n + 1)) = nestOut t n :=
-  ⟨nest_outward_inward (nestIn t n), nest_inward_outward (nestOut t n)⟩
+def sgn : Nat → Int
+  | 0 => 1
+  | n + 1 => -sgn n
 
-/-- Hold one level and you hold the starting triangle. -/
-theorem hold_one_hold_all {t u : NestCorners} (n : Nat) (h : nestIn t n = nestIn u n) : t = u := by
-  induction n with
-  | zero => exact h
-  | succ n ih => exact ih (nestInward_injective h)
+theorem sgn_succ (n : Nat) : sgn (n + 1) = -sgn n := rfl
 
-theorem hold_one_hold_all_out {t u : NestCorners} (n : Nat) (h : nestOut t n = nestOut u n) :
-    t = u := by
-  induction n with
-  | zero => exact h
-  | succ n ih => exact ih (nestOutward_injective h)
+theorem sgn_cases : ∀ n : Nat, sgn n = 1 ∨ sgn n = -1
+  | 0 => Or.inl rfl
+  | n + 1 =>
+    match sgn_cases n with
+    | Or.inl h => Or.inr (by rw [sgn_succ, h] <;> decide)
+    | Or.inr h => Or.inl (by rw [sgn_succ, h] <;> decide)
 
-/-- The nest is rigid: hold any one level and every level, in and out, is held. -/
-theorem nest_rigid {t u : NestCorners} (n : Nat) (h : nestIn t n = nestIn u n) :
-    ∀ m, nestIn t m = nestIn u m ∧ nestOut t m = nestOut u m := by
-  have htu := hold_one_hold_all n h
-  subst htu
-  intro m
-  exact ⟨rfl, rfl⟩
+/-- The corners of level `n`, over `2 ^ n`. -/
+def corner (n : Nat) (i : Point) : LPt := lsc (sgn n) (lpt i)
 
-/-- The three corners added together. -/
-def nestSum (t : NestCorners) : Coordinate :=
-  (t.1.1 + t.2.1.1 + t.2.2.1, t.1.2 + t.2.1.2 + t.2.2.2)
-
-theorem nestSum_inward (t : NestCorners) : nestSum (nestInward t) = nestSum t := by
-  obtain ⟨a, b, c⟩ := t
-  apply Prod.ext <;> simp only [nestSum, nestInward, midpoint] <;> grind only
-
-theorem nestSum_outward (t : NestCorners) : nestSum (nestOutward t) = nestSum t := by
-  obtain ⟨a, b, c⟩ := t
-  apply Prod.ext <;> simp only [nestSum, nestOutward, nestReflect] <;> grind only
-
-theorem nestSum_seed : nestSum nestSeed = coordinate O := by decide +kernel
-
-/-- Every level balances exactly on the center: the three corners add to the center,
-    going in and going out. -/
+/-- Every level balances on the center: its three corners add to the center. -/
 theorem nest_balanced (n : Nat) :
-    nestSum (nestIn nestSeed n) = coordinate O ∧ nestSum (nestOut nestSeed n) = coordinate O := by
-  induction n with
-  | zero => exact ⟨nestSum_seed, nestSum_seed⟩
-  | succ n ih => exact ⟨(nestSum_inward _).trans ih.1, (nestSum_outward _).trans ih.2⟩
+    ladd (ladd (corner n A) (corner n B)) (corner n C) = lpt O := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-/-- The 120° turn carries each corner to the next. -/
-def nestTurns (t : NestCorners) : Prop :=
-  rotate120 t.1 = t.2.1 ∧ rotate120 t.2.1 = t.2.2 ∧ rotate120 t.2.2 = t.1
-
-theorem rotate120_midpoint (u v : Coordinate) :
-    rotate120 (midpoint u v) = midpoint (rotate120 u) (rotate120 v) := by
-  apply Prod.ext <;> simp only [rotate120, midpoint] <;> grind only
-
-theorem rotate120_nestReflect (a b c : Coordinate) :
-    rotate120 (nestReflect a b c) = nestReflect (rotate120 a) (rotate120 b) (rotate120 c) := by
-  apply Prod.ext <;> simp only [rotate120, nestReflect] <;> grind only
-
-theorem nestTurns_inward {t : NestCorners} (h : nestTurns t) : nestTurns (nestInward t) := by
-  unfold nestTurns at h
-  obtain ⟨h1, h2, h3⟩ := h
-  unfold nestTurns
-  refine ⟨?_, ?_, ?_⟩
-  · show rotate120 (midpoint t.2.1 t.2.2) = midpoint t.2.2 t.1
-    rw [rotate120_midpoint, h2, h3]
-  · show rotate120 (midpoint t.2.2 t.1) = midpoint t.1 t.2.1
-    rw [rotate120_midpoint, h3, h1]
-  · show rotate120 (midpoint t.1 t.2.1) = midpoint t.2.1 t.2.2
-    rw [rotate120_midpoint, h1, h2]
-
-theorem nestTurns_outward {t : NestCorners} (h : nestTurns t) : nestTurns (nestOutward t) := by
-  unfold nestTurns at h
-  obtain ⟨h1, h2, h3⟩ := h
-  unfold nestTurns
-  refine ⟨?_, ?_, ?_⟩
-  · show rotate120 (nestReflect t.1 t.2.1 t.2.2) = nestReflect t.2.1 t.2.2 t.1
-    rw [rotate120_nestReflect, h1, h2, h3]
-  · show rotate120 (nestReflect t.2.1 t.2.2 t.1) = nestReflect t.2.2 t.1 t.2.1
-    rw [rotate120_nestReflect, h1, h2, h3]
-  · show rotate120 (nestReflect t.2.2 t.1 t.2.1) = nestReflect t.1 t.2.1 t.2.2
-    rw [rotate120_nestReflect, h1, h2, h3]
-
-theorem nestTurns_seed : nestTurns nestSeed := by
-  unfold nestTurns
-  decide +kernel
-
-/-- The only turn is 120°, and it closes every level, going in and going out. -/
+/-- The only turn is 120°, and it closes every level. -/
 theorem nest_turns (n : Nat) :
-    nestTurns (nestIn nestSeed n) ∧ nestTurns (nestOut nestSeed n) := by
-  induction n with
-  | zero => exact ⟨nestTurns_seed, nestTurns_seed⟩
-  | succ n ih => exact ⟨nestTurns_inward ih.1, nestTurns_outward ih.2⟩
+    lrot (corner n A) = corner n B ∧ lrot (corner n B) = corner n C ∧
+      lrot (corner n C) = corner n A := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-theorem rotate120_radius (p : Coordinate) :
-    obliqueSquared (coordinate O) (rotate120 p) = obliqueSquared (coordinate O) p := by
-  have hO : rotate120 (coordinate O) = coordinate O := by decide +kernel
-  calc obliqueSquared (coordinate O) (rotate120 p)
-      = obliqueSquared (rotate120 (coordinate O)) (rotate120 p) := by rw [hO]
-    _ = obliqueSquared (coordinate O) p := rotate120_metric _ _
+/-- The midpoints of level `n` are the corners of level `n + 1`: nothing new is added going in. -/
+theorem nest_midpoints_are_next_corners (n : Nat) :
+    ladd (corner n B) (corner n C) = corner (n + 1) A ∧
+      ladd (corner n C) (corner n A) = corner (n + 1) B ∧
+      ladd (corner n A) (corner n B) = corner (n + 1) C := by
+  unfold corner
+  rw [sgn_succ]
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-/-- The three corners of every level are on one circle about the center. -/
-theorem nest_one_circle {t : NestCorners} (h : nestTurns t) :
-    obliqueSquared (coordinate O) t.2.1 = obliqueSquared (coordinate O) t.1 ∧
-      obliqueSquared (coordinate O) t.2.2 = obliqueSquared (coordinate O) t.1 := by
-  unfold nestTurns at h
-  obtain ⟨h1, h2, _⟩ := h
-  refine ⟨?_, ?_⟩
-  · rw [← h1]
-    exact rotate120_radius t.1
-  · rw [← h2, ← h1, rotate120_radius, rotate120_radius]
+/-- The corners of level `n` are the midpoints of the triangle one level out from level
+    `n + 1`: nothing new is added going out. -/
+theorem nest_corners_are_outer_midpoints (n : Nat) :
+    lsub (ladd (corner (n + 1) B) (corner (n + 1) C)) (corner (n + 1) A) = lsc 2 (corner n A) ∧
+      lsub (ladd (corner (n + 1) C) (corner (n + 1) A)) (corner (n + 1) B) =
+        lsc 2 (corner n B) ∧
+      lsub (ladd (corner (n + 1) A) (corner (n + 1) B)) (corner (n + 1) C) =
+        lsc 2 (corner n C) := by
+  unfold corner
+  rw [sgn_succ]
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-/-- Going in, each circle is one quarter of the circle around it. -/
-theorem nest_quarter (t : NestCorners) (hs : nestSum t = coordinate O) :
-    4 * obliqueSquared (coordinate O) (nestInward t).1 = obliqueSquared (coordinate O) t.1 := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  rw [hO] at hs ⊢
-  obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := t
-  simp only [nestSum, Prod.mk.injEq] at hs
-  obtain ⟨h1, h2⟩ := hs
-  have hb1 : b1 = -a1 - c1 := by grind only
-  have hb2 : b2 = -a2 - c2 := by grind only
-  subst hb1 hb2
-  simp only [nestInward, midpoint, obliqueSquared]
-  grind only
+/-- The seven of level `n`, all over `2 ^ (n + 1)`: the center, the three corners and the
+    three midpoints. -/
+def seven (n : Nat) (i : Point) : LPt := lsc (2 * sgn n) (lpt i)
 
-/-- Going out, each circle is four times the circle inside it. -/
-theorem nest_four (t : NestCorners) (hs : nestSum t = coordinate O) :
-    obliqueSquared (coordinate O) (nestOutward t).1 = 4 * obliqueSquared (coordinate O) t.1 := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  rw [hO] at hs ⊢
-  obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := t
-  simp only [nestSum, Prod.mk.injEq] at hs
-  obtain ⟨h1, h2⟩ := hs
-  have hb1 : b1 = -a1 - c1 := by grind only
-  have hb2 : b2 = -a2 - c2 := by grind only
-  subst hb1 hb2
-  simp only [nestOutward, nestReflect, obliqueSquared]
-  grind only
+/-- The seven of level `n` are the center, the corners of level `n` and their midpoints. -/
+theorem seven_is_the_level (n : Nat) :
+    seven n O = lpt O ∧
+      seven n A = lsc 2 (corner n A) ∧ seven n B = lsc 2 (corner n B) ∧
+      seven n C = lsc 2 (corner n C) ∧
+      seven n Ma = ladd (corner n B) (corner n C) ∧
+      seven n Mb = ladd (corner n C) (corner n A) ∧
+      seven n Mc = ladd (corner n A) (corner n B) := by
+  unfold seven corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-theorem nest_seed_radius : obliqueSquared (coordinate O) nestSeed.1 = 4 := by decide +kernel
+/-- Every level is the same seven: all 21 squared distances of level `n`, over `4 ^ (n + 1)`,
+    are the squared distances of the first seven. -/
+theorem every_level_is_the_same_seven (n : Nat) :
+    ∀ i j : Point, lsq (lsub (seven n i) (seven n j)) = 4 * squaredDistance i j := by
+  unfold seven
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-theorem nest_radius_in (n : Nat) :
-    4 * obliqueSquared (coordinate O) (nestIn nestSeed (n + 1)).1 =
-      obliqueSquared (coordinate O) (nestIn nestSeed n).1 :=
-  nest_quarter (nestIn nestSeed n) (nest_balanced n).1
-
-theorem nest_radius_out (n : Nat) :
-    obliqueSquared (coordinate O) (nestOut nestSeed (n + 1)).1 =
-      4 * obliqueSquared (coordinate O) (nestOut nestSeed n).1 :=
-  nest_four (nestOut nestSeed n) (nest_balanced n).2
+/-- At every level the three corners are on one circle about the center, and the three
+    midpoints are on the circle one quarter its size. -/
+theorem nest_circles (n : Nat) :
+    lsq (corner n A) = 4 ∧ lsq (corner n B) = 4 ∧ lsq (corner n C) = 4 ∧
+      lsq (ladd (corner n B) (corner n C)) = 4 ∧ lsq (ladd (corner n C) (corner n A)) = 4 ∧
+      lsq (ladd (corner n A) (corner n B)) = 4 := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
 /-- Going in, the nest never closes down to a point. -/
-theorem nest_never_vanishes (n : Nat) : obliqueSquared (coordinate O) (nestIn nestSeed n).1 ≠ 0 := by
-  induction n with
-  | zero => decide +kernel
-  | succ n ih =>
-    intro h
-    have step := nest_radius_in n
-    rw [h] at step
-    exact ih (step.symm.trans (by decide +kernel))
+theorem nest_never_vanishes (n : Nat) : lsq (corner n A) ≠ 0 := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-/-- Every point sits on the three medians: the first corner on the line through A,
-    the second on the line through B, the third on the line through C. -/
-def nestOnAxes (t : NestCorners) : Prop := t.1.2 = 0 ∧ t.2.1.1 = 0 ∧ t.2.2.1 = t.2.2.2
+/-- The circles of the inner size: at every level, the circle the size of the inner circle,
+    centered halfway from the center to a corner, passes through that corner, the center,
+    and the two midpoints beside that corner. All over `2 ^ (n + 1)`. -/
+theorem nest_inner_size_circles (n : Nat) :
+    lsq (lsub (lsc 2 (corner n A)) (corner n A)) = lsq (ladd (corner n B) (corner n C)) ∧
+      lsq (lsub (lpt O) (corner n A)) = lsq (ladd (corner n B) (corner n C)) ∧
+      lsq (lsub (ladd (corner n C) (corner n A)) (corner n A)) =
+        lsq (ladd (corner n B) (corner n C)) ∧
+      lsq (lsub (ladd (corner n A) (corner n B)) (corner n A)) =
+        lsq (ladd (corner n B) (corner n C)) ∧
+      lsq (lsub (lsc 2 (corner n B)) (corner n B)) = lsq (ladd (corner n C) (corner n A)) ∧
+      lsq (lsub (lpt O) (corner n B)) = lsq (ladd (corner n C) (corner n A)) ∧
+      lsq (lsub (ladd (corner n A) (corner n B)) (corner n B)) =
+        lsq (ladd (corner n C) (corner n A)) ∧
+      lsq (lsub (ladd (corner n B) (corner n C)) (corner n B)) =
+        lsq (ladd (corner n C) (corner n A)) ∧
+      lsq (lsub (lsc 2 (corner n C)) (corner n C)) = lsq (ladd (corner n A) (corner n B)) ∧
+      lsq (lsub (lpt O) (corner n C)) = lsq (ladd (corner n A) (corner n B)) ∧
+      lsq (lsub (ladd (corner n B) (corner n C)) (corner n C)) =
+        lsq (ladd (corner n A) (corner n B)) ∧
+      lsq (lsub (ladd (corner n C) (corner n A)) (corner n C)) =
+        lsq (ladd (corner n A) (corner n B)) := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-theorem nestOnAxes_inward (t : NestCorners) (hs : nestSum t = coordinate O)
-    (h : nestOnAxes t) : nestOnAxes (nestInward t) := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  rw [hO] at hs
-  obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := t
-  simp only [nestSum, Prod.mk.injEq] at hs
-  obtain ⟨s1, s2⟩ := hs
-  unfold nestOnAxes at h
-  obtain ⟨e1, e2, e3⟩ := h
-  unfold nestOnAxes
-  refine ⟨?_, ?_, ?_⟩ <;> simp only [nestInward, midpoint] at e1 e2 e3 ⊢ <;> grind only
+/-- The large satellite circles: at every level, the circle centered opposite a corner, the size
+    of the outer circle, passes through the center, the other two corners and the outer corner
+    beyond, where it touches the circle one level out. All over `2 ^ n`. -/
+theorem nest_satellite_circles (n : Nat) :
+    lsq (lsub (lpt O) (lsc (-1) (corner n A))) = lsq (corner n A) ∧
+      lsq (lsub (corner n B) (lsc (-1) (corner n A))) = lsq (corner n A) ∧
+      lsq (lsub (corner n C) (lsc (-1) (corner n A))) = lsq (corner n A) ∧
+      lsq (lsub (lsc (-2) (corner n A)) (lsc (-1) (corner n A))) = lsq (corner n A) ∧
+      lsq (lsc (-2) (corner n A)) = 4 * lsq (corner n A) ∧
+      lsq (lsub (lpt O) (lsc (-1) (corner n B))) = lsq (corner n B) ∧
+      lsq (lsub (corner n C) (lsc (-1) (corner n B))) = lsq (corner n B) ∧
+      lsq (lsub (corner n A) (lsc (-1) (corner n B))) = lsq (corner n B) ∧
+      lsq (lsub (lsc (-2) (corner n B)) (lsc (-1) (corner n B))) = lsq (corner n B) ∧
+      lsq (lsub (lpt O) (lsc (-1) (corner n C))) = lsq (corner n C) ∧
+      lsq (lsub (corner n A) (lsc (-1) (corner n C))) = lsq (corner n C) ∧
+      lsq (lsub (corner n B) (lsc (-1) (corner n C))) = lsq (corner n C) ∧
+      lsq (lsub (lsc (-2) (corner n C)) (lsc (-1) (corner n C))) = lsq (corner n C) := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
 
-theorem nestOnAxes_outward (t : NestCorners) (hs : nestSum t = coordinate O)
-    (h : nestOnAxes t) : nestOnAxes (nestOutward t) := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  rw [hO] at hs
-  obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := t
-  simp only [nestSum, Prod.mk.injEq] at hs
-  obtain ⟨s1, s2⟩ := hs
-  unfold nestOnAxes at h
-  obtain ⟨e1, e2, e3⟩ := h
-  unfold nestOnAxes
-  refine ⟨?_, ?_, ?_⟩ <;> simp only [nestOutward, nestReflect] at e1 e2 e3 ⊢ <;> grind only
+/-- The six outer points D, E, F, G, H, I on the outermost circle form a regular hexagon. -/
+def outerSix : List LPt :=
+  [lsc 2 (lpt A), lsc (-2) (lpt C), lsc 2 (lpt B), lsc (-2) (lpt A), lsc 2 (lpt C), lsc (-2) (lpt B)]
 
-theorem nestOnAxes_seed : nestOnAxes nestSeed := by
-  unfold nestOnAxes
+theorem outer_hexagon :
+    outerSix.all (fun p => lsq p == 16) = true ∧
+      ladd (lsc (-2) (lpt A)) (lsc 2 (lpt A)) = lpt O ∧
+      ladd (lsc (-2) (lpt B)) (lsc 2 (lpt B)) = lpt O ∧
+      ladd (lsc (-2) (lpt C)) (lsc 2 (lpt C)) = lpt O ∧
+      [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)].all (fun ij =>
+        lsq (lsub (outerSix.getD ij.1 (0, 0)) (outerSix.getD ij.2 (0, 0))) == 16) = true := by
   decide +kernel
 
-/-- At every level, in and out, every corner sits on the three medians. -/
-theorem nest_on_axes (n : Nat) :
-    nestOnAxes (nestIn nestSeed n) ∧ nestOnAxes (nestOut nestSeed n) := by
-  induction n with
-  | zero => exact ⟨nestOnAxes_seed, nestOnAxes_seed⟩
-  | succ n ih =>
-    exact ⟨nestOnAxes_inward _ (nest_balanced n).1 ih.1,
-      nestOnAxes_outward _ (nest_balanced n).2 ih.2⟩
+/-! ### The 21 distances -/
 
-theorem centroid_balanced (a b c : Coordinate) (hs : nestSum (a, b, c) = coordinate O) :
-    centroid a b c = coordinate O := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  rw [hO] at hs ⊢
-  simp only [nestSum, Prod.mk.injEq] at hs
-  obtain ⟨s1, s2⟩ := hs
-  apply Prod.ext <;> simp only [centroid] <;> grind only
+def pairsL {α : Type} : List α → List (α × α)
+  | [] => []
+  | x :: xs => xs.map (fun y => (x, y)) ++ pairsL xs
 
-/-- At every balanced level the three full medians meet at the one center. -/
-theorem nest_medians_meet (t : NestCorners) (hs : nestSum t = coordinate O) :
-    onMedian t.1 (midpoint t.2.1 t.2.2) (2 / 3) = coordinate O ∧
-      onMedian t.2.1 (midpoint t.2.2 t.1) (2 / 3) = coordinate O ∧
-      onMedian t.2.2 (midpoint t.1 t.2.1) (2 / 3) = coordinate O := by
-  obtain ⟨a, b, c⟩ := t
-  have hc := centroid_balanced a b c hs
-  obtain ⟨m1, m2, m3⟩ := generated_medians_concur a b c
-  exact ⟨m1.trans hc, m2.trans hc, m3.trans hc⟩
+def triplesL {α : Type} : List α → List (α × α × α)
+  | [] => []
+  | x :: xs => (pairsL xs).map (fun p => (x, p.1, p.2)) ++ triplesL xs
 
-/-- Every level is the same seven: the center, three corners and three midpoints,
-    balanced on the center, closed by the 120° turn, with the medians meeting at the
-    center and every corner on the three medians. The midpoints of each level are the
-    corners of the next level in, and the circle of each level is one quarter of the
-    circle around it. This holds for every level going in and every level going out. -/
-theorem every_level_is_the_same_seven (n : Nat) :
-    (nestSum (nestIn nestSeed n) = coordinate O ∧ nestTurns (nestIn nestSeed n) ∧
-      nestOnAxes (nestIn nestSeed n) ∧
-      onMedian (nestIn nestSeed n).1
-        (midpoint (nestIn nestSeed n).2.1 (nestIn nestSeed n).2.2) (2 / 3) = coordinate O ∧
-      nestIn nestSeed (n + 1) = nestInward (nestIn nestSeed n) ∧
-      4 * obliqueSquared (coordinate O) (nestIn nestSeed (n + 1)).1 =
-        obliqueSquared (coordinate O) (nestIn nestSeed n).1) ∧
-    (nestSum (nestOut nestSeed n) = coordinate O ∧ nestTurns (nestOut nestSeed n) ∧
-      nestOnAxes (nestOut nestSeed n) ∧
-      nestInward (nestOut nestSeed (n + 1)) = nestOut nestSeed n ∧
-      obliqueSquared (coordinate O) (nestOut nestSeed (n + 1)).1 =
-        4 * obliqueSquared (coordinate O) (nestOut nestSeed n).1) :=
-  ⟨⟨(nest_balanced n).1, (nest_turns n).1, (nest_on_axes n).1,
-      (nest_medians_meet _ (nest_balanced n).1).1, rfl, nest_radius_in n⟩,
-    ⟨(nest_balanced n).2, (nest_turns n).2, (nest_on_axes n).2,
-      (nothing_new_is_added nestSeed n).2, nest_radius_out n⟩⟩
+def sevenPoints : List Point := [O, A, B, C, Ma, Mb, Mc]
 
-/-- The circles of the inner size: a circle the size of the inner circle, centered halfway
-    from the center to a corner, passes through that corner, through the center, and through
-    the two midpoints beside that corner. -/
-def nestCornerCircle (t : NestCorners) : Prop :=
-  obliqueSquared (midpoint (coordinate O) t.1) t.1 = obliqueSquared (coordinate O) (nestInward t).1 ∧
-    obliqueSquared (midpoint (coordinate O) t.1) (coordinate O) =
-      obliqueSquared (coordinate O) (nestInward t).1 ∧
-    obliqueSquared (midpoint (coordinate O) t.1) (midpoint t.1 t.2.1) =
-      obliqueSquared (coordinate O) (nestInward t).1 ∧
-    obliqueSquared (midpoint (coordinate O) t.1) (midpoint t.2.2 t.1) =
-      obliqueSquared (coordinate O) (nestInward t).1
+def dists : List Int := (pairsL sevenPoints).map (fun p => squaredDistance p.1 p.2)
 
-theorem nest_corner_circle {t : NestCorners} (h : nestTurns t) : nestCornerCircle t := by
-  have hO : coordinate O = (0, 0) := by decide +kernel
-  unfold nestCornerCircle
-  rw [hO]
-  unfold nestTurns at h
-  obtain ⟨⟨a1, a2⟩, b, c⟩ := t
-  obtain ⟨h1, h2, _⟩ := h
-  dsimp only at h1 h2
-  subst h1
-  subst h2
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp only [nestInward, midpoint, rotate120, obliqueSquared] <;> grind only
+theorem twenty_one_distances :
+    dists.length = 21 ∧ dists.count 1 = 3 ∧ dists.count 3 = 9 ∧ dists.count 4 = 3 ∧
+      dists.count 9 = 3 ∧ dists.count 12 = 3 := by decide +kernel
 
-/-- At every level, in and out, the circles of the inner size touch the center and pass
-    through each corner and the two midpoints beside it. -/
-theorem nest_corner_circles (n : Nat) :
-    nestCornerCircle (nestIn nestSeed n) ∧ nestCornerCircle (nestOut nestSeed n) :=
-  ⟨nest_corner_circle (nest_turns n).1, nest_corner_circle (nest_turns n).2⟩
+def moment (k : Nat) : Int := (dists.map (fun d => d ^ k)).foldl (· + ·) 0
 
-/-- The golden cut does not depend on the size of the whole, so the same cut holds at
-    every level: the larger part `(φ - 1)W` and the smaller part `(φ - 1)²W` make the
-    whole `W`, and the whole is to the larger as the larger is to the smaller. -/
-theorem golden_cut_at_every_level {K : Type} [Lean.Grind.CommRing K] (φ W : K)
-    (h : φ ^ 2 = φ + 1) :
-    (φ - 1) * W + (φ - 1) ^ 2 * W = W ∧
-      W * ((φ - 1) ^ 2 * W) = ((φ - 1) * W) * ((φ - 1) * W) := by
-  refine ⟨?_, ?_⟩
-  · rw [← Lean.Grind.Semiring.right_distrib, (golden_partition φ h).2.1,
-      Lean.Grind.Semiring.one_mul]
-  · grind only
+theorem moments :
+    moment 0 = 21 ∧ moment 1 = 105 ∧ moment 2 = 807 ∧ moment 3 = 7809 ∧ moment 4 = 83391 := by
+  decide +kernel
 
-end UEF
+theorem moments_from_seed :
+    ∀ k : Fin 8, moment k.val =
+      3 * ((1 : Int) ^ k.val + 4 ^ k.val + 9 ^ k.val + 12 ^ k.val) + 9 * 3 ^ k.val := by
+  decide +kernel
+
+theorem moment_recurrence :
+    ∀ k : Fin 4, moment (k.val + 5) =
+      29 * moment (k.val + 4) - 295 * moment (k.val + 3) + 1275 * moment (k.val + 2) -
+        2304 * moment (k.val + 1) + 1296 * moment k.val := by decide +kernel
+
+/-- Every one of the 21 squared distances is a root of `(t−1)(t−3)(t−4)(t−9)(t−12)`. -/
+theorem distance_polynomial :
+    ∀ i j : Point, i ≠ j →
+      (squaredDistance i j - 1) * (squaredDistance i j - 3) * (squaredDistance i j - 4) *
+        (squaredDistance i j - 9) * (squaredDistance i j - 12) = 0 := by decide +kernel
+
+/-! ### Polynomials with integer coefficients, lowest degree first -/
+
+def padd : List Int → List Int → List Int
+  | [], q => q
+  | p, [] => p
+  | a :: p, b :: q => (a + b) :: padd p q
+
+def pmul : List Int → List Int → List Int
+  | [], _ => []
+  | _ :: _, [] => []
+  | a :: p, b :: q => padd ((b :: q).map (fun c => a * c)) (0 :: pmul p (b :: q))
+
+def pcomp : List Int → List Int → List Int
+  | [], _ => []
+  | a :: p, q => padd [a] (pmul q (pcomp p q))
+
+def peval (p : List Int) (x : Int) : Int := p.foldr (fun a acc => a + x * acc) 0
+
+def seedPoly : List Int := pmul (pmul (pmul [-1, 1] [-4, 1]) [-9, 1]) [-12, 1]
+
+theorem seed_polynomial :
+    seedPoly = [432, -624, 217, -26, 1] ∧
+      pmul [12, -13, 1] [36, -13, 1] = seedPoly ∧
+      pcomp seedPoly [13, -1] = seedPoly ∧
+      pmul [-3, 1] seedPoly = [-1296, 2304, -1275, 295, -29, 1] := by decide +kernel
+
+def discOf (r : List Int) : Int := ((pairsL r).map (fun p => (p.1 - p.2) ^ 2)).foldl (· * ·) 1
+
+theorem discriminants :
+    discOf [1, 4, 9, 12] = 1003622400 ∧ discOf [1, 3, 4, 9, 12] = 11706251673600 ∧
+      discOf [1, 3, 4, 9, 12] = discOf [1, 4, 9, 12] * 108 ^ 2 ∧
+      (1003622400 : Int) = 2 ^ 12 * 3 ^ 4 * 5 ^ 2 * 11 ^ 2 := by decide +kernel
+
+def deltaF (p : List Int) : Int := peval p 12 - peval p 4 + peval p 1 - peval p 9
+
+theorem defect_functional :
+    deltaF [1] = 0 ∧ deltaF [0, 1] = 0 ∧ deltaF [0, 0, 1] = 48 ∧ deltaF [0, 0, 0, 1] = 936 ∧
+      deltaF [0, 0, -39, 2] = 0 := by decide +kernel
+
+/-- The subset-sum polynomial of the four squares, and its cyclotomic factors. -/
+def subsetPoly : List Int :=
+  pmul (pmul (pmul [1, 1] [1, 0, 0, 0, 1]) [1, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+
+theorem subset_polynomial :
+    subsetPoly = [1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 2, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1] ∧
+      peval subsetPoly 1 = 16 ∧
+      pmul (pmul (pmul (pmul (pmul (pmul [1, 1] [1, 1]) [1, 0, 0, 0, 1]) [1, 0, 0, 0, 1])
+        [1, -1, 1]) [1, 0, 0, -1, 0, 0, 1]) [1, 0, 0, 0, -1, 0, 0, 0, 1] = subsetPoly := by
+  decide +kernel
+
+/-- Each cyclotomic factor divides `z ^ m − 1` for `m` = 2, 8, 6, 18, 24, and each of these
+    divides 72, so every root of the subset polynomial has `z ^ 72 = 1`. -/
+theorem roots_close :
+    pmul [1, 1] [-1, 1] = [-1, 0, 1] ∧
+      pmul [1, 0, 0, 0, 1] [-1, 0, 0, 0, 1] = [-1, 0, 0, 0, 0, 0, 0, 0, 1] ∧
+      pmul [1, -1, 1] [1, 1] = [1, 0, 0, 1] ∧
+      pmul [1, 0, 0, 1] [-1, 0, 0, 1] = [-1, 0, 0, 0, 0, 0, 1] ∧
+      pmul [1, 0, 0, -1, 0, 0, 1] [1, 0, 0, 1] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 1] ∧
+      pmul [1, 0, 0, 0, 0, 0, 0, 0, 0, 1] [-1, 0, 0, 0, 0, 0, 0, 0, 0, 1] =
+        [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] ∧
+      pmul [1, 0, 0, 0, -1, 0, 0, 0, 1] [1, 0, 0, 0, 1] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] ∧
+      72 % 2 = 0 ∧ 72 % 8 = 0 ∧ 72 % 6 = 0 ∧ 72 % 18 = 0 ∧ 72 % 24 = 0 := by decide +kernel
+
+/-! ### The 35 triangles of the seven loci -/
+
+def area16 (t : Point × Point × Point) : Int :=
+  let a := squaredDistance t.1 t.2.1
+  let b := squaredDistance t.2.1 t.2.2
+  let c := squaredDistance t.2.2 t.1
+  2 * (a * b + b * c + c * a) - a * a - b * b - c * c
+
+def cross (t : Point × Point × Point) : Int :=
+  (doubledP t.2.1 - doubledP t.1) * (doubledQ t.2.2 - doubledQ t.1) -
+    (doubledQ t.2.1 - doubledQ t.1) * (doubledP t.2.2 - doubledP t.1)
+
+theorem thirty_five_triangles :
+    (triplesL sevenPoints).length = 35 ∧
+      (triplesL sevenPoints).all (fun t => area16 t == 3 * cross t ^ 2) = true ∧
+      ((triplesL sevenPoints).filter (fun t => area16 t == 0)).length = 6 ∧
+      ((triplesL sevenPoints).map area16).foldl (· + ·) 0 = 1575 := by decide +kernel
+
+/-! ### Matrices as lists of rows -/
+
+def lget (m : List (List Int)) (i j : Nat) : Int := (m.getD i []).getD j 0
+
+def lcol (m : List (List Int)) (j : Nat) : List Int := m.map (fun r => r.getD j 0)
+
+def ltranspose (m : List (List Int)) : List (List Int) :=
+  (List.range (m.headD []).length).map (lcol m)
+
+def ldot (u v : List Int) : Int := ((u.zip v).map (fun p => p.1 * p.2)).foldl (· + ·) 0
+
+def lmul (a b : List (List Int)) : List (List Int) :=
+  a.map (fun row => (List.range (b.headD []).length).map (fun j => ldot row (lcol b j)))
+
+def lscale (c : Int) (m : List (List Int)) : List (List Int) := m.map (fun r => r.map (c * ·))
+
+def lsubM (a b : List (List Int)) : List (List Int) :=
+  (a.zip b).map (fun rs => (rs.1.zip rs.2).map (fun p => p.1 - p.2))
+
+def lscalarI (n : Nat) (c : Int) : List (List Int) :=
+  (List.range n).map (fun i => (List.range n).map (fun j => if i = j then c else 0))
+
+def laddDiag (m : List (List Int)) (c : Int) : List (List Int) :=
+  (List.range m.length).map (fun i =>
+    (List.range m.length).map (fun j => lget m i j + if i = j then c else 0))
+
+def ldiag (d : List Int) : List (List Int) :=
+  (List.range d.length).map (fun i => (List.range d.length).map (fun j => if i = j then d.getD i 0 else 0))
+
+def ltrace (m : List (List Int)) : Int := ((List.range m.length).map (fun i => lget m i i)).foldl (· + ·) 0
+
+def lminor (m : List (List Int)) (j : Nat) : List (List Int) := (m.drop 1).map (fun r => r.eraseIdx j)
+
+/-- The first row with a nonzero leading entry, its index, and the other rows in order. -/
+def pickPivot : List (List Int) → Nat → Option (Nat × List Int × List (List Int))
+  | [], _ => none
+  | r :: rs, i =>
+    if r.headD 0 != 0 then some (i, r, rs) else
+      match pickPivot rs (i + 1) with
+      | none => none
+      | some (j, p, others) => some (j, p, r :: others)
+
+/-- Exact elimination without fractions: each step divides exactly by the previous pivot. -/
+def elim : Nat → List (List Int) → Int → Int → Int
+  | 0, _, _, _ => 0
+  | _ + 1, [], prev, sign => sign * prev
+  | fuel + 1, m, prev, sign =>
+    match pickPivot m 0 with
+    | none => 0
+    | some (i, pr, others) =>
+      elim fuel (others.map (fun r => List.zipWith (fun a b => (a * pr.headD 0 - r.headD 0 * b) / prev)
+          r.tail pr.tail)) (pr.headD 0) (if i % 2 == 0 then sign else -sign)
+
+/-- The determinant of an `n × n` matrix, by exact elimination. -/
+def ldet (n : Nat) (m : List (List Int)) : Int := elim (n + 1) m 1 1
+
+def lead6 (m : List (List Int)) : List (List Int) := (m.take 6).map (fun r => r.take 6)
+
+def ones7 : List (List Int) := (List.range 7).map (fun _ => [1])
+
+def toLM (M : Point → Point → Int) : List (List Int) := List.ofFn (fun i => List.ofFn (fun j => M i j))
+
+/-! ### The weighted Laplacian of the 21 distances -/
+
+def lap (i j : Point) : Int :=
+  if i = j then (List.ofFn (fun k : Point => squaredDistance i k)).foldl (· + ·) 0
+  else -squaredDistance i j
+
+def lapM : List (List Int) := toLM lap
+
+theorem laplacian :
+    lapM = [[15, -4, -4, -4, -1, -1, -1],
+    [-4, 43, -12, -12, -9, -3, -3],
+    [-4, -12, 43, -12, -3, -9, -3],
+    [-4, -12, -12, 43, -3, -3, -9],
+    [-1, -9, -3, -3, 22, -3, -3],
+    [-1, -3, -9, -3, -3, 22, -3],
+    [-1, -3, -3, -9, -3, -3, 22]] ∧
+      lmul lapM ones7 = (List.range 7).map (fun _ => [0]) ∧
+      ltrace lapM = 210 ∧ ltrace (lmul lapM lapM) = 8838 := by decide +kernel
+
+/-- The principal cofactor and the determinant: rank six, with the uniform vector as its
+    only zero mode. -/
+theorem laplacian_cofactor :
+    ldet 6 (lead6 lapM) = 141640759 ∧ ldet 7 lapM = 0 ∧
+      (141640759 : Int) = 13 ^ 2 * 79 * 103 ^ 2 := by decide +kernel
+
+/-- The characteristic polynomial, coefficient by coefficient (Faddeev–LeVerrier). -/
+def charCoeffs (a : List (List Int)) : Nat → Nat → List (List Int) → Int → List Int
+  | 0, _, _, _ => []
+  | fuel + 1, k, m, c =>
+    let m' := laddDiag (lmul a m) c
+    let c' := -(ltrace (lmul a m')) / (k : Int)
+    c' :: charCoeffs a fuel (k + 1) m' c'
+
+theorem laplacian_characteristic_polynomial :
+    charCoeffs lapM 7 1 (lscalarI 7 0) 1 =
+        [-210, 17631, -756620, 17525055, -208120770, 991485313, 0] ∧
+      pmul [0, 1] (pmul (pmul [1339, -80, 1] [1339, -80, 1]) [553, -50, 1]) =
+        [0, 991485313, -208120770, 17525055, -756620, 17631, -210, 1] := by decide +kernel
+
+/-! ### The seven Fano lines -/
+
+def fanoLabels : List Nat := [7, 1, 2, 4, 6, 5, 3]
+
+def fanoLines : List (List Nat) := [[1, 2, 3], [1, 4, 5], [1, 6, 7], [2, 4, 6], [2, 5, 7], [3, 4, 7], [3, 5, 6]]
+
+/-- The incidence matrix, rows in the order O, A, B, C, Ma, Mb, Mc. -/
+def fanoB : List (List Int) :=
+  fanoLabels.map (fun p => fanoLines.map (fun l => if l.contains p then 1 else 0))
+
+theorem fano_incidence :
+    fanoB = [[0, 0, 1, 0, 1, 1, 0],
+    [1, 1, 1, 0, 0, 0, 0],
+    [1, 0, 0, 1, 1, 0, 0],
+    [0, 1, 0, 1, 0, 1, 0],
+    [0, 0, 1, 1, 0, 0, 1],
+    [0, 1, 0, 0, 1, 0, 1],
+    [1, 0, 0, 0, 0, 1, 1]] ∧
+      lmul fanoB (ltranspose fanoB) = laddDiag ((List.range 7).map (fun _ => (List.range 7).map (fun _ => 1))) 2 ∧
+      ldet 7 fanoB = -24 ∧
+      lmul fanoB (lsubM (lscale 3 (ltranspose fanoB)) ((List.range 7).map (fun _ => (List.range 7).map (fun _ => 1)))) =
+        lscalarI 7 6 := by decide +kernel
+
+/-- Bitwise exclusive or, place by place. -/
+def bxor : Nat → Nat → Nat → Nat
+  | 0, _, _ => 0
+  | fuel + 1, a, b =>
+    if a == 0 && b == 0 then 0 else 2 * bxor fuel (a / 2) (b / 2) + (if a % 2 == b % 2 then 0 else 1)
+
+theorem fano_lines :
+    fanoLines.all (fun l => l.foldl (bxor 8) 0 == 0) = true ∧
+      (List.range 8).all (fun a => a == 0 || (fanoLines.filter (fun l => l.contains a)).length == 3) = true ∧
+      (List.range 8).all (fun a => (List.range 8).all (fun b =>
+        a == 0 || b == 0 || a == b ||
+          (fanoLines.filter (fun l => l.contains a && l.contains b)).length == 1)) = true := by
+  decide +kernel
+
+def det2 (bits : Nat) : Nat :=
+  let m := fun (i j : Nat) => (bits >>> (3 * i + j)) % 2
+  (m 0 0 * (m 1 1 * m 2 2 + m 1 2 * m 2 1) + m 0 1 * (m 1 0 * m 2 2 + m 1 2 * m 2 0) +
+    m 0 2 * (m 1 0 * m 2 1 + m 1 1 * m 2 0)) % 2
+
+/-- The invertible three-bit linear maps: 7 · 6 · 4 = 168. -/
+theorem fano_symmetries : ((List.range 512).filter (fun b => det2 b == 1)).length = 168 := by
+  decide +kernel
+
+/-! ### The seven bridges and the coupling -/
+
+/-- The seven bridge ratios from the four squares, cross-multiplied. -/
+theorem bridges_from_seed :
+    (squaredDistance A Ma - squaredDistance O Ma) * 1 = 8 * squaredDistance O Ma ∧
+      squaredDistance A B * 1 = 3 * squaredDistance O A ∧
+      squaredDistance A B * 5 = 6 * (squaredDistance A Ma + squaredDistance O Ma) ∧
+      squaredDistance A Ma * 1 = 9 * squaredDistance O Ma ∧
+      (squaredDistance A B + squaredDistance O A + squaredDistance O Ma + squaredDistance A Ma) * 6 =
+        13 * squaredDistance A B ∧
+      squaredDistance O A = 2 ^ 2 * squaredDistance O Ma ∧
+      squaredDistance O A * squaredDistance O A * 3 = 4 * squaredDistance A B := by
+  decide +kernel
+
+/-- The product of the seven bridges is 7488/5. -/
+theorem bridge_product : (8 * 3 * 6 * 9 * 13 * 2 * 4 : Int) * 5 = 7488 * (1 * 1 * 5 * 1 * 6 * 1 * 3) := by
+  decide
+
+/-- Thirty times each bridge. -/
+def bridges30 : List Int := [240, 90, 36, 270, 65, 60, 40]
+
+theorem bridges30_exact :
+    bridges30 = [30 * 8, 30 * 3, 6 * 6, 30 * 9, 5 * 13, 30 * 2, 10 * 4] := by decide
+
+/-- Thirty times the coupling H = B K Bᵀ. -/
+def h30 : List (List Int) := lmul (lmul fanoB (ldiag bridges30)) (ltranspose fanoB)
+
+theorem coupling :
+    h30 = [[161, 36, 65, 60, 36, 65, 60],
+    [36, 366, 240, 90, 36, 90, 240],
+    [65, 240, 575, 270, 270, 65, 240],
+    [60, 90, 270, 420, 270, 90, 60],
+    [36, 36, 270, 270, 346, 40, 40],
+    [65, 90, 65, 90, 40, 195, 40],
+    [60, 240, 240, 60, 40, 40, 340]] ∧
+      5 * ldet 7 h30 = 30 ^ 7 * 4313088 := by decide +kernel
+
+/-- The sum of the entries of H⁻¹ is 2915/8424. -/
+theorem coupling_inverse_sum :
+    lmul h30 [[2125], [712], [-956], [-263], [1843], [1423], [946]] =
+        (List.range 7).map (fun _ => [30 * 16848]) ∧
+      (2125 + 712 - 956 - 263 + 1843 + 1423 + 946 : Int) = 5830 ∧
+      (5830 : Int) * 8424 = 2915 * 16848 := by decide +kernel
+
+/-- Thirty times the composite operator C = L H L. -/
+def c30 : List (List Int) := lmul (lmul lapM h30) lapM
+
+theorem composite :
+    c30 = [[65060, -14120, -98730, -18830, -680, 55050, 12250],
+    [-14120, 639275, -171390, -422935, -261175, 49170, 181175],
+    [-98730, -171390, 600006, -142494, 41232, -235152, 6528],
+    [-18830, -422935, -142494, 643061, 180197, 13488, -252487],
+    [-680, -261175, 41232, 180197, 164919, -27704, -96789],
+    [55050, 49170, -235152, 13488, -27704, 162094, -16946],
+    [12250, 181175, 6528, -252487, -96789, -16946, 166269]] ∧
+      lmul c30 ones7 = (List.range 7).map (fun _ => [0]) ∧
+      ldet 6 (lead6 c30) = 30 ^ 6 * 5988457977695239794176 ∧
+      (5988457977695239794176 : Int) = 141640759 ^ 2 * 298496 ∧
+      (298496 : Int) * (5 * 8424) = 4313088 * 2915 := by decide +kernel
+
+/-- The test vector at the center: its Laplacian, its seven line sums, and its defect 6506/3. -/
+theorem test_vector :
+    lmul lapM [[1], [0], [0], [0], [0], [0], [0]] = [[15], [-4], [-4], [-4], [-1], [-1], [-1]] ∧
+      lmul (ltranspose fanoB) [[15], [-4], [-4], [-4], [-1], [-1], [-1]] =
+        [[-9], [-9], [10], [-9], [10], [10], [-3]] ∧
+      ldot bridges30 [81, 81, 100, 81, 100, 100, 9] = 65060 ∧
+      lmul (lmul [[15, -4, -4, -4, -1, -1, -1]] h30) [[15], [-4], [-4], [-4], [-1], [-1], [-1]] = [[65060]] ∧
+      (3 * 65060 : Int) = 30 * 6506 := by decide +kernel
+
+/-! ### The thirteen ordered-pair classes -/
+
+def orbCode : List (List Nat) := [[0, 5, 5, 5, 7, 7, 7], [6, 1, 2, 2, 9, 10, 10], [6, 2, 1, 2, 10, 9, 10], [6, 2, 2, 1, 10, 10, 9], [8, 11, 12, 12, 3, 4, 4], [8, 12, 11, 12, 4, 3, 4], [8, 12, 12, 11, 4, 4, 3]]
+
+def classM (k : Int) : List (List Int) :=
+  toLM (fun i j => if i ≠ j ∧ squaredDistance i j = k then 1 else 0)
+
+def comboM (cs : List Int) : List (List Int) :=
+  (List.range 7).map (fun i => (List.range 7).map (fun j => cs.getD ((orbCode.getD i []).getD j 0) 0))
+
+def orbitalTable : List (Int × Int × List Int) := [(1, 1, [3, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+    (1, 3, [0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0]),
+    (1, 4, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1]),
+    (1, 9, [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+    (1, 12, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    (3, 1, [0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0]),
+    (3, 3, [0, 2, 1, 4, 2, 0, 0, 0, 0, 2, 1, 2, 1]),
+    (3, 4, [0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0]),
+    (3, 9, [0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]),
+    (3, 12, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1]),
+    (4, 1, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0]),
+    (4, 3, [0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0]),
+    (4, 4, [3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    (4, 9, [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]),
+    (4, 12, [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]),
+    (9, 1, [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
+    (9, 3, [0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0]),
+    (9, 4, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]),
+    (9, 9, [0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    (9, 12, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
+    (12, 1, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    (12, 3, [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0]),
+    (12, 4, [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0]),
+    (12, 9, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]),
+    (12, 12, [0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])]
+
+/-- All 25 products of the five distance classes, in the thirteen ordered-pair classes. -/
+theorem orbital_products :
+    orbitalTable.all (fun d => lmul (classM d.1) (classM d.2.1) == comboM d.2.2) = true ∧
+      (List.range 13).all (fun t => orbCode.any (fun r => r.contains t)) = true := by
+  decide +kernel
+
+/-! ### The occurrences of the four squares -/
+
+def subsetSums : List Nat → List Nat
+  | [] => [0]
+  | x :: xs => subsetSums xs ++ (subsetSums xs).map (· + x)
+
+def occurrences : List Nat := (subsetSums [12, 4, 1, 9]).erase 0
+
+def insertL (x : Nat) : List Nat → List Nat
+  | [] => [x]
+  | y :: ys => if x ≤ y then x :: y :: ys else y :: insertL x ys
+
+def isort : List Nat → List Nat
+  | [] => []
+  | x :: xs => insertL x (isort xs)
+
+def dedupL : List Nat → List Nat
+  | [] => []
+  | x :: xs => if xs.contains x then dedupL xs else x :: dedupL xs
+
+def absDiff (a b : Nat) : Nat := if a ≤ b then b - a else a - b
+
+def occDiffs : List Nat := (pairsL occurrences).map (fun p => absDiff p.1 p.2)
+def occProducts : List Nat := (pairsL occurrences).map (fun p => p.1 * p.2)
+def posDiffs : List Nat := (dedupL occDiffs).filter (· ≠ 0)
+def distinctProducts : List Nat := dedupL occProducts
+def masterUnion : List Nat := dedupL (occurrences ++ posDiffs ++ distinctProducts)
+
+theorem occurrence_register :
+    isort occurrences = [1, 4, 5, 9, 10, 12, 13, 13, 14, 16, 17, 21, 22, 25, 26] ∧
+      occurrences.length = 15 ∧ occurrences.count 13 = 2 ∧ (dedupL occurrences).length = 14 ∧
+      occurrences.foldl (· + ·) 0 = 208 ∧
+      (occurrences.map (fun s => s * s)).foldl (· + ·) 0 = 3672 ∧
+      (occurrences.map (fun (s : Nat) => ((s : Int) - 13) ^ 2)).foldl (· + ·) 0 = 799 ∧
+      occurrences.foldl (· * ·) 1 = 4174387176960000 ∧
+      (4174387176960000 : Nat) = 2 ^ 12 * 3 ^ 4 * 5 ^ 4 * 7 ^ 2 * 11 * 13 ^ 3 * 17 := by
+  decide +kernel
+
+theorem master_union :
+    occDiffs.length = 105 ∧ occDiffs.count 0 = 1 ∧ posDiffs.length = 23 ∧
+      posDiffs.foldl (· + ·) 0 = 283 ∧ occDiffs.foldl (· + ·) 0 = 928 ∧
+      posDiffs.foldl (· * ·) 1 = 2 ^ 22 * 3 ^ 10 * 5 ^ 6 * 7 ^ 3 * 11 ^ 2 * 13 * 17 ∧
+      occProducts.length = 105 ∧ distinctProducts.length = 91 ∧
+      distinctProducts.foldl (· + ·) 0 = 17300 ∧
+      distinctProducts.foldl (· * ·) 1 = 2 ^ 155 * 3 ^ 52 * 5 ^ 51 * 7 ^ 26 * 11 ^ 13 * 13 ^ 27 * 17 ^ 13 ∧
+      masterUnion.length = 101 ∧ masterUnion.all (fun u => 0 < u) = true := by
+  decide +kernel
+
+/-- The greatest common divisor, by Euclid's steps. -/
+def gcdF : Nat → Nat → Nat → Nat
+  | 0, a, _ => a
+  | fuel + 1, a, b => cond (Nat.beq b 0) a (gcdF fuel b (a % b))
+
+def egcd (a b : Nat) : Nat := gcdF 64 a b
+
+/-- The reduced quotients of the fourteen distinct subset sums: 171 of them. -/
+theorem subset_quotients :
+    (dedupL ((dedupL occurrences).flatMap (fun x => (dedupL occurrences).map (fun y =>
+      (x / egcd x y) * 1024 + y / egcd x y)))).length = 171 := by decide +kernel
+
+/-- Only two sign patterns balance the four squares: + − + − and − + − +, giving 2 · 24 = 48
+    signed orderings. -/
+theorem signed_closure :
+    ([[1, 1, 1, 1], [1, 1, 1, -1], [1, 1, -1, 1], [1, 1, -1, -1], [1, -1, 1, 1], [1, -1, 1, -1],
+      [1, -1, -1, 1], [1, -1, -1, -1], [-1, 1, 1, 1], [-1, 1, 1, -1], [-1, 1, -1, 1],
+      [-1, 1, -1, -1], [-1, -1, 1, 1], [-1, -1, 1, -1], [-1, -1, -1, 1], [-1, -1, -1, -1]].filter
+        (fun e : List Int => ldot e [12, 4, 1, 9] == 0)) = [[1, -1, 1, -1], [-1, 1, -1, 1]] ∧
+      2 * 24 = 48 := by decide +kernel
+
+/-! ### The 4,571 reduced ratios of the master union
+
+A reduced ratio `p/q` is counted once, at its first presentation `x/y = (g·p)/(g·q)` with both
+`x` and `y` in the union. Its multiplicity is the number of `h ≥ 1` with `h·p` and `h·q` both in
+the union. -/
+
+def bmU : Nat := masterUnion.foldl (fun acc u => acc + (1 <<< u)) 0
+
+def inU (k : Nat) : Bool := (bmU >>> k) % 2 == 1
+
+/-- The multipliers `h` with `h·p` in the union, as a bitmap: bit `h` is set exactly when
+    `h·p` is in the union. -/
+def stepsOf (p : Nat) : Nat :=
+  (List.range (650 / p + 1)).foldl
+    (fun acc h => if h != 0 && inU (h * p) then acc + (1 <<< h) else acc) 0
+
+/-- How many places both numbers have a set bit: the common multipliers. -/
+def bothBits : Nat → Nat → Nat → Nat
+  | 0, _, _ => 0
+  | fuel + 1, a, b =>
+    cond (Nat.beq a 0 || Nat.beq b 0) 0 (bothBits fuel (a / 2) (b / 2) + (a % 2) * (b % 2))
+
+def ratioRows0 : List (Nat × Nat × Nat) := [
+  (1, 1, 101), (1, 2, 44), (1, 3, 25), (1, 4, 30), (1, 5, 31), (1, 6, 17), (1, 7, 15), (1, 8, 18),
+  (1, 9, 14), (1, 10, 21), (1, 11, 10), (1, 12, 17), (1, 13, 20), (1, 14, 17), (1, 15, 9), (1, 16, 14),
+  (1, 17, 13), (1, 18, 9), (1, 20, 12), (1, 21, 15), (1, 22, 13), (1, 24, 9), (1, 25, 14), (1, 26, 18),
+  (1, 27, 2), (1, 28, 9), (1, 30, 5), (1, 32, 6), (1, 33, 3), (1, 34, 7), (1, 35, 6), (1, 36, 4),
+  (1, 39, 6), (1, 40, 5), (1, 42, 9), (1, 44, 6), (1, 45, 3), (1, 48, 4), (1, 49, 1), (1, 50, 8),
+  (1, 51, 3), (1, 52, 9), (1, 54, 1), (1, 55, 3), (1, 56, 4), (1, 60, 3), (1, 63, 3), (1, 64, 2),
+  (1, 65, 5), (1, 66, 3), (1, 68, 3), (1, 70, 4), (1, 72, 1), (1, 75, 3), (1, 77, 2), (1, 78, 4),
+  (1, 80, 3), (1, 84, 4), (1, 85, 3), (1, 88, 3), (1, 90, 1), (1, 91, 4), (1, 96, 1), (1, 98, 1),
+  (1, 99, 1), (1, 100, 3), (1, 102, 1), (1, 104, 4), (1, 105, 3), (1, 108, 1), (1, 110, 3), (1, 112, 2),
+  (1, 117, 2), (1, 119, 2), (1, 120, 1), (1, 125, 2), (1, 126, 2), (1, 130, 3), (1, 132, 1), (1, 136, 1),
+  (1, 140, 1), (1, 143, 2), (1, 144, 1), (1, 147, 1), (1, 150, 1), (1, 153, 1), (1, 154, 2), (1, 156, 2),
+  (1, 160, 1), (1, 168, 2), (1, 169, 2), (1, 170, 1), (1, 175, 2), (1, 176, 1), (1, 182, 3), (1, 187, 1),
+  (1, 189, 1), (1, 192, 1), (1, 198, 1), (1, 200, 1), (1, 204, 1), (1, 208, 2), (1, 210, 1), (1, 220, 1),
+  (1, 221, 2), (1, 224, 1), (1, 225, 1), (1, 231, 1), (1, 234, 1), (1, 238, 1), (1, 250, 1), (1, 252, 1),
+  (1, 260, 1), (1, 264, 1), (1, 272, 1), (1, 273, 2), (1, 275, 1), (1, 286, 2), (1, 294, 1), (1, 300, 1),
+  (1, 308, 1), (1, 312, 1), (1, 325, 2), (1, 336, 1), (1, 338, 1), (1, 350, 1), (1, 352, 1), (1, 357, 1),
+  (1, 364, 1), (1, 374, 1), (1, 400, 1), (1, 416, 1), (1, 425, 1), (1, 442, 1), (1, 462, 1), (1, 525, 1),
+  (1, 546, 1), (1, 550, 1), (1, 572, 1), (1, 650, 1), (2, 1, 44), (2, 3, 27), (2, 5, 31), (2, 7, 18),
+  (2, 9, 10), (2, 11, 14), (2, 13, 20), (2, 15, 8), (2, 17, 9), (2, 21, 11), (2, 25, 9), (2, 27, 2),
+  (2, 33, 2), (2, 35, 5), (2, 39, 5), (2, 45, 3), (2, 49, 1), (2, 51, 3), (2, 55, 3), (2, 63, 3),
+  (2, 65, 5), (2, 75, 3), (2, 77, 2), (2, 85, 3), (2, 91, 4), (2, 99, 1), (2, 105, 3), (2, 117, 2),
+  (2, 119, 2), (2, 125, 2), (2, 143, 2), (2, 147, 1), (2, 153, 1), (2, 169, 2), (2, 175, 2), (2, 187, 1),
+  (2, 189, 1), (2, 221, 2), (2, 225, 1), (2, 231, 1), (2, 273, 2), (2, 275, 1), (2, 325, 2), (2, 357, 1),
+  (2, 425, 1), (2, 525, 1), (3, 1, 25), (3, 2, 27), (3, 4, 30), (3, 5, 13), (3, 7, 17), (3, 8, 13),
+  (3, 10, 12), (3, 11, 7), (3, 13, 10), (3, 14, 8), (3, 16, 5), (3, 17, 5), (3, 20, 10), (3, 22, 5),
+  (3, 25, 6), (3, 26, 9), (3, 28, 6), (3, 32, 4), (3, 34, 5), (3, 35, 5), (3, 40, 4), (3, 44, 5),
+  (3, 49, 1), (3, 50, 6), (3, 52, 8), (3, 55, 2), (3, 56, 4), (3, 64, 2), (3, 65, 4), (3, 68, 3),
+  (3, 70, 4), (3, 77, 2), (3, 80, 3), (3, 85, 3), (3, 88, 3), (3, 91, 4), (3, 98, 1), (3, 100, 3),
+  (3, 104, 4), (3, 110, 3), (3, 112, 2), (3, 119, 2), (3, 125, 2), (3, 130, 3), (3, 136, 1), (3, 140, 1),
+  (3, 143, 2), (3, 154, 2), (3, 160, 1), (3, 169, 2), (3, 170, 1), (3, 175, 2), (3, 176, 1), (3, 182, 3),
+  (3, 187, 1), (3, 200, 1), (3, 208, 2), (3, 220, 1), (3, 221, 2), (3, 224, 1), (3, 238, 1), (3, 250, 1),
+  (3, 260, 1), (3, 272, 1)]
+
+def ratioRows1 : List (Nat × Nat × Nat) := [
+  (3, 275, 1), (3, 286, 2), (3, 308, 1), (3, 325, 2), (3, 338, 1), (3, 350, 1), (3, 352, 1), (3, 364, 1),
+  (3, 374, 1), (3, 400, 1), (3, 416, 1), (3, 425, 1), (3, 442, 1), (3, 550, 1), (3, 572, 1), (3, 650, 1),
+  (4, 1, 30), (4, 3, 30), (4, 5, 20), (4, 7, 19), (4, 9, 14), (4, 11, 7), (4, 13, 17), (4, 15, 8),
+  (4, 17, 13), (4, 21, 14), (4, 25, 14), (4, 27, 1), (4, 33, 2), (4, 35, 6), (4, 39, 4), (4, 45, 3),
+  (4, 49, 1), (4, 51, 2), (4, 55, 3), (4, 63, 3), (4, 65, 5), (4, 75, 2), (4, 77, 2), (4, 85, 3),
+  (4, 91, 4), (4, 99, 1), (4, 105, 3), (4, 117, 2), (4, 119, 2), (4, 125, 2), (4, 143, 2), (4, 147, 1),
+  (4, 153, 1), (4, 169, 2), (4, 175, 2), (4, 187, 1), (4, 189, 1), (4, 221, 2), (4, 225, 1), (4, 231, 1),
+  (4, 273, 2), (4, 275, 1), (4, 325, 2), (4, 357, 1), (4, 425, 1), (4, 525, 1), (5, 1, 31), (5, 2, 31),
+  (5, 3, 13), (5, 4, 20), (5, 6, 19), (5, 7, 16), (5, 8, 18), (5, 9, 15), (5, 11, 14), (5, 12, 17),
+  (5, 13, 25), (5, 14, 15), (5, 16, 14), (5, 17, 13), (5, 18, 6), (5, 21, 14), (5, 22, 13), (5, 24, 6),
+  (5, 26, 15), (5, 27, 1), (5, 28, 7), (5, 32, 3), (5, 33, 2), (5, 34, 4), (5, 36, 3), (5, 39, 4),
+  (5, 42, 6), (5, 44, 4), (5, 48, 3), (5, 51, 2), (5, 52, 6), (5, 54, 1), (5, 56, 3), (5, 63, 3),
+  (5, 64, 2), (5, 66, 2), (5, 68, 3), (5, 72, 1), (5, 77, 1), (5, 78, 3), (5, 84, 4), (5, 88, 3),
+  (5, 91, 3), (5, 96, 1), (5, 98, 1), (5, 99, 1), (5, 102, 1), (5, 104, 4), (5, 108, 1), (5, 112, 2),
+  (5, 117, 2), (5, 119, 2), (5, 126, 2), (5, 132, 1), (5, 136, 1), (5, 143, 2), (5, 144, 1), (5, 147, 1),
+  (5, 153, 1), (5, 154, 2), (5, 156, 2), (5, 168, 2), (5, 169, 2), (5, 176, 1), (5, 182, 3), (5, 187, 1),
+  (5, 189, 1), (5, 192, 1), (5, 198, 1), (5, 204, 1), (5, 208, 2), (5, 221, 2), (5, 224, 1), (5, 231, 1),
+  (5, 234, 1), (5, 238, 1), (5, 252, 1), (5, 264, 1), (5, 272, 1), (5, 273, 2), (5, 286, 2), (5, 294, 1),
+  (5, 308, 1), (5, 312, 1), (5, 336, 1), (5, 338, 1), (5, 352, 1), (5, 357, 1), (5, 364, 1), (5, 374, 1),
+  (5, 416, 1), (5, 442, 1), (5, 462, 1), (5, 546, 1), (5, 572, 1), (6, 1, 17), (6, 5, 19), (6, 7, 17),
+  (6, 11, 14), (6, 13, 17), (6, 17, 6), (6, 25, 7), (6, 35, 6), (6, 49, 1), (6, 55, 3), (6, 65, 4),
+  (6, 77, 2), (6, 85, 2), (6, 91, 4), (6, 119, 2), (6, 125, 2), (6, 143, 2), (6, 169, 2), (6, 175, 2),
+  (6, 187, 1), (6, 221, 2), (6, 275, 1), (6, 325, 2), (6, 425, 1), (7, 1, 15), (7, 2, 18), (7, 3, 17),
+  (7, 4, 19), (7, 5, 16), (7, 6, 17), (7, 8, 16), (7, 9, 5), (7, 10, 7), (7, 11, 13), (7, 12, 6),
+  (7, 13, 14), (7, 15, 5), (7, 16, 5), (7, 17, 4), (7, 18, 3), (7, 20, 6), (7, 22, 4), (7, 24, 3),
+  (7, 25, 5), (7, 26, 5), (7, 30, 3), (7, 32, 1), (7, 33, 1), (7, 34, 2), (7, 36, 2), (7, 39, 2),
+  (7, 40, 4), (7, 44, 2), (7, 45, 2), (7, 48, 2), (7, 50, 3), (7, 51, 1), (7, 52, 4), (7, 54, 1),
+  (7, 55, 2), (7, 60, 2), (7, 64, 2), (7, 65, 3), (7, 66, 1), (7, 68, 2), (7, 72, 1), (7, 75, 1),
+  (7, 78, 2), (7, 80, 2), (7, 85, 2), (7, 88, 2), (7, 90, 1), (7, 96, 1), (7, 99, 1), (7, 100, 2),
+  (7, 102, 1), (7, 104, 3), (7, 108, 1), (7, 110, 2), (7, 117, 2), (7, 120, 1), (7, 125, 2), (7, 130, 2),
+  (7, 132, 1), (7, 136, 1), (7, 143, 1), (7, 144, 1), (7, 150, 1), (7, 153, 1), (7, 156, 2), (7, 160, 1),
+  (7, 169, 2), (7, 170, 1)]
+
+def ratioRows2 : List (Nat × Nat × Nat) := [
+  (7, 176, 1), (7, 187, 1), (7, 192, 1), (7, 198, 1), (7, 200, 1), (7, 204, 1), (7, 208, 2), (7, 220, 1),
+  (7, 221, 2), (7, 225, 1), (7, 234, 1), (7, 250, 1), (7, 260, 1), (7, 264, 1), (7, 272, 1), (7, 275, 1),
+  (7, 286, 2), (7, 300, 1), (7, 312, 1), (7, 325, 2), (7, 338, 1), (7, 352, 1), (7, 374, 1), (7, 400, 1),
+  (7, 416, 1), (7, 425, 1), (7, 442, 1), (7, 550, 1), (7, 572, 1), (7, 650, 1), (8, 1, 18), (8, 3, 13),
+  (8, 5, 18), (8, 7, 16), (8, 9, 8), (8, 11, 13), (8, 13, 16), (8, 15, 7), (8, 17, 6), (8, 21, 7),
+  (8, 25, 7), (8, 27, 1), (8, 33, 2), (8, 35, 5), (8, 39, 4), (8, 45, 3), (8, 49, 1), (8, 51, 2),
+  (8, 55, 2), (8, 63, 2), (8, 65, 4), (8, 75, 2), (8, 77, 1), (8, 85, 3), (8, 91, 3), (8, 99, 1),
+  (8, 105, 3), (8, 117, 2), (8, 119, 2), (8, 125, 2), (8, 143, 1), (8, 147, 1), (8, 153, 1), (8, 169, 2),
+  (8, 175, 2), (8, 187, 1), (8, 189, 1), (8, 221, 2), (8, 225, 1), (8, 231, 1), (8, 273, 2), (8, 275, 1),
+  (8, 325, 2), (8, 357, 1), (8, 425, 1), (8, 525, 1), (9, 1, 14), (9, 2, 10), (9, 4, 14), (9, 5, 15),
+  (9, 7, 5), (9, 8, 8), (9, 10, 14), (9, 11, 5), (9, 13, 15), (9, 14, 12), (9, 16, 12), (9, 17, 12),
+  (9, 20, 5), (9, 22, 12), (9, 25, 13), (9, 26, 13), (9, 28, 4), (9, 32, 3), (9, 34, 3), (9, 35, 3),
+  (9, 40, 4), (9, 44, 3), (9, 50, 4), (9, 52, 4), (9, 55, 3), (9, 56, 2), (9, 64, 1), (9, 65, 5),
+  (9, 68, 2), (9, 70, 3), (9, 77, 1), (9, 80, 3), (9, 85, 3), (9, 88, 2), (9, 91, 2), (9, 100, 2),
+  (9, 104, 3), (9, 110, 3), (9, 112, 1), (9, 119, 1), (9, 125, 2), (9, 130, 3), (9, 136, 1), (9, 140, 1),
+  (9, 143, 2), (9, 154, 1), (9, 160, 1), (9, 169, 2), (9, 170, 1), (9, 175, 1), (9, 176, 1), (9, 182, 2),
+  (9, 187, 1), (9, 200, 1), (9, 208, 2), (9, 220, 1), (9, 221, 2), (9, 224, 1), (9, 238, 1), (9, 250, 1),
+  (9, 260, 1), (9, 272, 1), (9, 275, 1), (9, 286, 2), (9, 308, 1), (9, 325, 2), (9, 338, 1), (9, 350, 1),
+  (9, 352, 1), (9, 364, 1), (9, 374, 1), (9, 400, 1), (9, 416, 1), (9, 425, 1), (9, 442, 1), (9, 550, 1),
+  (9, 572, 1), (9, 650, 1), (10, 1, 21), (10, 3, 12), (10, 7, 7), (10, 9, 14), (10, 11, 5), (10, 13, 16),
+  (10, 17, 13), (10, 21, 15), (10, 27, 2), (10, 33, 3), (10, 39, 5), (10, 49, 1), (10, 51, 2), (10, 63, 2),
+  (10, 77, 2), (10, 91, 3), (10, 99, 1), (10, 117, 2), (10, 119, 1), (10, 143, 2), (10, 147, 1), (10, 153, 1),
+  (10, 169, 2), (10, 187, 1), (10, 189, 1), (10, 221, 2), (10, 231, 1), (10, 273, 2), (10, 357, 1), (11, 1, 10),
+  (11, 2, 14), (11, 3, 7), (11, 4, 7), (11, 5, 14), (11, 6, 14), (11, 7, 13), (11, 8, 13), (11, 9, 5),
+  (11, 10, 5), (11, 12, 5), (11, 13, 13), (11, 14, 5), (11, 15, 3), (11, 16, 3), (11, 17, 3), (11, 18, 3),
+  (11, 20, 4), (11, 21, 4), (11, 24, 3), (11, 25, 4), (11, 26, 4), (11, 28, 2), (11, 30, 2), (11, 32, 1),
+  (11, 34, 2), (11, 35, 2), (11, 36, 1), (11, 39, 1), (11, 40, 3), (11, 42, 2), (11, 45, 2), (11, 48, 1),
+  (11, 50, 3), (11, 52, 3), (11, 54, 1), (11, 56, 1), (11, 60, 2), (11, 63, 1), (11, 64, 1), (11, 65, 3),
+  (11, 68, 1), (11, 70, 2), (11, 72, 1), (11, 78, 1), (11, 80, 2), (11, 84, 2), (11, 85, 2), (11, 90, 1),
+  (11, 91, 1), (11, 96, 1), (11, 100, 1), (11, 102, 1), (11, 104, 2), (11, 105, 2), (11, 108, 1), (11, 112, 1),
+  (11, 117, 2), (11, 119, 1), (11, 120, 1), (11, 125, 2), (11, 126, 2), (11, 130, 2), (11, 136, 1), (11, 140, 1),
+  (11, 144, 1), (11, 147, 1)]
+
+def ratioRows3 : List (Nat × Nat × Nat) := [
+  (11, 150, 1), (11, 153, 1), (11, 156, 2), (11, 160, 1), (11, 168, 2), (11, 169, 2), (11, 170, 1), (11, 175, 1),
+  (11, 182, 2), (11, 189, 1), (11, 192, 1), (11, 200, 1), (11, 204, 1), (11, 208, 2), (11, 210, 1), (11, 221, 2),
+  (11, 224, 1), (11, 225, 1), (11, 234, 1), (11, 238, 1), (11, 250, 1), (11, 252, 1), (11, 260, 1), (11, 272, 1),
+  (11, 273, 2), (11, 294, 1), (11, 300, 1), (11, 312, 1), (11, 325, 2), (11, 336, 1), (11, 338, 1), (11, 350, 1),
+  (11, 357, 1), (11, 364, 1), (11, 400, 1), (11, 416, 1), (11, 425, 1), (11, 442, 1), (11, 525, 1), (11, 546, 1),
+  (11, 650, 1), (12, 1, 17), (12, 5, 17), (12, 7, 6), (12, 11, 5), (12, 13, 16), (12, 17, 13), (12, 25, 14),
+  (12, 35, 4), (12, 55, 3), (12, 65, 5), (12, 77, 1), (12, 85, 3), (12, 91, 3), (12, 119, 2), (12, 125, 2),
+  (12, 143, 2), (12, 169, 2), (12, 175, 2), (12, 187, 1), (12, 221, 2), (12, 275, 1), (12, 325, 2), (12, 425, 1),
+  (13, 1, 20), (13, 2, 20), (13, 3, 10), (13, 4, 17), (13, 5, 25), (13, 6, 17), (13, 7, 14), (13, 8, 16),
+  (13, 9, 15), (13, 10, 16), (13, 11, 13), (13, 12, 16), (13, 14, 15), (13, 15, 5), (13, 16, 13), (13, 17, 13),
+  (13, 18, 6), (13, 20, 7), (13, 21, 14), (13, 22, 13), (13, 24, 6), (13, 25, 14), (13, 27, 1), (13, 28, 6),
+  (13, 30, 3), (13, 32, 3), (13, 33, 2), (13, 34, 4), (13, 35, 3), (13, 36, 2), (13, 40, 4), (13, 42, 5),
+  (13, 44, 4), (13, 45, 3), (13, 48, 2), (13, 50, 5), (13, 51, 1), (13, 54, 1), (13, 55, 3), (13, 56, 2),
+  (13, 60, 3), (13, 63, 2), (13, 64, 1), (13, 66, 1), (13, 68, 2), (13, 70, 3), (13, 72, 1), (13, 75, 1),
+  (13, 77, 1), (13, 80, 3), (13, 84, 3), (13, 85, 3), (13, 88, 2), (13, 90, 1), (13, 96, 1), (13, 99, 1),
+  (13, 100, 2), (13, 102, 1), (13, 105, 3), (13, 108, 1), (13, 110, 3), (13, 112, 1), (13, 119, 1), (13, 120, 1),
+  (13, 125, 2), (13, 126, 2), (13, 132, 1), (13, 136, 1), (13, 140, 1), (13, 144, 1), (13, 147, 1), (13, 150, 1),
+  (13, 153, 1), (13, 154, 1), (13, 160, 1), (13, 168, 2), (13, 170, 1), (13, 175, 1), (13, 176, 1), (13, 187, 1),
+  (13, 189, 1), (13, 192, 1), (13, 198, 1), (13, 200, 1), (13, 204, 1), (13, 210, 1), (13, 220, 1), (13, 224, 1),
+  (13, 225, 1), (13, 231, 1), (13, 238, 1), (13, 250, 1), (13, 252, 1), (13, 264, 1), (13, 272, 1), (13, 275, 1),
+  (13, 294, 1), (13, 300, 1), (13, 308, 1), (13, 336, 1), (13, 350, 1), (13, 352, 1), (13, 357, 1), (13, 374, 1),
+  (13, 400, 1), (13, 425, 1), (13, 462, 1), (13, 525, 1), (13, 550, 1), (14, 1, 17), (14, 3, 8), (14, 5, 15),
+  (14, 9, 12), (14, 11, 5), (14, 13, 15), (14, 15, 4), (14, 17, 12), (14, 25, 12), (14, 27, 1), (14, 33, 1),
+  (14, 39, 2), (14, 45, 2), (14, 51, 1), (14, 55, 2), (14, 65, 4), (14, 75, 1), (14, 85, 2), (14, 117, 1),
+  (14, 125, 1), (14, 143, 1), (14, 153, 1), (14, 169, 1), (14, 221, 1), (14, 225, 1), (14, 325, 1), (14, 425, 1),
+  (15, 1, 9), (15, 2, 8), (15, 4, 8), (15, 7, 5), (15, 8, 7), (15, 11, 3), (15, 13, 5), (15, 14, 4),
+  (15, 16, 4), (15, 17, 3), (15, 22, 3), (15, 26, 6), (15, 28, 3), (15, 32, 2), (15, 34, 3), (15, 44, 3),
+  (15, 49, 1), (15, 52, 6), (15, 56, 4), (15, 64, 2), (15, 68, 3), (15, 77, 2), (15, 88, 3), (15, 91, 3),
+  (15, 98, 1), (15, 104, 3), (15, 112, 1), (15, 119, 1), (15, 143, 1), (15, 154, 1), (15, 169, 1), (15, 182, 2),
+  (15, 208, 1), (15, 221, 1), (15, 224, 1), (15, 238, 1), (15, 272, 1), (15, 286, 1), (15, 308, 1), (15, 338, 1),
+  (15, 352, 1), (15, 364, 1), (15, 374, 1), (15, 416, 1), (15, 442, 1), (15, 572, 1), (16, 1, 14), (16, 3, 5),
+  (16, 5, 14), (16, 7, 5)]
+
+def ratioRows4 : List (Nat × Nat × Nat) := [
+  (16, 9, 12), (16, 11, 3), (16, 13, 13), (16, 15, 4), (16, 17, 12), (16, 21, 12), (16, 25, 12), (16, 27, 1),
+  (16, 33, 1), (16, 35, 3), (16, 39, 3), (16, 45, 2), (16, 51, 2), (16, 55, 2), (16, 63, 2), (16, 65, 4),
+  (16, 75, 2), (16, 77, 1), (16, 85, 2), (16, 91, 2), (16, 105, 2), (16, 117, 1), (16, 119, 1), (16, 125, 1),
+  (16, 143, 1), (16, 153, 1), (16, 169, 1), (16, 175, 1), (16, 189, 1), (16, 221, 1), (16, 225, 1), (16, 273, 1),
+  (16, 325, 1), (16, 357, 1), (16, 425, 1), (16, 525, 1), (17, 1, 13), (17, 2, 9), (17, 3, 5), (17, 4, 13),
+  (17, 5, 13), (17, 6, 6), (17, 7, 4), (17, 8, 6), (17, 9, 12), (17, 10, 13), (17, 11, 3), (17, 12, 13),
+  (17, 13, 13), (17, 14, 12), (17, 15, 3), (17, 16, 12), (17, 18, 4), (17, 20, 4), (17, 21, 12), (17, 22, 12),
+  (17, 24, 4), (17, 25, 12), (17, 26, 12), (17, 27, 1), (17, 28, 4), (17, 30, 2), (17, 32, 2), (17, 33, 1),
+  (17, 35, 2), (17, 36, 2), (17, 39, 2), (17, 40, 3), (17, 42, 3), (17, 44, 2), (17, 45, 2), (17, 48, 2),
+  (17, 50, 3), (17, 52, 3), (17, 55, 2), (17, 56, 2), (17, 60, 2), (17, 63, 1), (17, 64, 1), (17, 65, 4),
+  (17, 66, 1), (17, 70, 2), (17, 75, 1), (17, 77, 1), (17, 78, 1), (17, 80, 2), (17, 84, 2), (17, 88, 2),
+  (17, 90, 1), (17, 91, 1), (17, 100, 2), (17, 104, 2), (17, 105, 2), (17, 108, 1), (17, 110, 2), (17, 117, 1),
+  (17, 120, 1), (17, 125, 1), (17, 126, 1), (17, 130, 2), (17, 140, 1), (17, 143, 1), (17, 144, 1), (17, 156, 1),
+  (17, 160, 1), (17, 168, 1), (17, 169, 1), (17, 182, 1), (17, 189, 1), (17, 192, 1), (17, 198, 1), (17, 208, 1),
+  (17, 210, 1), (17, 220, 1), (17, 224, 1), (17, 225, 1), (17, 234, 1), (17, 250, 1), (17, 252, 1), (17, 260, 1),
+  (17, 264, 1), (17, 273, 1), (17, 286, 1), (17, 294, 1), (17, 300, 1), (17, 308, 1), (17, 312, 1), (17, 325, 1),
+  (17, 336, 1), (17, 338, 1), (17, 350, 1), (17, 352, 1), (17, 364, 1), (17, 400, 1), (17, 416, 1), (17, 462, 1),
+  (17, 525, 1), (17, 546, 1), (17, 550, 1), (17, 572, 1), (17, 650, 1), (18, 1, 9), (18, 5, 6), (18, 7, 3),
+  (18, 11, 3), (18, 13, 6), (18, 17, 4), (18, 25, 5), (18, 35, 2), (18, 49, 1), (18, 55, 1), (18, 65, 3),
+  (18, 77, 1), (18, 85, 3), (18, 91, 2), (18, 119, 1), (18, 125, 2), (18, 143, 1), (18, 169, 2), (18, 175, 1),
+  (18, 187, 1), (18, 221, 2), (18, 275, 1), (18, 325, 2), (18, 425, 1), (20, 1, 12), (20, 3, 10), (20, 7, 6),
+  (20, 9, 5), (20, 11, 4), (20, 13, 7), (20, 17, 4), (20, 21, 6), (20, 27, 2), (20, 33, 2), (20, 39, 5),
+  (20, 49, 1), (20, 51, 3), (20, 63, 3), (20, 77, 2), (20, 91, 4), (20, 99, 1), (20, 117, 2), (20, 119, 2),
+  (20, 143, 2), (20, 147, 1), (20, 153, 1), (20, 169, 2), (20, 187, 1), (20, 189, 1), (20, 221, 2), (20, 231, 1),
+  (20, 273, 2), (20, 357, 1), (21, 1, 15), (21, 2, 11), (21, 4, 14), (21, 5, 14), (21, 8, 7), (21, 10, 15),
+  (21, 11, 4), (21, 13, 14), (21, 16, 12), (21, 17, 12), (21, 20, 6), (21, 22, 12), (21, 25, 12), (21, 26, 14),
+  (21, 32, 3), (21, 34, 4), (21, 40, 3), (21, 44, 4), (21, 50, 5), (21, 52, 5), (21, 55, 2), (21, 64, 1),
+  (21, 65, 4), (21, 68, 2), (21, 80, 2), (21, 85, 2), (21, 88, 2), (21, 100, 2), (21, 104, 2), (21, 110, 2),
+  (21, 125, 1), (21, 130, 2), (21, 143, 1), (21, 160, 1), (21, 169, 1), (21, 170, 1), (21, 208, 1), (21, 220, 1),
+  (21, 221, 1), (21, 250, 1), (21, 260, 1), (21, 272, 1), (21, 286, 1), (21, 325, 1), (21, 338, 1), (21, 352, 1),
+  (21, 374, 1), (21, 400, 1), (21, 416, 1), (21, 425, 1), (21, 442, 1), (21, 550, 1), (21, 572, 1), (21, 650, 1),
+  (22, 1, 13), (22, 3, 5)]
+
+def ratioRows5 : List (Nat × Nat × Nat) := [
+  (22, 5, 13), (22, 7, 4), (22, 9, 12), (22, 13, 13), (22, 15, 3), (22, 17, 12), (22, 21, 12), (22, 25, 12),
+  (22, 27, 1), (22, 35, 2), (22, 39, 2), (22, 45, 2), (22, 51, 1), (22, 63, 1), (22, 65, 4), (22, 75, 1),
+  (22, 85, 2), (22, 91, 1), (22, 105, 2), (22, 117, 1), (22, 125, 1), (22, 153, 1), (22, 169, 1), (22, 189, 1),
+  (22, 221, 1), (22, 225, 1), (22, 273, 1), (22, 325, 1), (22, 357, 1), (22, 425, 1), (22, 525, 1), (24, 1, 9),
+  (24, 5, 6), (24, 7, 3), (24, 11, 3), (24, 13, 6), (24, 17, 4), (24, 25, 5), (24, 35, 2), (24, 49, 1),
+  (24, 55, 1), (24, 65, 3), (24, 77, 1), (24, 85, 3), (24, 91, 2), (24, 119, 1), (24, 125, 2), (24, 143, 1),
+  (24, 169, 2), (24, 175, 1), (24, 187, 1), (24, 221, 2), (24, 275, 1), (24, 325, 2), (24, 425, 1), (25, 1, 14),
+  (25, 2, 9), (25, 3, 6), (25, 4, 14), (25, 6, 7), (25, 7, 5), (25, 8, 7), (25, 9, 13), (25, 11, 4),
+  (25, 12, 14), (25, 13, 14), (25, 14, 12), (25, 16, 12), (25, 17, 12), (25, 18, 5), (25, 21, 12), (25, 22, 12),
+  (25, 24, 5), (25, 26, 13), (25, 27, 1), (25, 28, 5), (25, 32, 3), (25, 33, 1), (25, 34, 3), (25, 36, 2),
+  (25, 39, 2), (25, 42, 4), (25, 44, 3), (25, 48, 2), (25, 51, 1), (25, 52, 4), (25, 54, 1), (25, 56, 2),
+  (25, 63, 2), (25, 64, 1), (25, 66, 1), (25, 68, 2), (25, 72, 1), (25, 77, 1), (25, 78, 2), (25, 84, 3),
+  (25, 88, 2), (25, 91, 2), (25, 96, 1), (25, 99, 1), (25, 102, 1), (25, 104, 3), (25, 108, 1), (25, 112, 1),
+  (25, 117, 2), (25, 119, 1), (25, 126, 2), (25, 132, 1), (25, 136, 1), (25, 143, 2), (25, 144, 1), (25, 147, 1),
+  (25, 153, 1), (25, 154, 1), (25, 156, 2), (25, 168, 2), (25, 169, 2), (25, 176, 1), (25, 182, 2), (25, 187, 1),
+  (25, 189, 1), (25, 192, 1), (25, 198, 1), (25, 204, 1), (25, 208, 2), (25, 221, 2), (25, 224, 1), (25, 231, 1),
+  (25, 234, 1), (25, 238, 1), (25, 252, 1), (25, 264, 1), (25, 272, 1), (25, 273, 2), (25, 286, 2), (25, 294, 1),
+  (25, 308, 1), (25, 312, 1), (25, 336, 1), (25, 338, 1), (25, 352, 1), (25, 357, 1), (25, 364, 1), (25, 374, 1),
+  (25, 416, 1), (25, 442, 1), (25, 462, 1), (25, 546, 1), (25, 572, 1), (26, 1, 18), (26, 3, 9), (26, 5, 15),
+  (26, 7, 5), (26, 9, 13), (26, 11, 4), (26, 15, 6), (26, 17, 12), (26, 21, 14), (26, 25, 13), (26, 27, 2),
+  (26, 33, 3), (26, 35, 4), (26, 45, 3), (26, 49, 1), (26, 51, 2), (26, 55, 3), (26, 63, 2), (26, 75, 2),
+  (26, 77, 2), (26, 85, 3), (26, 99, 1), (26, 105, 3), (26, 119, 1), (26, 125, 2), (26, 147, 1), (26, 153, 1),
+  (26, 175, 1), (26, 187, 1), (26, 189, 1), (26, 225, 1), (26, 231, 1), (26, 275, 1), (26, 357, 1), (26, 425, 1),
+  (26, 525, 1), (27, 1, 2), (27, 2, 2), (27, 4, 1), (27, 5, 1), (27, 8, 1), (27, 10, 2), (27, 13, 1),
+  (27, 14, 1), (27, 16, 1), (27, 17, 1), (27, 20, 2), (27, 22, 1), (27, 25, 1), (27, 26, 2), (27, 32, 1),
+  (27, 34, 1), (27, 35, 1), (27, 40, 1), (27, 44, 1), (27, 50, 1), (27, 52, 2), (27, 55, 1), (27, 56, 1),
+  (27, 65, 1), (27, 68, 1), (27, 77, 1), (27, 88, 1), (27, 91, 1), (27, 100, 1), (27, 104, 1), (27, 143, 1),
+  (28, 1, 9), (28, 3, 6), (28, 5, 7), (28, 9, 4), (28, 11, 2), (28, 13, 6), (28, 15, 3), (28, 17, 4),
+  (28, 25, 5), (28, 33, 2), (28, 39, 3), (28, 45, 2), (28, 51, 1), (28, 55, 1), (28, 65, 2), (28, 75, 1),
+  (28, 85, 2), (28, 99, 1), (28, 117, 1), (28, 125, 1), (28, 143, 1), (28, 169, 1), (28, 187, 1), (28, 221, 1),
+  (28, 275, 1), (28, 325, 1), (30, 1, 5), (30, 7, 3), (30, 11, 2), (30, 13, 3), (30, 17, 2), (30, 77, 1),
+  (30, 91, 3), (30, 119, 2)]
+
+def ratioRows6 : List (Nat × Nat × Nat) := [
+  (30, 143, 2), (30, 169, 1), (30, 187, 1), (30, 221, 1), (32, 1, 6), (32, 3, 4), (32, 5, 3), (32, 7, 1),
+  (32, 9, 3), (32, 11, 1), (32, 13, 3), (32, 15, 2), (32, 17, 2), (32, 21, 3), (32, 25, 3), (32, 27, 1),
+  (32, 33, 1), (32, 35, 2), (32, 39, 2), (32, 45, 2), (32, 49, 1), (32, 51, 1), (32, 55, 1), (32, 63, 1),
+  (32, 65, 2), (32, 75, 1), (32, 77, 1), (32, 85, 2), (32, 91, 2), (32, 99, 1), (32, 105, 2), (32, 117, 1),
+  (32, 119, 1), (32, 125, 1), (32, 143, 1), (32, 147, 1), (32, 169, 1), (32, 175, 1), (32, 187, 1), (32, 221, 1),
+  (32, 231, 1), (32, 273, 1), (32, 275, 1), (32, 325, 1), (33, 1, 3), (33, 2, 2), (33, 4, 2), (33, 5, 2),
+  (33, 7, 1), (33, 8, 2), (33, 10, 3), (33, 13, 2), (33, 14, 1), (33, 16, 1), (33, 17, 1), (33, 20, 2),
+  (33, 25, 1), (33, 26, 3), (33, 28, 2), (33, 32, 1), (33, 34, 2), (33, 35, 1), (33, 49, 1), (33, 50, 2),
+  (33, 52, 2), (33, 56, 1), (33, 91, 1), (34, 1, 7), (34, 3, 5), (34, 5, 4), (34, 7, 2), (34, 9, 3),
+  (34, 11, 2), (34, 13, 4), (34, 15, 3), (34, 21, 4), (34, 25, 3), (34, 27, 1), (34, 33, 2), (34, 35, 2),
+  (34, 39, 3), (34, 45, 2), (34, 49, 1), (34, 55, 1), (34, 63, 1), (34, 65, 2), (34, 75, 1), (34, 77, 1),
+  (34, 91, 2), (34, 99, 1), (34, 105, 2), (34, 117, 1), (34, 125, 1), (34, 143, 1), (34, 147, 1), (34, 169, 1),
+  (34, 175, 1), (34, 231, 1), (34, 273, 1), (34, 275, 1), (34, 325, 1), (35, 1, 6), (35, 2, 5), (35, 3, 5),
+  (35, 4, 6), (35, 6, 6), (35, 8, 5), (35, 9, 3), (35, 11, 2), (35, 12, 4), (35, 13, 3), (35, 16, 3),
+  (35, 17, 2), (35, 18, 2), (35, 22, 2), (35, 24, 2), (35, 26, 4), (35, 27, 1), (35, 32, 2), (35, 33, 1),
+  (35, 34, 2), (35, 36, 2), (35, 39, 3), (35, 44, 2), (35, 48, 2), (35, 51, 2), (35, 52, 4), (35, 54, 1),
+  (35, 64, 1), (35, 66, 2), (35, 68, 2), (35, 72, 1), (35, 78, 3), (35, 88, 2), (35, 96, 1), (35, 99, 1),
+  (35, 102, 1), (35, 104, 3), (35, 117, 1), (35, 132, 1), (35, 136, 1), (35, 143, 2), (35, 156, 1), (35, 169, 1),
+  (35, 176, 1), (35, 187, 1), (35, 208, 1), (35, 221, 1), (35, 286, 1), (36, 1, 4), (36, 5, 3), (36, 7, 2),
+  (36, 11, 1), (36, 13, 2), (36, 17, 2), (36, 25, 2), (36, 35, 2), (36, 55, 1), (36, 65, 2), (36, 77, 1),
+  (36, 85, 1), (36, 91, 2), (36, 119, 1), (36, 125, 1), (36, 143, 1), (36, 169, 1), (36, 175, 1), (36, 221, 1),
+  (36, 325, 1), (36, 425, 1), (39, 1, 6), (39, 2, 5), (39, 4, 4), (39, 5, 4), (39, 7, 2), (39, 8, 4),
+  (39, 10, 5), (39, 11, 1), (39, 14, 2), (39, 16, 3), (39, 17, 2), (39, 20, 5), (39, 22, 2), (39, 25, 2),
+  (39, 28, 3), (39, 32, 2), (39, 34, 3), (39, 35, 3), (39, 40, 2), (39, 44, 3), (39, 49, 1), (39, 50, 3),
+  (39, 55, 1), (39, 56, 3), (39, 64, 1), (39, 68, 2), (39, 70, 1), (39, 77, 2), (39, 88, 2), (39, 98, 1),
+  (39, 100, 2), (39, 112, 1), (39, 119, 1), (39, 154, 1), (39, 175, 1), (40, 1, 5), (40, 3, 4), (40, 7, 4),
+  (40, 9, 4), (40, 11, 3), (40, 13, 4), (40, 17, 3), (40, 21, 3), (40, 27, 1), (40, 39, 2), (40, 51, 2),
+  (40, 63, 3), (40, 77, 1), (40, 91, 3), (40, 99, 1), (40, 117, 2), (40, 119, 2), (40, 143, 2), (40, 147, 1),
+  (40, 153, 1), (40, 169, 2), (40, 187, 1), (40, 189, 1), (40, 221, 2), (40, 231, 1), (40, 273, 2), (40, 357, 1),
+  (42, 1, 9), (42, 5, 6), (42, 11, 2), (42, 13, 5), (42, 17, 3), (42, 25, 4), (42, 55, 2), (42, 65, 3),
+  (42, 85, 2), (42, 125, 1), (42, 143, 2), (42, 169, 1), (42, 187, 1), (42, 221, 1), (42, 275, 1), (42, 325, 1),
+  (44, 1, 6), (44, 3, 5)]
+
+def ratioRows7 : List (Nat × Nat × Nat) := [
+  (44, 5, 4), (44, 7, 2), (44, 9, 3), (44, 13, 4), (44, 15, 3), (44, 17, 2), (44, 21, 4), (44, 25, 3),
+  (44, 27, 1), (44, 35, 2), (44, 39, 3), (44, 45, 2), (44, 49, 1), (44, 51, 1), (44, 63, 1), (44, 65, 2),
+  (44, 75, 1), (44, 85, 2), (44, 91, 2), (44, 105, 2), (44, 117, 1), (44, 119, 1), (44, 125, 1), (44, 147, 1),
+  (44, 169, 1), (44, 175, 1), (44, 221, 1), (44, 273, 1), (44, 325, 1), (45, 1, 3), (45, 2, 3), (45, 4, 3),
+  (45, 7, 2), (45, 8, 3), (45, 11, 2), (45, 13, 3), (45, 14, 2), (45, 16, 2), (45, 17, 2), (45, 22, 2),
+  (45, 26, 3), (45, 28, 2), (45, 32, 2), (45, 34, 2), (45, 44, 2), (45, 52, 3), (45, 56, 1), (45, 64, 1),
+  (45, 68, 1), (45, 88, 1), (45, 91, 1), (45, 104, 2), (45, 112, 1), (45, 119, 1), (45, 136, 1), (45, 143, 1),
+  (45, 154, 1), (45, 169, 2), (45, 176, 1), (45, 182, 2), (45, 187, 1), (45, 208, 2), (45, 221, 2), (45, 224, 1),
+  (45, 238, 1), (45, 272, 1), (45, 286, 2), (45, 308, 1), (45, 338, 1), (45, 352, 1), (45, 364, 1), (45, 374, 1),
+  (45, 416, 1), (45, 442, 1), (45, 572, 1), (48, 1, 4), (48, 5, 3), (48, 7, 2), (48, 11, 1), (48, 13, 2),
+  (48, 17, 2), (48, 25, 2), (48, 35, 2), (48, 55, 1), (48, 65, 2), (48, 77, 1), (48, 85, 1), (48, 91, 2),
+  (48, 119, 1), (48, 125, 1), (48, 143, 1), (48, 169, 1), (48, 175, 1), (48, 221, 1), (48, 325, 1), (48, 425, 1),
+  (49, 1, 1), (49, 2, 1), (49, 3, 1), (49, 4, 1), (49, 6, 1), (49, 8, 1), (49, 10, 1), (49, 15, 1),
+  (49, 18, 1), (49, 20, 1), (49, 24, 1), (49, 26, 1), (49, 32, 1), (49, 33, 1), (49, 34, 1), (49, 39, 1),
+  (49, 44, 1), (49, 50, 1), (49, 52, 1), (50, 1, 8), (50, 3, 6), (50, 7, 3), (50, 9, 4), (50, 11, 3),
+  (50, 13, 5), (50, 17, 3), (50, 21, 5), (50, 27, 1), (50, 33, 2), (50, 39, 3), (50, 49, 1), (50, 51, 1),
+  (50, 63, 1), (50, 77, 1), (50, 91, 2), (50, 99, 1), (50, 117, 2), (50, 119, 1), (50, 143, 1), (50, 147, 1),
+  (50, 153, 1), (50, 169, 2), (50, 187, 1), (50, 189, 1), (50, 221, 2), (50, 231, 1), (50, 273, 2), (50, 357, 1),
+  (51, 1, 3), (51, 2, 3), (51, 4, 2), (51, 5, 2), (51, 7, 1), (51, 8, 2), (51, 10, 2), (51, 13, 1),
+  (51, 14, 1), (51, 16, 2), (51, 20, 3), (51, 22, 1), (51, 25, 1), (51, 26, 2), (51, 28, 1), (51, 32, 1),
+  (51, 35, 2), (51, 40, 2), (51, 44, 1), (51, 50, 1), (51, 52, 3), (51, 55, 1), (51, 56, 2), (51, 64, 1),
+  (51, 65, 1), (51, 70, 1), (51, 77, 1), (51, 88, 2), (51, 91, 2), (51, 98, 1), (51, 100, 2), (51, 104, 2),
+  (51, 112, 1), (51, 143, 1), (51, 154, 1), (51, 175, 1), (51, 182, 1), (52, 1, 9), (52, 3, 8), (52, 5, 6),
+  (52, 7, 4), (52, 9, 4), (52, 11, 3), (52, 15, 6), (52, 17, 3), (52, 21, 5), (52, 25, 4), (52, 27, 2),
+  (52, 33, 2), (52, 35, 4), (52, 45, 3), (52, 49, 1), (52, 51, 3), (52, 55, 2), (52, 63, 3), (52, 75, 3),
+  (52, 77, 2), (52, 85, 3), (52, 99, 1), (52, 105, 3), (52, 119, 2), (52, 125, 2), (52, 147, 1), (52, 153, 1),
+  (52, 175, 2), (52, 187, 1), (52, 189, 1), (52, 225, 1), (52, 231, 1), (52, 275, 1), (52, 357, 1), (52, 425, 1),
+  (52, 525, 1), (54, 1, 1), (54, 5, 1), (54, 7, 1), (54, 11, 1), (54, 13, 1), (54, 25, 1), (54, 35, 1),
+  (54, 55, 1), (54, 65, 1), (54, 85, 1), (54, 91, 1), (54, 119, 1), (54, 125, 1), (54, 143, 1), (54, 169, 1),
+  (54, 175, 1), (54, 187, 1), (54, 221, 1), (54, 275, 1), (54, 325, 1), (55, 1, 3), (55, 2, 3), (55, 3, 2),
+  (55, 4, 3), (55, 6, 3), (55, 7, 2), (55, 8, 2), (55, 9, 3), (55, 12, 3), (55, 13, 3), (55, 14, 2),
+  (55, 16, 2), (55, 17, 2)]
+
+def ratioRows8 : List (Nat × Nat × Nat) := [
+  (55, 18, 1), (55, 21, 2), (55, 24, 1), (55, 26, 3), (55, 27, 1), (55, 28, 1), (55, 32, 1), (55, 34, 1),
+  (55, 36, 1), (55, 39, 1), (55, 42, 2), (55, 48, 1), (55, 51, 1), (55, 52, 2), (55, 54, 1), (55, 56, 1),
+  (55, 63, 2), (55, 68, 1), (55, 72, 1), (55, 78, 2), (55, 84, 2), (55, 91, 2), (55, 96, 1), (55, 102, 1),
+  (55, 104, 2), (55, 112, 1), (55, 117, 1), (55, 119, 1), (55, 126, 1), (55, 136, 1), (55, 147, 1), (55, 156, 1),
+  (55, 168, 1), (55, 169, 1), (55, 182, 1), (55, 208, 1), (55, 221, 1), (55, 273, 1), (56, 1, 4), (56, 3, 4),
+  (56, 5, 3), (56, 9, 2), (56, 11, 1), (56, 13, 2), (56, 15, 4), (56, 17, 2), (56, 25, 2), (56, 27, 1),
+  (56, 33, 1), (56, 39, 3), (56, 45, 1), (56, 51, 2), (56, 55, 1), (56, 65, 2), (56, 75, 2), (56, 85, 1),
+  (56, 117, 1), (56, 125, 1), (56, 143, 1), (56, 153, 1), (56, 169, 1), (56, 221, 1), (56, 225, 1), (56, 325, 1),
+  (56, 425, 1), (60, 1, 3), (60, 7, 2), (60, 11, 2), (60, 13, 3), (60, 17, 2), (60, 91, 1), (60, 119, 1),
+  (60, 143, 1), (60, 169, 2), (60, 187, 1), (60, 221, 2), (63, 1, 3), (63, 2, 3), (63, 4, 3), (63, 5, 3),
+  (63, 8, 2), (63, 10, 2), (63, 11, 1), (63, 13, 2), (63, 16, 2), (63, 17, 1), (63, 20, 3), (63, 22, 1),
+  (63, 25, 2), (63, 26, 2), (63, 32, 1), (63, 34, 1), (63, 40, 3), (63, 44, 1), (63, 50, 1), (63, 52, 3),
+  (63, 55, 2), (63, 64, 1), (63, 65, 2), (63, 68, 2), (63, 80, 1), (63, 85, 1), (63, 88, 2), (63, 100, 2),
+  (63, 104, 3), (63, 110, 1), (63, 125, 1), (63, 130, 1), (63, 136, 1), (63, 143, 2), (63, 169, 1), (63, 176, 1),
+  (63, 187, 1), (63, 200, 1), (63, 208, 1), (63, 221, 1), (63, 275, 1), (63, 286, 1), (63, 325, 1), (64, 1, 2),
+  (64, 3, 2), (64, 5, 2), (64, 7, 2), (64, 9, 1), (64, 11, 1), (64, 13, 1), (64, 15, 2), (64, 17, 1),
+  (64, 21, 1), (64, 25, 1), (64, 35, 1), (64, 39, 1), (64, 45, 1), (64, 51, 1), (64, 63, 1), (64, 65, 1),
+  (64, 75, 1), (64, 85, 1), (64, 91, 1), (64, 105, 1), (64, 117, 1), (64, 119, 1), (64, 125, 1), (64, 153, 1),
+  (64, 169, 1), (64, 175, 1), (64, 189, 1), (64, 221, 1), (64, 225, 1), (64, 273, 1), (64, 325, 1), (64, 357, 1),
+  (64, 425, 1), (64, 525, 1), (65, 1, 5), (65, 2, 5), (65, 3, 4), (65, 4, 5), (65, 6, 4), (65, 7, 3),
+  (65, 8, 4), (65, 9, 5), (65, 11, 3), (65, 12, 5), (65, 14, 4), (65, 16, 4), (65, 17, 4), (65, 18, 3),
+  (65, 21, 4), (65, 22, 4), (65, 24, 3), (65, 27, 1), (65, 28, 2), (65, 32, 2), (65, 34, 2), (65, 36, 2),
+  (65, 42, 3), (65, 44, 2), (65, 48, 2), (65, 51, 1), (65, 54, 1), (65, 56, 2), (65, 63, 2), (65, 64, 1),
+  (65, 66, 1), (65, 68, 2), (65, 72, 1), (65, 77, 1), (65, 84, 3), (65, 88, 2), (65, 96, 1), (65, 99, 1),
+  (65, 102, 1), (65, 108, 1), (65, 112, 1), (65, 119, 1), (65, 126, 2), (65, 132, 1), (65, 136, 1), (65, 144, 1),
+  (65, 147, 1), (65, 153, 1), (65, 154, 1), (65, 168, 2), (65, 176, 1), (65, 187, 1), (65, 189, 1), (65, 192, 1),
+  (65, 198, 1), (65, 204, 1), (65, 224, 1), (65, 231, 1), (65, 238, 1), (65, 252, 1), (65, 264, 1), (65, 272, 1),
+  (65, 294, 1), (65, 308, 1), (65, 336, 1), (65, 352, 1), (65, 357, 1), (65, 374, 1), (65, 462, 1), (66, 1, 3),
+  (66, 5, 2), (66, 7, 1), (66, 13, 1), (66, 17, 1), (66, 25, 1), (66, 35, 2), (66, 65, 1), (66, 91, 2),
+  (66, 119, 1), (66, 175, 1), (68, 1, 3), (68, 3, 3), (68, 5, 3), (68, 7, 2), (68, 9, 2), (68, 11, 1),
+  (68, 13, 2), (68, 15, 3), (68, 21, 2), (68, 25, 2), (68, 27, 1), (68, 35, 2), (68, 39, 2), (68, 45, 1),
+  (68, 55, 1), (68, 63, 2)]
+
+def ratioRows9 : List (Nat × Nat × Nat) := [
+  (68, 65, 2), (68, 75, 2), (68, 77, 1), (68, 91, 2), (68, 105, 1), (68, 117, 1), (68, 125, 1), (68, 143, 1),
+  (68, 169, 1), (68, 175, 1), (68, 189, 1), (68, 225, 1), (68, 273, 1), (68, 325, 1), (68, 525, 1), (70, 1, 4),
+  (70, 3, 4), (70, 9, 3), (70, 11, 2), (70, 13, 3), (70, 17, 2), (70, 39, 1), (70, 51, 1), (70, 99, 1),
+  (70, 117, 2), (70, 143, 1), (70, 153, 1), (70, 169, 2), (70, 187, 1), (70, 221, 2), (72, 1, 1), (72, 5, 1),
+  (72, 7, 1), (72, 11, 1), (72, 13, 1), (72, 25, 1), (72, 35, 1), (72, 55, 1), (72, 65, 1), (72, 85, 1),
+  (72, 91, 1), (72, 119, 1), (72, 125, 1), (72, 143, 1), (72, 169, 1), (72, 175, 1), (72, 187, 1), (72, 221, 1),
+  (72, 275, 1), (72, 325, 1), (75, 1, 3), (75, 2, 3), (75, 4, 2), (75, 7, 1), (75, 8, 2), (75, 13, 1),
+  (75, 14, 1), (75, 16, 2), (75, 17, 1), (75, 22, 1), (75, 26, 2), (75, 28, 1), (75, 32, 1), (75, 34, 1),
+  (75, 44, 1), (75, 52, 3), (75, 56, 2), (75, 64, 1), (75, 68, 2), (75, 77, 1), (75, 88, 2), (75, 91, 2),
+  (75, 98, 1), (75, 104, 2), (75, 112, 1), (75, 119, 1), (75, 143, 1), (75, 154, 1), (75, 182, 1), (77, 1, 2),
+  (77, 2, 2), (77, 3, 2), (77, 4, 2), (77, 5, 1), (77, 6, 2), (77, 8, 1), (77, 9, 1), (77, 10, 2),
+  (77, 12, 1), (77, 13, 1), (77, 15, 2), (77, 16, 1), (77, 17, 1), (77, 18, 1), (77, 20, 2), (77, 24, 1),
+  (77, 25, 1), (77, 26, 2), (77, 27, 1), (77, 30, 1), (77, 32, 1), (77, 34, 1), (77, 36, 1), (77, 39, 2),
+  (77, 40, 1), (77, 48, 1), (77, 50, 1), (77, 51, 1), (77, 52, 2), (77, 65, 1), (77, 68, 1), (77, 75, 1),
+  (77, 78, 1), (77, 100, 1), (77, 104, 1), (78, 1, 4), (78, 5, 3), (78, 7, 2), (78, 11, 1), (78, 17, 1),
+  (78, 25, 2), (78, 35, 3), (78, 55, 2), (78, 77, 1), (78, 85, 1), (78, 119, 2), (78, 125, 1), (78, 175, 2),
+  (78, 187, 1), (78, 275, 1), (80, 1, 3), (80, 3, 3), (80, 7, 2), (80, 9, 3), (80, 11, 2), (80, 13, 3),
+  (80, 17, 2), (80, 21, 2), (80, 63, 1), (80, 91, 1), (80, 99, 1), (80, 117, 2), (80, 119, 1), (80, 143, 1),
+  (80, 147, 1), (80, 153, 1), (80, 169, 2), (80, 187, 1), (80, 189, 1), (80, 221, 2), (80, 231, 1), (80, 273, 2),
+  (80, 357, 1), (84, 1, 4), (84, 5, 4), (84, 11, 2), (84, 13, 3), (84, 17, 2), (84, 25, 3), (84, 55, 2),
+  (84, 65, 3), (84, 85, 2), (84, 125, 2), (84, 143, 2), (84, 169, 2), (84, 187, 1), (84, 221, 2), (84, 275, 1),
+  (84, 325, 2), (84, 425, 1), (85, 1, 3), (85, 2, 3), (85, 3, 3), (85, 4, 3), (85, 6, 2), (85, 7, 2),
+  (85, 8, 3), (85, 9, 3), (85, 11, 2), (85, 12, 3), (85, 13, 3), (85, 14, 2), (85, 16, 2), (85, 18, 3),
+  (85, 21, 2), (85, 22, 2), (85, 24, 3), (85, 26, 3), (85, 28, 2), (85, 32, 2), (85, 36, 1), (85, 42, 2),
+  (85, 44, 2), (85, 48, 1), (85, 52, 3), (85, 54, 1), (85, 56, 1), (85, 63, 1), (85, 64, 1), (85, 72, 1),
+  (85, 78, 1), (85, 84, 2), (85, 88, 1), (85, 91, 1), (85, 96, 1), (85, 99, 1), (85, 104, 2), (85, 108, 1),
+  (85, 112, 1), (85, 117, 2), (85, 126, 2), (85, 132, 1), (85, 143, 1), (85, 144, 1), (85, 147, 1), (85, 154, 1),
+  (85, 156, 2), (85, 168, 2), (85, 169, 2), (85, 176, 1), (85, 182, 2), (85, 189, 1), (85, 192, 1), (85, 198, 1),
+  (85, 208, 2), (85, 224, 1), (85, 231, 1), (85, 234, 1), (85, 252, 1), (85, 264, 1), (85, 273, 2), (85, 286, 2),
+  (85, 294, 1), (85, 308, 1), (85, 312, 1), (85, 336, 1), (85, 338, 1), (85, 352, 1), (85, 364, 1), (85, 416, 1),
+  (85, 462, 1), (85, 546, 1), (85, 572, 1), (88, 1, 3), (88, 3, 3), (88, 5, 3), (88, 7, 2), (88, 9, 2),
+  (88, 13, 2), (88, 15, 3)]
+
+def ratioRows10 : List (Nat × Nat × Nat) := [
+  (88, 17, 2), (88, 21, 2), (88, 25, 2), (88, 27, 1), (88, 35, 2), (88, 39, 2), (88, 45, 1), (88, 51, 2),
+  (88, 63, 2), (88, 65, 2), (88, 75, 2), (88, 85, 1), (88, 91, 2), (88, 105, 1), (88, 117, 1), (88, 119, 1),
+  (88, 125, 1), (88, 153, 1), (88, 169, 1), (88, 175, 1), (88, 189, 1), (88, 221, 1), (88, 225, 1), (88, 273, 1),
+  (88, 325, 1), (88, 357, 1), (88, 425, 1), (88, 525, 1), (90, 1, 1), (90, 7, 1), (90, 11, 1), (90, 13, 1),
+  (90, 17, 1), (90, 169, 1), (90, 221, 1), (91, 1, 4), (91, 2, 4), (91, 3, 4), (91, 4, 4), (91, 5, 3),
+  (91, 6, 4), (91, 8, 3), (91, 9, 2), (91, 10, 3), (91, 11, 1), (91, 12, 3), (91, 15, 3), (91, 16, 2),
+  (91, 17, 1), (91, 18, 2), (91, 20, 4), (91, 22, 1), (91, 24, 2), (91, 25, 2), (91, 27, 1), (91, 30, 3),
+  (91, 32, 2), (91, 33, 1), (91, 34, 2), (91, 36, 2), (91, 40, 3), (91, 44, 2), (91, 45, 1), (91, 48, 2),
+  (91, 50, 2), (91, 51, 2), (91, 54, 1), (91, 55, 2), (91, 60, 1), (91, 64, 1), (91, 66, 2), (91, 68, 2),
+  (91, 72, 1), (91, 75, 2), (91, 80, 1), (91, 85, 1), (91, 88, 2), (91, 96, 1), (91, 99, 1), (91, 100, 2),
+  (91, 102, 1), (91, 110, 1), (91, 125, 1), (91, 132, 1), (91, 136, 1), (91, 150, 1), (91, 176, 1), (91, 187, 1),
+  (91, 200, 1), (91, 275, 1), (96, 1, 1), (96, 5, 1), (96, 7, 1), (96, 11, 1), (96, 13, 1), (96, 25, 1),
+  (96, 35, 1), (96, 55, 1), (96, 65, 1), (96, 85, 1), (96, 91, 1), (96, 119, 1), (96, 125, 1), (96, 143, 1),
+  (96, 169, 1), (96, 175, 1), (96, 187, 1), (96, 221, 1), (96, 275, 1), (96, 325, 1), (98, 1, 1), (98, 3, 1),
+  (98, 5, 1), (98, 15, 1), (98, 39, 1), (98, 51, 1), (98, 75, 1), (99, 1, 1), (99, 2, 1), (99, 4, 1),
+  (99, 5, 1), (99, 7, 1), (99, 8, 1), (99, 10, 1), (99, 13, 1), (99, 20, 1), (99, 25, 1), (99, 26, 1),
+  (99, 28, 1), (99, 32, 1), (99, 34, 1), (99, 35, 1), (99, 40, 1), (99, 50, 1), (99, 52, 1), (99, 65, 1),
+  (99, 70, 1), (99, 80, 1), (99, 85, 1), (99, 91, 1), (99, 104, 1), (99, 112, 1), (99, 119, 1), (99, 125, 1),
+  (99, 130, 1), (99, 136, 1), (99, 169, 1), (99, 175, 1), (99, 182, 1), (99, 200, 1), (99, 208, 1), (99, 221, 1),
+  (99, 325, 1), (100, 1, 3), (100, 3, 3), (100, 7, 2), (100, 9, 2), (100, 11, 1), (100, 13, 2), (100, 17, 2),
+  (100, 21, 2), (100, 27, 1), (100, 39, 2), (100, 51, 2), (100, 63, 2), (100, 77, 1), (100, 91, 2), (100, 117, 1),
+  (100, 119, 1), (100, 143, 1), (100, 153, 1), (100, 169, 1), (100, 189, 1), (100, 221, 1), (100, 273, 1), (100, 357, 1),
+  (102, 1, 1), (102, 5, 1), (102, 7, 1), (102, 11, 1), (102, 13, 1), (102, 25, 1), (102, 35, 1), (102, 55, 1),
+  (102, 65, 1), (102, 91, 1), (102, 125, 1), (102, 143, 1), (102, 169, 1), (102, 175, 1), (102, 275, 1), (102, 325, 1),
+  (104, 1, 4), (104, 3, 4), (104, 5, 4), (104, 7, 3), (104, 9, 3), (104, 11, 2), (104, 15, 3), (104, 17, 2),
+  (104, 21, 2), (104, 25, 3), (104, 27, 1), (104, 35, 3), (104, 45, 2), (104, 51, 2), (104, 55, 2), (104, 63, 3),
+  (104, 75, 2), (104, 77, 1), (104, 85, 2), (104, 99, 1), (104, 105, 2), (104, 119, 2), (104, 125, 2), (104, 147, 1),
+  (104, 153, 1), (104, 175, 2), (104, 187, 1), (104, 189, 1), (104, 225, 1), (104, 231, 1), (104, 275, 1), (104, 357, 1),
+  (104, 425, 1), (104, 525, 1), (105, 1, 3), (105, 2, 3), (105, 4, 3), (105, 8, 3), (105, 11, 2), (105, 13, 3),
+  (105, 16, 2), (105, 17, 2), (105, 22, 2), (105, 26, 3), (105, 32, 2), (105, 34, 2), (105, 44, 2), (105, 52, 3),
+  (105, 64, 1), (105, 68, 1), (105, 88, 1), (105, 104, 2), (105, 136, 1), (105, 143, 1), (105, 169, 2), (105, 176, 1),
+  (105, 187, 1), (105, 208, 2)]
+
+def ratioRows11 : List (Nat × Nat × Nat) := [
+  (105, 221, 2), (105, 272, 1), (105, 286, 2), (105, 338, 1), (105, 352, 1), (105, 374, 1), (105, 416, 1), (105, 442, 1),
+  (105, 572, 1), (108, 1, 1), (108, 5, 1), (108, 7, 1), (108, 11, 1), (108, 13, 1), (108, 17, 1), (108, 25, 1),
+  (108, 65, 1), (108, 85, 1), (108, 125, 1), (108, 169, 1), (108, 221, 1), (108, 325, 1), (108, 425, 1), (110, 1, 3),
+  (110, 3, 3), (110, 7, 2), (110, 9, 3), (110, 13, 3), (110, 17, 2), (110, 21, 2), (110, 63, 1), (110, 91, 1),
+  (110, 117, 2), (110, 119, 1), (110, 147, 1), (110, 153, 1), (110, 169, 2), (110, 189, 1), (110, 221, 2), (110, 273, 2),
+  (110, 357, 1), (112, 1, 2), (112, 3, 2), (112, 5, 2), (112, 9, 1), (112, 11, 1), (112, 13, 1), (112, 15, 1),
+  (112, 25, 1), (112, 39, 1), (112, 45, 1), (112, 51, 1), (112, 55, 1), (112, 65, 1), (112, 75, 1), (112, 85, 1),
+  (112, 99, 1), (112, 117, 1), (112, 125, 1), (112, 143, 1), (112, 169, 1), (112, 187, 1), (112, 221, 1), (112, 275, 1),
+  (112, 325, 1), (117, 1, 2), (117, 2, 2), (117, 4, 2), (117, 5, 2), (117, 7, 2), (117, 8, 2), (117, 10, 2),
+  (117, 11, 2), (117, 14, 1), (117, 16, 1), (117, 17, 1), (117, 20, 2), (117, 22, 1), (117, 25, 2), (117, 28, 1),
+  (117, 32, 1), (117, 34, 1), (117, 35, 1), (117, 40, 2), (117, 44, 1), (117, 50, 2), (117, 55, 1), (117, 56, 1),
+  (117, 64, 1), (117, 68, 1), (117, 70, 2), (117, 80, 2), (117, 85, 2), (117, 88, 1), (117, 100, 1), (117, 110, 2),
+  (117, 112, 1), (117, 119, 1), (117, 125, 2), (117, 136, 1), (117, 140, 1), (117, 154, 1), (117, 160, 1), (117, 170, 1),
+  (117, 175, 1), (117, 176, 1), (117, 187, 1), (117, 200, 1), (117, 220, 1), (117, 224, 1), (117, 238, 1), (117, 250, 1),
+  (117, 272, 1), (117, 275, 1), (117, 308, 1), (117, 350, 1), (117, 352, 1), (117, 374, 1), (117, 400, 1), (117, 425, 1),
+  (117, 550, 1), (119, 1, 2), (119, 2, 2), (119, 3, 2), (119, 4, 2), (119, 5, 2), (119, 6, 2), (119, 8, 2),
+  (119, 9, 1), (119, 10, 1), (119, 11, 1), (119, 12, 2), (119, 13, 1), (119, 15, 1), (119, 16, 1), (119, 18, 1),
+  (119, 20, 2), (119, 24, 1), (119, 25, 1), (119, 26, 1), (119, 30, 2), (119, 32, 1), (119, 36, 1), (119, 39, 1),
+  (119, 40, 2), (119, 44, 1), (119, 45, 1), (119, 48, 1), (119, 50, 1), (119, 52, 2), (119, 54, 1), (119, 55, 1),
+  (119, 60, 1), (119, 64, 1), (119, 65, 1), (119, 66, 1), (119, 72, 1), (119, 75, 1), (119, 78, 2), (119, 80, 1),
+  (119, 88, 1), (119, 96, 1), (119, 99, 1), (119, 100, 1), (119, 104, 2), (119, 110, 1), (119, 117, 1), (119, 125, 1),
+  (119, 130, 1), (119, 132, 1), (119, 143, 1), (119, 150, 1), (119, 156, 1), (119, 169, 1), (119, 176, 1), (119, 200, 1),
+  (119, 208, 1), (119, 275, 1), (119, 286, 1), (119, 325, 1), (120, 1, 1), (120, 7, 1), (120, 11, 1), (120, 13, 1),
+  (120, 17, 1), (120, 169, 1), (120, 221, 1), (125, 1, 2), (125, 2, 2), (125, 3, 2), (125, 4, 2), (125, 6, 2),
+  (125, 7, 2), (125, 8, 2), (125, 9, 2), (125, 11, 2), (125, 12, 2), (125, 13, 2), (125, 14, 1), (125, 16, 1),
+  (125, 17, 1), (125, 18, 2), (125, 21, 1), (125, 22, 1), (125, 24, 2), (125, 26, 2), (125, 28, 1), (125, 32, 1),
+  (125, 34, 1), (125, 36, 1), (125, 42, 1), (125, 44, 1), (125, 48, 1), (125, 52, 2), (125, 54, 1), (125, 56, 1),
+  (125, 63, 1), (125, 64, 1), (125, 68, 1), (125, 72, 1), (125, 78, 1), (125, 84, 2), (125, 88, 1), (125, 91, 1),
+  (125, 96, 1), (125, 99, 1), (125, 102, 1), (125, 104, 2), (125, 108, 1), (125, 112, 1), (125, 117, 2), (125, 119, 1),
+  (125, 126, 2), (125, 132, 1), (125, 136, 1), (125, 143, 1), (125, 144, 1), (125, 147, 1), (125, 153, 1), (125, 154, 1),
+  (125, 156, 2), (125, 168, 2), (125, 169, 2), (125, 176, 1), (125, 182, 2), (125, 187, 1), (125, 189, 1), (125, 192, 1),
+  (125, 198, 1), (125, 204, 1)]
+
+def ratioRows12 : List (Nat × Nat × Nat) := [
+  (125, 208, 2), (125, 221, 2), (125, 224, 1), (125, 231, 1), (125, 234, 1), (125, 238, 1), (125, 252, 1), (125, 264, 1),
+  (125, 272, 1), (125, 273, 2), (125, 286, 2), (125, 294, 1), (125, 308, 1), (125, 312, 1), (125, 336, 1), (125, 338, 1),
+  (125, 352, 1), (125, 357, 1), (125, 364, 1), (125, 374, 1), (125, 416, 1), (125, 442, 1), (125, 462, 1), (125, 546, 1),
+  (125, 572, 1), (126, 1, 2), (126, 5, 2), (126, 11, 2), (126, 13, 2), (126, 17, 1), (126, 25, 2), (126, 55, 1),
+  (126, 65, 2), (126, 85, 2), (126, 125, 2), (126, 143, 1), (126, 169, 2), (126, 187, 1), (126, 221, 2), (126, 275, 1),
+  (126, 325, 2), (126, 425, 1), (130, 1, 3), (130, 3, 3), (130, 7, 2), (130, 9, 3), (130, 11, 2), (130, 17, 2),
+  (130, 21, 2), (130, 63, 1), (130, 99, 1), (130, 119, 1), (130, 147, 1), (130, 153, 1), (130, 187, 1), (130, 189, 1),
+  (130, 231, 1), (130, 357, 1), (132, 1, 1), (132, 5, 1), (132, 7, 1), (132, 13, 1), (132, 25, 1), (132, 35, 1),
+  (132, 65, 1), (132, 85, 1), (132, 91, 1), (132, 119, 1), (132, 125, 1), (132, 169, 1), (132, 175, 1), (132, 221, 1),
+  (132, 325, 1), (136, 1, 1), (136, 3, 1), (136, 5, 1), (136, 7, 1), (136, 9, 1), (136, 11, 1), (136, 13, 1),
+  (136, 25, 1), (136, 35, 1), (136, 45, 1), (136, 55, 1), (136, 63, 1), (136, 65, 1), (136, 91, 1), (136, 99, 1),
+  (136, 105, 1), (136, 117, 1), (136, 125, 1), (136, 143, 1), (136, 147, 1), (136, 169, 1), (136, 175, 1), (136, 231, 1),
+  (136, 273, 1), (136, 275, 1), (136, 325, 1), (140, 1, 1), (140, 3, 1), (140, 9, 1), (140, 11, 1), (140, 13, 1),
+  (140, 17, 1), (140, 117, 1), (140, 153, 1), (140, 169, 1), (140, 221, 1), (143, 1, 2), (143, 2, 2), (143, 3, 2),
+  (143, 4, 2), (143, 5, 2), (143, 6, 2), (143, 7, 1), (143, 8, 1), (143, 9, 2), (143, 10, 2), (143, 12, 2),
+  (143, 14, 1), (143, 15, 1), (143, 16, 1), (143, 17, 1), (143, 18, 1), (143, 20, 2), (143, 21, 1), (143, 24, 1),
+  (143, 25, 2), (143, 27, 1), (143, 28, 1), (143, 30, 2), (143, 32, 1), (143, 34, 1), (143, 35, 2), (143, 36, 1),
+  (143, 40, 2), (143, 42, 2), (143, 45, 1), (143, 48, 1), (143, 50, 1), (143, 51, 1), (143, 54, 1), (143, 56, 1),
+  (143, 60, 1), (143, 63, 2), (143, 68, 1), (143, 70, 1), (143, 72, 1), (143, 75, 1), (143, 80, 1), (143, 84, 2),
+  (143, 85, 1), (143, 96, 1), (143, 100, 1), (143, 102, 1), (143, 105, 1), (143, 112, 1), (143, 119, 1), (143, 125, 1),
+  (143, 126, 1), (143, 136, 1), (143, 147, 1), (143, 150, 1), (143, 168, 1), (143, 175, 1), (143, 200, 1), (144, 1, 1),
+  (144, 5, 1), (144, 7, 1), (144, 11, 1), (144, 13, 1), (144, 17, 1), (144, 25, 1), (144, 65, 1), (144, 85, 1),
+  (144, 125, 1), (144, 169, 1), (144, 221, 1), (144, 325, 1), (144, 425, 1), (147, 1, 1), (147, 2, 1), (147, 4, 1),
+  (147, 5, 1), (147, 8, 1), (147, 10, 1), (147, 11, 1), (147, 13, 1), (147, 20, 1), (147, 25, 1), (147, 26, 1),
+  (147, 32, 1), (147, 34, 1), (147, 40, 1), (147, 44, 1), (147, 50, 1), (147, 52, 1), (147, 55, 1), (147, 65, 1),
+  (147, 80, 1), (147, 85, 1), (147, 104, 1), (147, 110, 1), (147, 125, 1), (147, 130, 1), (147, 136, 1), (147, 143, 1),
+  (147, 169, 1), (147, 176, 1), (147, 187, 1), (147, 200, 1), (147, 208, 1), (147, 221, 1), (147, 275, 1), (147, 286, 1),
+  (147, 325, 1), (150, 1, 1), (150, 7, 1), (150, 11, 1), (150, 13, 1), (150, 91, 1), (150, 119, 1), (150, 143, 1),
+  (150, 169, 1), (150, 187, 1), (150, 221, 1), (153, 1, 1), (153, 2, 1), (153, 4, 1), (153, 5, 1), (153, 7, 1),
+  (153, 8, 1), (153, 10, 1), (153, 11, 1), (153, 13, 1), (153, 14, 1), (153, 16, 1), (153, 20, 1), (153, 22, 1),
+  (153, 25, 1), (153, 26, 1), (153, 40, 1), (153, 50, 1), (153, 52, 1), (153, 56, 1), (153, 64, 1), (153, 65, 1),
+  (153, 70, 1), (153, 80, 1)]
+
+def ratioRows13 : List (Nat × Nat × Nat) := [
+  (153, 88, 1), (153, 100, 1), (153, 104, 1), (153, 110, 1), (153, 125, 1), (153, 130, 1), (153, 140, 1), (153, 160, 1),
+  (153, 169, 1), (153, 182, 1), (153, 208, 1), (153, 220, 1), (153, 224, 1), (153, 250, 1), (153, 260, 1), (153, 286, 1),
+  (153, 308, 1), (153, 325, 1), (153, 338, 1), (153, 350, 1), (153, 352, 1), (153, 364, 1), (153, 400, 1), (153, 416, 1),
+  (153, 550, 1), (153, 572, 1), (153, 650, 1), (154, 1, 2), (154, 3, 2), (154, 5, 2), (154, 9, 1), (154, 13, 1),
+  (154, 15, 1), (154, 25, 1), (154, 39, 1), (154, 45, 1), (154, 51, 1), (154, 65, 1), (154, 75, 1), (154, 85, 1),
+  (154, 117, 1), (154, 125, 1), (154, 169, 1), (154, 221, 1), (154, 325, 1), (156, 1, 2), (156, 5, 2), (156, 7, 2),
+  (156, 11, 2), (156, 17, 1), (156, 25, 2), (156, 35, 1), (156, 55, 1), (156, 85, 2), (156, 119, 1), (156, 125, 2),
+  (156, 175, 1), (156, 187, 1), (156, 275, 1), (156, 425, 1), (160, 1, 1), (160, 3, 1), (160, 7, 1), (160, 9, 1),
+  (160, 11, 1), (160, 13, 1), (160, 17, 1), (160, 21, 1), (160, 117, 1), (160, 153, 1), (160, 169, 1), (160, 189, 1),
+  (160, 221, 1), (160, 273, 1), (160, 357, 1), (168, 1, 2), (168, 5, 2), (168, 11, 2), (168, 13, 2), (168, 17, 1),
+  (168, 25, 2), (168, 55, 1), (168, 65, 2), (168, 85, 2), (168, 125, 2), (168, 143, 1), (168, 169, 2), (168, 187, 1),
+  (168, 221, 2), (168, 275, 1), (168, 325, 2), (168, 425, 1), (169, 1, 2), (169, 2, 2), (169, 3, 2), (169, 4, 2),
+  (169, 5, 2), (169, 6, 2), (169, 7, 2), (169, 8, 2), (169, 9, 2), (169, 10, 2), (169, 11, 2), (169, 12, 2),
+  (169, 14, 1), (169, 15, 1), (169, 16, 1), (169, 17, 1), (169, 18, 2), (169, 20, 2), (169, 21, 1), (169, 22, 1),
+  (169, 24, 2), (169, 25, 2), (169, 28, 1), (169, 30, 1), (169, 32, 1), (169, 34, 1), (169, 35, 1), (169, 36, 1),
+  (169, 40, 2), (169, 42, 1), (169, 44, 1), (169, 45, 2), (169, 48, 1), (169, 50, 2), (169, 54, 1), (169, 55, 1),
+  (169, 56, 1), (169, 60, 2), (169, 63, 1), (169, 64, 1), (169, 68, 1), (169, 70, 2), (169, 72, 1), (169, 80, 2),
+  (169, 84, 2), (169, 85, 2), (169, 88, 1), (169, 90, 1), (169, 96, 1), (169, 99, 1), (169, 100, 1), (169, 102, 1),
+  (169, 105, 2), (169, 108, 1), (169, 110, 2), (169, 112, 1), (169, 119, 1), (169, 120, 1), (169, 125, 2), (169, 126, 2),
+  (169, 132, 1), (169, 136, 1), (169, 140, 1), (169, 144, 1), (169, 147, 1), (169, 150, 1), (169, 153, 1), (169, 154, 1),
+  (169, 160, 1), (169, 168, 2), (169, 170, 1), (169, 175, 1), (169, 176, 1), (169, 187, 1), (169, 189, 1), (169, 192, 1),
+  (169, 198, 1), (169, 200, 1), (169, 204, 1), (169, 210, 1), (169, 220, 1), (169, 224, 1), (169, 225, 1), (169, 231, 1),
+  (169, 238, 1), (169, 250, 1), (169, 252, 1), (169, 264, 1), (169, 272, 1), (169, 275, 1), (169, 294, 1), (169, 300, 1),
+  (169, 308, 1), (169, 336, 1), (169, 350, 1), (169, 352, 1), (169, 357, 1), (169, 374, 1), (169, 400, 1), (169, 425, 1),
+  (169, 462, 1), (169, 525, 1), (169, 550, 1), (170, 1, 1), (170, 3, 1), (170, 7, 1), (170, 9, 1), (170, 11, 1),
+  (170, 13, 1), (170, 21, 1), (170, 117, 1), (170, 169, 1), (170, 189, 1), (170, 273, 1), (175, 1, 2), (175, 2, 2),
+  (175, 3, 2), (175, 4, 2), (175, 6, 2), (175, 8, 2), (175, 9, 1), (175, 11, 1), (175, 12, 2), (175, 13, 1),
+  (175, 16, 1), (175, 18, 1), (175, 24, 1), (175, 26, 1), (175, 32, 1), (175, 34, 1), (175, 36, 1), (175, 39, 1),
+  (175, 44, 1), (175, 48, 1), (175, 51, 1), (175, 52, 2), (175, 54, 1), (175, 64, 1), (175, 66, 1), (175, 68, 1),
+  (175, 72, 1), (175, 78, 2), (175, 88, 1), (175, 96, 1), (175, 99, 1), (175, 102, 1), (175, 104, 2), (175, 117, 1),
+  (175, 132, 1), (175, 136, 1), (175, 143, 1), (175, 156, 1), (175, 169, 1), (175, 176, 1), (175, 187, 1), (175, 208, 1),
+  (175, 221, 1), (175, 286, 1)]
+
+def ratioRows14 : List (Nat × Nat × Nat) := [
+  (176, 1, 1), (176, 3, 1), (176, 5, 1), (176, 7, 1), (176, 9, 1), (176, 13, 1), (176, 25, 1), (176, 35, 1),
+  (176, 45, 1), (176, 63, 1), (176, 65, 1), (176, 85, 1), (176, 91, 1), (176, 105, 1), (176, 117, 1), (176, 119, 1),
+  (176, 125, 1), (176, 147, 1), (176, 169, 1), (176, 175, 1), (176, 221, 1), (176, 273, 1), (176, 325, 1), (182, 1, 3),
+  (182, 3, 3), (182, 5, 3), (182, 9, 2), (182, 11, 2), (182, 15, 2), (182, 17, 1), (182, 25, 2), (182, 45, 2),
+  (182, 51, 1), (182, 55, 1), (182, 75, 1), (182, 85, 2), (182, 99, 1), (182, 125, 2), (182, 153, 1), (182, 187, 1),
+  (182, 225, 1), (182, 275, 1), (182, 425, 1), (187, 1, 1), (187, 2, 1), (187, 3, 1), (187, 4, 1), (187, 5, 1),
+  (187, 6, 1), (187, 7, 1), (187, 8, 1), (187, 9, 1), (187, 10, 1), (187, 12, 1), (187, 13, 1), (187, 18, 1),
+  (187, 20, 1), (187, 24, 1), (187, 25, 1), (187, 26, 1), (187, 28, 1), (187, 30, 1), (187, 32, 1), (187, 35, 1),
+  (187, 40, 1), (187, 42, 1), (187, 45, 1), (187, 50, 1), (187, 52, 1), (187, 54, 1), (187, 60, 1), (187, 63, 1),
+  (187, 65, 1), (187, 70, 1), (187, 72, 1), (187, 78, 1), (187, 80, 1), (187, 84, 1), (187, 91, 1), (187, 96, 1),
+  (187, 104, 1), (187, 105, 1), (187, 112, 1), (187, 117, 1), (187, 125, 1), (187, 126, 1), (187, 130, 1), (187, 147, 1),
+  (187, 150, 1), (187, 156, 1), (187, 168, 1), (187, 169, 1), (187, 175, 1), (187, 182, 1), (187, 200, 1), (187, 208, 1),
+  (187, 273, 1), (187, 325, 1), (189, 1, 1), (189, 2, 1), (189, 4, 1), (189, 5, 1), (189, 8, 1), (189, 10, 1),
+  (189, 11, 1), (189, 13, 1), (189, 16, 1), (189, 17, 1), (189, 20, 1), (189, 22, 1), (189, 25, 1), (189, 26, 1),
+  (189, 40, 1), (189, 50, 1), (189, 52, 1), (189, 64, 1), (189, 65, 1), (189, 68, 1), (189, 80, 1), (189, 85, 1),
+  (189, 88, 1), (189, 100, 1), (189, 104, 1), (189, 110, 1), (189, 125, 1), (189, 130, 1), (189, 160, 1), (189, 169, 1),
+  (189, 170, 1), (189, 208, 1), (189, 220, 1), (189, 221, 1), (189, 250, 1), (189, 260, 1), (189, 272, 1), (189, 286, 1),
+  (189, 325, 1), (189, 338, 1), (189, 352, 1), (189, 374, 1), (189, 400, 1), (189, 416, 1), (189, 425, 1), (189, 442, 1),
+  (189, 550, 1), (189, 572, 1), (189, 650, 1), (192, 1, 1), (192, 5, 1), (192, 7, 1), (192, 11, 1), (192, 13, 1),
+  (192, 17, 1), (192, 25, 1), (192, 65, 1), (192, 85, 1), (192, 125, 1), (192, 169, 1), (192, 221, 1), (192, 325, 1),
+  (192, 425, 1), (198, 1, 1), (198, 5, 1), (198, 7, 1), (198, 13, 1), (198, 17, 1), (198, 25, 1), (198, 65, 1),
+  (198, 85, 1), (198, 125, 1), (198, 169, 1), (198, 221, 1), (198, 325, 1), (198, 425, 1), (200, 1, 1), (200, 3, 1),
+  (200, 7, 1), (200, 9, 1), (200, 11, 1), (200, 13, 1), (200, 63, 1), (200, 91, 1), (200, 99, 1), (200, 117, 1),
+  (200, 119, 1), (200, 143, 1), (200, 147, 1), (200, 169, 1), (200, 187, 1), (200, 221, 1), (200, 231, 1), (200, 273, 1),
+  (204, 1, 1), (204, 5, 1), (204, 7, 1), (204, 11, 1), (204, 13, 1), (204, 25, 1), (204, 65, 1), (204, 125, 1),
+  (204, 169, 1), (204, 325, 1), (208, 1, 2), (208, 3, 2), (208, 5, 2), (208, 7, 2), (208, 9, 2), (208, 11, 2),
+  (208, 15, 1), (208, 17, 1), (208, 21, 1), (208, 25, 2), (208, 35, 1), (208, 45, 2), (208, 55, 1), (208, 63, 1),
+  (208, 85, 2), (208, 99, 1), (208, 105, 2), (208, 119, 1), (208, 125, 2), (208, 147, 1), (208, 153, 1), (208, 175, 1),
+  (208, 187, 1), (208, 189, 1), (208, 225, 1), (208, 231, 1), (208, 275, 1), (208, 357, 1), (208, 425, 1), (208, 525, 1),
+  (210, 1, 1), (210, 11, 1), (210, 13, 1), (210, 17, 1), (210, 169, 1), (210, 221, 1), (220, 1, 1), (220, 3, 1),
+  (220, 7, 1), (220, 9, 1), (220, 13, 1), (220, 17, 1), (220, 21, 1), (220, 117, 1), (220, 153, 1), (220, 169, 1),
+  (220, 189, 1), (220, 221, 1)]
+
+def ratioRows15 : List (Nat × Nat × Nat) := [
+  (220, 273, 1), (220, 357, 1), (221, 1, 2), (221, 2, 2), (221, 3, 2), (221, 4, 2), (221, 5, 2), (221, 6, 2),
+  (221, 7, 2), (221, 8, 2), (221, 9, 2), (221, 10, 2), (221, 11, 2), (221, 12, 2), (221, 14, 1), (221, 15, 1),
+  (221, 16, 1), (221, 18, 2), (221, 20, 2), (221, 21, 1), (221, 22, 1), (221, 24, 2), (221, 25, 2), (221, 28, 1),
+  (221, 30, 1), (221, 32, 1), (221, 35, 1), (221, 36, 1), (221, 40, 2), (221, 42, 1), (221, 44, 1), (221, 45, 2),
+  (221, 48, 1), (221, 50, 2), (221, 54, 1), (221, 55, 1), (221, 56, 1), (221, 60, 2), (221, 63, 1), (221, 64, 1),
+  (221, 70, 2), (221, 72, 1), (221, 80, 2), (221, 84, 2), (221, 88, 1), (221, 90, 1), (221, 96, 1), (221, 99, 1),
+  (221, 100, 1), (221, 105, 2), (221, 108, 1), (221, 110, 2), (221, 112, 1), (221, 120, 1), (221, 125, 2), (221, 126, 2),
+  (221, 132, 1), (221, 140, 1), (221, 144, 1), (221, 147, 1), (221, 150, 1), (221, 154, 1), (221, 160, 1), (221, 168, 2),
+  (221, 175, 1), (221, 176, 1), (221, 189, 1), (221, 192, 1), (221, 198, 1), (221, 200, 1), (221, 210, 1), (221, 220, 1),
+  (221, 224, 1), (221, 225, 1), (221, 231, 1), (221, 250, 1), (221, 252, 1), (221, 264, 1), (221, 275, 1), (221, 294, 1),
+  (221, 300, 1), (221, 308, 1), (221, 336, 1), (221, 350, 1), (221, 352, 1), (221, 400, 1), (221, 462, 1), (221, 525, 1),
+  (221, 550, 1), (224, 1, 1), (224, 3, 1), (224, 5, 1), (224, 9, 1), (224, 11, 1), (224, 13, 1), (224, 15, 1),
+  (224, 17, 1), (224, 25, 1), (224, 45, 1), (224, 65, 1), (224, 85, 1), (224, 117, 1), (224, 125, 1), (224, 153, 1),
+  (224, 169, 1), (224, 221, 1), (224, 225, 1), (224, 325, 1), (224, 425, 1), (225, 1, 1), (225, 2, 1), (225, 4, 1),
+  (225, 7, 1), (225, 8, 1), (225, 11, 1), (225, 13, 1), (225, 14, 1), (225, 16, 1), (225, 17, 1), (225, 22, 1),
+  (225, 26, 1), (225, 52, 1), (225, 56, 1), (225, 64, 1), (225, 68, 1), (225, 88, 1), (225, 104, 1), (225, 169, 1),
+  (225, 182, 1), (225, 208, 1), (225, 221, 1), (225, 224, 1), (225, 238, 1), (225, 272, 1), (225, 286, 1), (225, 308, 1),
+  (225, 338, 1), (225, 352, 1), (225, 364, 1), (225, 374, 1), (225, 416, 1), (225, 442, 1), (225, 572, 1), (231, 1, 1),
+  (231, 2, 1), (231, 4, 1), (231, 5, 1), (231, 8, 1), (231, 10, 1), (231, 13, 1), (231, 20, 1), (231, 25, 1),
+  (231, 26, 1), (231, 32, 1), (231, 34, 1), (231, 40, 1), (231, 50, 1), (231, 52, 1), (231, 65, 1), (231, 80, 1),
+  (231, 85, 1), (231, 104, 1), (231, 125, 1), (231, 130, 1), (231, 136, 1), (231, 169, 1), (231, 200, 1), (231, 208, 1),
+  (231, 221, 1), (231, 325, 1), (234, 1, 1), (234, 5, 1), (234, 7, 1), (234, 11, 1), (234, 17, 1), (234, 25, 1),
+  (234, 85, 1), (234, 125, 1), (234, 425, 1), (238, 1, 1), (238, 3, 1), (238, 5, 1), (238, 9, 1), (238, 11, 1),
+  (238, 13, 1), (238, 15, 1), (238, 25, 1), (238, 45, 1), (238, 65, 1), (238, 117, 1), (238, 125, 1), (238, 169, 1),
+  (238, 225, 1), (238, 325, 1), (250, 1, 1), (250, 3, 1), (250, 7, 1), (250, 9, 1), (250, 11, 1), (250, 13, 1),
+  (250, 17, 1), (250, 21, 1), (250, 117, 1), (250, 153, 1), (250, 169, 1), (250, 189, 1), (250, 221, 1), (250, 273, 1),
+  (250, 357, 1), (252, 1, 1), (252, 5, 1), (252, 11, 1), (252, 13, 1), (252, 17, 1), (252, 25, 1), (252, 65, 1),
+  (252, 85, 1), (252, 125, 1), (252, 169, 1), (252, 221, 1), (252, 325, 1), (252, 425, 1), (260, 1, 1), (260, 3, 1),
+  (260, 7, 1), (260, 9, 1), (260, 11, 1), (260, 17, 1), (260, 21, 1), (260, 153, 1), (260, 189, 1), (260, 357, 1),
+  (264, 1, 1), (264, 5, 1), (264, 7, 1), (264, 13, 1), (264, 17, 1), (264, 25, 1), (264, 65, 1), (264, 85, 1),
+  (264, 125, 1), (264, 169, 1), (264, 221, 1), (264, 325, 1), (264, 425, 1), (272, 1, 1), (272, 3, 1), (272, 5, 1),
+  (272, 7, 1), (272, 9, 1)]
+
+def ratioRows16 : List (Nat × Nat × Nat) := [
+  (272, 11, 1), (272, 13, 1), (272, 15, 1), (272, 21, 1), (272, 25, 1), (272, 45, 1), (272, 65, 1), (272, 105, 1),
+  (272, 117, 1), (272, 125, 1), (272, 169, 1), (272, 189, 1), (272, 225, 1), (272, 273, 1), (272, 325, 1), (272, 525, 1),
+  (273, 1, 2), (273, 2, 2), (273, 4, 2), (273, 5, 2), (273, 8, 2), (273, 10, 2), (273, 11, 2), (273, 16, 1),
+  (273, 17, 1), (273, 20, 2), (273, 22, 1), (273, 25, 2), (273, 32, 1), (273, 34, 1), (273, 40, 2), (273, 44, 1),
+  (273, 50, 2), (273, 55, 1), (273, 64, 1), (273, 68, 1), (273, 80, 2), (273, 85, 2), (273, 88, 1), (273, 100, 1),
+  (273, 110, 2), (273, 125, 2), (273, 136, 1), (273, 160, 1), (273, 170, 1), (273, 176, 1), (273, 187, 1), (273, 200, 1),
+  (273, 220, 1), (273, 250, 1), (273, 272, 1), (273, 275, 1), (273, 352, 1), (273, 374, 1), (273, 400, 1), (273, 425, 1),
+  (273, 550, 1), (275, 1, 1), (275, 2, 1), (275, 3, 1), (275, 4, 1), (275, 6, 1), (275, 7, 1), (275, 8, 1),
+  (275, 9, 1), (275, 12, 1), (275, 13, 1), (275, 18, 1), (275, 24, 1), (275, 26, 1), (275, 28, 1), (275, 32, 1),
+  (275, 34, 1), (275, 42, 1), (275, 52, 1), (275, 54, 1), (275, 63, 1), (275, 72, 1), (275, 78, 1), (275, 84, 1),
+  (275, 91, 1), (275, 96, 1), (275, 102, 1), (275, 104, 1), (275, 112, 1), (275, 117, 1), (275, 119, 1), (275, 126, 1),
+  (275, 136, 1), (275, 147, 1), (275, 156, 1), (275, 168, 1), (275, 169, 1), (275, 182, 1), (275, 208, 1), (275, 221, 1),
+  (275, 273, 1), (286, 1, 2), (286, 3, 2), (286, 5, 2), (286, 7, 2), (286, 9, 2), (286, 15, 1), (286, 17, 1),
+  (286, 21, 1), (286, 25, 2), (286, 35, 1), (286, 45, 2), (286, 63, 1), (286, 85, 2), (286, 105, 2), (286, 119, 1),
+  (286, 125, 2), (286, 147, 1), (286, 153, 1), (286, 175, 1), (286, 189, 1), (286, 225, 1), (286, 357, 1), (286, 425, 1),
+  (286, 525, 1), (294, 1, 1), (294, 5, 1), (294, 11, 1), (294, 13, 1), (294, 17, 1), (294, 25, 1), (294, 65, 1),
+  (294, 85, 1), (294, 125, 1), (294, 169, 1), (294, 221, 1), (294, 325, 1), (294, 425, 1), (300, 1, 1), (300, 7, 1),
+  (300, 11, 1), (300, 13, 1), (300, 17, 1), (300, 169, 1), (300, 221, 1), (308, 1, 1), (308, 3, 1), (308, 5, 1),
+  (308, 9, 1), (308, 13, 1), (308, 15, 1), (308, 17, 1), (308, 25, 1), (308, 45, 1), (308, 65, 1), (308, 85, 1),
+  (308, 117, 1), (308, 125, 1), (308, 153, 1), (308, 169, 1), (308, 221, 1), (308, 225, 1), (308, 325, 1), (308, 425, 1),
+  (312, 1, 1), (312, 5, 1), (312, 7, 1), (312, 11, 1), (312, 17, 1), (312, 25, 1), (312, 85, 1), (312, 125, 1),
+  (312, 425, 1), (325, 1, 2), (325, 2, 2), (325, 3, 2), (325, 4, 2), (325, 6, 2), (325, 7, 2), (325, 8, 2),
+  (325, 9, 2), (325, 11, 2), (325, 12, 2), (325, 14, 1), (325, 16, 1), (325, 17, 1), (325, 18, 2), (325, 21, 1),
+  (325, 22, 1), (325, 24, 2), (325, 28, 1), (325, 32, 1), (325, 34, 1), (325, 36, 1), (325, 42, 1), (325, 44, 1),
+  (325, 48, 1), (325, 54, 1), (325, 56, 1), (325, 63, 1), (325, 64, 1), (325, 68, 1), (325, 72, 1), (325, 84, 2),
+  (325, 88, 1), (325, 96, 1), (325, 99, 1), (325, 102, 1), (325, 108, 1), (325, 112, 1), (325, 119, 1), (325, 126, 2),
+  (325, 132, 1), (325, 136, 1), (325, 144, 1), (325, 147, 1), (325, 153, 1), (325, 154, 1), (325, 168, 2), (325, 176, 1),
+  (325, 187, 1), (325, 189, 1), (325, 192, 1), (325, 198, 1), (325, 204, 1), (325, 224, 1), (325, 231, 1), (325, 238, 1),
+  (325, 252, 1), (325, 264, 1), (325, 272, 1), (325, 294, 1), (325, 308, 1), (325, 336, 1), (325, 352, 1), (325, 357, 1),
+  (325, 374, 1), (325, 462, 1), (336, 1, 1), (336, 5, 1), (336, 11, 1), (336, 13, 1), (336, 17, 1), (336, 25, 1),
+  (336, 65, 1), (336, 85, 1), (336, 125, 1), (336, 169, 1), (336, 221, 1), (336, 325, 1), (336, 425, 1), (338, 1, 1),
+  (338, 3, 1), (338, 5, 1)]
+
+def ratioRows17 : List (Nat × Nat × Nat) := [
+  (338, 7, 1), (338, 9, 1), (338, 11, 1), (338, 15, 1), (338, 17, 1), (338, 21, 1), (338, 25, 1), (338, 45, 1),
+  (338, 85, 1), (338, 105, 1), (338, 125, 1), (338, 153, 1), (338, 189, 1), (338, 225, 1), (338, 357, 1), (338, 425, 1),
+  (338, 525, 1), (350, 1, 1), (350, 3, 1), (350, 9, 1), (350, 11, 1), (350, 13, 1), (350, 17, 1), (350, 117, 1),
+  (350, 153, 1), (350, 169, 1), (350, 221, 1), (352, 1, 1), (352, 3, 1), (352, 5, 1), (352, 7, 1), (352, 9, 1),
+  (352, 13, 1), (352, 15, 1), (352, 17, 1), (352, 21, 1), (352, 25, 1), (352, 45, 1), (352, 65, 1), (352, 85, 1),
+  (352, 105, 1), (352, 117, 1), (352, 125, 1), (352, 153, 1), (352, 169, 1), (352, 189, 1), (352, 221, 1), (352, 225, 1),
+  (352, 273, 1), (352, 325, 1), (352, 357, 1), (352, 425, 1), (352, 525, 1), (357, 1, 1), (357, 2, 1), (357, 4, 1),
+  (357, 5, 1), (357, 8, 1), (357, 10, 1), (357, 11, 1), (357, 13, 1), (357, 16, 1), (357, 20, 1), (357, 22, 1),
+  (357, 25, 1), (357, 26, 1), (357, 40, 1), (357, 50, 1), (357, 52, 1), (357, 64, 1), (357, 65, 1), (357, 80, 1),
+  (357, 88, 1), (357, 100, 1), (357, 104, 1), (357, 110, 1), (357, 125, 1), (357, 130, 1), (357, 160, 1), (357, 169, 1),
+  (357, 208, 1), (357, 220, 1), (357, 250, 1), (357, 260, 1), (357, 286, 1), (357, 325, 1), (357, 338, 1), (357, 352, 1),
+  (357, 400, 1), (357, 416, 1), (357, 550, 1), (357, 572, 1), (357, 650, 1), (364, 1, 1), (364, 3, 1), (364, 5, 1),
+  (364, 9, 1), (364, 11, 1), (364, 15, 1), (364, 17, 1), (364, 25, 1), (364, 45, 1), (364, 85, 1), (364, 125, 1),
+  (364, 153, 1), (364, 225, 1), (364, 425, 1), (374, 1, 1), (374, 3, 1), (374, 5, 1), (374, 7, 1), (374, 9, 1),
+  (374, 13, 1), (374, 15, 1), (374, 21, 1), (374, 25, 1), (374, 45, 1), (374, 65, 1), (374, 105, 1), (374, 117, 1),
+  (374, 125, 1), (374, 169, 1), (374, 189, 1), (374, 225, 1), (374, 273, 1), (374, 325, 1), (374, 525, 1), (400, 1, 1),
+  (400, 3, 1), (400, 7, 1), (400, 9, 1), (400, 11, 1), (400, 13, 1), (400, 17, 1), (400, 21, 1), (400, 117, 1),
+  (400, 153, 1), (400, 169, 1), (400, 189, 1), (400, 221, 1), (400, 273, 1), (400, 357, 1), (416, 1, 1), (416, 3, 1),
+  (416, 5, 1), (416, 7, 1), (416, 9, 1), (416, 11, 1), (416, 15, 1), (416, 17, 1), (416, 21, 1), (416, 25, 1),
+  (416, 45, 1), (416, 85, 1), (416, 105, 1), (416, 125, 1), (416, 153, 1), (416, 189, 1), (416, 225, 1), (416, 357, 1),
+  (416, 425, 1), (416, 525, 1), (425, 1, 1), (425, 2, 1), (425, 3, 1), (425, 4, 1), (425, 6, 1), (425, 7, 1),
+  (425, 8, 1), (425, 9, 1), (425, 11, 1), (425, 12, 1), (425, 13, 1), (425, 14, 1), (425, 16, 1), (425, 18, 1),
+  (425, 21, 1), (425, 22, 1), (425, 24, 1), (425, 26, 1), (425, 36, 1), (425, 48, 1), (425, 52, 1), (425, 56, 1),
+  (425, 64, 1), (425, 84, 1), (425, 88, 1), (425, 104, 1), (425, 108, 1), (425, 117, 1), (425, 126, 1), (425, 144, 1),
+  (425, 156, 1), (425, 168, 1), (425, 169, 1), (425, 182, 1), (425, 189, 1), (425, 192, 1), (425, 198, 1), (425, 208, 1),
+  (425, 224, 1), (425, 234, 1), (425, 252, 1), (425, 264, 1), (425, 273, 1), (425, 286, 1), (425, 294, 1), (425, 308, 1),
+  (425, 312, 1), (425, 336, 1), (425, 338, 1), (425, 352, 1), (425, 364, 1), (425, 416, 1), (425, 462, 1), (425, 546, 1),
+  (425, 572, 1), (442, 1, 1), (442, 3, 1), (442, 5, 1), (442, 7, 1), (442, 9, 1), (442, 11, 1), (442, 15, 1),
+  (442, 21, 1), (442, 25, 1), (442, 45, 1), (442, 105, 1), (442, 125, 1), (442, 189, 1), (442, 225, 1), (442, 525, 1),
+  (462, 1, 1), (462, 5, 1), (462, 13, 1), (462, 17, 1), (462, 25, 1), (462, 65, 1), (462, 85, 1), (462, 125, 1),
+  (462, 169, 1), (462, 221, 1), (462, 325, 1), (462, 425, 1), (525, 1, 1), (525, 2, 1), (525, 4, 1), (525, 8, 1),
+  (525, 11, 1), (525, 13, 1)]
+
+def ratioRows18 : List (Nat × Nat × Nat) := [
+  (525, 16, 1), (525, 17, 1), (525, 22, 1), (525, 26, 1), (525, 52, 1), (525, 64, 1), (525, 68, 1), (525, 88, 1),
+  (525, 104, 1), (525, 169, 1), (525, 208, 1), (525, 221, 1), (525, 272, 1), (525, 286, 1), (525, 338, 1), (525, 352, 1),
+  (525, 374, 1), (525, 416, 1), (525, 442, 1), (525, 572, 1), (546, 1, 1), (546, 5, 1), (546, 11, 1), (546, 17, 1),
+  (546, 25, 1), (546, 85, 1), (546, 125, 1), (546, 425, 1), (550, 1, 1), (550, 3, 1), (550, 7, 1), (550, 9, 1),
+  (550, 13, 1), (550, 17, 1), (550, 21, 1), (550, 117, 1), (550, 153, 1), (550, 169, 1), (550, 189, 1), (550, 221, 1),
+  (550, 273, 1), (550, 357, 1), (572, 1, 1), (572, 3, 1), (572, 5, 1), (572, 7, 1), (572, 9, 1), (572, 15, 1),
+  (572, 17, 1), (572, 21, 1), (572, 25, 1), (572, 45, 1), (572, 85, 1), (572, 105, 1), (572, 125, 1), (572, 153, 1),
+  (572, 189, 1), (572, 225, 1), (572, 357, 1), (572, 425, 1), (572, 525, 1), (650, 1, 1), (650, 3, 1), (650, 7, 1),
+  (650, 9, 1), (650, 11, 1), (650, 17, 1), (650, 21, 1), (650, 153, 1), (650, 189, 1), (650, 357, 1)]
+
+/-- The 4,571 distinct reduced ratios `p/q` of the 10,201 ordered quotients `x/y` of the union,
+    in order, each with how many quotients present it. A quotient `x/y` reduces to `p/q` with
+    `x = h·p` and `y = h·q`, so the quotients presenting `p/q` are its common multipliers `h`. -/
+def ratioTable : List (Nat × Nat × Nat) :=
+  ratioRows0 ++
+  ratioRows1 ++
+  ratioRows2 ++
+  ratioRows3 ++
+  ratioRows4 ++
+  ratioRows5 ++
+  ratioRows6 ++
+  ratioRows7 ++
+  ratioRows8 ++
+  ratioRows9 ++
+  ratioRows10 ++
+  ratioRows11 ++
+  ratioRows12 ++
+  ratioRows13 ++
+  ratioRows14 ++
+  ratioRows15 ++
+  ratioRows16 ++
+  ratioRows17 ++
+  ratioRows18
+
+/-- A row is right: `p` and `q` share no factor, and exactly `m ≥ 1` multipliers `h` put both
+    `h·p` and `h·q` in the union. -/
+def rowOK : Nat × Nat × Nat → Bool
+  | (p, q, m) =>
+    Nat.beq (egcd p q) 1 && Nat.beq (bothBits 700 (stepsOf p) (stepsOf q)) m && !Nat.beq m 0
+
+/-- The reciprocal row is right: `q/p` is reduced and presented by the same `m` multipliers. -/
+def rowRecip : Nat × Nat × Nat → Bool
+  | (p, q, m) => Nat.beq (egcd q p) 1 && Nat.beq (bothBits 700 (stepsOf q) (stepsOf p)) m
+
+/-- Strictly increasing, so no ratio is listed twice. -/
+def increasing : List (Nat × Nat × Nat) → Bool
+  | a :: b :: rest =>
+    (Nat.blt a.1 b.1 || (Nat.beq a.1 b.1 && Nat.blt a.2.1 b.2.1)) && increasing (b :: rest)
+  | _ => true
+
+theorem union_bitmap : (List.range 651).all (fun k => inU k == masterUnion.contains k) = true := by
+  decide +kernel
+
+/-- 4,571 distinct reduced ratios, from 10,201 ordered quotients: every row of the table is a
+    reduced ratio with its exact count, no row repeats, and the counts add to all 10,201
+    quotients, so every quotient is in exactly one row and the table holds every ratio. -/
+theorem four_thousand_five_hundred_seventy_one :
+    ratioTable.all rowOK = true ∧ increasing ratioTable = true ∧
+      ratioTable.length = 4571 ∧
+      (ratioTable.map (fun r => r.2.2)).foldl (· + ·) 0 = 10201 ∧
+      masterUnion.length * masterUnion.length = 10201 ∧
+      (4571 : Nat) - 171 = 4400 := by decide +kernel
+
+/-- The multiplicity histogram of the 4,571 ratios; 1/1 is presented 101 times. -/
+theorem ratio_histogram :
+    [(1, 2912), (2, 876), (3, 296), (4, 124), (5, 72), (6, 46), (7, 20), (8, 12), (9, 18),
+      (10, 8), (11, 2), (12, 36), (13, 36), (14, 34), (15, 16), (16, 10), (17, 16), (18, 8),
+      (19, 4), (20, 6), (21, 2), (25, 4), (27, 2), (30, 4), (31, 4), (44, 2), (101, 1)].all
+        (fun mc => Nat.beq (ratioTable.filter (fun r => Nat.beq r.2.2 mc.1)).length mc.2) = true ∧
+      ratioTable.head? = some (1, 1, 101) := by decide +kernel
+
+/-- Reciprocal closure: `q/p` is presented by the same multipliers as `p/q`, so every ratio's
+    reciprocal is a ratio with the same count, and the product of all 4,571 ratios is one. -/
+theorem ratio_reciprocal_closure :
+    ratioTable.all rowRecip = true ∧
+      (ratioTable.map (fun r => r.1)).foldl (· * ·) 1 =
+        (ratioTable.map (fun r => r.2.1)).foldl (· * ·) 1 := by
+  decide +kernel
+
+/-! ### The golden cut, exactly, at every level
+
+Numbers `a + bφ` are written `(a, b)`, with `φ² = φ + 1`. -/
+
+def gmul (p q : Int × Int) : Int × Int := (p.1 * q.1 + p.2 * q.2, p.1 * q.2 + p.2 * q.1 + p.2 * q.2)
+def gadd (p q : Int × Int) : Int × Int := (p.1 + q.1, p.2 + q.2)
+def phiG : Int × Int := (0, 1)
+/-- x = φ⁻¹ = φ − 1. -/
+def xG : Int × Int := (-1, 1)
+
+theorem golden_from_five :
+    gmul phiG phiG = gadd phiG (1, 0) ∧ gadd (gmul xG xG) xG = (1, 0) ∧ gmul xG phiG = (1, 0) ∧
+      gadd (1, 0) xG = phiG ∧
+      gmul (gadd (gadd xG xG) (1, 0)) (gadd (gadd xG xG) (1, 0)) = (5, 0) := by decide +kernel
+
+def gpow (p : Int × Int) : Nat → Int × Int
+  | 0 => (1, 0)
+  | n + 1 => gmul (gpow p n) p
+
+def fibPair : Nat → Int × Int
+  | 0 => (0, 1)
+  | n + 1 => match fibPair n with
+    | (a, b) => (b, a + b)
+
+/-- φⁿ = Fₙ φ + Fₙ₋₁ and xⁿ = ±(Fₙ₊₁ − Fₙ φ), checked through n = 30. -/
+theorem golden_ladder :
+    ∀ n : Fin 30, gpow phiG (n.val + 1) = ((fibPair n.val).1, (fibPair (n.val + 1)).1) ∧
+      gpow xG (n.val + 1) =
+        (sgn (n.val + 1) * (fibPair (n.val + 2)).1, -(sgn (n.val + 1)) * (fibPair (n.val + 1)).1) := by
+  decide +kernel
+
+/-- At every level the full median, over `2 ^ (n + 1)`, has squared length 36, and its golden
+    cut is the same: the parts `3x` and `3x²` make the whole 3, and the whole is to the larger
+    as the larger is to the smaller. -/
+theorem golden_cut_every_level (n : Nat) :
+    lsq (lsub (lsc 2 (corner n A)) (ladd (corner n B) (corner n C))) = 36 ∧
+      gadd (gmul (3, 0) xG) (gmul (3, 0) (gmul xG xG)) = (3, 0) ∧
+      gmul (3, 0) (gmul (3, 0) (gmul xG xG)) = gmul (gmul (3, 0) xG) (gmul (3, 0) xG) := by
+  refine ⟨?_, by decide +kernel, by decide +kernel⟩
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
+
+/-! ### Reciprocal closure of a consequence operator -/
+
+theorem consequence_reciprocity {α : Type} (Th : (α → Prop) → α → Prop)
+    (mono : ∀ E F : α → Prop, (∀ x, E x → F x) → ∀ x, Th E x → Th F x)
+    (idem : ∀ (E : α → Prop) x, Th (Th E) x → Th E x)
+    (E U : α → Prop) (hU : ∀ x, U x → Th E x) (hE : ∀ x, E x → Th U x) :
+    ∀ x, Th E x ↔ Th U x :=
+  fun x => ⟨fun h => idem U x (mono E (Th U) hE x h), fun h => idem E x (mono U (Th E) hU x h)⟩
+
+
+/-! ### Median forms
+
+The statements that elsewhere are made with calculus, made here on the seven loci and their
+medians in the file's own exact numbers (`Num.Q`, built from the whole numbers with every law
+proved from the definitions): finite sums in place of integrals, exact expansions in place of
+limits, and the seven-point Laplacian in place of an operator on functions. Every identity is
+checked by the file's own term-by-term check `Num.Alg.proveQ`. -/
+
+local instance : Add Num.Q := ⟨Num.Q.add⟩
+local instance : Mul Num.Q := ⟨Num.Q.mul⟩
+local instance : Neg Num.Q := ⟨Num.Q.neg⟩
+local instance : Sub Num.Q := ⟨Num.Q.sub⟩
+local instance (n : Nat) : OfNat Num.Q n := ⟨Num.Const.nat n⟩
+
+/-- A weighted square is never below zero. -/
+theorem wsq_nonneg (c : Nat) (d : Num.Q) :
+    Num.Q.le Num.Q.zero (Num.Q.mul (Num.Const.nat c) (Num.Q.mul d d)) :=
+  Num.K7x.mul_nonneg (Num.Q.over_nonneg c 0) (Num.K7x.sq_nonneg d)
+
+/-- A weighted square with a nonzero weight is zero only when the value is zero. -/
+theorem wsq_zero (c : Nat) (d : Num.Q) (hc : ¬ Num.Q.eq (Num.Const.nat c) Num.Q.zero)
+    (h : Num.Q.eq (Num.Q.mul (Num.Const.nat c) (Num.Q.mul d d)) Num.Q.zero) :
+    Num.Q.eq d Num.Q.zero :=
+  match Num.Q.mul_eq_zero h with
+  | Or.inl e => absurd e hc
+  | Or.inr e => Num.K7x.term_zero e
+
+/-- A weighted square of zero is zero. -/
+theorem wsq_of_zero (c : Nat) {d : Num.Q} (h : Num.Q.eq d Num.Q.zero) :
+    Num.Q.eq (Num.Q.mul (Num.Const.nat c) (Num.Q.mul d d)) Num.Q.zero :=
+  Num.Q.eq_trans (Num.Q.mul_congr (Num.Q.eq_refl _) (Num.K7x.term_of_zero h)) (Num.Q.mul_zero _)
+
+/-- Two values equal to a third differ by zero. -/
+theorem diff_zero {x y z : Num.Q} (hx : Num.Q.eq x z) (hy : Num.Q.eq y z) :
+    Num.Q.eq (Num.Q.sub x y) Num.Q.zero :=
+  Num.Q.eq_trans (Num.Q.add_congr hx (Num.Q.neg_congr hy)) (Num.Q.add_neg z)
+
+/-- A difference of zero makes the two values equal. -/
+theorem eq_of_diff_zero {x y : Num.Q} (h : Num.Q.eq (Num.Q.sub x y) Num.Q.zero) : Num.Q.eq y x :=
+  Num.Q.eq_symm (Num.Alg.eq_of_sub Num.Alg.QR h)
+
+/-- The energy of seven values on the seven loci, weighted by the 21 squared distances. -/
+def energy (v0 v1 v2 v3 v4 v5 v6 : Num.Q) : Num.Q :=
+    4 * ((v0 - v1) * (v0 - v1)) +
+    4 * ((v0 - v2) * (v0 - v2)) +
+    4 * ((v0 - v3) * (v0 - v3)) +
+    1 * ((v0 - v4) * (v0 - v4)) +
+    1 * ((v0 - v5) * (v0 - v5)) +
+    1 * ((v0 - v6) * (v0 - v6)) +
+    12 * ((v1 - v2) * (v1 - v2)) +
+    12 * ((v1 - v3) * (v1 - v3)) +
+    9 * ((v1 - v4) * (v1 - v4)) +
+    3 * ((v1 - v5) * (v1 - v5)) +
+    3 * ((v1 - v6) * (v1 - v6)) +
+    12 * ((v2 - v3) * (v2 - v3)) +
+    3 * ((v2 - v4) * (v2 - v4)) +
+    9 * ((v2 - v5) * (v2 - v5)) +
+    3 * ((v2 - v6) * (v2 - v6)) +
+    3 * ((v3 - v4) * (v3 - v4)) +
+    3 * ((v3 - v5) * (v3 - v5)) +
+    9 * ((v3 - v6) * (v3 - v6)) +
+    3 * ((v4 - v5) * (v4 - v5)) +
+    3 * ((v4 - v6) * (v4 - v6)) +
+    3 * ((v5 - v6) * (v5 - v6))
+
+/-- The energy is the Laplacian quadratic form. -/
+theorem energy_is_laplacian (v0 v1 v2 v3 v4 v5 v6 : Num.Q) :
+    Num.Q.eq (energy v0 v1 v2 v3 v4 v5 v6) (
+    (15) * (v0 * v0) + (-4) * (v0 * v1) + (-4) * (v0 * v2) + (-4) * (v0 * v3) + (-1) * (v0 * v4) + (-1) * (v0 * v5) + (-1) * (v0 * v6) +
+    (-4) * (v1 * v0) + (43) * (v1 * v1) + (-12) * (v1 * v2) + (-12) * (v1 * v3) + (-9) * (v1 * v4) + (-3) * (v1 * v5) + (-3) * (v1 * v6) +
+    (-4) * (v2 * v0) + (-12) * (v2 * v1) + (43) * (v2 * v2) + (-12) * (v2 * v3) + (-3) * (v2 * v4) + (-9) * (v2 * v5) + (-3) * (v2 * v6) +
+    (-4) * (v3 * v0) + (-12) * (v3 * v1) + (-12) * (v3 * v2) + (43) * (v3 * v3) + (-3) * (v3 * v4) + (-3) * (v3 * v5) + (-9) * (v3 * v6) +
+    (-1) * (v4 * v0) + (-9) * (v4 * v1) + (-3) * (v4 * v2) + (-3) * (v4 * v3) + (22) * (v4 * v4) + (-3) * (v4 * v5) + (-3) * (v4 * v6) +
+    (-1) * (v5 * v0) + (-3) * (v5 * v1) + (-9) * (v5 * v2) + (-3) * (v5 * v3) + (-3) * (v5 * v4) + (22) * (v5 * v5) + (-3) * (v5 * v6) +
+    (-1) * (v6 * v0) + (-3) * (v6 * v1) + (-3) * (v6 * v2) + (-9) * (v6 * v3) + (-3) * (v6 * v4) + (-3) * (v6 * v5) + (22) * (v6 * v6)) :=
+  Num.Alg.proveQ [v0, v1, v2, v3, v4, v5, v6]
+    (4 * (((Num.Alg.e 0) - (Num.Alg.e 1)) * ((Num.Alg.e 0) - (Num.Alg.e 1))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 0) - (Num.Alg.e 2))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 3)) * ((Num.Alg.e 0) - (Num.Alg.e 3))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 4)) * ((Num.Alg.e 0) - (Num.Alg.e 4))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 5)) * ((Num.Alg.e 0) - (Num.Alg.e 5))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 6)) * ((Num.Alg.e 0) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 2)) * ((Num.Alg.e 1) - (Num.Alg.e 2))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 3)) * ((Num.Alg.e 1) - (Num.Alg.e 3))) +
+    9 * (((Num.Alg.e 1) - (Num.Alg.e 4)) * ((Num.Alg.e 1) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 5)) * ((Num.Alg.e 1) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 6)) * ((Num.Alg.e 1) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 2) - (Num.Alg.e 3)) * ((Num.Alg.e 2) - (Num.Alg.e 3))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 4)) * ((Num.Alg.e 2) - (Num.Alg.e 4))) +
+    9 * (((Num.Alg.e 2) - (Num.Alg.e 5)) * ((Num.Alg.e 2) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 6)) * ((Num.Alg.e 2) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 4)) * ((Num.Alg.e 3) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 5)) * ((Num.Alg.e 3) - (Num.Alg.e 5))) +
+    9 * (((Num.Alg.e 3) - (Num.Alg.e 6)) * ((Num.Alg.e 3) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 5)) * ((Num.Alg.e 4) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 6)) * ((Num.Alg.e 4) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 5) - (Num.Alg.e 6)) * ((Num.Alg.e 5) - (Num.Alg.e 6))) : Num.Alg.Ex)
+    ((15) * ((Num.Alg.e 0) * (Num.Alg.e 0)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 1)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 2)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 3)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 4)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 5)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 6)) +
+    (-4) * ((Num.Alg.e 1) * (Num.Alg.e 0)) + (43) * ((Num.Alg.e 1) * (Num.Alg.e 1)) + (-12) * ((Num.Alg.e 1) * (Num.Alg.e 2)) + (-12) * ((Num.Alg.e 1) * (Num.Alg.e 3)) + (-9) * ((Num.Alg.e 1) * (Num.Alg.e 4)) + (-3) * ((Num.Alg.e 1) * (Num.Alg.e 5)) + (-3) * ((Num.Alg.e 1) * (Num.Alg.e 6)) +
+    (-4) * ((Num.Alg.e 2) * (Num.Alg.e 0)) + (-12) * ((Num.Alg.e 2) * (Num.Alg.e 1)) + (43) * ((Num.Alg.e 2) * (Num.Alg.e 2)) + (-12) * ((Num.Alg.e 2) * (Num.Alg.e 3)) + (-3) * ((Num.Alg.e 2) * (Num.Alg.e 4)) + (-9) * ((Num.Alg.e 2) * (Num.Alg.e 5)) + (-3) * ((Num.Alg.e 2) * (Num.Alg.e 6)) +
+    (-4) * ((Num.Alg.e 3) * (Num.Alg.e 0)) + (-12) * ((Num.Alg.e 3) * (Num.Alg.e 1)) + (-12) * ((Num.Alg.e 3) * (Num.Alg.e 2)) + (43) * ((Num.Alg.e 3) * (Num.Alg.e 3)) + (-3) * ((Num.Alg.e 3) * (Num.Alg.e 4)) + (-3) * ((Num.Alg.e 3) * (Num.Alg.e 5)) + (-9) * ((Num.Alg.e 3) * (Num.Alg.e 6)) +
+    (-1) * ((Num.Alg.e 4) * (Num.Alg.e 0)) + (-9) * ((Num.Alg.e 4) * (Num.Alg.e 1)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 2)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 3)) + (22) * ((Num.Alg.e 4) * (Num.Alg.e 4)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 5)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 6)) +
+    (-1) * ((Num.Alg.e 5) * (Num.Alg.e 0)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 1)) + (-9) * ((Num.Alg.e 5) * (Num.Alg.e 2)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 3)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 4)) + (22) * ((Num.Alg.e 5) * (Num.Alg.e 5)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 6)) +
+    (-1) * ((Num.Alg.e 6) * (Num.Alg.e 0)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 1)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 2)) + (-9) * ((Num.Alg.e 6) * (Num.Alg.e 3)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 4)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 5)) + (22) * ((Num.Alg.e 6) * (Num.Alg.e 6)) : Num.Alg.Ex) (by decide +kernel)
+
+/-- The energy is never below zero. -/
+theorem energy_nonneg (v0 v1 v2 v3 v4 v5 v6 : Num.Q) : Num.Q.le Num.Q.zero (energy v0 v1 v2 v3 v4 v5 v6) :=
+  (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (wsq_nonneg 4 (v0 - v1))
+      (wsq_nonneg 4 (v0 - v2)))
+      (wsq_nonneg 4 (v0 - v3)))
+      (wsq_nonneg 1 (v0 - v4)))
+      (wsq_nonneg 1 (v0 - v5)))
+      (wsq_nonneg 1 (v0 - v6)))
+      (wsq_nonneg 12 (v1 - v2)))
+      (wsq_nonneg 12 (v1 - v3)))
+      (wsq_nonneg 9 (v1 - v4)))
+      (wsq_nonneg 3 (v1 - v5)))
+      (wsq_nonneg 3 (v1 - v6)))
+      (wsq_nonneg 12 (v2 - v3)))
+      (wsq_nonneg 3 (v2 - v4)))
+      (wsq_nonneg 9 (v2 - v5)))
+      (wsq_nonneg 3 (v2 - v6)))
+      (wsq_nonneg 3 (v3 - v4)))
+      (wsq_nonneg 3 (v3 - v5)))
+      (wsq_nonneg 9 (v3 - v6)))
+      (wsq_nonneg 3 (v4 - v5)))
+      (wsq_nonneg 3 (v4 - v6)))
+      (wsq_nonneg 3 (v5 - v6)))
+
+/-- The energy is zero exactly when the seven values are equal. -/
+theorem energy_zero_iff (v0 v1 v2 v3 v4 v5 v6 : Num.Q) :
+    Num.Q.eq (energy v0 v1 v2 v3 v4 v5 v6) Num.Q.zero ↔ Num.Q.eq v1 v0 ∧ Num.Q.eq v2 v0 ∧ Num.Q.eq v3 v0 ∧ Num.Q.eq v4 v0 ∧ Num.Q.eq v5 v0 ∧ Num.Q.eq v6 v0 := by
+  constructor
+  · intro h
+    have n1 := wsq_nonneg 4 (v0 - v1)
+    have n2 := wsq_nonneg 4 (v0 - v2)
+    have n3 := wsq_nonneg 4 (v0 - v3)
+    have n4 := wsq_nonneg 1 (v0 - v4)
+    have n5 := wsq_nonneg 1 (v0 - v5)
+    have n6 := wsq_nonneg 1 (v0 - v6)
+    have n7 := wsq_nonneg 12 (v1 - v2)
+    have n8 := wsq_nonneg 12 (v1 - v3)
+    have n9 := wsq_nonneg 9 (v1 - v4)
+    have n10 := wsq_nonneg 3 (v1 - v5)
+    have n11 := wsq_nonneg 3 (v1 - v6)
+    have n12 := wsq_nonneg 12 (v2 - v3)
+    have n13 := wsq_nonneg 3 (v2 - v4)
+    have n14 := wsq_nonneg 9 (v2 - v5)
+    have n15 := wsq_nonneg 3 (v2 - v6)
+    have n16 := wsq_nonneg 3 (v3 - v4)
+    have n17 := wsq_nonneg 3 (v3 - v5)
+    have n18 := wsq_nonneg 9 (v3 - v6)
+    have n19 := wsq_nonneg 3 (v4 - v5)
+    have n20 := wsq_nonneg 3 (v4 - v6)
+    have n21 := wsq_nonneg 3 (v5 - v6)
+    have s1 := n1
+    have s2 := Num.K7x.add_nonneg s1 n2
+    have s3 := Num.K7x.add_nonneg s2 n3
+    have s4 := Num.K7x.add_nonneg s3 n4
+    have s5 := Num.K7x.add_nonneg s4 n5
+    have s6 := Num.K7x.add_nonneg s5 n6
+    have s7 := Num.K7x.add_nonneg s6 n7
+    have s8 := Num.K7x.add_nonneg s7 n8
+    have s9 := Num.K7x.add_nonneg s8 n9
+    have s10 := Num.K7x.add_nonneg s9 n10
+    have s11 := Num.K7x.add_nonneg s10 n11
+    have s12 := Num.K7x.add_nonneg s11 n12
+    have s13 := Num.K7x.add_nonneg s12 n13
+    have s14 := Num.K7x.add_nonneg s13 n14
+    have s15 := Num.K7x.add_nonneg s14 n15
+    have s16 := Num.K7x.add_nonneg s15 n16
+    have s17 := Num.K7x.add_nonneg s16 n17
+    have s18 := Num.K7x.add_nonneg s17 n18
+    have s19 := Num.K7x.add_nonneg s18 n19
+    have s20 := Num.K7x.add_nonneg s19 n20
+    have e21 := h
+    have e20 := Num.K7x.left_zero s20 n21 e21
+    have e19 := Num.K7x.left_zero s19 n20 e20
+    have e18 := Num.K7x.left_zero s18 n19 e19
+    have e17 := Num.K7x.left_zero s17 n18 e18
+    have e16 := Num.K7x.left_zero s16 n17 e17
+    have e15 := Num.K7x.left_zero s15 n16 e16
+    have e14 := Num.K7x.left_zero s14 n15 e15
+    have e13 := Num.K7x.left_zero s13 n14 e14
+    have e12 := Num.K7x.left_zero s12 n13 e13
+    have e11 := Num.K7x.left_zero s11 n12 e12
+    have e10 := Num.K7x.left_zero s10 n11 e11
+    have e9 := Num.K7x.left_zero s9 n10 e10
+    have e8 := Num.K7x.left_zero s8 n9 e9
+    have e7 := Num.K7x.left_zero s7 n8 e8
+    have e6 := Num.K7x.left_zero s6 n7 e7
+    have e5 := Num.K7x.left_zero s5 n6 e6
+    have e4 := Num.K7x.left_zero s4 n5 e5
+    have e3 := Num.K7x.left_zero s3 n4 e4
+    have e2 := Num.K7x.left_zero s2 n3 e3
+    have e1 := Num.K7x.left_zero s1 n2 e2
+    have z1 := e1
+    have z2 := Num.K7x.right_zero s1 n2 e2
+    have z3 := Num.K7x.right_zero s2 n3 e3
+    have z4 := Num.K7x.right_zero s3 n4 e4
+    have z5 := Num.K7x.right_zero s4 n5 e5
+    have z6 := Num.K7x.right_zero s5 n6 e6
+    have z7 := Num.K7x.right_zero s6 n7 e7
+    have z8 := Num.K7x.right_zero s7 n8 e8
+    have z9 := Num.K7x.right_zero s8 n9 e9
+    have z10 := Num.K7x.right_zero s9 n10 e10
+    have z11 := Num.K7x.right_zero s10 n11 e11
+    have z12 := Num.K7x.right_zero s11 n12 e12
+    have z13 := Num.K7x.right_zero s12 n13 e13
+    have z14 := Num.K7x.right_zero s13 n14 e14
+    have z15 := Num.K7x.right_zero s14 n15 e15
+    have z16 := Num.K7x.right_zero s15 n16 e16
+    have z17 := Num.K7x.right_zero s16 n17 e17
+    have z18 := Num.K7x.right_zero s17 n18 e18
+    have z19 := Num.K7x.right_zero s18 n19 e19
+    have z20 := Num.K7x.right_zero s19 n20 e20
+    have z21 := Num.K7x.right_zero s20 n21 e21
+    exact ⟨eq_of_diff_zero (wsq_zero 4 _ (by decide) z1), eq_of_diff_zero (wsq_zero 4 _ (by decide) z2), eq_of_diff_zero (wsq_zero 4 _ (by decide) z3), eq_of_diff_zero (wsq_zero 1 _ (by decide) z4), eq_of_diff_zero (wsq_zero 1 _ (by decide) z5), eq_of_diff_zero (wsq_zero 1 _ (by decide) z6)⟩
+  · rintro ⟨e1, e2, e3, e4, e5, e6⟩
+    exact (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (wsq_of_zero 4 (diff_zero (Num.Q.eq_refl v0) e1))
+      (wsq_of_zero 4 (diff_zero (Num.Q.eq_refl v0) e2)))
+      (wsq_of_zero 4 (diff_zero (Num.Q.eq_refl v0) e3)))
+      (wsq_of_zero 1 (diff_zero (Num.Q.eq_refl v0) e4)))
+      (wsq_of_zero 1 (diff_zero (Num.Q.eq_refl v0) e5)))
+      (wsq_of_zero 1 (diff_zero (Num.Q.eq_refl v0) e6)))
+      (wsq_of_zero 12 (diff_zero e1 e2)))
+      (wsq_of_zero 12 (diff_zero e1 e3)))
+      (wsq_of_zero 9 (diff_zero e1 e4)))
+      (wsq_of_zero 3 (diff_zero e1 e5)))
+      (wsq_of_zero 3 (diff_zero e1 e6)))
+      (wsq_of_zero 12 (diff_zero e2 e3)))
+      (wsq_of_zero 3 (diff_zero e2 e4)))
+      (wsq_of_zero 9 (diff_zero e2 e5)))
+      (wsq_of_zero 3 (diff_zero e2 e6)))
+      (wsq_of_zero 3 (diff_zero e3 e4)))
+      (wsq_of_zero 3 (diff_zero e3 e5)))
+      (wsq_of_zero 9 (diff_zero e3 e6)))
+      (wsq_of_zero 3 (diff_zero e4 e5)))
+      (wsq_of_zero 3 (diff_zero e4 e6)))
+      (wsq_of_zero 3 (diff_zero e5 e6)))
+
+/-- The discrete Poincaré–Sobolev inequality on the seven loci: for every seven values,
+    `7 Σ v² − (Σ v)² ≤ E(v)`, since the left side is the sum of all 21 squared differences
+    with weight one and every median weight is at least one. -/
+theorem discrete_poincare (v0 v1 v2 v3 v4 v5 v6 : Num.Q) :
+    Num.Q.le (7 * (v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3 + v4 * v4 + v5 * v5 + v6 * v6) - (v0 + v1 + v2 + v3 + v4 + v5 + v6) * (v0 + v1 + v2 + v3 + v4 + v5 + v6)) (energy v0 v1 v2 v3 v4 v5 v6) :=
+  have key : Num.Q.eq (energy v0 v1 v2 v3 v4 v5 v6) ((7 * (v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3 + v4 * v4 + v5 * v5 + v6 * v6) - (v0 + v1 + v2 + v3 + v4 + v5 + v6) * (v0 + v1 + v2 + v3 + v4 + v5 + v6)) + (
+      3 * ((v0 - v1) * (v0 - v1)) +
+      3 * ((v0 - v2) * (v0 - v2)) +
+      3 * ((v0 - v3) * (v0 - v3)) +
+      11 * ((v1 - v2) * (v1 - v2)) +
+      11 * ((v1 - v3) * (v1 - v3)) +
+      8 * ((v1 - v4) * (v1 - v4)) +
+      2 * ((v1 - v5) * (v1 - v5)) +
+      2 * ((v1 - v6) * (v1 - v6)) +
+      11 * ((v2 - v3) * (v2 - v3)) +
+      2 * ((v2 - v4) * (v2 - v4)) +
+      8 * ((v2 - v5) * (v2 - v5)) +
+      2 * ((v2 - v6) * (v2 - v6)) +
+      2 * ((v3 - v4) * (v3 - v4)) +
+      2 * ((v3 - v5) * (v3 - v5)) +
+      8 * ((v3 - v6) * (v3 - v6)) +
+      2 * ((v4 - v5) * (v4 - v5)) +
+      2 * ((v4 - v6) * (v4 - v6)) +
+      2 * ((v5 - v6) * (v5 - v6)))) :=
+    Num.Alg.proveQ [v0, v1, v2, v3, v4, v5, v6]
+      (4 * (((Num.Alg.e 0) - (Num.Alg.e 1)) * ((Num.Alg.e 0) - (Num.Alg.e 1))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 0) - (Num.Alg.e 2))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 3)) * ((Num.Alg.e 0) - (Num.Alg.e 3))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 4)) * ((Num.Alg.e 0) - (Num.Alg.e 4))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 5)) * ((Num.Alg.e 0) - (Num.Alg.e 5))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 6)) * ((Num.Alg.e 0) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 2)) * ((Num.Alg.e 1) - (Num.Alg.e 2))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 3)) * ((Num.Alg.e 1) - (Num.Alg.e 3))) +
+    9 * (((Num.Alg.e 1) - (Num.Alg.e 4)) * ((Num.Alg.e 1) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 5)) * ((Num.Alg.e 1) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 6)) * ((Num.Alg.e 1) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 2) - (Num.Alg.e 3)) * ((Num.Alg.e 2) - (Num.Alg.e 3))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 4)) * ((Num.Alg.e 2) - (Num.Alg.e 4))) +
+    9 * (((Num.Alg.e 2) - (Num.Alg.e 5)) * ((Num.Alg.e 2) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 6)) * ((Num.Alg.e 2) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 4)) * ((Num.Alg.e 3) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 5)) * ((Num.Alg.e 3) - (Num.Alg.e 5))) +
+    9 * (((Num.Alg.e 3) - (Num.Alg.e 6)) * ((Num.Alg.e 3) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 5)) * ((Num.Alg.e 4) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 6)) * ((Num.Alg.e 4) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 5) - (Num.Alg.e 6)) * ((Num.Alg.e 5) - (Num.Alg.e 6))) : Num.Alg.Ex)
+      ((7 * ((Num.Alg.e 0) * (Num.Alg.e 0) + (Num.Alg.e 1) * (Num.Alg.e 1) + (Num.Alg.e 2) * (Num.Alg.e 2) + (Num.Alg.e 3) * (Num.Alg.e 3) + (Num.Alg.e 4) * (Num.Alg.e 4) + (Num.Alg.e 5) * (Num.Alg.e 5) + (Num.Alg.e 6) * (Num.Alg.e 6)) - ((Num.Alg.e 0) + (Num.Alg.e 1) + (Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4) + (Num.Alg.e 5) + (Num.Alg.e 6)) * ((Num.Alg.e 0) + (Num.Alg.e 1) + (Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4) + (Num.Alg.e 5) + (Num.Alg.e 6))) + (3 * (((Num.Alg.e 0) - (Num.Alg.e 1)) * ((Num.Alg.e 0) - (Num.Alg.e 1))) +
+      3 * (((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 0) - (Num.Alg.e 2))) +
+      3 * (((Num.Alg.e 0) - (Num.Alg.e 3)) * ((Num.Alg.e 0) - (Num.Alg.e 3))) +
+      11 * (((Num.Alg.e 1) - (Num.Alg.e 2)) * ((Num.Alg.e 1) - (Num.Alg.e 2))) +
+      11 * (((Num.Alg.e 1) - (Num.Alg.e 3)) * ((Num.Alg.e 1) - (Num.Alg.e 3))) +
+      8 * (((Num.Alg.e 1) - (Num.Alg.e 4)) * ((Num.Alg.e 1) - (Num.Alg.e 4))) +
+      2 * (((Num.Alg.e 1) - (Num.Alg.e 5)) * ((Num.Alg.e 1) - (Num.Alg.e 5))) +
+      2 * (((Num.Alg.e 1) - (Num.Alg.e 6)) * ((Num.Alg.e 1) - (Num.Alg.e 6))) +
+      11 * (((Num.Alg.e 2) - (Num.Alg.e 3)) * ((Num.Alg.e 2) - (Num.Alg.e 3))) +
+      2 * (((Num.Alg.e 2) - (Num.Alg.e 4)) * ((Num.Alg.e 2) - (Num.Alg.e 4))) +
+      8 * (((Num.Alg.e 2) - (Num.Alg.e 5)) * ((Num.Alg.e 2) - (Num.Alg.e 5))) +
+      2 * (((Num.Alg.e 2) - (Num.Alg.e 6)) * ((Num.Alg.e 2) - (Num.Alg.e 6))) +
+      2 * (((Num.Alg.e 3) - (Num.Alg.e 4)) * ((Num.Alg.e 3) - (Num.Alg.e 4))) +
+      2 * (((Num.Alg.e 3) - (Num.Alg.e 5)) * ((Num.Alg.e 3) - (Num.Alg.e 5))) +
+      8 * (((Num.Alg.e 3) - (Num.Alg.e 6)) * ((Num.Alg.e 3) - (Num.Alg.e 6))) +
+      2 * (((Num.Alg.e 4) - (Num.Alg.e 5)) * ((Num.Alg.e 4) - (Num.Alg.e 5))) +
+      2 * (((Num.Alg.e 4) - (Num.Alg.e 6)) * ((Num.Alg.e 4) - (Num.Alg.e 6))) +
+      2 * (((Num.Alg.e 5) - (Num.Alg.e 6)) * ((Num.Alg.e 5) - (Num.Alg.e 6)))) : Num.Alg.Ex) (by decide +kernel)
+  have hR := (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (Num.K7x.add_nonneg (wsq_nonneg 3 (v0 - v1))
+      (wsq_nonneg 3 (v0 - v2)))
+      (wsq_nonneg 3 (v0 - v3)))
+      (wsq_nonneg 11 (v1 - v2)))
+      (wsq_nonneg 11 (v1 - v3)))
+      (wsq_nonneg 8 (v1 - v4)))
+      (wsq_nonneg 2 (v1 - v5)))
+      (wsq_nonneg 2 (v1 - v6)))
+      (wsq_nonneg 11 (v2 - v3)))
+      (wsq_nonneg 2 (v2 - v4)))
+      (wsq_nonneg 8 (v2 - v5)))
+      (wsq_nonneg 2 (v2 - v6)))
+      (wsq_nonneg 2 (v3 - v4)))
+      (wsq_nonneg 2 (v3 - v5)))
+      (wsq_nonneg 8 (v3 - v6)))
+      (wsq_nonneg 2 (v4 - v5)))
+      (wsq_nonneg 2 (v4 - v6)))
+      (wsq_nonneg 2 (v5 - v6)))
+  Num.Q.le_congr (Num.Q.add_zero _) (Num.Q.eq_symm key) (Num.Q.add_le_add (Num.Q.le_refl _) hR)
+
+/-- The exact second-order expansion of the energy (the median form of the descent lemma):
+    `E(w + v) = E(w) + 2 wᵀLv + E(v)`, with no remainder. -/
+theorem energy_expansion (w0 w1 w2 w3 w4 w5 w6 v0 v1 v2 v3 v4 v5 v6 : Num.Q) :
+    Num.Q.eq (energy (w0 + v0) (w1 + v1) (w2 + v2) (w3 + v3) (w4 + v4) (w5 + v5) (w6 + v6))
+      (energy w0 w1 w2 w3 w4 w5 w6 + 2 * (
+      (15) * (w0 * v0) + (-4) * (w0 * v1) + (-4) * (w0 * v2) + (-4) * (w0 * v3) + (-1) * (w0 * v4) + (-1) * (w0 * v5) + (-1) * (w0 * v6) +
+      (-4) * (w1 * v0) + (43) * (w1 * v1) + (-12) * (w1 * v2) + (-12) * (w1 * v3) + (-9) * (w1 * v4) + (-3) * (w1 * v5) + (-3) * (w1 * v6) +
+      (-4) * (w2 * v0) + (-12) * (w2 * v1) + (43) * (w2 * v2) + (-12) * (w2 * v3) + (-3) * (w2 * v4) + (-9) * (w2 * v5) + (-3) * (w2 * v6) +
+      (-4) * (w3 * v0) + (-12) * (w3 * v1) + (-12) * (w3 * v2) + (43) * (w3 * v3) + (-3) * (w3 * v4) + (-3) * (w3 * v5) + (-9) * (w3 * v6) +
+      (-1) * (w4 * v0) + (-9) * (w4 * v1) + (-3) * (w4 * v2) + (-3) * (w4 * v3) + (22) * (w4 * v4) + (-3) * (w4 * v5) + (-3) * (w4 * v6) +
+      (-1) * (w5 * v0) + (-3) * (w5 * v1) + (-9) * (w5 * v2) + (-3) * (w5 * v3) + (-3) * (w5 * v4) + (22) * (w5 * v5) + (-3) * (w5 * v6) +
+      (-1) * (w6 * v0) + (-3) * (w6 * v1) + (-3) * (w6 * v2) + (-9) * (w6 * v3) + (-3) * (w6 * v4) + (-3) * (w6 * v5) + (22) * (w6 * v6)) +
+      energy v0 v1 v2 v3 v4 v5 v6) :=
+  Num.Alg.proveQ [w0, w1, w2, w3, w4, w5, w6, v0, v1, v2, v3, v4, v5, v6]
+    (4 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 1) + (Num.Alg.e 8))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 1) + (Num.Alg.e 8)))) +
+    4 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 2) + (Num.Alg.e 9))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 2) + (Num.Alg.e 9)))) +
+    4 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 3) + (Num.Alg.e 10))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 3) + (Num.Alg.e 10)))) +
+    1 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 4) + (Num.Alg.e 11))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 4) + (Num.Alg.e 11)))) +
+    1 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 5) + (Num.Alg.e 12))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 5) + (Num.Alg.e 12)))) +
+    1 * ((((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 0) + (Num.Alg.e 7)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) +
+    12 * ((((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 2) + (Num.Alg.e 9))) * (((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 2) + (Num.Alg.e 9)))) +
+    12 * ((((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 3) + (Num.Alg.e 10))) * (((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 3) + (Num.Alg.e 10)))) +
+    9 * ((((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 4) + (Num.Alg.e 11))) * (((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 4) + (Num.Alg.e 11)))) +
+    3 * ((((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 5) + (Num.Alg.e 12))) * (((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 5) + (Num.Alg.e 12)))) +
+    3 * ((((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 1) + (Num.Alg.e 8)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) +
+    12 * ((((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 3) + (Num.Alg.e 10))) * (((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 3) + (Num.Alg.e 10)))) +
+    3 * ((((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 4) + (Num.Alg.e 11))) * (((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 4) + (Num.Alg.e 11)))) +
+    9 * ((((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 5) + (Num.Alg.e 12))) * (((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 5) + (Num.Alg.e 12)))) +
+    3 * ((((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 2) + (Num.Alg.e 9)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) +
+    3 * ((((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 4) + (Num.Alg.e 11))) * (((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 4) + (Num.Alg.e 11)))) +
+    3 * ((((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 5) + (Num.Alg.e 12))) * (((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 5) + (Num.Alg.e 12)))) +
+    9 * ((((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 3) + (Num.Alg.e 10)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) +
+    3 * ((((Num.Alg.e 4) + (Num.Alg.e 11)) - ((Num.Alg.e 5) + (Num.Alg.e 12))) * (((Num.Alg.e 4) + (Num.Alg.e 11)) - ((Num.Alg.e 5) + (Num.Alg.e 12)))) +
+    3 * ((((Num.Alg.e 4) + (Num.Alg.e 11)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 4) + (Num.Alg.e 11)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) +
+    3 * ((((Num.Alg.e 5) + (Num.Alg.e 12)) - ((Num.Alg.e 6) + (Num.Alg.e 13))) * (((Num.Alg.e 5) + (Num.Alg.e 12)) - ((Num.Alg.e 6) + (Num.Alg.e 13)))) : Num.Alg.Ex)
+    ((4 * (((Num.Alg.e 0) - (Num.Alg.e 1)) * ((Num.Alg.e 0) - (Num.Alg.e 1))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 0) - (Num.Alg.e 2))) +
+    4 * (((Num.Alg.e 0) - (Num.Alg.e 3)) * ((Num.Alg.e 0) - (Num.Alg.e 3))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 4)) * ((Num.Alg.e 0) - (Num.Alg.e 4))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 5)) * ((Num.Alg.e 0) - (Num.Alg.e 5))) +
+    1 * (((Num.Alg.e 0) - (Num.Alg.e 6)) * ((Num.Alg.e 0) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 2)) * ((Num.Alg.e 1) - (Num.Alg.e 2))) +
+    12 * (((Num.Alg.e 1) - (Num.Alg.e 3)) * ((Num.Alg.e 1) - (Num.Alg.e 3))) +
+    9 * (((Num.Alg.e 1) - (Num.Alg.e 4)) * ((Num.Alg.e 1) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 5)) * ((Num.Alg.e 1) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 1) - (Num.Alg.e 6)) * ((Num.Alg.e 1) - (Num.Alg.e 6))) +
+    12 * (((Num.Alg.e 2) - (Num.Alg.e 3)) * ((Num.Alg.e 2) - (Num.Alg.e 3))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 4)) * ((Num.Alg.e 2) - (Num.Alg.e 4))) +
+    9 * (((Num.Alg.e 2) - (Num.Alg.e 5)) * ((Num.Alg.e 2) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 2) - (Num.Alg.e 6)) * ((Num.Alg.e 2) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 4)) * ((Num.Alg.e 3) - (Num.Alg.e 4))) +
+    3 * (((Num.Alg.e 3) - (Num.Alg.e 5)) * ((Num.Alg.e 3) - (Num.Alg.e 5))) +
+    9 * (((Num.Alg.e 3) - (Num.Alg.e 6)) * ((Num.Alg.e 3) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 5)) * ((Num.Alg.e 4) - (Num.Alg.e 5))) +
+    3 * (((Num.Alg.e 4) - (Num.Alg.e 6)) * ((Num.Alg.e 4) - (Num.Alg.e 6))) +
+    3 * (((Num.Alg.e 5) - (Num.Alg.e 6)) * ((Num.Alg.e 5) - (Num.Alg.e 6)))) + 2 * ((15) * ((Num.Alg.e 0) * (Num.Alg.e 7)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 8)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 9)) + (-4) * ((Num.Alg.e 0) * (Num.Alg.e 10)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 11)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 12)) + (-1) * ((Num.Alg.e 0) * (Num.Alg.e 13)) +
+    (-4) * ((Num.Alg.e 1) * (Num.Alg.e 7)) + (43) * ((Num.Alg.e 1) * (Num.Alg.e 8)) + (-12) * ((Num.Alg.e 1) * (Num.Alg.e 9)) + (-12) * ((Num.Alg.e 1) * (Num.Alg.e 10)) + (-9) * ((Num.Alg.e 1) * (Num.Alg.e 11)) + (-3) * ((Num.Alg.e 1) * (Num.Alg.e 12)) + (-3) * ((Num.Alg.e 1) * (Num.Alg.e 13)) +
+    (-4) * ((Num.Alg.e 2) * (Num.Alg.e 7)) + (-12) * ((Num.Alg.e 2) * (Num.Alg.e 8)) + (43) * ((Num.Alg.e 2) * (Num.Alg.e 9)) + (-12) * ((Num.Alg.e 2) * (Num.Alg.e 10)) + (-3) * ((Num.Alg.e 2) * (Num.Alg.e 11)) + (-9) * ((Num.Alg.e 2) * (Num.Alg.e 12)) + (-3) * ((Num.Alg.e 2) * (Num.Alg.e 13)) +
+    (-4) * ((Num.Alg.e 3) * (Num.Alg.e 7)) + (-12) * ((Num.Alg.e 3) * (Num.Alg.e 8)) + (-12) * ((Num.Alg.e 3) * (Num.Alg.e 9)) + (43) * ((Num.Alg.e 3) * (Num.Alg.e 10)) + (-3) * ((Num.Alg.e 3) * (Num.Alg.e 11)) + (-3) * ((Num.Alg.e 3) * (Num.Alg.e 12)) + (-9) * ((Num.Alg.e 3) * (Num.Alg.e 13)) +
+    (-1) * ((Num.Alg.e 4) * (Num.Alg.e 7)) + (-9) * ((Num.Alg.e 4) * (Num.Alg.e 8)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 9)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 10)) + (22) * ((Num.Alg.e 4) * (Num.Alg.e 11)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 12)) + (-3) * ((Num.Alg.e 4) * (Num.Alg.e 13)) +
+    (-1) * ((Num.Alg.e 5) * (Num.Alg.e 7)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 8)) + (-9) * ((Num.Alg.e 5) * (Num.Alg.e 9)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 10)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 11)) + (22) * ((Num.Alg.e 5) * (Num.Alg.e 12)) + (-3) * ((Num.Alg.e 5) * (Num.Alg.e 13)) +
+    (-1) * ((Num.Alg.e 6) * (Num.Alg.e 7)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 8)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 9)) + (-9) * ((Num.Alg.e 6) * (Num.Alg.e 10)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 11)) + (-3) * ((Num.Alg.e 6) * (Num.Alg.e 12)) + (22) * ((Num.Alg.e 6) * (Num.Alg.e 13))) + (4 * (((Num.Alg.e 7) - (Num.Alg.e 8)) * ((Num.Alg.e 7) - (Num.Alg.e 8))) +
+    4 * (((Num.Alg.e 7) - (Num.Alg.e 9)) * ((Num.Alg.e 7) - (Num.Alg.e 9))) +
+    4 * (((Num.Alg.e 7) - (Num.Alg.e 10)) * ((Num.Alg.e 7) - (Num.Alg.e 10))) +
+    1 * (((Num.Alg.e 7) - (Num.Alg.e 11)) * ((Num.Alg.e 7) - (Num.Alg.e 11))) +
+    1 * (((Num.Alg.e 7) - (Num.Alg.e 12)) * ((Num.Alg.e 7) - (Num.Alg.e 12))) +
+    1 * (((Num.Alg.e 7) - (Num.Alg.e 13)) * ((Num.Alg.e 7) - (Num.Alg.e 13))) +
+    12 * (((Num.Alg.e 8) - (Num.Alg.e 9)) * ((Num.Alg.e 8) - (Num.Alg.e 9))) +
+    12 * (((Num.Alg.e 8) - (Num.Alg.e 10)) * ((Num.Alg.e 8) - (Num.Alg.e 10))) +
+    9 * (((Num.Alg.e 8) - (Num.Alg.e 11)) * ((Num.Alg.e 8) - (Num.Alg.e 11))) +
+    3 * (((Num.Alg.e 8) - (Num.Alg.e 12)) * ((Num.Alg.e 8) - (Num.Alg.e 12))) +
+    3 * (((Num.Alg.e 8) - (Num.Alg.e 13)) * ((Num.Alg.e 8) - (Num.Alg.e 13))) +
+    12 * (((Num.Alg.e 9) - (Num.Alg.e 10)) * ((Num.Alg.e 9) - (Num.Alg.e 10))) +
+    3 * (((Num.Alg.e 9) - (Num.Alg.e 11)) * ((Num.Alg.e 9) - (Num.Alg.e 11))) +
+    9 * (((Num.Alg.e 9) - (Num.Alg.e 12)) * ((Num.Alg.e 9) - (Num.Alg.e 12))) +
+    3 * (((Num.Alg.e 9) - (Num.Alg.e 13)) * ((Num.Alg.e 9) - (Num.Alg.e 13))) +
+    3 * (((Num.Alg.e 10) - (Num.Alg.e 11)) * ((Num.Alg.e 10) - (Num.Alg.e 11))) +
+    3 * (((Num.Alg.e 10) - (Num.Alg.e 12)) * ((Num.Alg.e 10) - (Num.Alg.e 12))) +
+    9 * (((Num.Alg.e 10) - (Num.Alg.e 13)) * ((Num.Alg.e 10) - (Num.Alg.e 13))) +
+    3 * (((Num.Alg.e 11) - (Num.Alg.e 12)) * ((Num.Alg.e 11) - (Num.Alg.e 12))) +
+    3 * (((Num.Alg.e 11) - (Num.Alg.e 13)) * ((Num.Alg.e 11) - (Num.Alg.e 13))) +
+    3 * (((Num.Alg.e 12) - (Num.Alg.e 13)) * ((Num.Alg.e 12) - (Num.Alg.e 13)))) : Num.Alg.Ex) (by decide +kernel)
+
+/-- The seven bridge-weighted defects vanish together: `Σ 30·bₖ·dₖ² = 0` exactly when every
+    `dₖ = 0` (the median form of the horizon correction). -/
+theorem bridge_defects_zero_iff (d0 d1 d2 d3 d4 d5 d6 : Num.Q) :
+    Num.Q.eq (240 * (d0 * d0) + 90 * (d1 * d1) + 36 * (d2 * d2) + 270 * (d3 * d3) + 65 * (d4 * d4) + 60 * (d5 * d5) + 40 * (d6 * d6)) Num.Q.zero ↔
+      Num.Q.eq d0 Num.Q.zero ∧ Num.Q.eq d1 Num.Q.zero ∧ Num.Q.eq d2 Num.Q.zero ∧ Num.Q.eq d3 Num.Q.zero ∧ Num.Q.eq d4 Num.Q.zero ∧ Num.Q.eq d5 Num.Q.zero ∧ Num.Q.eq d6 Num.Q.zero := by
+  constructor
+  · intro h
+    have n1 := wsq_nonneg 240 d0
+    have n2 := wsq_nonneg 90 d1
+    have n3 := wsq_nonneg 36 d2
+    have n4 := wsq_nonneg 270 d3
+    have n5 := wsq_nonneg 65 d4
+    have n6 := wsq_nonneg 60 d5
+    have n7 := wsq_nonneg 40 d6
+    have s1 := n1
+    have s2 := Num.K7x.add_nonneg s1 n2
+    have s3 := Num.K7x.add_nonneg s2 n3
+    have s4 := Num.K7x.add_nonneg s3 n4
+    have s5 := Num.K7x.add_nonneg s4 n5
+    have s6 := Num.K7x.add_nonneg s5 n6
+    have e7 := h
+    have e6 := Num.K7x.left_zero s6 n7 e7
+    have e5 := Num.K7x.left_zero s5 n6 e6
+    have e4 := Num.K7x.left_zero s4 n5 e5
+    have e3 := Num.K7x.left_zero s3 n4 e4
+    have e2 := Num.K7x.left_zero s2 n3 e3
+    have e1 := Num.K7x.left_zero s1 n2 e2
+    have z1 := e1
+    have z2 := Num.K7x.right_zero s1 n2 e2
+    have z3 := Num.K7x.right_zero s2 n3 e3
+    have z4 := Num.K7x.right_zero s3 n4 e4
+    have z5 := Num.K7x.right_zero s4 n5 e5
+    have z6 := Num.K7x.right_zero s5 n6 e6
+    have z7 := Num.K7x.right_zero s6 n7 e7
+    exact ⟨wsq_zero 240 _ (by decide) z1, wsq_zero 90 _ (by decide) z2, wsq_zero 36 _ (by decide) z3, wsq_zero 270 _ (by decide) z4, wsq_zero 65 _ (by decide) z5, wsq_zero 60 _ (by decide) z6, wsq_zero 40 _ (by decide) z7⟩
+  · rintro ⟨h0, h1, h2, h3, h4, h5, h6⟩
+    exact (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (Num.K7x.add_zeros (wsq_of_zero 240 h0)
+      (wsq_of_zero 90 h1))
+      (wsq_of_zero 36 h2))
+      (wsq_of_zero 270 h3))
+      (wsq_of_zero 65 h4))
+      (wsq_of_zero 60 h5))
+      (wsq_of_zero 40 h6))
+
+/-- The product of the seven weights `1 + qₖ` is one exactly when every `qₖ` is zero. -/
+theorem product_one_iff (q0 q1 q2 q3 q4 q5 q6 : Nat) :
+    (1 + q0) * (1 + q1) * (1 + q2) * (1 + q3) * (1 + q4) * (1 + q5) * (1 + q6) = 1 ↔
+      q0 = 0 ∧ q1 = 0 ∧ q2 = 0 ∧ q3 = 0 ∧ q4 = 0 ∧ q5 = 0 ∧ q6 = 0 := by
+  constructor
+  · intro h
+    have h5 := Num.K7x.left_one h
+    have a6 := Num.K7x.right_one h
+    have h4 := Num.K7x.left_one h5
+    have a5 := Num.K7x.right_one h5
+    have h3 := Num.K7x.left_one h4
+    have a4 := Num.K7x.right_one h4
+    have h2 := Num.K7x.left_one h3
+    have a3 := Num.K7x.right_one h3
+    have h1 := Num.K7x.left_one h2
+    have a2 := Num.K7x.right_one h2
+    have a0 := Num.K7x.left_one h1
+    have a1 := Num.K7x.right_one h1
+    exact ⟨Num.N.add_left_cancel (b := 0) a0, Num.N.add_left_cancel (b := 0) a1,
+      Num.N.add_left_cancel (b := 0) a2, Num.N.add_left_cancel (b := 0) a3,
+      Num.N.add_left_cancel (b := 0) a4, Num.N.add_left_cancel (b := 0) a5,
+      Num.N.add_left_cancel (b := 0) a6⟩
+  · rintro ⟨h0, h1, h2, h3, h4, h5, h6⟩
+    subst h0 h1 h2 h3 h4 h5 h6
+    rfl
+
+/-- The transport weights: seven weights multiply to one exactly when each is one. -/
+theorem transport_one_iff (w0 w1 w2 w3 w4 w5 w6 : Nat) :
+    w0 * w1 * w2 * w3 * w4 * w5 * w6 = 1 ↔
+      w0 = 1 ∧ w1 = 1 ∧ w2 = 1 ∧ w3 = 1 ∧ w4 = 1 ∧ w5 = 1 ∧ w6 = 1 := by
+  constructor
+  · intro h
+    have h5 := Num.K7x.left_one h
+    have a6 := Num.K7x.right_one h
+    have h4 := Num.K7x.left_one h5
+    have a5 := Num.K7x.right_one h5
+    have h3 := Num.K7x.left_one h4
+    have a4 := Num.K7x.right_one h4
+    have h2 := Num.K7x.left_one h3
+    have a3 := Num.K7x.right_one h3
+    have h1 := Num.K7x.left_one h2
+    have a2 := Num.K7x.right_one h2
+    exact ⟨Num.K7x.left_one h1, Num.K7x.right_one h1, a2, a3, a4, a5, a6⟩
+  · rintro ⟨h0, h1, h2, h3, h4, h5, h6⟩
+    subst h0 h1 h2 h3 h4 h5 h6
+    rfl
+
+/-- The larger of two numbers past zero is past zero. -/
+theorem max_succ_ne (a b : Nat) (h : max (a + 1) (b + 1) = 0) : False :=
+  Decidable.byCases (p := a + 1 ≤ b + 1)
+    (fun hp => Nat.noConfusion ((if_pos hp).symm.trans h))
+    (fun hn => Nat.noConfusion ((if_neg hn).symm.trans h))
+
+/-- The larger of two whole numbers is zero only when both are. -/
+theorem max_eq_zero : ∀ {a b : Nat}, max a b = 0 → a = 0 ∧ b = 0
+  | 0, 0, _ => ⟨rfl, rfl⟩
+  | 0, _ + 1, h => Nat.noConfusion h
+  | _ + 1, 0, h => Nat.noConfusion h
+  | a + 1, b + 1, h => (max_succ_ne a b h).elim
+
+/-- The largest of seven defects is zero exactly when all seven are zero. -/
+theorem max_defect_zero_iff (F0 F1 F2 F3 F4 F5 F6 : Nat) :
+    max F0 (max F1 (max F2 (max F3 (max F4 (max F5 F6))))) = 0 ↔
+      F0 = 0 ∧ F1 = 0 ∧ F2 = 0 ∧ F3 = 0 ∧ F4 = 0 ∧ F5 = 0 ∧ F6 = 0 := by
+  constructor
+  · intro h
+    have m0 := max_eq_zero h
+    have m1 := max_eq_zero m0.2
+    have m2 := max_eq_zero m1.2
+    have m3 := max_eq_zero m2.2
+    have m4 := max_eq_zero m3.2
+    have m5 := max_eq_zero m4.2
+    exact ⟨m0.1, m1.1, m2.1, m3.1, m4.1, m5.1, m5.2⟩
+  · rintro ⟨h0, h1, h2, h3, h4, h5, h6⟩
+    subst h0 h1 h2 h3 h4 h5 h6
+    rfl
+
+/-- The unit circle goes to the line Re(s) = 1/2: for `z = (p + qi)/r` with `p² + q² = r²`,
+    the real part of `1/(1 − z)` is `r(r − p)/((r − p)² + q²)`, and twice the top is the bottom. -/
+theorem circle_to_line (p q r : Num.Q) (h : Num.Q.eq (p * p + q * q) (r * r)) :
+    Num.Q.eq (2 * (r * (r - p))) ((r - p) * (r - p) + q * q) :=
+  Num.Q.eq_symm (Num.Q.eq_trans
+    (show Num.Q.eq ((r - p) * (r - p) + q * q) ((p * p + q * q) + (r * r - 2 * (r * p))) from
+      Num.Alg.proveQ [p, q, r]
+        (((Num.Alg.e 2) - (Num.Alg.e 0)) * ((Num.Alg.e 2) - (Num.Alg.e 0)) + (Num.Alg.e 1) * (Num.Alg.e 1) : Num.Alg.Ex)
+        (((Num.Alg.e 0) * (Num.Alg.e 0) + (Num.Alg.e 1) * (Num.Alg.e 1)) + ((Num.Alg.e 2) * (Num.Alg.e 2) - 2 * ((Num.Alg.e 2) * (Num.Alg.e 0))) : Num.Alg.Ex) (by decide +kernel))
+    (Num.Q.eq_trans (Num.Q.add_congr h (Num.Q.eq_refl _))
+      (show Num.Q.eq (r * r + (r * r - 2 * (r * p))) (2 * (r * (r - p))) from
+        Num.Alg.proveQ [p, q, r]
+          ((Num.Alg.e 2) * (Num.Alg.e 2) + ((Num.Alg.e 2) * (Num.Alg.e 2) - 2 * ((Num.Alg.e 2) * (Num.Alg.e 0))) : Num.Alg.Ex)
+          (2 * ((Num.Alg.e 2) * ((Num.Alg.e 2) - (Num.Alg.e 0))) : Num.Alg.Ex) (by decide +kernel))))
+
+/-- `s ↦ 1 − s` is `z ↦ 1/z` under `s = 1/(1 − z)`: with `z = p/q`, both are `−p/(q − p)`. -/
+theorem reflection_is_reciprocal (p q : Num.Q) :
+    Num.Q.eq ((q - p - q) * (p - q)) (p * (q - p)) :=
+  Num.Alg.proveQ [p, q]
+    (((Num.Alg.e 1) - (Num.Alg.e 0) - (Num.Alg.e 1)) * ((Num.Alg.e 0) - (Num.Alg.e 1)) : Num.Alg.Ex)
+    ((Num.Alg.e 0) * ((Num.Alg.e 1) - (Num.Alg.e 0)) : Num.Alg.Ex) (by decide +kernel)
+
+/-- The subset polynomial reads the same both ways, so its value at `z` fixes its value at
+    `1/z` (the median form of the functional equation and its continuation). -/
+theorem subset_polynomial_palindrome : subsetPoly.reverse = subsetPoly := by decide +kernel
+
+/-- The three vertices are a frame for the whole plane: every point `(x, y)` is
+    `αA + βB + γC` with `α + β + γ = 1`, written here as six times each weight, with
+    A = (2, 0), B = (0, 2), C = (−2, −2). -/
+theorem barycentric (x y : Num.Q) :
+    Num.Q.eq ((2 * (x + 2) - (y + 2)) + (2 * (y + 2) - (x + 2)) + (6 - (2 * (x + 2) - (y + 2)) - (2 * (y + 2) - (x + 2)))) 6 ∧
+      Num.Q.eq (6 * x) ((2 * (x + 2) - (y + 2)) * 2 + (6 - (2 * (x + 2) - (y + 2)) - (2 * (y + 2) - (x + 2))) * (-2)) ∧
+      Num.Q.eq (6 * y) ((2 * (y + 2) - (x + 2)) * 2 + (6 - (2 * (x + 2) - (y + 2)) - (2 * (y + 2) - (x + 2))) * (-2)) :=
+  ⟨Num.Alg.proveQ [x, y]
+     ((2 * ((Num.Alg.e 0) + 2) - ((Num.Alg.e 1) + 2)) + (2 * ((Num.Alg.e 1) + 2) - ((Num.Alg.e 0) + 2)) + (6 - (2 * ((Num.Alg.e 0) + 2) - ((Num.Alg.e 1) + 2)) - (2 * ((Num.Alg.e 1) + 2) - ((Num.Alg.e 0) + 2))) : Num.Alg.Ex)
+     (6 : Num.Alg.Ex) (by decide +kernel),
+   Num.Alg.proveQ [x, y]
+     (6 * (Num.Alg.e 0) : Num.Alg.Ex)
+     ((2 * ((Num.Alg.e 0) + 2) - ((Num.Alg.e 1) + 2)) * 2 + (6 - (2 * ((Num.Alg.e 0) + 2) - ((Num.Alg.e 1) + 2)) - (2 * ((Num.Alg.e 1) + 2) - ((Num.Alg.e 0) + 2))) * (-2) : Num.Alg.Ex) (by decide +kernel),
+   Num.Alg.proveQ [x, y]
+     (6 * (Num.Alg.e 1) : Num.Alg.Ex)
+     ((2 * ((Num.Alg.e 1) + 2) - ((Num.Alg.e 0) + 2)) * 2 + (6 - (2 * ((Num.Alg.e 0) + 2) - ((Num.Alg.e 1) + 2)) - (2 * ((Num.Alg.e 1) + 2) - ((Num.Alg.e 0) + 2))) * (-2) : Num.Alg.Ex) (by decide +kernel)⟩
+
+/-- Two circle equations differ by a straight line: the circle intersections lie on it. -/
+theorem radical_axis (x y u1 u2 p1 p2 : Num.Q) :
+    Num.Q.eq (((x - u1) * (x - u1) - (x - u1) * (y - u2) + (y - u2) * (y - u2)) - ((x - p1) * (x - p1) - (x - p1) * (y - p2) + (y - p2) * (y - p2)))
+      ((u1 * u1 - u1 * u2 + u2 * u2) - (p1 * p1 - p1 * p2 + p2 * p2) + (2 * p1 - p2 - 2 * u1 + u2) * x + (-p1 + 2 * p2 + u1 - 2 * u2) * y) :=
+  Num.Alg.proveQ [x, y, u1, u2, p1, p2]
+    ((((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 0) - (Num.Alg.e 2)) - ((Num.Alg.e 0) - (Num.Alg.e 2)) * ((Num.Alg.e 1) - (Num.Alg.e 3)) + ((Num.Alg.e 1) - (Num.Alg.e 3)) * ((Num.Alg.e 1) - (Num.Alg.e 3))) - (((Num.Alg.e 0) - (Num.Alg.e 4)) * ((Num.Alg.e 0) - (Num.Alg.e 4)) - ((Num.Alg.e 0) - (Num.Alg.e 4)) * ((Num.Alg.e 1) - (Num.Alg.e 5)) + ((Num.Alg.e 1) - (Num.Alg.e 5)) * ((Num.Alg.e 1) - (Num.Alg.e 5))) : Num.Alg.Ex)
+    (((Num.Alg.e 2) * (Num.Alg.e 2) - (Num.Alg.e 2) * (Num.Alg.e 3) + (Num.Alg.e 3) * (Num.Alg.e 3)) - ((Num.Alg.e 4) * (Num.Alg.e 4) - (Num.Alg.e 4) * (Num.Alg.e 5) + (Num.Alg.e 5) * (Num.Alg.e 5)) + (2 * (Num.Alg.e 4) - (Num.Alg.e 5) - 2 * (Num.Alg.e 2) + (Num.Alg.e 3)) * (Num.Alg.e 0) + (-(Num.Alg.e 4) + 2 * (Num.Alg.e 5) + (Num.Alg.e 2) - 2 * (Num.Alg.e 3)) * (Num.Alg.e 1) : Num.Alg.Ex) (by decide +kernel)
+
+/-- The embedding diag(A, k) with `k · det A = 1` has determinant one. -/
+theorem block_determinant_one (a b c d k : Num.Q) (h : Num.Q.eq ((a * d - b * c) * k) 1) :
+    Num.Q.eq (a * (d * k - 0 * 0) - b * (c * k - 0 * 0) + 0 * (c * 0 - d * 0)) 1 :=
+  Num.Q.eq_trans
+    (Num.Alg.proveQ [a, b, c, d, k]
+      ((Num.Alg.e 0) * ((Num.Alg.e 3) * (Num.Alg.e 4) - 0 * 0) - (Num.Alg.e 1) * ((Num.Alg.e 2) * (Num.Alg.e 4) - 0 * 0) + 0 * ((Num.Alg.e 2) * 0 - (Num.Alg.e 3) * 0) : Num.Alg.Ex)
+      (((Num.Alg.e 0) * (Num.Alg.e 3) - (Num.Alg.e 1) * (Num.Alg.e 2)) * (Num.Alg.e 4) : Num.Alg.Ex) (by decide +kernel)) h
+
+/-- Summing commutes with a constant coupling (the median form of the zero-mode projection). -/
+theorem zero_mode_commutes (c : Num.Q) : ∀ xs : List Num.Q,
+    Num.Q.eq ((xs.map (fun x => c * x)).foldr (· + ·) 0) (c * xs.foldr (· + ·) 0)
+  | [] => Num.Q.eq_symm (Num.Q.mul_zero c)
+  | x :: xs => Num.Q.eq_trans (Num.Q.add_congr (Num.Q.eq_refl (c * x)) (zero_mode_commutes c xs))
+      (Num.Q.eq_symm (Num.Q.left_distrib c x (xs.foldr (· + ·) 0)))
+
+/-- The coefficient reduction: if the eight-dimensional coefficient is the four-dimensional one
+    times the internal volume, the two agree after dividing out that volume. -/
+theorem coefficient_reduction (G8 G4 V4 : Num.Q) (h : Num.Q.eq G8 (G4 * V4)) :
+    Num.Q.eq (G4 * V4) G8 := Num.Q.eq_symm h
+
+/-- The three-bit labels of the seven loci are distinct and nonzero. -/
+theorem channel_labels_injective :
+    (dedupL fanoLabels).length = 7 ∧ fanoLabels.all (fun a => 1 ≤ a && a ≤ 7) = true := by
+  decide +kernel
+
+def crossL (p q r : LPt) : Int := (q.1 - p.1) * (r.2 - p.2) - (q.2 - p.2) * (r.1 - p.1)
+
+/-- Every level of the nest has positive area: 16·area² = 3·cross², and cross is 12 at every
+    level (over 4 ^ n). -/
+theorem nest_area_positive (n : Nat) :
+    crossL (corner n A) (corner n B) (corner n C) = 12 ∧
+      0 < 3 * crossL (corner n A) (corner n B) (corner n C) ^ 2 := by
+  unfold corner
+  rcases sgn_cases n with h | h <;> rw [h] <;> decide +kernel
+
+/-! #### The median form of Stone's theorem
+
+The generator is the seven-point Laplacian. Numbers `a + bi` are written `(a, b)`. -/
+
+def cmul (p q : Int × Int) : Int × Int := (p.1 * q.1 - p.2 * q.2, p.1 * q.2 + p.2 * q.1)
+
+def cdot (u v : List (Int × Int)) : Int × Int :=
+  ((u.zip v).map (fun p => cmul p.1 p.2)).foldl (fun s t => (s.1 + t.1, s.2 + t.2)) (0, 0)
+
+def ccol (m : List (List (Int × Int))) (j : Nat) : List (Int × Int) := m.map (fun r => r.getD j (0, 0))
+
+def cmulM (a b : List (List (Int × Int))) : List (List (Int × Int)) :=
+  a.map (fun row => (List.range (b.headD []).length).map (fun j => cdot row (ccol b j)))
+
+def conjT (m : List (List (Int × Int))) : List (List (Int × Int)) :=
+  (List.range (m.headD []).length).map (fun j => (ccol m j).map (fun z => (z.1, -z.2)))
+
+/-- 2I + iL and 2I − iL. -/
+def cayleyPlus : List (List (Int × Int)) :=
+  (List.range 7).map (fun i => (List.range 7).map (fun j => (if i = j then 2 else 0, lget lapM i j)))
+
+def cayleyMinus : List (List (Int × Int)) :=
+  (List.range 7).map (fun i => (List.range 7).map (fun j => (if i = j then 2 else 0, -lget lapM i j)))
+
+/-- The generator is self-adjoint; 2I − iL is the adjoint of 2I + iL; they commute and multiply
+    to the positive real matrix 4I + L², which is invertible. So U = (2I + iL)(2I − iL)⁻¹ is
+    unitary, its generator is recovered as (2I + iL) − (2I − iL) = 2iL, and the spectrum is real. -/
+theorem stone_median :
+    ltranspose lapM = lapM ∧
+      conjT cayleyPlus = cayleyMinus ∧
+      cmulM cayleyPlus cayleyMinus = cmulM cayleyMinus cayleyPlus ∧
+      cmulM cayleyPlus cayleyMinus =
+        (laddDiag (lmul lapM lapM) 4).map (fun r => r.map (fun x => (x, 0))) ∧
+      ldet 7 (laddDiag (lmul lapM lapM) 4) = 4070921893791422500 ∧
+      (80 : Int) ^ 2 - 4 * 1339 = 1044 ∧ (50 : Int) ^ 2 - 4 * 553 = 288 := by
+  decide +kernel
+
+/-! #### The finite fundamental theorem, the step, and smoothing -/
+
+/-- Powers by repeated multiplication. -/
+def qpow (u : Num.Q) : Nat → Num.Q
+  | 0 => 1
+  | n + 1 => qpow u n * u
+
+/-- The finite sum `Σₖ<ₙ uᵏ (u − 1)`. -/
+def telescope (u : Num.Q) : Nat → Num.Q
+  | 0 => 0
+  | n + 1 => telescope u n + qpow u n * (u - 1)
+
+/-- The finite fundamental theorem: `uⁿ − 1 = Σₖ<ₙ uᵏ (u − 1)`. -/
+theorem finite_fundamental_theorem (u : Num.Q) : ∀ n : Nat,
+    Num.Q.eq (qpow u n - 1) (telescope u n)
+  | 0 => Num.Q.add_neg 1
+  | n + 1 => Num.Q.eq_trans
+      (show Num.Q.eq (qpow u n * u - 1) ((qpow u n - 1) + qpow u n * (u - 1)) from
+        Num.Alg.proveQ [(qpow u n), u]
+          ((Num.Alg.e 0) * (Num.Alg.e 1) - 1 : Num.Alg.Ex)
+          (((Num.Alg.e 0) - 1) + (Num.Alg.e 0) * ((Num.Alg.e 1) - 1) : Num.Alg.Ex) (by decide +kernel))
+      (Num.Q.add_congr (finite_fundamental_theorem u n) (Num.Q.eq_refl _))
+
+/-- The step of the finite sum is the next term (the median form of the derivative of the
+    integral), and a vector whose steps sum to `g` has `(u − 1) f = g`. -/
+theorem finite_step (u f g : Num.Q) (h : Num.Q.eq (u * f - f) g) : Num.Q.eq ((u - 1) * f) g :=
+  Num.Q.eq_trans
+    (Num.Alg.proveQ [u, f]
+      (((Num.Alg.e 0) - 1) * (Num.Alg.e 1) : Num.Alg.Ex)
+      ((Num.Alg.e 0) * (Num.Alg.e 1) - (Num.Alg.e 1) : Num.Alg.Ex) (by decide +kernel)) h
+
+/-- Smoothing by finite weights. -/
+def smoothL (u f : Num.Q) : List Num.Q → Nat → Num.Q
+  | [], _ => 0
+  | c :: cs, k => c * (qpow u k * f) + smoothL u f cs (k + 1)
+
+/-- Smoothing by finite weights commutes with the group step. -/
+theorem smooth_step (u f : Num.Q) : ∀ (cs : List Num.Q) (k : Nat),
+    Num.Q.eq (u * smoothL u f cs k) (smoothL u (u * f) cs k)
+  | [], _ => Num.Q.mul_zero u
+  | c :: cs, k => Num.Q.eq_trans
+      (show Num.Q.eq (u * (c * (qpow u k * f) + smoothL u f cs (k + 1)))
+          (c * (qpow u k * (u * f)) + u * smoothL u f cs (k + 1)) from
+        Num.Alg.proveQ [u, c, (qpow u k), f, (smoothL u f cs (k + 1))]
+          ((Num.Alg.e 0) * ((Num.Alg.e 1) * ((Num.Alg.e 2) * (Num.Alg.e 3)) + (Num.Alg.e 4)) : Num.Alg.Ex)
+          ((Num.Alg.e 1) * ((Num.Alg.e 2) * ((Num.Alg.e 0) * (Num.Alg.e 3))) + (Num.Alg.e 0) * (Num.Alg.e 4) : Num.Alg.Ex) (by decide +kernel))
+      (Num.Q.add_congr (Num.Q.eq_refl _) (smooth_step u f cs (k + 1)))
+
+/-- The unit weight changes nothing. -/
+theorem smooth_unit (u f : Num.Q) : Num.Q.eq (smoothL u f [1] 0) f :=
+  Num.Alg.proveQ [f]
+    (1 * (1 * (Num.Alg.e 0)) + 0 : Num.Alg.Ex)
+    ((Num.Alg.e 0) : Num.Alg.Ex) (by decide +kernel)
+
+/-! ### The Higgs potential, exact steps (median form of `Vh_deriv`, `Vh_deriv2`)
+
+With `x = v + h`, four times the potential is `−2μ²x² + λx⁴`. A step `e` changes it by
+exactly `4e` times the slope `−μ²x + λx³`, plus `e²` times a polynomial: the slope is read off
+the exact expansion, with no limit. The same holds one level down for the curvature. -/
+
+/-- The slope of the Higgs potential: the exact expansion of a step `e`. -/
+theorem higgs_slope (μ2 lam v h e : Num.Q) :
+    Num.Q.eq ((-2 * μ2 * ((v + h + e) * (v + h + e)) + lam * ((v + h + e) * (v + h + e) * (v + h + e) * (v + h + e))) - (-2 * μ2 * ((v + h) * (v + h)) + lam * ((v + h) * (v + h) * (v + h) * (v + h))))
+      (4 * e * (-μ2 * (v + h) + lam * ((v + h) * (v + h) * (v + h))) + e * e * (-2 * μ2 + 6 * lam * ((v + h) * (v + h)) + 4 * lam * (v + h) * e + lam * (e * e))) :=
+  Num.Alg.proveQ [μ2, lam, v, h, e]
+    ((-2 * (Num.Alg.e 0) * (((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4))) + (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)))) - (-2 * (Num.Alg.e 0) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3))) + (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)))) : Num.Alg.Ex)
+    (4 * (Num.Alg.e 4) * (-(Num.Alg.e 0) * ((Num.Alg.e 2) + (Num.Alg.e 3)) + (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)))) + (Num.Alg.e 4) * (Num.Alg.e 4) * (-2 * (Num.Alg.e 0) + 6 * (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3))) + 4 * (Num.Alg.e 1) * ((Num.Alg.e 2) + (Num.Alg.e 3)) * (Num.Alg.e 4) + (Num.Alg.e 1) * ((Num.Alg.e 4) * (Num.Alg.e 4))) : Num.Alg.Ex) (by decide +kernel)
+
+/-- The curvature of the Higgs potential: the exact expansion of a step `e` of the slope. -/
+theorem higgs_curvature (μ2 lam v h e : Num.Q) :
+    Num.Q.eq ((-μ2 * (v + h + e) + lam * ((v + h + e) * (v + h + e) * (v + h + e))) - (-μ2 * (v + h) + lam * ((v + h) * (v + h) * (v + h))))
+      (e * (-μ2 + 3 * lam * ((v + h) * (v + h))) + e * e * (3 * lam * (v + h) + lam * e)) :=
+  Num.Alg.proveQ [μ2, lam, v, h, e]
+    ((-(Num.Alg.e 0) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) + (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)) * ((Num.Alg.e 2) + (Num.Alg.e 3) + (Num.Alg.e 4)))) - (-(Num.Alg.e 0) * ((Num.Alg.e 2) + (Num.Alg.e 3)) + (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)))) : Num.Alg.Ex)
+    ((Num.Alg.e 4) * (-(Num.Alg.e 0) + 3 * (Num.Alg.e 1) * (((Num.Alg.e 2) + (Num.Alg.e 3)) * ((Num.Alg.e 2) + (Num.Alg.e 3)))) + (Num.Alg.e 4) * (Num.Alg.e 4) * (3 * (Num.Alg.e 1) * ((Num.Alg.e 2) + (Num.Alg.e 3)) + (Num.Alg.e 1) * (Num.Alg.e 4)) : Num.Alg.Ex) (by decide +kernel)
+
+end UEF.TriangleFirst
 
 namespace UEF
 
 open Num
 
 /-- The seven locked points at every event: the seven generated from the three points. -/
-private def lockedSeven (_ : Nat) : Point → ExactLocus := exactSeedLocus
+def lockedSeven (_ : Nat) : Point → ExactLocus := exactSeedLocus
 
 /-- The seven channels are zero. They are zero at the first disturbance, event 0, and at
     every event after it, because the seven are the seven generated from the three points. -/
@@ -38511,6 +40316,14 @@ theorem seven_channels_start_at_zero_and_stay_zero (points : Nat → Point → E
   have h := seven_geometric_channels_at_every_event (fun _ => True) points
     (fun t _ => vertices t) (fun t _ => pairRelations t)
   exact ⟨fun i => (h 0 trivial i).2, fun t i => (h t trivial i).2⟩
+
+
+/-- Once the seven channels are zero they stay zero at every later event (the median form of
+    the later-feasibility statement). -/
+theorem zero_stays_zero (tstar t : Nat) (_ : tstar ≤ t)
+    (_ : ∀ i : Point, Q.eq (geometricChannel (lockedSeven tstar) i) Q.zero) :
+    ∀ i : Point, Q.eq (geometricChannel (lockedSeven t) i) Q.zero :=
+  fun i => seven_channels_are_zero i
 
 end UEF
 
