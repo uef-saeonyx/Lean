@@ -27772,6 +27772,388 @@ end UEF.Ch28
 
 end CompletedZetaAlgebraSource
 
+section EulerTraceSource
+
+namespace UEF.Num.R
+
+private theorem sample_sub_le {a b : R} {d : Q} (h : le (sub a b) (ofQ d)) (i j : Nat) :
+    Q.le (Q.sub (a.seq i) (b.seq j)) (Q.add d (Q.add (Q.inv i) (Q.inv j))) := by
+  apply Q.archimedean _ _ 4
+  intro k
+  let l := 2 * k + 1
+  have hl : k ≤ l := Nat.le_trans (Nat.le_add_left k k)
+    (Nat.le_trans (Nat.le_of_eq (Nat.two_mul k).symm) (Nat.le_succ _))
+  have mid : Q.le (Q.sub (a.seq l) (b.seq l)) (Q.add d (Q.add (Q.inv k) (Q.inv k))) := h k
+  have first := Q.le_trans (a.reg i l) (Q.add_le_add (Q.le_refl _) (Q.inv_le hl))
+  have last := Q.le_trans (b.reg l j) (Q.add_le_add (Q.inv_le hl) (Q.le_refl _))
+  have combined := Q.add_le_add (Q.add_le_add first mid) last
+  have left : Q.eq (Q.add (Q.add (Q.sub (a.seq i) (a.seq l)) (Q.sub (a.seq l) (b.seq l)))
+      (Q.sub (b.seq l) (b.seq j))) (Q.sub (a.seq i) (b.seq j)) :=
+    Q.eq_trans (Q.add_congr (Q.telescope _ _ _) (Q.eq_refl _)) (Q.telescope _ _ _)
+  have double : Q.eq (Q.add (Q.add (Q.inv k) (Q.inv k)) (Q.add (Q.inv k) (Q.inv k))) (Q.over 4 k) :=
+    Q.eq_trans (Q.add_congr (Q.over_add 1 1 k) (Q.over_add 1 1 k)) (Q.over_add 2 2 k)
+  have right := Alg.proveQ [Q.inv i, Q.inv j, Q.inv k, d]
+    ((Alg.e 0 + Alg.e 2) + (Alg.e 3 + (Alg.e 2 + Alg.e 2)) + (Alg.e 2 + Alg.e 1))
+    ((Alg.e 3 + (Alg.e 0 + Alg.e 1)) + ((Alg.e 2 + Alg.e 2) + (Alg.e 2 + Alg.e 2))) rfl
+  exact Q.le_congr left (Q.eq_trans right (Q.add_congr (Q.eq_refl _) double)) combined
+
+/-- A sequence with an explicit reciprocal Cauchy modulus has a regular limit. -/
+def ofReciprocalCauchy (f : Nat → R)
+    (bound : ∀ m n, le (sub (f m) (f n)) (ofQ (Q.add (Q.inv m) (Q.inv n)))) : R where
+  seq n := (f (2*n+1)).seq (2*n+1)
+  reg m n := by
+    let i := 2*m+1
+    let j := 2*n+1
+    have samples := sample_sub_le (bound i j) i j
+    have rearrange : Q.eq (Q.add (Q.add (Q.inv i) (Q.inv j)) (Q.add (Q.inv i) (Q.inv j)))
+        (Q.add (Q.add (Q.inv i) (Q.inv i)) (Q.add (Q.inv j) (Q.inv j))) :=
+      Alg.proveQ [Q.inv i, Q.inv j] ((Alg.e 0 + Alg.e 1) + (Alg.e 0 + Alg.e 1))
+        ((Alg.e 0 + Alg.e 0) + (Alg.e 1 + Alg.e 1)) rfl
+    exact Q.le_congr (Q.eq_refl _) (Q.eq_trans rearrange
+      (Q.add_congr (Q.half m) (Q.half n))) samples
+
+/-- The reciprocal modulus also gives a pointwise bound for the limit error. -/
+theorem ofReciprocalCauchy_error (f : Nat → R)
+    (bound : ∀ m n, le (sub (f m) (f n)) (ofQ (Q.add (Q.inv m) (Q.inv n)))) (m : Nat) :
+    le (abs (sub (f m) (ofReciprocalCauchy f bound))) (ofQ (Q.inv m)) := by
+  let target := ofReciprocalCauchy f bound
+  have smaller (j : Nat) : Q.le (Q.inv (2*j+1)) (Q.inv j) :=
+    Q.inv_le (Nat.le_trans (Nat.le_add_left j j)
+      (Nat.le_trans (Nat.le_of_eq (Nat.two_mul j).symm) (Nat.le_succ _)))
+  have forward : le (sub (f m) target) (ofQ (Q.inv m)) := by
+    intro j
+    let l := 2*j+1
+    let k := 2*l+1
+    have h := sample_sub_le (bound m k) l k
+    have combine := Alg.proveQ [Q.inv m, Q.inv l, Q.inv k]
+      ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 2))
+      (Alg.e 0 + (Alg.e 1 + (Alg.e 2 + Alg.e 2))) rfl
+    exact Q.le_trans (Q.le_congr (Q.eq_refl _) (Q.eq_trans combine
+      (Q.add_congr (Q.eq_refl _) (Q.add_congr (Q.eq_refl _) (Q.half l)))) h)
+      (Q.add_le_add (Q.le_refl _) (Q.add_le_add (smaller j) (smaller j)))
+  have backward : le (sub target (f m)) (ofQ (Q.inv m)) := by
+    intro j
+    let l := 2*j+1
+    let k := 2*l+1
+    have h := sample_sub_le (bound k m) k l
+    have combine := Alg.proveQ [Q.inv m, Q.inv l, Q.inv k]
+      ((Alg.e 2 + Alg.e 0) + (Alg.e 2 + Alg.e 1))
+      (Alg.e 0 + (Alg.e 1 + (Alg.e 2 + Alg.e 2))) rfl
+    exact Q.le_trans (Q.le_congr (Q.eq_refl _) (Q.eq_trans combine
+      (Q.add_congr (Q.eq_refl _) (Q.add_congr (Q.eq_refl _) (Q.half l)))) h)
+      (Q.add_le_add (Q.le_refl _) (Q.add_le_add (smaller j) (smaller j)))
+  apply max_le forward
+  exact le_congr (Alg.proveR [f m,target] (Alg.e 1 - Alg.e 0) (-(Alg.e 0 - Alg.e 1)) rfl)
+    (eq_refl _) backward
+
+theorem ofReciprocalCauchy_limit (f : Nat → R)
+    (bound : ∀ m n, le (sub (f m) (f n)) (ofQ (Q.add (Q.inv m) (Q.inv n)))) :
+    TendsTo f (ofReciprocalCauchy f bound) := by
+  intro ε hε
+  exact ⟨hε.N, fun n hn => le_trans (ofReciprocalCauchy_error f bound n)
+    (le_trans (ofQ_le_ofQ (Q.inv_le hn)) hε.lower)⟩
+
+end UEF.Num.R
+
+namespace UEF.Riemann
+
+open Num CyclicModes
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
+  trans := Num.C.eq_trans
+
+private theorem re_square_le_normSq (z : Num.C) :
+    R.le (R.mul z.re z.re) (Num.C.normSq z) :=
+  R.le_congr (R.add_zero _) (R.eq_refl _)
+    (R.add_le_add (R.le_refl _) (R.sq_nonneg _))
+
+private theorem im_square_le_normSq (z : Num.C) :
+    R.le (R.mul z.im z.im) (Num.C.normSq z) :=
+  R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _)
+    (R.add_le_add (R.sq_nonneg _) (R.le_refl _))
+
+private theorem squared_norm_power (z : Num.C) (n : Nat) :
+    R.eq (Num.C.normSq (power z n)) (R.pow (Num.C.normSq z) n) := by
+  induction n with
+  | zero => exact Alg.proveR [] (1 * 1 + 0 * 0) 1 rfl
+  | succ n ih =>
+    exact R.eq_trans (FiniteSpectral.normSq_mul _ _)
+      (R.eq_trans (R.mul_congr ih (R.eq_refl _)) (R.mul_comm _ _))
+
+/-- Complex powers decay in the regular-sequence metric with a positive gap
+    between the squared norm and one. -/
+theorem power_tends_zero (z : Num.C) (gap : R.Pos (R.sub R.one (Num.C.normSq z))) :
+    Num.C.SequenceLimit (power z) Num.C.zero := by
+  have decay := (R.tends_pow_mul_zero (Num.C.normSq z) R.one
+    (FiniteSpectral.normSq_nonneg z) gap).congr
+      (fun n => R.eq_trans (R.mul_one _) (R.eq_symm (squared_norm_power z n)))
+      (R.eq_refl _)
+  have coord (f : Num.C → R) (bound : ∀ w, R.le (R.mul (f w) (f w)) (Num.C.normSq w)) :
+      R.TendsTo (fun n => f (power z n)) R.zero := (R.TendsTo.zero_iff _).mpr fun ε hε => by
+    obtain ⟨N, tail⟩ := (R.TendsTo.zero_iff _).mp decay (R.mul ε ε) (hε.mul hε)
+    refine ⟨N, fun n hn => ?_⟩
+    have hnrm := R.le_trans (R.le_abs _) (tail n hn)
+    exact R.le_of_square_le_square (R.abs_nonneg _) hε.nonneg
+      (R.le_trans (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_refl _) (bound _)) hnrm)
+  exact ⟨coord Num.C.re re_square_le_normSq, coord Num.C.im im_square_le_normSq⟩
+
+/-- The same gap locates the denominator of the Euler factor away from zero. -/
+def geometric_denominator_apart (z : Num.C) (gap : R.Pos (R.sub R.one (Num.C.normSq z))) :
+    Num.C.Apart (Num.C.one -ᶜ z) :=
+  let b := Num.C.one -ᶜ z
+  let half := R.ofQ (Q.inv 1)
+  have above : R.eq (R.mul half (R.add (R.sub R.one (Num.C.normSq z)) (Num.C.normSq b))) b.re :=
+    Alg.proveR [z.re, z.im]
+      (Alg.k (Q.inv 1) * (1 - (Alg.e 0 * Alg.e 0 + Alg.e 1 * Alg.e 1) +
+        ((1 - Alg.e 0) * (1 - Alg.e 0) + (0 - Alg.e 1) * (0 - Alg.e 1))))
+      (1 - Alg.e 0) rfl
+  let positive := ((R.positive_inv 1).mul (gap.add_nonneg (FiniteSpectral.normSq_nonneg b))).of_le
+    (R.le_of_eq above)
+  (positive.mul positive).of_le (re_square_le_normSq b)
+
+/-- The Euler factor is the limit of its complex geometric partial sums. -/
+theorem euler_factor_geometric_series (z : Num.C) (gap : R.Pos (R.sub R.one (Num.C.normSq z))) :
+    Num.C.SequenceLimit (CyclicModes.sum (power z)) (Num.C.recip (Num.C.one -ᶜ z) (geometric_denominator_apart z gap)) := by
+  let b := Num.C.one -ᶜ z
+  let inv := Num.C.recip b (geometric_denominator_apart z gap)
+  have oneLimit : Num.C.SequenceLimit (fun _ => Num.C.one) Num.C.one :=
+    ⟨R.TendsTo.constant _, R.TendsTo.constant _⟩
+  have negLimit := (power_tends_zero z gap).const_mul (Num.C.neg Num.C.one)
+  have small : Num.C.SequenceLimit (fun n => Num.C.one -ᶜ power z n) Num.C.one :=
+    (oneLimit.add negLimit).congr
+      (fun n => Alg.proveComplex [power z n] (1 + (-1) * Alg.e 0) (1 - Alg.e 0) rfl)
+      (Alg.proveComplex [] (1 + (-1) * 0) 1 rfl)
+  have hinv : inv *ᶜ b ≃ᶜ Num.C.one := Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.mul_recip _ _)
+  refine (small.const_mul inv).congr (fun n => ?_) (Num.C.mul_one _)
+  calc
+    inv *ᶜ (Num.C.one -ᶜ power z n) ≃ᶜ inv *ᶜ (b *ᶜ CyclicModes.sum (power z) n) :=
+      Num.C.mul_congr (Num.C.eq_refl _) (Num.C.eq_symm (geometric z n))
+    _ ≃ᶜ (inv *ᶜ b) *ᶜ CyclicModes.sum (power z) n := Num.C.eq_symm (Num.C.mul_assoc _ _ _)
+    _ ≃ᶜ Num.C.one *ᶜ CyclicModes.sum (power z) n := Num.C.mul_congr hinv (Num.C.eq_refl _)
+    _ ≃ᶜ CyclicModes.sum (power z) n := Alg.proveComplex [CyclicModes.sum (power z) n] (1 * Alg.e 0) (Alg.e 0) rfl
+
+private abbrev traceHalf : R := R.ofQ (Q.inv 1)
+
+private theorem half_power_nonneg : ∀ n, R.le R.zero (R.pow traceHalf n)
+  | 0 => (R.positive_inv 0).nonneg
+  | n + 1 => R.mul_nonneg (R.positive_inv 1).nonneg (half_power_nonneg n)
+
+private theorem normSq_power_le_half_power (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    ∀ n, R.le (Num.C.normSq (power z n))
+      (R.mul (R.pow traceHalf n) (R.pow traceHalf n))
+  | 0 => R.le_of_eq (Alg.proveR [] (1 * 1 + 0 * 0) (1 * 1) rfl)
+  | n + 1 => by
+    let r := R.pow traceHalf n
+    have mulBound := R.le_trans
+      (R.mul_le_mul_right (FiniteSpectral.normSq_nonneg z) (normSq_power_le_half_power z bound n))
+      (R.mul_le_mul_left (R.sq_nonneg r) bound)
+    exact R.le_congr (R.eq_symm (FiniteSpectral.normSq_mul _ _))
+      (Alg.proveR [r, traceHalf] ((Alg.e 0 * Alg.e 0) * (Alg.e 1 * Alg.e 1))
+        ((Alg.e 1 * Alg.e 0) * (Alg.e 1 * Alg.e 0)) rfl) mulBound
+
+def localTraceTerm (z : Num.C) (n : Nat) : Num.C :=
+  Num.C.mul (power z (n + 1)) (Num.C.ofQ (Q.inv n))
+
+private theorem trace_coordinate_le (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (n : Nat)
+    (f : Num.C → R)
+    (square_bound : ∀ w, R.le (R.mul (f w) (f w)) (Num.C.normSq w))
+    (scale : ∀ w q, R.eq (f (Num.C.mul w (Num.C.ofQ q))) (R.mul (f w) (R.ofQ q))) :
+    R.le (R.abs (f (localTraceTerm z n))) (R.pow traceHalf (n + 1)) := by
+  let w := power z (n + 1)
+  let q := Q.inv n
+  have hcoord : R.le (R.abs (f w)) (R.pow traceHalf (n + 1)) :=
+    R.le_of_square_le_square (R.abs_nonneg _) (half_power_nonneg _)
+      (R.le_trans (R.le_congr (R.eq_symm (R.square_abs _)) (R.eq_refl _) (square_bound w))
+        (normSq_power_le_half_power z bound _))
+  have qle : R.le (R.ofQ q) R.one := R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le n))
+  exact R.le_congr (R.eq_symm (R.eq_trans (R.abs_congr (scale w q))
+      (R.abs_mul_pos (f w) (R.ofQ q) (R.positive_inv n))))
+    (R.mul_one _) (R.le_trans (R.mul_le_mul_right (R.positive_inv n).nonneg hcoord)
+      (R.mul_le_mul_left (half_power_nonneg _) qle))
+
+private theorem trace_tail_coordinate (z : Num.C) (m : Nat)
+    (f : Num.C → R) (zero : R.eq (f Num.C.zero) R.zero)
+    (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
+    (bound : ∀ n, R.le (R.abs (f (localTraceTerm z n))) (R.pow traceHalf (n + 1))) :
+    ∀ n, R.le (R.abs (f (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)))
+      (R.sub (R.pow traceHalf m) (R.pow traceHalf (m + n))) := by
+  intro n
+  induction n with
+  | zero =>
+    rw [Nat.add_zero]
+    exact R.le_of_eq (R.eq_trans
+      (R.eq_trans (R.abs_congr zero) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _)))
+      (Alg.proveR [R.pow traceHalf m] 0 (Alg.e 0 - Alg.e 0) rfl))
+  | succ n ih =>
+    let s := CyclicModes.sum (fun j => localTraceTerm z (m + j)) n
+    let t := localTraceTerm z (m + n)
+    let first := R.pow traceHalf m
+    let next := R.pow traceHalf (m + n)
+    let after := R.pow traceHalf (m + n + 1)
+    have habs := R.le_congr (R.eq_symm (R.abs_congr (add s t))) (R.eq_refl _)
+      (R.abs_add_le (f s) (f t))
+    have hbound : R.le (R.add (R.abs (f s)) (R.abs (f t)))
+        (R.add (R.sub first next) after) := R.add_le_add ih (bound (m + n))
+    have telescope : R.eq (R.add (R.sub first next) after) (R.sub first after) :=
+      Alg.proveR [first, next]
+        (Alg.e 0 - Alg.e 1 + Alg.k (Q.inv 1) * Alg.e 1)
+        (Alg.e 0 - Alg.k (Q.inv 1) * Alg.e 1) rfl
+    exact R.le_trans habs (R.le_congr (R.eq_refl _) telescope hbound)
+
+/-- A uniform bound for every finite tail of the local prime trace series.
+    The squared-norm premise records the original bound of one half on the modulus. -/
+theorem trace_tail_bound (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) (m n : Nat) :
+    let tail := CyclicModes.sum (fun j => localTraceTerm z (m + j)) n
+    let radius := R.sub (R.pow traceHalf m) (R.pow traceHalf (m + n))
+    R.le (R.abs tail.re) radius ∧ R.le (R.abs tail.im) radius := by
+  exact ⟨trace_tail_coordinate z m Num.C.re (R.eq_refl _) (fun _ _ => R.eq_refl _)
+      (fun k => trace_coordinate_le z bound k Num.C.re re_square_le_normSq
+        (fun w q => Alg.proveR [w.re, w.im, R.ofQ q]
+          (Alg.e 0 * Alg.e 2 - Alg.e 1 * 0) (Alg.e 0 * Alg.e 2) rfl)) n,
+    trace_tail_coordinate z m Num.C.im (R.eq_refl _) (fun _ _ => R.eq_refl _)
+      (fun k => trace_coordinate_le z bound k Num.C.im im_square_le_normSq
+        (fun w q => Alg.proveR [w.re, w.im, R.ofQ q]
+          (Alg.e 0 * 0 + Alg.e 1 * Alg.e 2) (Alg.e 1 * Alg.e 2) rfl)) n⟩
+
+/-- The coefficient identity for the single Euler factor. The exponential of
+    the formal trace has constant coefficient one and satisfies
+    (n + 1) a_(n+1) = ∑_{j≤n} a_j. These coefficients are all one. -/
+theorem trace_exponential_coefficients (a : Nat → Num.C) :
+    (Num.C.eq (a 0) Num.C.one ∧
+      ∀ n, Num.C.eq (Num.C.mul (CyclicModes.count (n + 1)) (a (n + 1)))
+        (CyclicModes.sum a (n + 1))) ↔ ∀ n, Num.C.eq (a n) Num.C.one := by
+  constructor
+  · intro ⟨h0, step⟩ n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      cases n with
+      | zero => exact h0
+      | succ n =>
+        let weight := CyclicModes.count (n + 1)
+        let inv := Num.C.ofQ (Q.inv n)
+        have cancel : Num.C.eq (Num.C.mul inv weight) Num.C.one :=
+          Num.C.eq_trans (Num.C.eq_symm (Alg.ComplexRing.ofQ_mul (Q.inv n) (Q.over (n + 1) 0)))
+            (Alg.ComplexRing.ofQ_congr (Q.inv_mul_over n))
+        have h := Num.C.eq_trans (step n)
+          (Num.C.eq_trans (CyclicModes.sum_congr (n + 1) ih) (CyclicModes.sum_one (n + 1)))
+        calc
+          a (n + 1) ≃ᶜ Num.C.mul Num.C.one (a (n + 1)) :=
+            Num.C.eq_symm (Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.mul_one _))
+          _ ≃ᶜ Num.C.mul (Num.C.mul inv weight) (a (n + 1)) :=
+            Num.C.mul_congr (Num.C.eq_symm cancel) (Num.C.eq_refl _)
+          _ ≃ᶜ Num.C.mul inv (Num.C.mul weight (a (n + 1))) := Num.C.mul_assoc _ _ _
+          _ ≃ᶜ Num.C.mul inv weight := Num.C.mul_congr (Num.C.eq_refl _) h
+          _ ≃ᶜ Num.C.one := cancel
+  · intro h
+    refine ⟨h 0, fun n => ?_⟩
+    exact Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (h _))
+      (Num.C.eq_trans (Num.C.mul_one _)
+        (Num.C.eq_symm (Num.C.eq_trans (CyclicModes.sum_congr (n + 1) (fun j _ => h j))
+          (CyclicModes.sum_one (n + 1)))))
+
+private theorem inv_step_bound (n : Nat) :
+    Q.le (Q.mul (Q.inv 1) (Q.inv n)) (Q.inv (n + 1)) := by
+  unfold Q.le
+  rw [Q.d_mul]
+  change (1 * 1 + 0 * 0) * (n + 1 + 1) + 0 * (2 * (n + 1)) ≤
+    1 * (2 * (n + 1)) + (1 * 0 + 0 * 1) * (n + 1 + 1)
+  simp only [Nat.zero_mul, Nat.one_mul, Nat.add_zero, Nat.two_mul]
+  exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le n)) (n + 1)
+
+private theorem half_power_le_inv : ∀ n, R.le (R.pow traceHalf n) (R.ofQ (Q.inv n))
+  | 0 => R.le_refl _
+  | n + 1 =>
+    R.le_trans (R.mul_le_mul_left (R.positive_inv 1).nonneg (half_power_le_inv n))
+      (R.le_congr (R.eq_symm (Alg.RR.ofQ_mul (Q.inv 1) (Q.inv n))) (R.eq_refl _)
+        (R.ofQ_le_ofQ (inv_step_bound n)))
+
+private theorem trace_splice (z : Num.C) (m n : Nat) :
+    Num.C.eq (CyclicModes.sum (localTraceTerm z) (m + n))
+      (Num.C.add (CyclicModes.sum (localTraceTerm z) m) (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)) := by
+  induction n with
+  | zero => exact Num.C.eq_symm (Num.C.add_zero _)
+  | succ n ih =>
+    exact Num.C.eq_trans (Num.C.add_congr ih (Num.C.eq_refl _)) (Num.C.add_assoc _ _ _)
+
+/-- The weighted prime trace partial sum at a single complex weight. -/
+def localTracePartial (z : Num.C) (n : Nat) : Num.C := CyclicModes.sum (localTraceTerm z) n
+
+private theorem local_trace_cauchy (z : Num.C)
+    (f : Num.C → R) (add : ∀ u v, R.eq (f (Num.C.add u v)) (R.add (f u) (f v)))
+    (congr : ∀ u v, Num.C.eq u v → R.eq (f u) (f v))
+    (tail : ∀ m n, R.le (R.abs (f (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)))
+      (R.sub (R.pow traceHalf m) (R.pow traceHalf (m + n)))) :
+    ∀ m n, R.le (R.sub (f (localTracePartial z m)) (f (localTracePartial z n)))
+      (R.ofQ (Q.add (Q.inv m) (Q.inv n))) := by
+  have tailBound (m n : Nat) : R.le (R.abs (f (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)))
+      (R.ofQ (Q.inv m)) :=
+    R.le_trans (tail m n) (R.le_trans
+      (R.le_congr (R.eq_refl _) (R.add_zero _)
+        (R.add_le_add (R.le_refl _) (R.le_congr (R.eq_refl _) R.neg_zero
+          (R.neg_le_neg (half_power_nonneg (m + n)))))) (half_power_le_inv m))
+  have splice (m n : Nat) : R.eq (R.sub (f (localTracePartial z (m + n))) (f (localTracePartial z m)))
+      (f (CyclicModes.sum (fun j => localTraceTerm z (m + j)) n)) := by
+    let a := CyclicModes.sum (localTraceTerm z) m
+    let b := CyclicModes.sum (fun j => localTraceTerm z (m + j)) n
+    exact R.eq_trans (R.add_congr (R.eq_trans (congr _ _ (trace_splice z m n)) (add _ _)) (R.eq_refl _))
+      (Alg.proveR [f a, f b] (Alg.e 0 + Alg.e 1 - Alg.e 0) (Alg.e 1) rfl)
+  intro m n
+  cases Nat.le_total n m with
+  | inl h =>
+    obtain ⟨k, e⟩ := Nat.le.dest h
+    have order : Q.le (Q.inv n) (Q.add (Q.inv m) (Q.inv n)) :=
+      Q.le_congr (Q.zero_add _) (Q.eq_refl _)
+        (Q.add_le_add (Q.over_nonneg _ _) (Q.le_refl _))
+    exact R.le_trans (R.le_congr (R.eq_symm (e ▸ splice n k)) (R.eq_refl _)
+      (R.le_trans (R.le_abs _) (tailBound n k))) (R.ofQ_le_ofQ order)
+  | inr h =>
+    obtain ⟨k, e⟩ := Nat.le.dest h
+    have order : Q.le (Q.inv m) (Q.add (Q.inv m) (Q.inv n)) :=
+      Q.le_congr (Q.add_zero _) (Q.eq_refl _)
+        (Q.add_le_add (Q.le_refl _) (Q.over_nonneg _ _))
+    have swapped := Alg.proveR [f (localTracePartial z m), f (localTracePartial z n)]
+      (-(Alg.e 1 - Alg.e 0)) (Alg.e 0 - Alg.e 1) rfl
+    exact R.le_trans (R.le_congr
+      (R.eq_trans (R.neg_congr (R.eq_symm (e ▸ splice m k))) swapped) (R.eq_refl _)
+      (R.le_trans (R.neg_le_abs _) (tailBound m k))) (R.ofQ_le_ofQ order)
+
+private theorem trace_real_cauchy (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    ∀ m n, R.le (R.sub (localTracePartial z m).re (localTracePartial z n).re)
+      (R.ofQ (Q.add (Q.inv m) (Q.inv n))) :=
+  local_trace_cauchy z Num.C.re (fun _ _ => R.eq_refl _) (fun _ _ h => h.1)
+    (fun m n => (trace_tail_bound z bound m n).1)
+
+private theorem trace_imag_cauchy (z : Num.C)
+    (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    ∀ m n, R.le (R.sub (localTracePartial z m).im (localTracePartial z n).im)
+      (R.ofQ (Q.add (Q.inv m) (Q.inv n))) :=
+  local_trace_cauchy z Num.C.im (fun _ _ => R.eq_refl _) (fun _ _ h => h.2)
+    (fun m n => (trace_tail_bound z bound m n).2)
+
+/-- A regular complex sequence representing the trace at one prime weight. -/
+def localTrace (z : Num.C) (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) : Num.C :=
+  ⟨R.ofReciprocalCauchy (fun n => (localTracePartial z n).re) (trace_real_cauchy z bound),
+   R.ofReciprocalCauchy (fun n => (localTracePartial z n).im) (trace_imag_cauchy z bound)⟩
+
+/-- The local trace is the limit of the exact weighted partial sums. -/
+theorem localTrace_limit (z : Num.C) (bound : R.le (Num.C.normSq z) (R.mul traceHalf traceHalf)) :
+    Num.C.SequenceLimit (localTracePartial z) (localTrace z bound) :=
+  ⟨R.ofReciprocalCauchy_limit _ (trace_real_cauchy z bound),
+   R.ofReciprocalCauchy_limit _ (trace_imag_cauchy z bound)⟩
+
+end UEF.Riemann
+
+end EulerTraceSource
+
 
 section CyclicTorsionEulerSource
 

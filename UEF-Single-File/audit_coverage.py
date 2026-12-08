@@ -50,17 +50,20 @@ SCOPE_DIFFERENCES = {
 }
 
 RELATED_PROOFS = {
-    'UEF.Ch24.B1_i': ('UEF.Erdos.naturalEulerProduct',),
+    'UEF.Ch24.B1_i': ('UEF.Riemann.localTrace_limit',
+                     'UEF.Riemann.euler_factor_geometric_series',
+                     'UEF.Erdos.naturalEulerProduct'),
     'UEF.Ch25.quadratic_growth_step1': ('UEF.Ch25.quadratic_growth_step1_positive',
                                         'UEF.Num.R.HasDerivAt.of_square_positive_part'),
     'UEF.Ch28.theorem_xi4_4_1': ('UEF.Erdos.eulerSieve_enclosure',),
     'UEF.Ch28.ζc_entire_symm': ('UEF.Ch28.ζc_entire_symm_of_regular',),
-    'UEF.Riemann.transport_determinant': ('UEF.Erdos.eulerSieve_enclosure',),
+    'UEF.Riemann.transport_determinant': ('UEF.Riemann.localTrace_limit',
+                                         'UEF.Erdos.naturalEulerProduct'),
     'UEF.Stone.UnitaryGroup.norm_integral_U_le': ('UEF.FiniteMeasure.integral_bounded',),
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact natural-exponent Euler product provides one ingredient. The complex prime powers, absolute convergence and interchange of the double series, and the exponential–Euler product identity remain to be proved on that half-plane.',
+    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The exact local trace and its convergence are available for a single complex weight of squared norm at most 1/4. The original scope still requires constructing the complex prime powers, proving absolute convergence and interchange across all primes and trace indices, and identifying the complex exponential with the actual zeta Euler product.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
@@ -79,7 +82,7 @@ OPEN_FORMULAS = {
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',
     'UEF.Erdos.power_law': 'The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.',
     'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
-    'UEF.Riemann.transport_determinant': 'The related proof covers integer exponents. The original equates the complex exponential of the trace series to zeta throughout Re(s) > 1.',
+    'UEF.Riemann.transport_determinant': 'The related proofs cover the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the complex weights p^(−s), the double-series interchange, and the complex exponential–Euler product identity.',
     'UEF.Riemann.unitarity': 'The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.',
     'UEF.Stone.UnitaryGroup.U_smooth': 'The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.',
     'UEF.Stone.UnitaryGroup.dense_D': 'The original constructs a smooth compactly supported approximate identity and uses its orbit integrals to approximate every Hilbert-space vector in norm.',
