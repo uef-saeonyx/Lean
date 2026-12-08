@@ -1,55 +1,55 @@
-UEF.lean:6156:8: warning: unused variable `m`
+UEF.lean:6312:8: warning: unused variable `m`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6177:8: warning: unused variable `q`
+UEF.lean:6333:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6194:8: warning: unused variable `q`
+UEF.lean:6350:8: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6199:7: warning: unused variable `i`
+UEF.lean:6355:7: warning: unused variable `i`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:6201:7: warning: unused variable `q`
+UEF.lean:6357:7: warning: unused variable `q`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:8823:5: warning: unused variable `hR`
+UEF.lean:8979:5: warning: unused variable `hR`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:13999:11: warning: unused variable `f`
+UEF.lean:14155:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14001:11: warning: unused variable `f`
+UEF.lean:14157:11: warning: unused variable `f`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14965:40: warning: unused variable `μ`
+UEF.lean:15121:40: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14968:32: warning: unused variable `ρ`
+UEF.lean:15124:32: warning: unused variable `ρ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14969:45: warning: unused variable `μ`
+UEF.lean:15125:45: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:14972:52: warning: unused variable `μ`
+UEF.lean:15128:52: warning: unused variable `μ`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:16472:68: warning: unused variable `x`
+UEF.lean:16628:68: warning: unused variable `x`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:17557:54: warning: unused variable `L`
+UEF.lean:17713:54: warning: unused variable `L`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24046:4: warning: unused variable `fuel`
+UEF.lean:24202:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24047:4: warning: unused variable `fuel`
+UEF.lean:24203:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24054:4: warning: unused variable `fuel`
+UEF.lean:24210:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-UEF.lean:24060:4: warning: unused variable `fuel`
+UEF.lean:24216:4: warning: unused variable `fuel`
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 'UEF.Bell.chsh' does not depend on any axioms
@@ -7558,7 +7558,7 @@ theorem UEF.mobius_reciprocal :
 'UEF.moment_formula' does not depend on any axioms
 theorem UEF.moment_formula :
   ∀ (k : Nat), UEF.distanceMoment k = 3 * 1 ^ k + 9 * 3 ^ k + 3 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k
-'UEF.moment_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.moment_recurrence' does not depend on any axioms
 theorem UEF.moment_recurrence :
   ∀ (k : Nat),
     UEF.distanceMoment (k + 5) =
@@ -9548,7 +9548,7 @@ theorem UEF.Synthesis.combined_moment_eq :
 'UEF.Synthesis.combined_moment_formula' does not depend on any axioms
 theorem UEF.Synthesis.combined_moment_formula :
   ∀ (k : Nat), UEF.Synthesis.combinedMoment k = 6 * 1 ^ k + 9 * 3 ^ k + 6 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k
-'UEF.Synthesis.combined_moment_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UEF.Synthesis.combined_moment_recurrence' does not depend on any axioms
 theorem UEF.Synthesis.combined_moment_recurrence :
   ∀ (k : Nat),
     UEF.Synthesis.combinedMoment (k + 5) =
@@ -10099,23 +10099,6 @@ theorem UEF.medians_concur._proof_1_1 :
 'UEF.midpoint.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem UEF.midpoint.eq_1 :
   ∀ (a b : UEF.Coordinate), UEF.midpoint a b = ((a.fst + b.fst) / 2, (a.snd + b.snd) / 2)
-'UEF.moment_recurrence._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.moment_recurrence._proof_1_1 :
-  ∀ (k : Nat),
-    3 * (1 ^ k * 1 ^ 5) + 9 * (3 ^ k * 3 ^ 5) + 3 * (4 ^ k * 4 ^ 5) + 3 * (9 ^ k * 9 ^ 5) + 3 * (12 ^ k * 12 ^ 5) =
-      29 *
-                (3 * (1 ^ k * 1 ^ 4) + 9 * (3 ^ k * 3 ^ 4) + 3 * (4 ^ k * 4 ^ 4) + 3 * (9 ^ k * 9 ^ 4) +
-                  3 * (12 ^ k * 12 ^ 4)) -
-              295 *
-                (3 * (1 ^ k * 1 ^ 3) + 9 * (3 ^ k * 3 ^ 3) + 3 * (4 ^ k * 4 ^ 3) + 3 * (9 ^ k * 9 ^ 3) +
-                  3 * (12 ^ k * 12 ^ 3)) +
-            1275 *
-              (3 * (1 ^ k * 1 ^ 2) + 9 * (3 ^ k * 3 ^ 2) + 3 * (4 ^ k * 4 ^ 2) + 3 * (9 ^ k * 9 ^ 2) +
-                3 * (12 ^ k * 12 ^ 2)) -
-          2304 *
-            (3 * (1 ^ k * 1 ^ 1) + 9 * (3 ^ k * 3 ^ 1) + 3 * (4 ^ k * 4 ^ 1) + 3 * (9 ^ k * 9 ^ 1) +
-              3 * (12 ^ k * 12 ^ 1)) +
-        1296 * (3 * 1 ^ k + 9 * 3 ^ k + 3 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k)
 'UEF.mulVec.eq_1' does not depend on any axioms
 theorem UEF.mulVec.eq_1 :
   ∀ {R : Type} {m n : Nat} [inst : Add R] [inst_1 : Mul R] [inst_2 : Zero R] (M : UEF.Matrix m n R) (a : UEF.Vector n R)
@@ -11639,6 +11622,11 @@ theorem _private.UEF.0.UEF.Synthesis.clear_cyclotomic :
           (x ^ 4 + 1) * q ^ 4 = p ^ 4 + q ^ 4 ∧
             (x ^ 6 - x ^ 3 + 1) * q ^ 6 = p ^ 6 - p ^ 3 * q ^ 3 + q ^ 6 ∧
               (x ^ 8 - x ^ 4 + 1) * q ^ 8 = p ^ 8 - p ^ 4 * q ^ 4 + q ^ 8
+'_private.UEF.0.UEF.Synthesis.distance_power_balance' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.distance_power_balance :
+  ∀ (d k : Nat),
+    d ^ 5 + 295 * d ^ 3 + 2304 * d = 29 * d ^ 4 + 1275 * d ^ 2 + 1296 →
+      d ^ (k + 5) + 295 * d ^ (k + 3) + 2304 * d ^ (k + 1) = 29 * d ^ (k + 4) + 1275 * d ^ (k + 2) + 1296 * d ^ k
 '_private.UEF.0.UEF.Synthesis.divided_length' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.divided_length :
   ∀ {K : Type u_1} [inst : Grind.CommRing K] (r : K) (p : List K),
@@ -11667,9 +11655,65 @@ theorem _private.UEF.0.UEF.Synthesis.field_product_zero :
 '_private.UEF.0.UEF.Synthesis.half_period_power' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.half_period_power :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K), (∀ (k : Nat), z ^ k = 1 ↔ k % 72 = 0) → z ^ 36 = -1
+'_private.UEF.0.UEF.Synthesis.integer_distance_recurrence' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.integer_distance_recurrence :
+  ∀ (k : Nat) (ds : List Nat),
+    ds.all UEF.Synthesis.hasDistancePolynomial = true →
+      Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds (k + 5)) =
+        29 * Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds (k + 4)) -
+                295 * Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds (k + 3)) +
+              1275 * Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds (k + 2)) -
+            2304 * Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds (k + 1)) +
+          1296 * Int.ofNat (UEF.Synthesis.naturalDistanceMoment ds k)
+'_private.UEF.0.UEF.Synthesis.moment_balance_as_integer' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_balance_as_integer :
+  ∀ (a b c d e f : Nat),
+    a + b + c = d + e + f → Int.ofNat a = Int.ofNat d - Int.ofNat b + Int.ofNat e - Int.ofNat c + Int.ofNat f
+'_private.UEF.0.UEF.Synthesis.moment_cancel_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_cancel_shift :
+  ∀ (a b c : Nat), a + c - (b + c) = a - b
+'_private.UEF.0.UEF.Synthesis.moment_difference_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_add :
+  ∀ (a b c : Nat), Int.subNatNat a b + Int.ofNat c = Int.subNatNat (a + c) b
+'_private.UEF.0.UEF.Synthesis.moment_difference_negative' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_negative :
+  ∀ (a b : Nat), Int.subNatNat a (a + (b + 1)) = Int.negSucc b
+'_private.UEF.0.UEF.Synthesis.moment_difference_nonneg' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_nonneg :
+  ∀ (a b : Nat), Int.subNatNat (a + b) a = Int.ofNat b
+'_private.UEF.0.UEF.Synthesis.moment_difference_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_shift :
+  ∀ (a b c : Nat), Int.subNatNat (a + c) (b + c) = Int.subNatNat a b
+'_private.UEF.0.UEF.Synthesis.moment_difference_sub' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_sub :
+  ∀ (a b c : Nat), Int.subNatNat a b - Int.ofNat c = Int.subNatNat a (b + c)
+'_private.UEF.0.UEF.Synthesis.moment_difference_zero' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_difference_zero :
+  ∀ (a : Nat), Int.subNatNat a 0 = Int.ofNat a
+'_private.UEF.0.UEF.Synthesis.moment_group_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_group_add :
+  ∀ (a b c x y z : Nat), a + x + (b + y) + (c + z) = a + b + c + (x + y + z)
+'_private.UEF.0.UEF.Synthesis.moment_mul_assoc' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_mul_assoc :
+  ∀ (a b c : Nat), a * b * c = a * (b * c)
+'_private.UEF.0.UEF.Synthesis.moment_ofNat_difference' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_ofNat_difference :
+  ∀ (a b : Nat), Int.ofNat a - Int.ofNat b = Int.subNatNat a b
+'_private.UEF.0.UEF.Synthesis.moment_pow_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_pow_shift :
+  ∀ (d k j : Nat), d ^ (k + j) = d ^ j * d ^ k
 '_private.UEF.0.UEF.Synthesis.moment_power_cast' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.moment_power_cast :
   ∀ (d k : Nat), Int.ofNat d ^ k = Int.ofNat (d ^ k)
+'_private.UEF.0.UEF.Synthesis.moment_reorder_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_reorder_add :
+  ∀ (a b c d : Nat), a + b + (c + d) = a + c + (b + d)
+'_private.UEF.0.UEF.Synthesis.moment_right_distrib' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_right_distrib :
+  ∀ (a b x : Nat), (a + b) * x = a * x + b * x
+'_private.UEF.0.UEF.Synthesis.moment_scaled_power' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.moment_scaled_power :
+  ∀ (c d k j : Nat), c * d ^ (k + j) = c * d ^ j * d ^ k
 '_private.UEF.0.UEF.Synthesis.moment_sum_cast' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.moment_sum_cast :
   ∀ (k : Nat) (ds : List Nat),
@@ -11684,6 +11728,14 @@ theorem _private.UEF.0.UEF.Synthesis.nat_power_sum_perm :
 '_private.UEF.0.UEF.Synthesis.nat_power_sum_replicate' does not depend on any axioms
 theorem _private.UEF.0.UEF.Synthesis.nat_power_sum_replicate :
   ∀ (k d m : Nat), (List.map (fun x => x ^ k) (List.replicate m d)).sum = m * d ^ k
+'_private.UEF.0.UEF.Synthesis.natural_distance_balance' does not depend on any axioms
+theorem _private.UEF.0.UEF.Synthesis.natural_distance_balance :
+  ∀ (k : Nat) (ds : List Nat),
+    ds.all UEF.Synthesis.hasDistancePolynomial = true →
+      UEF.Synthesis.naturalDistanceMoment ds (k + 5) + 295 * UEF.Synthesis.naturalDistanceMoment ds (k + 3) +
+          2304 * UEF.Synthesis.naturalDistanceMoment ds (k + 1) =
+        29 * UEF.Synthesis.naturalDistanceMoment ds (k + 4) + 1275 * UEF.Synthesis.naturalDistanceMoment ds (k + 2) +
+          1296 * UEF.Synthesis.naturalDistanceMoment ds k
 '_private.UEF.0.UEF.Synthesis.neg_one_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
 theorem _private.UEF.0.UEF.Synthesis.neg_one_exponent :
   ∀ {K : Type u_1} [inst : Grind.Field K] (z : K),
@@ -13514,23 +13566,6 @@ theorem UEF.Stone.UnitaryGroup.phase_unit :
 theorem UEF.Stone.UnitaryGroup.time_congr :
   ∀ {n : Nat} (self : UEF.Stone.UnitaryGroup n) {s t : UEF.Num.R},
     s.eq t → ∀ (i : Nat), (self.phase s i).eq (self.phase t i)
-'UEF.Synthesis.combined_moment_recurrence._proof_1_1' depends on axioms: [propext, Classical.choice, Quot.sound]
-theorem UEF.Synthesis.combined_moment_recurrence._proof_1_1 :
-  ∀ (k : Nat),
-    6 * (1 ^ k * 1 ^ 5) + 9 * (3 ^ k * 3 ^ 5) + 6 * (4 ^ k * 4 ^ 5) + 3 * (9 ^ k * 9 ^ 5) + 3 * (12 ^ k * 12 ^ 5) =
-      29 *
-                (6 * (1 ^ k * 1 ^ 4) + 9 * (3 ^ k * 3 ^ 4) + 6 * (4 ^ k * 4 ^ 4) + 3 * (9 ^ k * 9 ^ 4) +
-                  3 * (12 ^ k * 12 ^ 4)) -
-              295 *
-                (6 * (1 ^ k * 1 ^ 3) + 9 * (3 ^ k * 3 ^ 3) + 6 * (4 ^ k * 4 ^ 3) + 3 * (9 ^ k * 9 ^ 3) +
-                  3 * (12 ^ k * 12 ^ 3)) +
-            1275 *
-              (6 * (1 ^ k * 1 ^ 2) + 9 * (3 ^ k * 3 ^ 2) + 6 * (4 ^ k * 4 ^ 2) + 3 * (9 ^ k * 9 ^ 2) +
-                3 * (12 ^ k * 12 ^ 2)) -
-          2304 *
-            (6 * (1 ^ k * 1 ^ 1) + 9 * (3 ^ k * 3 ^ 1) + 6 * (4 ^ k * 4 ^ 1) + 3 * (9 ^ k * 9 ^ 1) +
-              3 * (12 ^ k * 12 ^ 1)) +
-        1296 * (6 * 1 ^ k + 9 * 3 ^ k + 6 * 4 ^ k + 3 * 9 ^ k + 3 * 12 ^ k)
 'UEF.Synthesis.distance_generating_formula._proof_1_1' does not depend on any axioms
 theorem UEF.Synthesis.distance_generating_formula._proof_1_1 :
   UEF.edgeDistances.isPerm
@@ -16566,9 +16601,9 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3456
-Theorems with no axiom dependencies: 3031
-Theorems with axiom dependencies: 425
+Theorems audited: 3472
+Theorems with no axiom dependencies: 3051
+Theorems with axiom dependencies: 421
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
 Original audit names present: 1512/1544

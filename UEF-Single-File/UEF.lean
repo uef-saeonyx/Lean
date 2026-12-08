@@ -566,13 +566,165 @@ theorem distancePolynomial_expand (t : Int) :
 theorem distancePolynomial_vanishes :
     ∀ i j : Point, i ≠ j → distancePolynomial (squaredDistance i j) = 0 := by decide
 
+namespace Synthesis
+
+private theorem moment_mul_assoc (a b c : Nat) : a * b * c = a * (b * c) := by
+  induction c with
+  | zero => rfl
+  | succ c ih => rw [Nat.mul_succ, Nat.mul_succ, Nat.mul_add, ih]
+
+private theorem moment_pow_shift (d k j : Nat) : d ^ (k + j) = d ^ j * d ^ k := by
+  induction j with
+  | zero => exact (Nat.one_mul _).symm
+  | succ j ih =>
+    rw [Nat.add_succ, Nat.pow_succ, Nat.pow_succ, ih,
+      moment_mul_assoc, Nat.mul_comm (d ^ k) d, ← moment_mul_assoc]
+
+private theorem moment_scaled_power (c d k j : Nat) :
+    c * d ^ (k + j) = (c * d ^ j) * d ^ k := by
+  rw [moment_pow_shift, moment_mul_assoc]
+
+private theorem moment_right_distrib (a b x : Nat) : (a + b) * x = a * x + b * x := by
+  rw [Nat.mul_comm (a + b) x, Nat.mul_add, Nat.mul_comm x a, Nat.mul_comm x b]
+
+private theorem distance_power_balance (d k : Nat)
+    (h : d ^ 5 + 295 * d ^ 3 + 2304 * d = 29 * d ^ 4 + 1275 * d ^ 2 + 1296) :
+    d ^ (k + 5) + 295 * d ^ (k + 3) + 2304 * d ^ (k + 1) =
+      29 * d ^ (k + 4) + 1275 * d ^ (k + 2) + 1296 * d ^ k := by
+  have distribute (a b c x : Nat) : a * x + b * x + c * x = (a + b + c) * x := by
+    rw [moment_right_distrib, moment_right_distrib]
+  rw [moment_pow_shift d k 5, moment_scaled_power 295 d k 3, moment_scaled_power 2304 d k 1,
+    moment_scaled_power 29 d k 4, moment_scaled_power 1275 d k 2, show d ^ 1 = d from Nat.one_mul d,
+    distribute, distribute, h]
+
+private theorem moment_reorder_add (a b c d : Nat) : (a + b) + (c + d) = (a + c) + (b + d) := by
+  rw [Nat.add_assoc, Nat.add_left_comm b c d, ← Nat.add_assoc]
+
+private theorem moment_group_add (a b c x y z : Nat) :
+    (a + x) + (b + y) + (c + z) = (a + b + c) + (x + y + z) := by
+  rw [moment_reorder_add a x, moment_reorder_add (a + b) (x + y)]
+
+private def naturalDistanceMoment (ds : List Nat) (k : Nat) : Nat := (ds.map (· ^ k)).sum
+
+private def hasDistancePolynomial (d : Nat) : Bool :=
+  decide (d ^ 5 + 295 * d ^ 3 + 2304 * d = 29 * d ^ 4 + 1275 * d ^ 2 + 1296)
+
+/-- Sum the characteristic identity over the distance samples, retaining multiplicity. -/
+private theorem natural_distance_balance (k : Nat) (ds : List Nat)
+    (h : ds.all hasDistancePolynomial = true) :
+    naturalDistanceMoment ds (k + 5) + 295 * naturalDistanceMoment ds (k + 3) +
+      2304 * naturalDistanceMoment ds (k + 1) =
+    29 * naturalDistanceMoment ds (k + 4) + 1275 * naturalDistanceMoment ds (k + 2) +
+      1296 * naturalDistanceMoment ds k := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    have hd : hasDistancePolynomial d = true := by
+      change (hasDistancePolynomial d && ds.all hasDistancePolynomial) = true at h
+      cases he : hasDistancePolynomial d with
+      | false => rw [he] at h; nomatch h
+      | true => rfl
+    have hds : ds.all hasDistancePolynomial = true := by
+      change (hasDistancePolynomial d && ds.all hasDistancePolynomial) = true at h
+      rw [hd] at h
+      exact h
+    have hn := ih hds
+    have hb := distance_power_balance d k (of_decide_eq_true hd)
+    have hcons (j : Nat) :
+        naturalDistanceMoment (d :: ds) j = d ^ j + naturalDistanceMoment ds j := rfl
+    rw [hcons, hcons, hcons, hcons, hcons, hcons,
+      Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add,
+      moment_group_add, moment_group_add, hb, hn]
+
+private theorem moment_cancel_shift (a b c : Nat) :
+    (a + c) - (b + c) = a - b := by
+  induction c with
+  | zero => rfl
+  | succ c ih => exact (Nat.succ_sub_succ_eq_sub (a + c) (b + c)).trans ih
+
+/-- A common shift leaves the signed difference between two naturals unchanged. -/
+private theorem moment_difference_shift (a b c : Nat) :
+    Int.subNatNat (a + c) (b + c) = Int.subNatNat a b := by
+  unfold Int.subNatNat
+  rw [moment_cancel_shift b a, moment_cancel_shift a b]
+
+private theorem moment_difference_zero (a : Nat) : Int.subNatNat a 0 = Int.ofNat a := by
+  unfold Int.subNatNat
+  rw [Nat.zero_sub]
+  rfl
+
+private theorem moment_difference_nonneg (a b : Nat) :
+    Int.subNatNat (a + b) a = Int.ofNat b := by
+  rw [Nat.add_comm a b]
+  exact (congrArg (Int.subNatNat (b + a)) (Nat.zero_add a).symm).trans
+    ((moment_difference_shift b 0 a).trans (moment_difference_zero b))
+
+private theorem moment_difference_negative (a b : Nat) :
+    Int.subNatNat a (a + (b + 1)) = Int.negSucc b := by
+  rw [Nat.add_comm a (b + 1)]
+  exact (congrArg (fun x => Int.subNatNat x (b + 1 + a)) (Nat.zero_add a).symm).trans
+    ((moment_difference_shift 0 (b + 1) a).trans rfl)
+
+private theorem moment_ofNat_difference (a b : Nat) :
+    Int.ofNat a - Int.ofNat b = Int.subNatNat a b := by
+  cases b with
+  | zero => exact (moment_difference_zero a).symm
+  | succ b => rfl
+
+private theorem moment_difference_add (a b c : Nat) :
+    Int.subNatNat a b + Int.ofNat c = Int.subNatNat (a + c) b := by
+  rcases Nat.lt_or_ge a b with h | h
+  · obtain ⟨j, hj⟩ := Nat.le.dest h
+    have he : b = a + (j + 1) := hj.symm.trans ((Nat.succ_add a j).trans (Nat.add_succ a j).symm)
+    rw [he, moment_difference_negative, Nat.add_comm a c, Nat.add_comm a (j + 1),
+      moment_difference_shift]
+    rfl
+  · obtain ⟨j, hj⟩ := Nat.le.dest h
+    rw [← hj, moment_difference_nonneg, Nat.add_assoc, moment_difference_nonneg]
+    rfl
+
+private theorem moment_difference_sub (a b c : Nat) :
+    Int.subNatNat a b - Int.ofNat c = Int.subNatNat a (b + c) := by
+  rcases Nat.lt_or_ge a b with h | h
+  · obtain ⟨j, hj⟩ := Nat.le.dest h
+    have he : b = a + (j + 1) := hj.symm.trans ((Nat.succ_add a j).trans (Nat.add_succ a j).symm)
+    rw [he, moment_difference_negative, Nat.add_assoc, Nat.add_right_comm j 1 c,
+      moment_difference_negative]
+    cases c with
+    | zero => exact Int.add_zero (Int.negSucc j)
+    | succ c => rfl
+  · obtain ⟨j, hj⟩ := Nat.le.dest h
+    rw [← hj, moment_difference_nonneg, moment_ofNat_difference, Nat.add_comm b j, Nat.add_comm b c,
+      moment_difference_shift]
+
+private theorem moment_balance_as_integer (a b c d e f : Nat)
+    (h : a + b + c = d + e + f) :
+    Int.ofNat a = Int.ofNat d - Int.ofNat b + Int.ofNat e - Int.ofNat c + Int.ofNat f := by
+  rw [moment_ofNat_difference, moment_difference_add, moment_difference_sub, moment_difference_add,
+    ← h, Nat.add_assoc a b c, Nat.add_comm a (b + c), moment_difference_nonneg]
+
+private theorem integer_distance_recurrence (k : Nat) (ds : List Nat)
+    (h : ds.all hasDistancePolynomial = true) :
+    Int.ofNat (naturalDistanceMoment ds (k + 5)) =
+      29 * Int.ofNat (naturalDistanceMoment ds (k + 4)) -
+      295 * Int.ofNat (naturalDistanceMoment ds (k + 3)) +
+      1275 * Int.ofNat (naturalDistanceMoment ds (k + 2)) -
+      2304 * Int.ofNat (naturalDistanceMoment ds (k + 1)) +
+      1296 * Int.ofNat (naturalDistanceMoment ds k) :=
+  moment_balance_as_integer _ _ _ _ _ _ (natural_distance_balance k ds h)
+
+end Synthesis
+
 theorem moment_recurrence (k : Nat) :
     distanceMoment (k + 5) =
       29 * distanceMoment (k + 4) - 295 * distanceMoment (k + 3) +
       1275 * distanceMoment (k + 2) - 2304 * distanceMoment (k + 1) +
       1296 * distanceMoment k := by
-  simp only [moment_formula, Int.pow_add]
-  grind only
+  unfold distanceMoment
+  rw [Synthesis.pair_distances_cast, Synthesis.moment_sum_cast, Synthesis.moment_sum_cast,
+    Synthesis.moment_sum_cast, Synthesis.moment_sum_cast, Synthesis.moment_sum_cast,
+    Synthesis.moment_sum_cast]
+  exact Synthesis.integer_distance_recurrence k Synthesis.pairNaturalDistances (by decide)
 
 def laplacian (i j : Point) : Int :=
   if i = j then sum 7 (squaredDistance i) else -(squaredDistance i j)
@@ -2810,8 +2962,12 @@ theorem combined_moment_recurrence (k : Nat) :
       29 * combinedMoment (k + 4) - 295 * combinedMoment (k + 3) +
       1275 * combinedMoment (k + 2) - 2304 * combinedMoment (k + 1) +
       1296 * combinedMoment k := by
-  simp only [combined_moment_formula, Int.pow_add]
-  grind only
+  let ds := pairNaturalDistances ++ radialNaturalDistances
+  have hc : combinedDistances = ds.map Int.ofNat := by decide
+  unfold combinedMoment
+  rw [hc, moment_sum_cast, moment_sum_cast, moment_sum_cast, moment_sum_cast, moment_sum_cast,
+    moment_sum_cast]
+  exact integer_distance_recurrence k ds (by decide)
 
 theorem moment_totals :
     radialMoment 1 = 15 ∧ radialMoment 2 = 51 ∧
