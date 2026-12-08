@@ -32,6 +32,7 @@ The complete local trace has the geometric derivative along admissible sequences
 The logarithms of integers at least two have a positive rational lower bound. The factorial-series convolution agrees degree by degree and on every triangular partial sum. These results have zero axiom dependencies.
 The exact exponential obeys the addition-to-product law. Its inverse identity, real-axis property, and squared-norm formula give the squared norm of each constructed prime weight. These proofs have zero axiom dependencies.
 The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
+The paired alternating Dirichlet series has an exact convergence proof throughout Re(s) > 0. Division by its factor recovers the Dirichlet value throughout Re(s) > 1. The divisor stays apart from zero in the open critical strip, where the quotient and alternating series have the same zeros. The quotient respects conjugation and has no zeros at real arguments strictly between zero and one. These proofs have zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
 Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
 
@@ -55,7 +56,7 @@ These entries track the chapter source proofs used to express the same K7 closur
 
 Open conclusions
 A2 to universal K7: P is the undifferentiated boundary condition. The history begins at the first disturbance. UEF.Roots.A2_event_sequence indexes the disturbance at event 0 and retains witnessed realized entries through a realized endpoint. UEF.Time restricts time relations to events that have happened. The port still needs to construct the seven universal defect channels from that transition and prove their simultaneous vanishing. The conscious K7 case is separate.
-Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equivalence for a supplied function. The port still needs the analytic identification with the completed Riemann zeta function and a proof that every nontrivial zero has reciprocal closure. The finite cyclotomic polynomial supplies closure for its own roots.
+Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equivalence for a supplied function. The port constructs the exact eta quotient on the critical strip and proves conjugation there. It still needs the completed zeta function, analytic identification and functional equation, and the argument deriving reciprocal closure for every nontrivial zero. The finite cyclotomic polynomial supplies closure for its own roots.
 
 Original entries without a corresponding port theorem
 UEF.Ch25.descent_lemma (original line 12506)
@@ -69,7 +70,7 @@ UEF.Ch25.theorem_xi1_3_step8 (original line 12608)
 UEF.Ch26.sobolev_R3 (original line 13122)
   The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.
 UEF.Ch28.continuation (original line 13866)
-  The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.
+  The paired exact series converges on Re(s) > 0, and the quotient agrees with the Dirichlet series on Re(s) > 1. The original needs analytic continuation and the identity theorem for the actual zeta function on the punctured complex plane.
 UEF.Ch28.laplace_cos (original line 13726)
   The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.
 UEF.Ch28.ζc_entire_symm (original line 13896)
@@ -113,7 +114,7 @@ UEF.Stone.UnitaryGroup.stone (original line 11787)
 
 Entries with a documented difference in scope
 UEF.Ch24.B1_iii
-  The original requires the actual Riemann zeta function and its spectral residual ξ₄. The port proves the implication for a supplied function ζ and its residual. Instantiating it requires constructing the actual zeta function and identifying its ξ₄ in the exact arithmetic.
+  The original requires the actual Riemann zeta function and its spectral residual ξ₄. The port proves the implication for a supplied function ζ and its residual. The exact eta quotient is constructed on the critical strip and agrees with the Dirichlet series on their overlap. The original scope still requires analytic identification and the residual over the actual nontrivial zero set.
 UEF.Ch24.B2
   The exact inequality is proved for a supplied gap ΔYM. The original writes the gap as the infimum of the spectrum with E₀ removed, minus E₀.
 UEF.Ch24.B3

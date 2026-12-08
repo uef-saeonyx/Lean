@@ -35098,6 +35098,664 @@ theorem unitarity_line (p : Nat) (hp : 0 < p) (ρ : Num.C) :
 
 end UEF.Ch28
 
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+/-- Pair successive odd and even positive bases in the alternating
+    Dirichlet series. -/
+def etaPair (s : Num.C) (j : Nat) : Num.C :=
+  dirichletWeight s (j+j) -ᶜ dirichletWeight s (j+j+1)
+
+private abbrev etaMultiplier (s : Num.C) : Num.C :=
+  dirichletWeight s 1 +ᶜ dirichletWeight s 1
+
+private theorem dirichletWeight_even_base (s : Num.C) (n : Nat) :
+    dirichletWeight s (n+n+1) ≃ᶜ dirichletWeight s 1 *ᶜ dirichletWeight s n := by
+  have h := dirichletWeight_mul s 1 n
+  rw [Nat.one_mul, Nat.add_right_comm n 1 n] at h
+  exact h
+
+/-- The even partial sums of the Dirichlet series and the paired
+    alternating sums satisfy the exact finite subtraction formula. -/
+theorem etaPair_partial (s : Num.C) : ∀ n,
+    CyclicModes.sum (etaPair s) n +ᶜ etaMultiplier s *ᶜ CyclicModes.sum (dirichletWeight s) n
+      ≃ᶜ CyclicModes.sum (dirichletWeight s) (n+n)
+  | 0 => Alg.proveComplex [dirichletWeight s 1] (0+(Alg.e 0+Alg.e 0)*0) 0 rfl
+  | n+1 => by
+    let f := dirichletWeight s
+    let a := CyclicModes.sum (etaPair s) n
+    let b := CyclicModes.sum f n
+    let c := f (n+n)
+    let d := f (n+n+1)
+    let u := f 1
+    let v := f n
+    let M := etaMultiplier s
+    have e : (n+1)+(n+1) = (n+n+1)+1 := by
+      rw [Nat.add_succ, Nat.succ_add]
+    have h : d ≃ᶜ u *ᶜ v := dirichletWeight_even_base s n
+    have steps : (a +ᶜ (c -ᶜ d)) +ᶜ M *ᶜ (b +ᶜ v)
+        ≃ᶜ ((a +ᶜ M *ᶜ b) +ᶜ c) +ᶜ d :=
+      Num.C.eq_trans (Num.C.add_congr (Num.C.add_congr (Num.C.eq_refl a)
+        (Num.C.add_congr (Num.C.eq_refl c) (Num.C.neg_congr h))) (Num.C.eq_refl _))
+        (Num.C.eq_trans (Alg.proveComplex [a,b,c,u,v]
+          ((Alg.e 0+(Alg.e 2-Alg.e 3*Alg.e 4))+(Alg.e 3+Alg.e 3)*(Alg.e 1+Alg.e 4))
+          (((Alg.e 0+(Alg.e 3+Alg.e 3)*Alg.e 1)+Alg.e 2)+Alg.e 3*Alg.e 4) rfl)
+          (Num.C.add_congr (Num.C.eq_refl _) (Num.C.eq_symm h)))
+    have target : ((a +ᶜ M *ᶜ b) +ᶜ c) +ᶜ d ≃ᶜ
+        CyclicModes.sum f ((n+n+1)+1) :=
+      Num.C.add_congr (Num.C.add_congr (etaPair_partial s n) (Num.C.eq_refl c)) (Num.C.eq_refl d)
+    exact e.symm ▸ Num.C.eq_trans steps target
+
+/-- On the half-plane of absolute convergence the alternating series has
+    value `(1 - 2·2^(-s)) ζ(s)`. This identifies the overlap with the
+    Dirichlet series before constructing the wider domain. -/
+theorem etaPair_half_plane (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (CyclicModes.sum (etaPair s))
+      ((Num.C.one -ᶜ etaMultiplier s) *ᶜ zetaDirichlet s hs) := by
+  let f := CyclicModes.sum (dirichletWeight s)
+  let g := CyclicModes.sum (etaPair s)
+  let M := etaMultiplier s
+  let z := zetaDirichlet s hs
+  have even := (zetaDirichlet_series s hs).reindex (fun n => n+n) (fun n => Nat.le_add_left _ _)
+  have scaled := (zetaDirichlet_series s hs).const_mul M
+  have point (n : Nat) : f (n+n) -ᶜ M *ᶜ f n ≃ᶜ g n :=
+    Num.C.eq_trans (Num.C.add_congr (Num.C.eq_symm (etaPair_partial s n)) (Num.C.eq_refl _))
+      (Alg.proveComplex [g n,M *ᶜ f n] (Alg.e 0+Alg.e 1-Alg.e 1) (Alg.e 0) rfl)
+  exact (even.sub scaled).congr point (Alg.proveComplex [z,M]
+    (Alg.e 0-Alg.e 1*Alg.e 0) ((1-Alg.e 1)*Alg.e 0) rfl)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem realCoordinateNorm (x : R) :
+    R.eq (Num.C.coordinateNorm (Num.C.ofR x)) (R.abs x) :=
+  R.eq_trans (R.add_congr (R.eq_refl _) ((R.abs_eq_zero_iff _).mpr (R.eq_refl _))) (R.add_zero _)
+
+private theorem negCoordinateNorm (s : Num.C) :
+    R.eq (Num.C.coordinateNorm (Num.C.neg s)) (Num.C.coordinateNorm s) :=
+  R.add_congr (R.abs_neg _) (R.abs_neg _)
+
+private theorem coordinateNorm_complexSize (s : Num.C) :
+    R.le (Num.C.coordinateNorm s) (sizeAsReal s) :=
+  R.le_congr (R.eq_refl _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_add _ _))
+    (R.ofQ_congr (Q.over_add _ _ _)))
+    (R.add_le_add (R.abs_le_natBound s.re) (R.abs_le_natBound s.im))
+
+/-- An exact upper inequality for the adjacent integer logarithm. -/
+theorem adjacentNaturalLog_abs_le (n : Nat) :
+    R.le (R.abs (adjacentNaturalLog n)) (natReal 2 *ᵣ R.ofQ (Q.inv n)) := by
+  let q := R.ofQ (Q.inv (n+1))
+  let b := R.ofQ (Q.inv n)
+  have sq : R.le (Num.C.normSq (Num.C.ofR q)) (q *ᵣ q) :=
+    R.le_of_eq (Alg.proveR [q] (Alg.e 0*Alg.e 0+0*0) (Alg.e 0*Alg.e 0) rfl)
+  have logLe : R.le (R.abs (adjacentNaturalLog n)) (q +ᵣ q) :=
+    (localTrace_coordinate_bounds (Num.C.ofR q) q (R.positive_inv (n+1)).nonneg sq
+      (adjacent_trace_bound n)).1
+  have order : R.le q b := R.ofQ_le_ofQ (Q.inv_le (Nat.le_succ n))
+  exact R.le_trans logLe (R.le_congr (R.eq_refl _) (Alg.proveR [b] (Alg.e 0+Alg.e 0)
+    (2*Alg.e 0) rfl) (R.add_le_add order order))
+
+private theorem complexExp_increment_from_one (w : Num.C)
+    (small : R.le (Num.C.coordinateNorm w) traceHalf) :
+    R.le (Num.C.coordinateNorm (complexExp w -ᶜ Num.C.one))
+      (natReal 2 *ᵣ Num.C.coordinateNorm w) := by
+  let p := Num.C.coordinateNorm w
+  let e := complexExp w -ᶜ (Num.C.one +ᶜ w)
+  let h := complexExp w -ᶜ Num.C.one
+  have p0 := Num.C.coordinateNorm_nonneg w
+  have order : R.le (p *ᵣ natReal 2) R.one :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [] (Alg.k (Q.inv 1)*2) 1 rfl)
+      (R.mul_le_mul_right (R.ofQ_le_ofQ (Q.over_nonneg _ _)) small)
+  have rem : R.le (Num.C.coordinateNorm e) p :=
+    R.le_trans (complexExp_tangent_error w small)
+      (R.le_congr (R.eq_symm (R.mul_assoc _ _ _)) (R.mul_one _)
+        (R.mul_le_mul_left p0 order))
+  have piece : h ≃ᶜ e +ᶜ w :=
+    Alg.proveComplex [complexExp w,w] (Alg.e 0-1) ((Alg.e 0-(1+Alg.e 1))+Alg.e 1) rfl
+  exact R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr piece))
+    (R.eq_refl _) (Num.C.coordinateNorm_add_le e w))
+    (R.le_congr (R.eq_refl _) (Alg.proveR [p] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl)
+      (R.add_le_add rem (R.le_refl _)))
+
+/-- The difference between consecutive exact Dirichlet terms gains a
+    reciprocal factor after an explicit cutoff. -/
+theorem dirichletWeight_adjacent_bound (s : Num.C) (n : Nat)
+    (cut : 2*(2*complexSize s) ≤ n) :
+    R.le (Num.C.coordinateNorm (dirichletWeight s n -ᶜ dirichletWeight s (n+1)))
+      ((natReal 4 *ᵣ sizeAsReal s) *ᵣ (R.ofQ (Q.inv n) *ᵣ Num.C.coordinateNorm (dirichletWeight s n))) := by
+  let L := adjacentNaturalLog n
+  let q := R.ofQ (Q.inv n)
+  let f := dirichletWeight s n
+  let b := Num.C.neg s
+  let w := b *ᶜ Num.C.ofR L
+  let A := sizeAsReal s
+  let d := complexExp w -ᶜ Num.C.one
+  have Lnorm : R.le (Num.C.coordinateNorm (Num.C.ofR L)) (natReal 2 *ᵣ q) :=
+    R.le_congr (R.eq_symm (realCoordinateNorm L)) (R.eq_refl _) (adjacentNaturalLog_abs_le n)
+  have bnorm : R.le (Num.C.coordinateNorm b) A :=
+    R.le_congr (R.eq_symm (negCoordinateNorm s)) (R.eq_refl _) (coordinateNorm_complexSize s)
+  have baseNonneg : R.le R.zero A := R.ofQ_le_ofQ (Q.over_nonneg _ _)
+  have wnorm : R.le (Num.C.coordinateNorm w) ((natReal 2 *ᵣ A) *ᵣ q) :=
+    R.le_trans (Num.C.coordinateNorm_mul_le b (Num.C.ofR L))
+      (R.le_congr (R.eq_refl _) (Alg.proveR [A,q] (Alg.e 0*(2*Alg.e 1))
+        ((2*Alg.e 0)*Alg.e 1) rfl)
+        (R.mul_mono bnorm Lnorm (Num.C.coordinateNorm_nonneg _) baseNonneg))
+  have realTwo : R.eq (natReal 2 *ᵣ A) (natReal (2*complexSize s)) :=
+    R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _)) (R.ofQ_congr (Q.over_mul _ _))
+  have small : R.le (Num.C.coordinateNorm w) traceHalf :=
+    R.le_trans wnorm (R.le_congr (R.eq_symm (R.eq_trans (R.mul_congr realTwo (R.eq_refl _))
+      (R.eq_symm (Alg.RR.ofQ_mul _ _)))) (R.eq_refl _) (R.ofQ_le_ofQ (half_ratio cut)))
+  have fNext : dirichletWeight s (n+1) ≃ᶜ f *ᶜ complexExp w := by
+    let z := Num.C.ofR (logNatSucc n)
+    let e := Num.C.ofR L
+    have add : Num.C.ofR (logNatSucc (n+1)) ≃ᶜ z +ᶜ e :=
+      ⟨logNatSucc_step n, Alg.proveR [] 0 (0+0) rfl⟩
+    exact Num.C.eq_trans (complexExp_congr (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) add)
+      (Alg.proveComplex [b,z,e] (Alg.e 0*(Alg.e 1+Alg.e 2))
+        (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 2) rfl))) (complexExp_add _ _)
+  have diff : dirichletWeight s n -ᶜ dirichletWeight s (n+1) ≃ᶜ f *ᶜ Num.C.neg d :=
+    Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl f) (Num.C.neg_congr fNext))
+      (Alg.proveComplex [f,complexExp w] (Alg.e 0-Alg.e 0*Alg.e 1)
+        (Alg.e 0 * -(Alg.e 1-1)) rfl)
+  have dnorm := R.le_trans (complexExp_increment_from_one w small)
+    (R.mul_le_mul_left (R.ofQ_le_ofQ (Q.over_nonneg _ _)) wnorm)
+  have h := R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr diff))
+    (R.eq_refl _) (Num.C.coordinateNorm_mul_le f (Num.C.neg d)))
+    (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg f)
+      (R.le_congr (R.eq_symm (negCoordinateNorm d)) (R.eq_refl _) dnorm))
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [Num.C.coordinateNorm f,A,q]
+    (Alg.e 0*(2*((2*Alg.e 1)*Alg.e 2))) ((4*Alg.e 1)*(Alg.e 2*Alg.e 0)) rfl) h
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem norm_mul_positiveReal (z : Num.C) (r : R) (hr : R.Pos r) :
+    R.eq (Num.C.coordinateNorm (z *ᶜ Num.C.ofR r)) (Num.C.coordinateNorm z *ᵣ r) := by
+  have re : R.eq (z *ᶜ Num.C.ofR r).re (z.re *ᵣ r) :=
+    Alg.proveR [z.re,z.im,r] (Alg.e 0*Alg.e 2-Alg.e 1*0) (Alg.e 0*Alg.e 2) rfl
+  have im : R.eq (z *ᶜ Num.C.ofR r).im (z.im *ᵣ r) :=
+    Alg.proveR [z.re,z.im,r] (Alg.e 0*0+Alg.e 1*Alg.e 2) (Alg.e 1*Alg.e 2) rfl
+  exact R.eq_trans (R.add_congr (R.eq_trans (R.abs_congr re) (R.abs_mul_pos z.re r hr))
+    (R.eq_trans (R.abs_congr im) (R.abs_mul_pos z.im r hr)))
+    (Alg.proveR [R.abs z.re,R.abs z.im,r] (Alg.e 0*Alg.e 2+Alg.e 1*Alg.e 2)
+      ((Alg.e 0+Alg.e 1)*Alg.e 2) rfl)
+
+private theorem dirichletWeight_shift (s : Num.C) (n : Nat) :
+    dirichletWeight (s +ᶜ Num.C.one) n ≃ᶜ dirichletWeight s n *ᶜ Num.C.ofQ (Q.inv n) := by
+  let L := Num.C.ofR (logNatSucc n)
+  let t := Num.C.mul (Num.C.neg s) L
+  have exponent : Num.C.mul (Num.C.neg (s +ᶜ Num.C.one)) L ≃ᶜ t +ᶜ Num.C.neg L :=
+    Alg.proveComplex [s,L] ((-(Alg.e 0+1))*Alg.e 1) ((-Alg.e 0)*Alg.e 1+-Alg.e 1) rfl
+  exact Num.C.eq_trans (complexExp_congr exponent) (Num.C.eq_trans (complexExp_add t (Num.C.neg L))
+    (Num.C.mul_congr (Num.C.eq_refl _) (complexExp_neg_logNatSucc n)))
+
+private abbrev etaStart (s : Num.C) := 2*(2*complexSize s)
+private abbrev etaScaleIndex (s : Num.C) := 4*complexSize s
+
+private def etaScaledTail (s : Num.C) (n : Nat) : Num.C :=
+  etaPair s (etaStart s+n) *ᶜ Num.C.ofQ (Q.inv (etaScaleIndex s))
+
+private def etaShiftPos (s : Num.C) (hs : R.Pos s.re) :
+    R.Pos (R.sub (s +ᶜ Num.C.one).re R.one) :=
+  hs.of_le (R.le_of_eq (Alg.proveR [s.re] (Alg.e 0) (Alg.e 0+1-1) rfl))
+
+set_option maxHeartbeats 1200000 in
+private theorem etaScaledTail_bound (s : Num.C) (hs : R.Pos s.re)
+    (n k : Nat) (hk : 2^k ≤ n+1) :
+    let q := dyadicRate (s +ᶜ Num.C.one)
+    R.le (Num.C.coordinateNorm (etaScaledTail s n))
+      ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow q k) := by
+  let t := etaStart s+n
+  let i := t+t
+  let S := s +ᶜ Num.C.one
+  let z := dirichletWeight S i
+  let A := natReal 4 *ᵣ sizeAsReal s
+  let a := R.ofQ (Q.inv (etaScaleIndex s))
+  let q := R.ofQ (Q.inv i)
+  let B := Num.C.coordinateNorm z
+  let j := etaScaleIndex s
+  have B0 : R.le R.zero B := Num.C.coordinateNorm_nonneg z
+  have iLe : n ≤ i := Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+  have cutoff : etaStart s ≤ i := Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+  have scaleB : R.eq (q *ᵣ Num.C.coordinateNorm (dirichletWeight s i)) B :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans
+      (R.eq_symm (norm_mul_positiveReal (dirichletWeight s i) q (R.positive_inv i)))
+      (Num.C.coordinateNorm_congr (Num.C.eq_symm (dirichletWeight_shift s i))))
+  have etaBound : R.le (Num.C.coordinateNorm (etaPair s t)) (A *ᵣ B) :=
+    R.le_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _) scaleB)
+      (dirichletWeight_adjacent_bound s i cutoff)
+  have ALe : R.le A (natReal (j+1)) :=
+    R.le_congr (R.eq_symm (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _)) (R.ofQ_congr (Q.over_mul _ _))))
+      (R.eq_refl _) (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ j)))
+  have one : R.eq (natReal (j+1) *ᵣ a) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over j)))
+  have scaled : R.le (Num.C.coordinateNorm (etaScaledTail s n)) B :=
+    R.le_congr (R.eq_symm (norm_mul_positiveReal (etaPair s t) a (R.positive_inv j)))
+      (R.eq_trans (Alg.proveR [natReal (j+1),B,a] ((Alg.e 0*Alg.e 1)*Alg.e 2)
+        ((Alg.e 0*Alg.e 2)*Alg.e 1) rfl)
+        (R.eq_trans (R.mul_congr one (R.eq_refl _)) (Alg.one_mul Alg.RR _)))
+      (R.mul_le_mul_right (R.positive_inv j).nonneg
+        (R.le_trans etaBound (R.mul_le_mul_right B0 ALe)))
+  have p := R.pow (dyadicRate S) k
+  have p0 := real_power_nonneg _ (dyadicRate_nonneg S) k
+  have compare := R.mul_le_mul_left (R.ofQ_le_ofQ (Q.over_nonneg 2 0))
+    (R.ofQ_le_ofQ (Q.inv_le iLe))
+  exact R.le_trans scaled (R.le_trans (dirichletWeight_dyadic_bound S (etaShiftPos s hs) i k
+    (Nat.le_trans hk (Nat.succ_le_succ iLe))) (R.mul_le_mul_right p0 compare))
+
+private def etaScaledLimit (s : Num.C) (hs : R.Pos s.re) : Num.C :=
+  let S := s +ᶜ Num.C.one
+  dyadicSeriesLimit (etaScaledTail s) (dyadicRate S) (dyadicRate_nonneg S)
+    (dyadicRate_gap S (etaShiftPos s hs)) (etaScaledTail_bound s hs)
+
+/-- The alternating Dirichlet series on the open half-plane Re(s) > 0.
+    The finite prefix and the regularly convergent tail are both exact. -/
+def zetaEta (s : Num.C) (hs : R.Pos s.re) : Num.C :=
+  CyclicModes.sum (etaPair s) (etaStart s) +ᶜ
+    Num.C.ofQ (Q.over (etaScaleIndex s+1) 0) *ᶜ etaScaledLimit s hs
+
+private theorem restoreEtaTail (s : Num.C) (n : Nat) :
+    Num.C.ofQ (Q.over (etaScaleIndex s+1) 0) *ᶜ etaScaledTail s n ≃ᶜ etaPair s (etaStart s+n) := by
+  let j := etaScaleIndex s
+  let p := Num.C.ofQ (Q.over (j+1) 0)
+  let q := Num.C.ofQ (Q.inv j)
+  let t := etaPair s (etaStart s+n)
+  have unit : p *ᶜ q ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.eq_trans
+      (Num.C.eq_symm (Alg.ComplexRing.ofQ_mul _ _)) (Alg.ComplexRing.ofQ_congr (Q.inv_mul_over j)))
+  exact Num.C.eq_trans (Alg.proveComplex [p,t,q] (Alg.e 0*(Alg.e 1*Alg.e 2))
+    ((Alg.e 0*Alg.e 2)*Alg.e 1) rfl) (Num.C.eq_trans (Num.C.mul_congr unit (Num.C.eq_refl _))
+      (Alg.proveComplex [t] (1*Alg.e 0) (Alg.e 0) rfl))
+
+private theorem allAfter_add_start (P : Nat → Prop) (start cutoff : Nat)
+    (tail : ∀ k, cutoff ≤ k → P (start+k)) (n : Nat) (hn : start+cutoff ≤ n) : P n := by
+  obtain ⟨k,hk⟩ := Nat.le.dest (Nat.le_trans (Nat.le_add_right start cutoff) hn)
+  have ordered : start+cutoff ≤ start+k :=
+    Eq.mp (congrArg (fun m => start+cutoff ≤ m) hk.symm) hn
+  have commuted : cutoff+start ≤ k+start :=
+    Nat.le_trans (Nat.le_of_eq (Nat.add_comm cutoff start))
+      (Nat.le_trans ordered (Nat.le_of_eq (Nat.add_comm start k)))
+  exact Eq.mp (congrArg P hk) (tail k (UEF.Num.N.le_of_add_le_add_right commuted))
+
+private theorem removeInitialCut {f : Nat → Num.C} {a : Num.C}
+    (start : Nat) (h : Num.C.SequenceLimit (fun n => f (start+n)) a) :
+    Num.C.SequenceLimit f a := by
+  constructor
+  · intro ε hε
+    obtain ⟨N,hN⟩ := h.1 ε hε
+    exact ⟨start+N, allAfter_add_start (fun n => R.le (R.abs (R.sub (f n).re a.re)) ε) start N hN⟩
+  · intro ε hε
+    obtain ⟨N,hN⟩ := h.2 ε hε
+    exact ⟨start+N, allAfter_add_start (fun n => R.le (R.abs (R.sub (f n).im a.im)) ε) start N hN⟩
+
+/-- Paired partial sums converge to the alternating Dirichlet value
+    throughout Re(s) > 0. -/
+theorem zetaEta_series (s : Num.C) (hs : R.Pos s.re) :
+    Num.C.SequenceLimit (CyclicModes.sum (etaPair s)) (zetaEta s hs) := by
+  let S := s +ᶜ Num.C.one
+  let B := etaStart s
+  let a := etaScaledTail s
+  let c := Num.C.ofQ (Q.over (etaScaleIndex s+1) 0)
+  let init := CyclicModes.sum (etaPair s) B
+  have tail : Num.C.SequenceLimit (CyclicModes.sum a) (etaScaledLimit s hs) :=
+    dyadicSeriesLimit_converges a (dyadicRate S) (dyadicRate_nonneg S)
+      (dyadicRate_gap S (etaShiftPos s hs)) (etaScaledTail_bound s hs)
+  have restored (n : Nat) : init +ᶜ c *ᶜ CyclicModes.sum a n ≃ᶜ
+      CyclicModes.sum (etaPair s) (B+n) :=
+    Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl _)
+      (Num.C.eq_trans (Num.C.eq_symm (CyclicModes.sum_smul a n c))
+        (CyclicModes.sum_congr n (fun i _ => restoreEtaTail s i))))
+      (Num.C.eq_symm (sum_range_splice (etaPair s) B n))
+  exact removeInitialCut B (((Num.C.SequenceLimit.constant init).add (tail.const_mul c)).congr
+    restored (Num.C.eq_refl _))
+
+/-- The two exact series definitions agree on their overlap after
+    multiplication by the alternating-series factor. -/
+theorem zetaEta_overlap (s : Num.C) (h₀ : R.Pos s.re) (h₁ : R.Pos (R.sub s.re R.one)) :
+    zetaEta s h₀ ≃ᶜ Num.C.sub Num.C.one (etaMultiplier s) *ᶜ zetaDirichlet s h₁ :=
+  Num.C.SequenceLimit.unique (zetaEta_series s h₀) (etaPair_half_plane s h₁)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+/-- The multiplier of the alternating Dirichlet series. -/
+def etaFactor (s : Num.C) : Num.C := Num.C.one -ᶜ etaMultiplier s
+
+private theorem etaMultiplier_shift (s : Num.C) :
+    etaMultiplier s ≃ᶜ dirichletWeight (s -ᶜ Num.C.one) 1 := by
+  let w := dirichletWeight s 1
+  let L := Num.C.ofR (logNatSucc 1)
+  let a := Num.C.neg s *ᶜ L
+  have expL : complexExp L ≃ᶜ CyclicModes.count 2 := complexExp_logNatSucc 1
+  have e := Alg.proveComplex [s,L] ((-(Alg.e 0-1))*Alg.e 1)
+    ((-Alg.e 0)*Alg.e 1+Alg.e 1) rfl
+  exact Num.C.eq_symm (Num.C.eq_trans (complexExp_congr e)
+    (Num.C.eq_trans (complexExp_add a L)
+      (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl w) expL)
+        (Alg.proveComplex [w] (Alg.e 0*2) (Alg.e 0+Alg.e 0) rfl))))
+
+private theorem doubledShiftExponent (x L : R) :
+    R.eq (R.mul (R.neg (R.add (x -ᵣ R.one) (x -ᵣ R.one))) L)
+      ((natReal 2 *ᵣ (R.one -ᵣ x)) *ᵣ L) :=
+  Alg.proveR [x,L] ((-((Alg.e 0-1)+(Alg.e 0-1)))*Alg.e 1)
+    ((2*(1-Alg.e 0))*Alg.e 1) rfl
+
+private theorem reversedEtaExponent (x L : R) :
+    R.eq ((natReal 2 *ᵣ (R.one -ᵣ x)) *ᵣ L)
+      (R.neg ((natReal 2 *ᵣ (x -ᵣ R.one)) *ᵣ L)) :=
+  Alg.proveR [x,L] ((2*(1-Alg.e 0))*Alg.e 1)
+    (-((2*(Alg.e 0-1))*Alg.e 1)) rfl
+
+set_option maxRecDepth 4000 in
+private theorem etaMultiplier_normSq (s : Num.C) :
+    R.eq (Num.C.normSq (etaMultiplier s))
+      (expReal ((natReal 2 *ᵣ (R.one -ᵣ s.re)) *ᵣ logNatSucc 1)) :=
+  have e := etaMultiplier_shift s
+  R.eq_trans (R.add_congr (R.mul_congr e.1 e.1) (R.mul_congr e.2 e.2))
+    (R.eq_trans (dirichletWeight_normSq (s -ᶜ Num.C.one) 1)
+      (expReal_congr (doubledShiftExponent s.re (logNatSucc 1))))
+
+private def logTwoPositive : R.Pos (logNatSucc 1) :=
+  (R.positive_inv 1).of_le (logNatSucc_positive 0)
+
+set_option maxRecDepth 4000 in
+private def etaFactor_apart_right (s : Num.C) (hs : R.Pos (s.re -ᵣ R.one)) :
+    Num.C.Apart (etaFactor s) := by
+  let v := (natReal 2 *ᵣ (s.re -ᵣ R.one)) *ᵣ logNatSucc 1
+  have hTwo : R.Pos (natReal 2) :=
+    (R.positive_inv 0).of_le (R.ofQ_le_ofQ (Q.over_le (by decide : 1 ≤ 2)))
+  have p : R.Pos v := (hTwo.mul hs).mul logTwoPositive
+  have e : R.eq (Num.C.normSq (etaMultiplier s)) (expReal (R.neg v)) :=
+    R.eq_trans (etaMultiplier_normSq s) (expReal_congr (reversedEtaExponent s.re (logNatSucc 1)))
+  exact geometric_denominator_apart _ ((expReal_neg_gap p).of_le
+    (R.le_of_eq (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_symm e)))))
+
+private def outsideCircle_apart (z : Num.C) (hg : R.Pos (Num.C.normSq z -ᵣ R.one)) :
+    Num.C.Apart (Num.C.one -ᶜ z) := by
+  let d := Num.C.one -ᶜ z
+  let b := Num.C.conj z +ᶜ Num.C.one
+  let δ := Num.C.normSq z -ᵣ R.one
+  let v := Num.C.normSq b
+  let K := R.kbound v
+  let c := R.ofQ (Q.inv K)
+  let m := natReal (K+1)
+  have re : R.eq (d *ᶜ b).re (R.neg δ) :=
+    Alg.proveR [z.re,z.im] ((1-Alg.e 0)*(Alg.e 0+1)-(0-Alg.e 1)*(-Alg.e 1+0))
+      (-((Alg.e 0*Alg.e 0+Alg.e 1*Alg.e 1)-1)) rfl
+  have sq : R.eq (δ *ᵣ δ) ((d *ᶜ b).re *ᵣ (d *ᶜ b).re) :=
+    R.eq_trans (Alg.proveR [δ] (Alg.e 0*Alg.e 0) ((-Alg.e 0)*(-Alg.e 0)) rfl)
+      (R.mul_congr (R.eq_symm re) (R.eq_symm re))
+  have le := R.le_congr (R.eq_symm sq) (FiniteSpectral.normSq_mul d b)
+    (re_square_le_normSq (d *ᶜ b))
+  have vLe : R.le v m :=
+    R.le_trans (R.le_abs _) (R.le_trans (R.abs_le_natBound v)
+      (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ K))))
+  have hc := R.positive_inv K
+  have cancel : R.eq (m *ᵣ c) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over K)))
+  have squareBound : R.le ((δ *ᵣ δ) *ᵣ c) (Num.C.normSq d) :=
+    R.le_congr (R.eq_refl _) (R.eq_trans (R.mul_assoc _ _ _)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) cancel) (R.mul_one _)))
+      (R.mul_le_mul_right hc.nonneg (R.le_trans le
+        (R.mul_le_mul_left (FiniteSpectral.normSq_nonneg d) vLe)))
+  exact ((hg.mul hg).mul hc).of_le squareBound
+
+set_option maxRecDepth 4000 in
+/-- In the open critical strip, the alternating-series factor is apart
+    from zero by a positive rational lower bound. -/
+def etaFactor_apart_strip (s : Num.C) (hs : R.Pos (R.one -ᵣ s.re)) :
+    Num.C.Apart (etaFactor s) := by
+  let x := (natReal 2 *ᵣ (R.one -ᵣ s.re)) *ᵣ logNatSucc 1
+  have hTwo : R.Pos (natReal 2) :=
+    (R.positive_inv 0).of_le (R.ofQ_le_ofQ (Q.over_le (by decide : 1 ≤ 2)))
+  have xp : R.Pos x := (hTwo.mul hs).mul logTwoPositive
+  have e : R.eq (expReal x -ᵣ R.one) (Num.C.normSq (etaMultiplier s) -ᵣ R.one) :=
+    R.add_congr (R.eq_symm (etaMultiplier_normSq s)) (R.eq_refl _)
+  have d : R.le x (Num.C.normSq (etaMultiplier s) -ᵣ R.one) :=
+    R.le_congr (Alg.proveR [x] (1+Alg.e 0-1) (Alg.e 0) rfl) e
+      (R.add_le_add (expReal_one_add_le xp.nonneg) (R.le_refl _))
+  exact outsideCircle_apart _ (xp.of_le d)
+
+/-- The continued series value formed by dividing eta by its exact factor. -/
+def zetaFromEta (s : Num.C) (hs : R.Pos s.re) (hF : Num.C.Apart (etaFactor s)) : Num.C :=
+  Num.C.div (zetaEta s hs) (etaFactor s) hF
+
+/-- The exact continued series value in the open critical strip. -/
+def zetaCriticalStrip (s : Num.C) (h₀ : R.Pos s.re) (h₁ : R.Pos (R.one -ᵣ s.re)) : Num.C :=
+  zetaFromEta s h₀ (etaFactor_apart_strip s h₁)
+
+set_option maxRecDepth 4000 in
+/-- On Re(s) > 1 division by the eta factor recovers the original
+    Dirichlet series value. -/
+theorem zetaFromEta_dirichlet (s : Num.C) (h₀ : R.Pos s.re) (h₁ : R.Pos (s.re -ᵣ R.one)) :
+    zetaFromEta s h₀ (etaFactor_apart_right s h₁) ≃ᶜ zetaDirichlet s h₁ := by
+  let a := etaFactor s
+  let r := Num.C.recip a (etaFactor_apart_right s h₁)
+  let b := zetaDirichlet s h₁
+  exact Num.C.eq_trans (Num.C.mul_congr (zetaEta_overlap s h₀ h₁) (Num.C.eq_refl _))
+    (Num.C.eq_trans (Alg.proveComplex [a,b,r] ((Alg.e 0*Alg.e 1)*Alg.e 2)
+      ((Alg.e 0*Alg.e 2)*Alg.e 1) rfl)
+      (Num.C.eq_trans (Num.C.mul_congr (Num.C.mul_recip _ _) (Num.C.eq_refl _))
+        (Alg.proveComplex [b] (1*Alg.e 0) (Alg.e 0) rfl)))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:70 " *ᶜ " => Num.C.mul
+
+/-- Cross-multiplication preserves exactly the zero set of the continued
+    series in the open critical strip. -/
+theorem zetaCriticalStrip_zero_iff (s : Num.C) (h₀ : R.Pos s.re)
+    (h₁ : R.Pos (R.sub R.one s.re)) :
+    zetaCriticalStrip s h₀ h₁ ≃ᶜ Num.C.zero ↔ zetaEta s h₀ ≃ᶜ Num.C.zero := by
+  let a := zetaEta s h₀
+  let d := etaFactor s
+  let inv := Num.C.recip d (etaFactor_apart_strip s h₁)
+  let t := zetaCriticalStrip s h₀ h₁
+  have undo : t *ᶜ d ≃ᶜ a :=
+    Num.C.eq_trans (Num.C.mul_assoc a inv d)
+      (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl a)
+        (Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.mul_recip _ _))) (Num.C.mul_one _))
+  constructor
+  · intro h
+    exact Num.C.eq_trans (Num.C.eq_symm undo)
+      (Num.C.eq_trans (Num.C.mul_congr h (Num.C.eq_refl d))
+        (Alg.proveComplex [d] (0*Alg.e 0) 0 rfl))
+  · intro h
+    exact Num.C.eq_trans (Num.C.mul_congr h (Num.C.eq_refl inv))
+      (Alg.proveComplex [inv] (0*Alg.e 0) 0 rfl)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private theorem conjugateOfLimit {f : Nat → Num.C} {v : Num.C}
+    (h : Num.C.SequenceLimit f v) :
+    Num.C.SequenceLimit (fun n => Num.C.conj (f n)) (Num.C.conj v) := by
+  have sign (x : R) : R.eq (R.mul (R.neg R.one) x) (R.neg x) :=
+    Alg.proveR [x] ((-1)*Alg.e 0) (-Alg.e 0) rfl
+  exact ⟨h.1, (h.2.const_mul (R.neg R.one)).congr (fun n => sign (f n).im) (sign v.im)⟩
+
+private theorem conjugateSub (a b : Num.C) :
+    Num.C.conj (a -ᶜ b) ≃ᶜ Num.C.conj a -ᶜ Num.C.conj b :=
+  ⟨R.eq_refl _, Alg.proveR [a.im,b.im] (-(Alg.e 0-Alg.e 1)) (-Alg.e 0- -Alg.e 1) rfl⟩
+
+/-- Exact integer-base powers respect complex conjugation. -/
+theorem dirichletWeight_conj (s : Num.C) (n : Nat) :
+    Num.C.conj (dirichletWeight s n) ≃ᶜ dirichletWeight (Num.C.conj s) n := by
+  let L := Num.C.ofR (logNatSucc n)
+  let a := Num.C.neg s
+  have cn : Num.C.conj a ≃ᶜ Num.C.neg (Num.C.conj s) := Num.C.eq_refl _
+  exact Num.C.eq_trans (Num.C.eq_symm (complexExp_conj (a *ᶜ L)))
+    (complexExp_congr (Num.C.eq_trans (FiniteSpectral.conj_mul a L)
+      (Num.C.mul_congr cn (FiniteSpectral.conj_real (logNatSucc n)))))
+
+private theorem etaPair_conj (s : Num.C) (n : Nat) :
+    Num.C.conj (etaPair s n) ≃ᶜ etaPair (Num.C.conj s) n :=
+  Num.C.eq_trans (conjugateSub _ _) (Num.C.add_congr (dirichletWeight_conj s _)
+    (Num.C.neg_congr (dirichletWeight_conj s _)))
+
+/-- Schwarz reflection for the exact alternating series on Re(s) > 0. -/
+theorem zetaEta_conj (s : Num.C) (hs : R.Pos s.re) :
+    Num.C.conj (zetaEta s hs) ≃ᶜ zetaEta (Num.C.conj s) hs :=
+  Num.C.SequenceLimit.unique
+    ((conjugateOfLimit (zetaEta_series s hs)).congr (fun n => Num.C.eq_trans
+      (FiniteSpectral.conj_sum (etaPair s) n)
+      (CyclicModes.sum_congr n (fun i _ => etaPair_conj s i))) (Num.C.eq_refl _))
+    (zetaEta_series (Num.C.conj s) hs)
+
+private theorem conjOneMinusDouble (w : Num.C) :
+    Num.C.conj (Num.C.one -ᶜ (w +ᶜ w)) ≃ᶜ
+      Num.C.one -ᶜ (Num.C.conj w +ᶜ Num.C.conj w) :=
+  ⟨R.eq_refl _, Alg.proveR [w.im] (-(0-(Alg.e 0+Alg.e 0)))
+    (0-(-Alg.e 0+-Alg.e 0)) rfl⟩
+
+private theorem etaFactor_conj (s : Num.C) :
+    Num.C.conj (etaFactor s) ≃ᶜ etaFactor (Num.C.conj s) := by
+  let w := dirichletWeight s 1
+  let z := dirichletWeight (Num.C.conj s) 1
+  have h : Num.C.conj w ≃ᶜ z := dirichletWeight_conj s 1
+  have output : Num.C.conj (Num.C.one -ᶜ (w +ᶜ w)) ≃ᶜ Num.C.one -ᶜ (z +ᶜ z) :=
+    Num.C.eq_trans (conjOneMinusDouble w) (Num.C.add_congr (Num.C.eq_refl _)
+      (Num.C.neg_congr (Num.C.add_congr h h)))
+  exact output
+
+private theorem conjugateInverse (x y : Num.C) (hx : Num.C.Apart x) (hy : Num.C.Apart y)
+    (e : Num.C.conj x ≃ᶜ y) :
+    Num.C.conj (Num.C.recip x hx) ≃ᶜ Num.C.recip y hy := by
+  let u := Num.C.conj (Num.C.recip x hx)
+  let v := Num.C.recip y hy
+  have first : y *ᶜ u ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_symm e) (Num.C.eq_refl _))
+      (Num.C.eq_trans (Num.C.eq_symm (FiniteSpectral.conj_mul _ _))
+        (Num.C.eq_trans (FiniteSpectral.conj_congr (Num.C.mul_recip x hx))
+          (FiniteSpectral.conj_real R.one)))
+  have next : v *ᶜ y ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.mul_recip y hy)
+  exact Num.C.eq_trans (Alg.proveComplex [u] (Alg.e 0) (1*Alg.e 0) rfl)
+    (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_symm next) (Num.C.eq_refl _))
+      (Num.C.eq_trans (Num.C.mul_assoc _ _ _) (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) first)
+        (Num.C.mul_one _))))
+
+/-- Schwarz reflection holds for the exact quotient on the open
+    critical strip. -/
+theorem zetaCriticalStrip_conj (s : Num.C) (h₀ : R.Pos s.re)
+    (h₁ : R.Pos (R.sub R.one s.re)) :
+    Num.C.conj (zetaCriticalStrip s h₀ h₁) ≃ᶜ zetaCriticalStrip (Num.C.conj s) h₀ h₁ :=
+  Num.C.eq_trans (FiniteSpectral.conj_mul _ _)
+    (Num.C.mul_congr (zetaEta_conj s h₀)
+      (conjugateInverse _ _ (etaFactor_apart_strip s h₁)
+        (etaFactor_apart_strip (Num.C.conj s) h₁) (etaFactor_conj s)))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem dirichletWeight_real (x : R) (n : Nat) :
+    dirichletWeight (Num.C.ofR x) n
+      ≃ᶜ Num.C.ofR (expReal (R.neg (x *ᵣ logNatSucc n))) := by
+  let L := logNatSucc n
+  let v := R.neg (x *ᵣ L)
+  have e : Num.C.mul (Num.C.neg (Num.C.ofR x)) (Num.C.ofR L) ≃ᶜ Num.C.ofR v :=
+    ⟨Alg.proveR [x,L] ((-Alg.e 0)*Alg.e 1-(-0)*0) (-(Alg.e 0*Alg.e 1)) rfl,
+      Alg.proveR [x,L] ((-Alg.e 0)*0+(-0)*Alg.e 1) 0 rfl⟩
+  exact Num.C.eq_trans (complexExp_congr e) ⟨R.eq_refl _, complexExp_ofR_real v⟩
+
+private theorem realEtaPair_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
+    R.le R.zero (etaPair (Num.C.ofR x) n).re := by
+  let m := n+n
+  let a := R.neg (x *ᵣ logNatSucc m)
+  let b := R.neg (x *ᵣ logNatSucc (m+1))
+  have order : R.le b a :=
+    R.neg_le_neg (R.mul_le_mul_left hx (logNatSucc_mono (Nat.le_succ m)))
+  have bounded : R.le (expReal b) (expReal a) := complexExp_ofR_mono order
+  exact R.le_congr (R.eq_refl _) (R.eq_symm (R.add_congr (dirichletWeight_real x m).1
+    (R.neg_congr (dirichletWeight_real x (m+1)).1))) ((R.le_iff_sub_nonneg _ _).mp bounded)
+
+private def realEtaPair_firstPositive (x : R) (hx : R.Pos x) :
+    R.Pos (etaPair (Num.C.ofR x) 0).re := by
+  let a := R.neg (x *ᵣ logNatSucc 0)
+  let b := R.neg (x *ᵣ logNatSucc 1)
+  have arg : R.eq a R.zero :=
+    R.eq_trans (R.neg_congr (R.mul_congr (R.eq_refl _) logNatSucc_zero))
+      (Alg.proveR [x] (-(Alg.e 0*0)) 0 rfl)
+  have first : R.eq (dirichletWeight (Num.C.ofR x) 0).re R.one :=
+    R.eq_trans (dirichletWeight_real x 0).1 (R.eq_trans (expReal_congr arg) complexExp_zero.1)
+  have result : R.eq (etaPair (Num.C.ofR x) 0).re (R.one -ᵣ expReal b) :=
+    R.add_congr first (R.neg_congr (dirichletWeight_real x 1).1)
+  exact (expReal_neg_gap (hx.mul logTwoPositive)).of_le (R.le_of_eq (R.eq_symm result))
+
+/-- The real alternating-series value is positive on the positive real axis. -/
+def realZetaEta_positive (x : R) (hx : R.Pos x) :
+    R.Pos (zetaEta (Num.C.ofR x) hx).re := by
+  let f := etaPair (Num.C.ofR x)
+  have lower (n : Nat) : R.le (f 0).re (CyclicModes.sum f (n+1)).re := by
+    induction n with
+    | zero => exact R.le_of_eq (R.eq_symm (Alg.zero_add Alg.RR (f 0).re))
+    | succ n ih =>
+      exact R.le_congr (R.add_zero _) (R.eq_refl _)
+        (R.add_le_add ih (realEtaPair_nonneg x hx.nonneg (n+1)))
+  have lim := ((zetaEta_series (Num.C.ofR x) hx).reindex (fun n => n+1)
+    (fun n => Nat.le_succ n)).1
+  exact (realEtaPair_firstPositive x hx).of_le (lim.upper_of_le lower)
+
+/-- The exact quotient has no zero at a real argument strictly between zero and one. -/
+theorem zetaCriticalStrip_no_real_zero (x : R) (hx : R.Pos x) (h₁ : R.Pos (R.one -ᵣ x)) :
+    ¬ (zetaCriticalStrip (Num.C.ofR x) hx h₁ ≃ᶜ Num.C.zero) :=
+  fun h => (realZetaEta_positive x hx).ne_zero ((zetaCriticalStrip_zero_iff (Num.C.ofR x) hx h₁).mp h).1
+
+end UEF.Riemann
+
 section AxiomAudit
 
 open Lean Elab Command

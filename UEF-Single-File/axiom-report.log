@@ -9210,6 +9210,9 @@ theorem UEF.Reals.sampledVK_change :
   ∀ (x y g : UEF.Bridges.ChannelVector),
     (∀ (i : Fin 7), (y i).eq ((x i).add (g i))) →
       ((UEF.Reals.sampledVK y).sub (UEF.Reals.sampledVK x)).eq (UEF.Reals.sampledWork x g)
+'UEF.Riemann.adjacentNaturalLog_abs_le' does not depend on any axioms
+theorem UEF.Riemann.adjacentNaturalLog_abs_le :
+  ∀ (n : Nat), (UEF.Riemann.adjacentNaturalLog n).abs.le ((UEF.Riemann.natReal 2).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n)))
 'UEF.Riemann.adjacentNaturalLog_lower' does not depend on any axioms
 theorem UEF.Riemann.adjacentNaturalLog_lower :
   ∀ (k : Nat), (UEF.Num.R.ofQ (UEF.Num.Q.inv (k + 1))).le (UEF.Riemann.adjacentNaturalLog k)
@@ -9288,6 +9291,16 @@ theorem UEF.Riemann.complexRemoveMultiples :
         ((UEF.Num.C.one.sub (UEF.Riemann.dirichletWeight s (p - 1))).mul
               (UEF.Riemann.complexMaskedDirichlet s hs mask)).eq
           (UEF.Riemann.complexMaskedDirichlet s hs (UEF.Riemann.otherMask mask p))
+'UEF.Riemann.dirichletWeight_adjacent_bound' does not depend on any axioms
+theorem UEF.Riemann.dirichletWeight_adjacent_bound :
+  ∀ (s : UEF.Num.C) (n : Nat),
+    2 * (2 * UEF.Riemann.complexSize s) ≤ n →
+      ((UEF.Riemann.dirichletWeight s n).sub (UEF.Riemann.dirichletWeight s (n + 1))).coordinateNorm.le
+        (((UEF.Riemann.natReal 4).mul (UEF.Riemann.sizeAsReal s)).mul
+          ((UEF.Num.R.ofQ (UEF.Num.Q.inv n)).mul (UEF.Riemann.dirichletWeight s n).coordinateNorm))
+'UEF.Riemann.dirichletWeight_conj' does not depend on any axioms
+theorem UEF.Riemann.dirichletWeight_conj :
+  ∀ (s : UEF.Num.C) (n : Nat), (UEF.Riemann.dirichletWeight s n).conj.eq (UEF.Riemann.dirichletWeight s.conj n)
 'UEF.Riemann.dirichletWeight_dyadic_coordinate_bound' does not depend on any axioms
 theorem UEF.Riemann.dirichletWeight_dyadic_coordinate_bound :
   ∀ (s : UEF.Num.C),
@@ -9340,6 +9353,17 @@ theorem UEF.Riemann.dyadic_tail_mass :
 theorem UEF.Riemann.equal_squared_distances_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (s : K),
     (s - 1) * (c.apply s - 1) = s * c.apply s ↔ UEF.realPart c s = 1 / 2
+'UEF.Riemann.etaPair_half_plane' does not depend on any axioms
+theorem UEF.Riemann.etaPair_half_plane :
+  ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos),
+    UEF.Num.C.SequenceLimit (UEF.CyclicModes.sum (UEF.Riemann.etaPair s))
+      ((UEF.Num.C.one.sub (UEF.Riemann.etaMultiplier s)).mul (UEF.Riemann.zetaDirichlet s hs))
+'UEF.Riemann.etaPair_partial' does not depend on any axioms
+theorem UEF.Riemann.etaPair_partial :
+  ∀ (s : UEF.Num.C) (n : Nat),
+    ((UEF.CyclicModes.sum (UEF.Riemann.etaPair s) n).add
+          ((UEF.Riemann.etaMultiplier s).mul (UEF.CyclicModes.sum (UEF.Riemann.dirichletWeight s) n))).eq
+      (UEF.CyclicModes.sum (UEF.Riemann.dirichletWeight s) (n + n))
 'UEF.Riemann.euler_factor_geometric_series' does not depend on any axioms
 theorem UEF.Riemann.euler_factor_geometric_series :
   ∀ (z : UEF.Num.C) (gap : (UEF.Num.R.one.sub z.normSq).Pos),
@@ -9641,6 +9665,18 @@ theorem UEF.Riemann.unitarity_magnitude :
 theorem UEF.Riemann.universal_critical_line_iff :
   ∀ {K : Type} [inst : Grind.Field K] [Grind.IsCharP K 0] (c : UEF.Conjugation K) (ξ : K → K),
     UEF.ZetaZerosOnCriticalLine c ξ ↔ ξ 0 ≠ 0 ∧ UEF.K7LockOnTheZeros c ξ
+'UEF.Riemann.zetaCriticalStrip_conj' does not depend on any axioms
+theorem UEF.Riemann.zetaCriticalStrip_conj :
+  ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (UEF.Num.R.one.sub s.re).Pos),
+    (UEF.Riemann.zetaCriticalStrip s h₀ h₁).conj.eq (UEF.Riemann.zetaCriticalStrip s.conj h₀ h₁)
+'UEF.Riemann.zetaCriticalStrip_no_real_zero' does not depend on any axioms
+theorem UEF.Riemann.zetaCriticalStrip_no_real_zero :
+  ∀ (x : UEF.Num.R) (hx : x.Pos) (h₁ : (UEF.Num.R.one.sub x).Pos),
+    ¬(UEF.Riemann.zetaCriticalStrip (UEF.Num.C.ofR x) hx h₁).eq UEF.Num.C.zero
+'UEF.Riemann.zetaCriticalStrip_zero_iff' does not depend on any axioms
+theorem UEF.Riemann.zetaCriticalStrip_zero_iff :
+  ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (UEF.Num.R.one.sub s.re).Pos),
+    (UEF.Riemann.zetaCriticalStrip s h₀ h₁).eq UEF.Num.C.zero ↔ (UEF.Riemann.zetaEta s h₀).eq UEF.Num.C.zero
 'UEF.Riemann.zetaDirichlet_eulerProduct' does not depend on any axioms
 theorem UEF.Riemann.zetaDirichlet_eulerProduct :
   ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos),
@@ -9663,6 +9699,22 @@ theorem UEF.Riemann.zetaDirichlet_tail :
               (UEF.Riemann.dyadicSeriesCut (UEF.Riemann.dyadicRate s) (UEF.Riemann.dyadicRate_gap s hs) m + j))
           n).le
       (UEF.Num.R.ofQ (UEF.Num.Q.inv m))
+'UEF.Riemann.zetaEta_conj' does not depend on any axioms
+theorem UEF.Riemann.zetaEta_conj :
+  ∀ (s : UEF.Num.C) (hs : s.re.Pos), (UEF.Riemann.zetaEta s hs).conj.eq (UEF.Riemann.zetaEta s.conj hs)
+'UEF.Riemann.zetaEta_overlap' does not depend on any axioms
+theorem UEF.Riemann.zetaEta_overlap :
+  ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (s.re.sub UEF.Num.R.one).Pos),
+    (UEF.Riemann.zetaEta s h₀).eq
+      ((UEF.Num.C.one.sub (UEF.Riemann.etaMultiplier s)).mul (UEF.Riemann.zetaDirichlet s h₁))
+'UEF.Riemann.zetaEta_series' does not depend on any axioms
+theorem UEF.Riemann.zetaEta_series :
+  ∀ (s : UEF.Num.C) (hs : s.re.Pos),
+    UEF.Num.C.SequenceLimit (UEF.CyclicModes.sum (UEF.Riemann.etaPair s)) (UEF.Riemann.zetaEta s hs)
+'UEF.Riemann.zetaFromEta_dirichlet' does not depend on any axioms
+theorem UEF.Riemann.zetaFromEta_dirichlet :
+  ∀ (s : UEF.Num.C) (h₀ : s.re.Pos) (h₁ : (s.re.sub UEF.Num.R.one).Pos),
+    (UEF.Riemann.zetaFromEta s h₀ (UEF.Riemann.etaFactor_apart_right s h₁)).eq (UEF.Riemann.zetaDirichlet s h₁)
 'UEF.Roots.A2_event_sequence' does not depend on any axioms
 theorem UEF.Roots.A2_event_sequence :
   ∀ (encoded : Nat → UEF.Roots.TwoLevelState),
@@ -11982,6 +12034,10 @@ theorem _private.UEF.0.UEF.Riemann.adjacent_factor_inverse :
 '_private.UEF.0.UEF.Riemann.adjacent_trace_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.adjacent_trace_bound :
   ∀ (k : Nat), (UEF.Num.C.ofQ (UEF.Num.Q.inv (k + 1))).normSq.le (UEF.Riemann.traceHalf.mul UEF.Riemann.traceHalf)
+'_private.UEF.0.UEF.Riemann.allAfter_add_start' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.allAfter_add_start :
+  ∀ (P : Nat → Prop) (start cutoff : Nat),
+    (∀ (k : Nat), cutoff ≤ k → P (start + k)) → ∀ (n : Nat), start + cutoff ≤ n → P n
 '_private.UEF.0.UEF.Riemann.bool_mask_partition' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.bool_mask_partition :
   ∀ (a b : Bool) (z : UEF.Num.C),
@@ -11997,6 +12053,11 @@ theorem _private.UEF.0.UEF.Riemann.boundedCoordinateLimitsAtOne :
 '_private.UEF.0.UEF.Riemann.commonCut_swap' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.commonCut_swap :
   ∀ (x y : UEF.Num.C) (n : Nat), UEF.Riemann.commonExponentialCut x y n = UEF.Riemann.commonExponentialCut y x n
+'_private.UEF.0.UEF.Riemann.complexExp_increment_from_one' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.complexExp_increment_from_one :
+  ∀ (w : UEF.Num.C),
+    w.coordinateNorm.le UEF.Riemann.traceHalf →
+      ((UEF.Riemann.complexExp w).sub UEF.Num.C.one).coordinateNorm.le ((UEF.Riemann.natReal 2).mul w.coordinateNorm)
 '_private.UEF.0.UEF.Riemann.complexExp_limit_at_zero' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.complexExp_limit_at_zero :
   ∀ {f : Nat → UEF.Num.C},
@@ -12062,12 +12123,28 @@ theorem _private.UEF.0.UEF.Riemann.complex_partition_prefix :
 '_private.UEF.0.UEF.Riemann.complex_size_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.complex_size_bound :
   ∀ (z : UEF.Num.C), z.normSq.le ((UEF.Riemann.sizeAsReal z).mul (UEF.Riemann.sizeAsReal z))
+'_private.UEF.0.UEF.Riemann.conjOneMinusDouble' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.conjOneMinusDouble :
+  ∀ (w : UEF.Num.C), (UEF.Num.C.one.sub (w.add w)).conj.eq (UEF.Num.C.one.sub (w.conj.add w.conj))
+'_private.UEF.0.UEF.Riemann.conjugateInverse' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.conjugateInverse :
+  ∀ (x y : UEF.Num.C) (hx : x.Apart) (hy : y.Apart), x.conj.eq y → (x.recip hx).conj.eq (y.recip hy)
+'_private.UEF.0.UEF.Riemann.conjugateOfLimit' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.conjugateOfLimit :
+  ∀ {f : Nat → UEF.Num.C} {v : UEF.Num.C},
+    UEF.Num.C.SequenceLimit f v → UEF.Num.C.SequenceLimit (fun n => (f n).conj) v.conj
+'_private.UEF.0.UEF.Riemann.conjugateSub' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.conjugateSub :
+  ∀ (a b : UEF.Num.C), (a.sub b).conj.eq (a.conj.sub b.conj)
 '_private.UEF.0.UEF.Riemann.conjugate_exponentialTerm' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.conjugate_exponentialTerm :
   ∀ (z : UEF.Num.C) (n : Nat), (UEF.Riemann.exponentialTerm z n).conj.eq (UEF.Riemann.exponentialTerm z.conj n)
 '_private.UEF.0.UEF.Riemann.conjugate_power' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.conjugate_power :
   ∀ (z : UEF.Num.C) (n : Nat), (UEF.CyclicModes.power z n).conj.eq (UEF.CyclicModes.power z.conj n)
+'_private.UEF.0.UEF.Riemann.coordinateNorm_complexSize' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.coordinateNorm_complexSize :
+  ∀ (s : UEF.Num.C), s.coordinateNorm.le (UEF.Riemann.sizeAsReal s)
 '_private.UEF.0.UEF.Riemann.coordinateNorm_neg_eq' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.coordinateNorm_neg_eq :
   ∀ (x : UEF.Num.C), x.neg.coordinateNorm.eq x.coordinateNorm
@@ -12096,6 +12173,11 @@ theorem _private.UEF.0.UEF.Riemann.dirichletWeight_dyadic_bound :
     2 ^ k ≤ n + 1 →
       (UEF.Riemann.dirichletWeight s n).coordinateNorm.le
         (((UEF.Riemann.natReal 2).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n))).mul ((UEF.Riemann.dyadicRate s).pow k))
+'_private.UEF.0.UEF.Riemann.dirichletWeight_even_base' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.dirichletWeight_even_base :
+  ∀ (s : UEF.Num.C) (n : Nat),
+    (UEF.Riemann.dirichletWeight s (n + n + 1)).eq
+      ((UEF.Riemann.dirichletWeight s 1).mul (UEF.Riemann.dirichletWeight s n))
 '_private.UEF.0.UEF.Riemann.dirichletWeight_product_at' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.dirichletWeight_product_at :
   ∀ (s : UEF.Num.C) (p k j : Nat),
@@ -12103,6 +12185,21 @@ theorem _private.UEF.0.UEF.Riemann.dirichletWeight_product_at :
       j + 1 = p * (k + 1) →
         (UEF.Riemann.dirichletWeight s j).eq
           ((UEF.Riemann.dirichletWeight s (p - 1)).mul (UEF.Riemann.dirichletWeight s k))
+'_private.UEF.0.UEF.Riemann.dirichletWeight_real' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.dirichletWeight_real :
+  ∀ (x : UEF.Num.R) (n : Nat),
+    (UEF.Riemann.dirichletWeight (UEF.Num.C.ofR x) n).eq
+      (UEF.Num.C.ofR (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc n)).neg))
+'_private.UEF.0.UEF.Riemann.dirichletWeight_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.dirichletWeight_shift :
+  ∀ (s : UEF.Num.C) (n : Nat),
+    (UEF.Riemann.dirichletWeight (s.add UEF.Num.C.one) n).eq
+      ((UEF.Riemann.dirichletWeight s n).mul (UEF.Num.C.ofQ (UEF.Num.Q.inv n)))
+'_private.UEF.0.UEF.Riemann.doubledShiftExponent' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.doubledShiftExponent :
+  ∀ (x L : UEF.Num.R),
+    (((x.sub UEF.Num.R.one).add (x.sub UEF.Num.R.one)).neg.mul L).eq
+      (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub x)).mul L)
 '_private.UEF.0.UEF.Riemann.dyadicIndex_ge_index' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.dyadicIndex_ge_index :
   ∀ (k : Nat), k ≤ UEF.Riemann.dyadicIndex k
@@ -12187,6 +12284,27 @@ theorem _private.UEF.0.UEF.Riemann.dyadic_tail_error :
           ∀ (m n : Nat),
             (UEF.Riemann.normMass (fun j => a (UEF.Riemann.dyadicSeriesCut q gap m + j)) n).le
               (UEF.Num.R.ofQ (UEF.Num.Q.inv m))
+'_private.UEF.0.UEF.Riemann.etaFactor_conj' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaFactor_conj :
+  ∀ (s : UEF.Num.C), (UEF.Riemann.etaFactor s).conj.eq (UEF.Riemann.etaFactor s.conj)
+'_private.UEF.0.UEF.Riemann.etaMultiplier_normSq' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaMultiplier_normSq :
+  ∀ (s : UEF.Num.C),
+    (UEF.Riemann.etaMultiplier s).normSq.eq
+      (UEF.Riemann.expReal (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub s.re)).mul (UEF.Riemann.logNatSucc 1)))
+'_private.UEF.0.UEF.Riemann.etaMultiplier_shift' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaMultiplier_shift :
+  ∀ (s : UEF.Num.C), (UEF.Riemann.etaMultiplier s).eq (UEF.Riemann.dirichletWeight (s.sub UEF.Num.C.one) 1)
+'_private.UEF.0.UEF.Riemann.etaPair_conj' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaPair_conj :
+  ∀ (s : UEF.Num.C) (n : Nat), (UEF.Riemann.etaPair s n).conj.eq (UEF.Riemann.etaPair s.conj n)
+'_private.UEF.0.UEF.Riemann.etaScaledTail_bound' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaScaledTail_bound :
+  ∀ (s : UEF.Num.C) (hs : s.re.Pos) (n k : Nat),
+    2 ^ k ≤ n + 1 →
+      have q := UEF.Riemann.dyadicRate (s.add UEF.Num.C.one);
+      (UEF.Riemann.etaScaledTail s n).coordinateNorm.le
+        (((UEF.Riemann.natReal 2).mul (UEF.Num.R.ofQ (UEF.Num.Q.inv n))).mul (q.pow k))
 '_private.UEF.0.UEF.Riemann.eulerGridIndex_exact' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.eulerGridIndex_exact :
   ∀ {j k : Nat}, j ≤ k → UEF.Riemann.eulerGridIndex j k = j
@@ -12477,6 +12595,9 @@ theorem _private.UEF.0.UEF.Riemann.maskedDirichletTerm_norm_le :
 theorem _private.UEF.0.UEF.Riemann.mass_of_bounded_block :
   ∀ (f : Nat → UEF.Num.C) (n : Nat) (B : UEF.Num.R),
     (∀ (j : Nat), j < n → (f j).coordinateNorm.le B) → (UEF.Riemann.normMass f n).le ((UEF.Riemann.natReal n).mul B)
+'_private.UEF.0.UEF.Riemann.negCoordinateNorm' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.negCoordinateNorm :
+  ∀ (s : UEF.Num.C), s.neg.coordinateNorm.eq s.coordinateNorm
 '_private.UEF.0.UEF.Riemann.negTracePrefix_succ' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.negTracePrefix_succ :
   ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos) (k : Nat),
@@ -12504,6 +12625,9 @@ theorem _private.UEF.0.UEF.Riemann.normSq_power_le_half_power :
 '_private.UEF.0.UEF.Riemann.norm_mul' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.norm_mul :
   ∀ (x y : UEF.Num.C), (x.mul y).normSq.eq (x.normSq.mul y.normSq)
+'_private.UEF.0.UEF.Riemann.norm_mul_positiveReal' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.norm_mul_positiveReal :
+  ∀ (z : UEF.Num.C) (r : UEF.Num.R) (hr : r.Pos), (z.mul (UEF.Num.C.ofR r)).coordinateNorm.eq (z.coordinateNorm.mul r)
 '_private.UEF.0.UEF.Riemann.norm_sub_one' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.norm_sub_one :
   ∀ (s : UEF.Num.C), ((s.sub UEF.Num.C.one).normSq.sub s.normSq).eq (UEF.Num.R.one.sub (s.re.add s.re))
@@ -12577,6 +12701,12 @@ theorem _private.UEF.0.UEF.Riemann.radius_sum_bound :
 '_private.UEF.0.UEF.Riemann.re_square_le_normSq' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.re_square_le_normSq :
   ∀ (z : UEF.Num.C), (z.re.mul z.re).le z.normSq
+'_private.UEF.0.UEF.Riemann.realCoordinateNorm' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realCoordinateNorm :
+  ∀ (x : UEF.Num.R), (UEF.Num.C.ofR x).coordinateNorm.eq x.abs
+'_private.UEF.0.UEF.Riemann.realEtaPair_nonneg' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realEtaPair_nonneg :
+  ∀ (x : UEF.Num.R), UEF.Num.R.zero.le x → ∀ (n : Nat), UEF.Num.R.zero.le (UEF.Riemann.etaPair (UEF.Num.C.ofR x) n).re
 '_private.UEF.0.UEF.Riemann.real_power_nonneg' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.real_power_nonneg :
   ∀ (x : UEF.Num.R), UEF.Num.R.zero.le x → ∀ (n : Nat), UEF.Num.R.zero.le (x.pow n)
@@ -12604,6 +12734,10 @@ theorem _private.UEF.0.UEF.Riemann.reciprocal_majorant :
 '_private.UEF.0.UEF.Riemann.reciprocal_tends_zero' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.reciprocal_tends_zero :
   UEF.Num.R.TendsTo (fun m => UEF.Num.R.ofQ (UEF.Num.Q.inv m)) UEF.Num.R.zero
+'_private.UEF.0.UEF.Riemann.removeInitialCut' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.removeInitialCut :
+  ∀ {f : Nat → UEF.Num.C} {a : UEF.Num.C} (start : Nat),
+    UEF.Num.C.SequenceLimit (fun n => f (start + n)) a → UEF.Num.C.SequenceLimit f a
 '_private.UEF.0.UEF.Riemann.residual_step_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.residual_step_bound :
   ∀ (x y : UEF.Num.C),
@@ -12623,6 +12757,16 @@ theorem _private.UEF.0.UEF.Riemann.residual_sum_bound :
           (UEF.FiniteSpectral.sumReal
                 (fun j => UEF.Riemann.weightedNorm (UEF.Riemann.powerDifferenceResidual x y (j + 1)) j) n).le
             (UEF.Num.R.ofQ (UEF.Num.Q.over 16 0))
+'_private.UEF.0.UEF.Riemann.restoreEtaTail' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.restoreEtaTail :
+  ∀ (s : UEF.Num.C) (n : Nat),
+    ((UEF.Num.C.ofQ (UEF.Num.Q.over (UEF.Riemann.etaScaleIndex s + 1) 0)).mul (UEF.Riemann.etaScaledTail s n)).eq
+      (UEF.Riemann.etaPair s (UEF.Riemann.etaStart s + n))
+'_private.UEF.0.UEF.Riemann.reversedEtaExponent' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.reversedEtaExponent :
+  ∀ (x L : UEF.Num.R),
+    (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub x)).mul L).eq
+      (((UEF.Riemann.natReal 2).mul (x.sub UEF.Num.R.one)).mul L).neg
 '_private.UEF.0.UEF.Riemann.scaledPrimeTraceAt_dyadic_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.scaledPrimeTraceAt_dyadic_bound :
   ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos) (n k : Nat),
@@ -14820,6 +14964,20 @@ theorem UEF.Riemann.complexExp._proof_2 :
       ((UEF.CyclicModes.sum (UEF.Riemann.exponentialTerm z) n).im.sub
               (UEF.CyclicModes.sum (UEF.Riemann.exponentialTerm z) (UEF.Riemann.exponentialCut z m)).im).abs.le
         (UEF.Num.R.ofQ (UEF.Num.Q.inv m))
+'UEF.Riemann.etaFactor_apart_strip._proof_1' does not depend on any axioms
+theorem UEF.Riemann.etaFactor_apart_strip._proof_1 :
+  ∀ (s : UEF.Num.C),
+    ((UEF.Riemann.expReal (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub s.re)).mul (UEF.Riemann.logNatSucc 1))).add
+          UEF.Num.R.one.neg).eq
+      ((UEF.Riemann.etaMultiplier s).normSq.add UEF.Num.R.one.neg)
+'UEF.Riemann.etaFactor_apart_strip._proof_2' does not depend on any axioms
+theorem UEF.Riemann.etaFactor_apart_strip._proof_2 :
+  ∀ (s : UEF.Num.C) (xp : (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub s.re)).mul (UEF.Riemann.logNatSucc 1)).Pos),
+    ((UEF.Riemann.expReal (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub s.re)).mul (UEF.Riemann.logNatSucc 1))).sub
+            UEF.Num.R.one).eq
+        ((UEF.Riemann.etaMultiplier s).normSq.sub UEF.Num.R.one) →
+      (((UEF.Riemann.natReal 2).mul (UEF.Num.R.one.sub s.re)).mul (UEF.Riemann.logNatSucc 1)).le
+        ((UEF.Riemann.etaMultiplier s).normSq.sub UEF.Num.R.one)
 'UEF.Riemann.expReal_neg_gap._proof_1' does not depend on any axioms
 theorem UEF.Riemann.expReal_neg_gap._proof_1 :
   ∀ {x : UEF.Num.R}, (UEF.Riemann.expReal x).le (UEF.Num.R.ofQ (UEF.Num.Q.over ((UEF.Riemann.expReal x).kbound + 1) 0))
@@ -14900,6 +15058,25 @@ theorem UEF.Riemann.geometric_denominator_apart._proof_2 :
 theorem UEF.Riemann.primeTraceAt._proof_1 :
   ∀ (s : UEF.Num.C) (hs : (s.re.sub UEF.Num.R.one).Pos) (n : Nat) (h : UEF.IntegralPlane.Prime (n + 1)),
     UEF.Riemann.traceDisk (UEF.Riemann.primeWeight s ⟨n + 1, h⟩)
+'UEF.Riemann.realZetaEta_positive._proof_1' does not depend on any axioms
+theorem UEF.Riemann.realZetaEta_positive._proof_1 :
+  ∀ (x : UEF.Num.R) (hx : x.Pos) (n : Nat),
+    (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re.le
+      (UEF.CyclicModes.sum (UEF.Riemann.etaPair (UEF.Num.C.ofR x)) (n + 1)).re
+'UEF.Riemann.realZetaEta_positive._proof_2' does not depend on any axioms
+theorem UEF.Riemann.realZetaEta_positive._proof_2 :
+  ∀ (x : UEF.Num.R) (hx : x.Pos),
+    UEF.Num.R.TendsTo (fun n => (UEF.CyclicModes.sum (UEF.Riemann.etaPair (UEF.Num.C.ofR x)) (n + 1)).re)
+      (UEF.Riemann.zetaEta (UEF.Num.C.ofR x) hx).re
+'UEF.Riemann.realZetaEta_positive._proof_3' does not depend on any axioms
+theorem UEF.Riemann.realZetaEta_positive._proof_3 :
+  ∀ (x : UEF.Num.R) (hx : x.Pos),
+    (∀ (n : Nat),
+        (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re.le
+          (UEF.CyclicModes.sum (UEF.Riemann.etaPair (UEF.Num.C.ofR x)) (n + 1)).re) →
+      UEF.Num.R.TendsTo (fun n => ((fun n => UEF.CyclicModes.sum (UEF.Riemann.etaPair (UEF.Num.C.ofR x)) (n + 1)) n).re)
+          (UEF.Riemann.zetaEta (UEF.Num.C.ofR x) hx).re →
+        (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re.le (UEF.Riemann.zetaEta (UEF.Num.C.ofR x) hx).re
 'UEF.Roots.MLTest.executable' does not depend on any axioms
 theorem UEF.Roots.MLTest.executable :
   ∀ (self : UEF.Roots.MLTest), UEF.Programs.Computable fun p => self.enumeration p.fst p.snd
@@ -15973,6 +16150,97 @@ theorem _private.UEF.0.UEF.Num.Z.magnitude_mul_neg_right :
 '_private.UEF.0.UEF.Num.Z.reverse_difference_cancel' does not depend on any axioms
 theorem _private.UEF.0.UEF.Num.Z.reverse_difference_cancel :
   ∀ (a b : Nat), b - (a + b) = 0
+'_private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_1 :
+  (UEF.Num.R.ofQ (UEF.Num.Q.inv 0)).le (UEF.Num.R.ofQ (UEF.Num.Q.over 2 0))
+'_private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_2 :
+  ∀ (s : UEF.Num.C),
+    (UEF.Riemann.etaMultiplier s).normSq.eq
+      (UEF.Riemann.expReal (((UEF.Riemann.natReal 2).mul (s.re.sub UEF.Num.R.one)).mul (UEF.Riemann.logNatSucc 1)).neg)
+'_private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaFactor_apart_right._proof_3 :
+  ∀ (s : UEF.Num.C),
+    (UEF.Riemann.etaMultiplier s).normSq.eq
+        (UEF.Riemann.expReal
+          (((UEF.Riemann.natReal 2).mul (s.re.sub UEF.Num.R.one)).mul (UEF.Riemann.logNatSucc 1)).neg) →
+      (UEF.Num.R.one.sub
+            (UEF.Riemann.expReal
+              (((UEF.Riemann.natReal 2).mul (s.re.sub UEF.Num.R.one)).mul (UEF.Riemann.logNatSucc 1)).neg)).le
+        (UEF.Num.R.one.sub (UEF.Riemann.etaMultiplier s).normSq)
+'_private.UEF.0.UEF.Riemann.etaShiftPos._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.etaShiftPos._proof_1 :
+  ∀ (s : UEF.Num.C), s.re.le ((s.add UEF.Num.C.one).re.sub UEF.Num.R.one)
+'_private.UEF.0.UEF.Riemann.logTwoPositive._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.logTwoPositive._proof_1 :
+  UEF.Riemann.traceHalf.le (UEF.Riemann.logNatSucc (0 + 1))
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_1 :
+  ∀ (z : UEF.Num.C),
+    (UEF.Num.Alg.ev UEF.Num.Alg.RR [z.re, z.im]
+          ((1 - UEF.Num.Alg.e 0) * (UEF.Num.Alg.e 0 + 1) - (0 - UEF.Num.Alg.e 1) * (-UEF.Num.Alg.e 1 + 0))).eq
+      (UEF.Num.Alg.ev UEF.Num.Alg.RR [z.re, z.im]
+        (-(UEF.Num.Alg.e 0 * UEF.Num.Alg.e 0 + UEF.Num.Alg.e 1 * UEF.Num.Alg.e 1 - 1)))
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_2 :
+  ∀ (z : UEF.Num.C),
+    ((UEF.Num.C.one.sub z).mul (z.conj.add UEF.Num.C.one)).re.eq (z.normSq.sub UEF.Num.R.one).neg →
+      ((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).eq
+        (((UEF.Num.C.one.sub z).mul (z.conj.add UEF.Num.C.one)).re.mul
+          ((UEF.Num.C.one.sub z).mul (z.conj.add UEF.Num.C.one)).re)
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_3 :
+  ∀ (z : UEF.Num.C),
+    ((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).eq
+        (((UEF.Num.C.one.sub z).mul (z.conj.add UEF.Num.C.one)).re.mul
+          ((UEF.Num.C.one.sub z).mul (z.conj.add UEF.Num.C.one)).re) →
+      ((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).le
+        ((UEF.Num.C.one.sub z).normSq.mul (z.conj.add UEF.Num.C.one).normSq)
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_4' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_4 :
+  ∀ (z : UEF.Num.C),
+    (z.conj.add UEF.Num.C.one).normSq.le (UEF.Riemann.natReal ((z.conj.add UEF.Num.C.one).normSq.kbound + 1))
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_5' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_5 :
+  ∀ (z : UEF.Num.C),
+    ((UEF.Riemann.natReal ((z.conj.add UEF.Num.C.one).normSq.kbound + 1)).mul
+          (UEF.Num.R.ofQ (UEF.Num.Q.inv (z.conj.add UEF.Num.C.one).normSq.kbound))).eq
+      UEF.Num.R.one
+'_private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_6' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.outsideCircle_apart._proof_6 :
+  ∀ (z : UEF.Num.C),
+    ((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).le
+        ((UEF.Num.C.one.sub z).normSq.mul (z.conj.add UEF.Num.C.one).normSq) →
+      (z.conj.add UEF.Num.C.one).normSq.le (UEF.Riemann.natReal ((z.conj.add UEF.Num.C.one).normSq.kbound + 1)) →
+        ∀ (hc : (UEF.Num.R.ofQ (UEF.Num.Q.inv (z.conj.add UEF.Num.C.one).normSq.kbound)).Pos),
+          ((UEF.Riemann.natReal ((z.conj.add UEF.Num.C.one).normSq.kbound + 1)).mul
+                  (UEF.Num.R.ofQ (UEF.Num.Q.inv (z.conj.add UEF.Num.C.one).normSq.kbound))).eq
+              UEF.Num.R.one →
+            (((z.normSq.sub UEF.Num.R.one).mul (z.normSq.sub UEF.Num.R.one)).mul
+                  (UEF.Num.R.ofQ (UEF.Num.Q.inv (z.conj.add UEF.Num.C.one).normSq.kbound))).le
+              (UEF.Num.C.one.sub z).normSq
+'_private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_1' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_1 :
+  ∀ (x : UEF.Num.R), (x.mul (UEF.Riemann.logNatSucc 0)).neg.eq UEF.Num.R.zero
+'_private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_2' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_2 :
+  ∀ (x : UEF.Num.R),
+    (x.mul (UEF.Riemann.logNatSucc 0)).neg.eq UEF.Num.R.zero →
+      (UEF.Riemann.dirichletWeight (UEF.Num.C.ofR x) 0).re.eq UEF.Num.R.one
+'_private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_3' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_3 :
+  ∀ (x : UEF.Num.R),
+    (UEF.Riemann.dirichletWeight (UEF.Num.C.ofR x) 0).re.eq UEF.Num.R.one →
+      ((UEF.Riemann.dirichletWeight (UEF.Num.C.ofR x) (0 + 0)).re.add
+            (UEF.Riemann.dirichletWeight (UEF.Num.C.ofR x) (0 + 0 + 1)).neg.re).eq
+        (UEF.Num.R.one.add (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc 1)).neg).neg)
+'_private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_4' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.realEtaPair_firstPositive._proof_4 :
+  ∀ (x : UEF.Num.R),
+    (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re.eq
+        (UEF.Num.R.one.sub (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc 1)).neg)) →
+      (UEF.Num.R.one.sub (UEF.Riemann.expReal (x.mul (UEF.Riemann.logNatSucc 1)).neg)).le
+        (UEF.Riemann.etaPair (UEF.Num.C.ofR x) 0).re
 '_private.UEF.0.UEF.Riemann.trace_gap._proof_1' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.trace_gap._proof_1 :
   ∀ (z : UEF.Num.C),
@@ -18167,8 +18435,8 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3790
-Theorems with no axiom dependencies: 3397
+Theorems audited: 3845
+Theorems with no axiom dependencies: 3452
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
