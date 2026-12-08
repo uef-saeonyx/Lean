@@ -1,19 +1,20 @@
 UEF original statement coverage
 
 Compared 1544 original statements against the Lean port.
-  25  missing proof
+  23  missing proof
  506  preserved arithmetic
-   6  related proof needs comparison
-  10  reviewed equivalent translation
+   3  related proof needs comparison
+  15  reviewed equivalent translation
  306  same written statement
   28  scope differs
  663  translated statement needs comparison
    1  matched proofs depend on axioms
- 722  original statements still need a proof or statement comparison
+ 717  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
 The TSV lists each original statement alongside the port and its Lean dependencies.
+The Lean source expresses the former radical notation through exact squared identities and rational coefficient pairs. The original statement column retains the source spellings for comparison.
 Matching written statements records a source match. A reviewed equivalent translation has a statement-level comparison keyed to both exact source signatures.
 The A2 first-disturbance boundary and finite event record, the S1 time relations and block-universe exclusion, Fano pair incidence, and the K7 zero-energy equivalence have zero axiom dependencies.
 The reciprocal critical-line equivalence, transformed zero orbit, Einstein–Hilbert coupling, cyclotomic factorization, polynomial expansion, distance-generating formula, and primitive 72nd-root identity also have zero axiom dependencies.
@@ -32,14 +33,14 @@ The logarithms of integers at least two have a positive rational lower bound. Th
 The exact exponential obeys the addition-to-product law. Its inverse identity, real-axis property, and squared-norm formula give the squared norm of each constructed prime weight. These proofs have zero axiom dependencies.
 The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
-Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The complete prime-trace interchange and the Euler-product identification are still required.
+Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
 
 The seven channels of the universal K7 construction
 Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
 25 | ξ₁ consistency | 49 | 3 | 46
 26 | ξ₂ continuity | 25 | 0 | 25
 27 | ξ₃ causality | 25 | 0 | 25
-28 | ξ₄ boundedness | 36 | 1 | 35
+28 | ξ₄ boundedness | 36 | 3 | 33
 29 | ξ₅ non-divergence | 12 | 3 | 9
 30 | ξ₆ moral alignment | 8 | 0 | 8
 31 | ξ₇ integrability | 9 | 4 | 5
@@ -57,8 +58,6 @@ A2 to universal K7: P is the undifferentiated boundary condition. The history be
 Universal zeta conclusion: UEF.Riemann.universal_critical_line_iff gives an equivalence for a supplied function. The port still needs the analytic identification with the completed Riemann zeta function and a proof that every nontrivial zero has reciprocal closure. The finite cyclotomic polynomial supplies closure for its own roots.
 
 Original entries without a corresponding port theorem
-UEF.Ch24.B1_i (original line 12026)
-  The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The exact complex Dirichlet series now converges absolutely on Re(s) > 1 with an explicit tail modulus. The prime-trace interchange and equality of the resulting infinite Euler product with the Dirichlet series remain to be proved.
 UEF.Ch25.descent_lemma (original line 12506)
   The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.
 UEF.Ch25.lemma_xi1_0 (original line 12368)
@@ -73,10 +72,6 @@ UEF.Ch28.continuation (original line 13866)
   The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.
 UEF.Ch28.laplace_cos (original line 13726)
   The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.
-UEF.Ch28.theorem_xi4_4_1 (original line 13860)
-  The original proof uses UEF.Riemann.transport_determinant.
-UEF.Ch28.unitarity_line (original line 13945)
-  The original proof uses UEF.Riemann.unitarity.
 UEF.Ch28.ζc_entire_symm (original line 13896)
   The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.
 UEF.Complexity.pow_le_exp (original line 10692)
@@ -91,10 +86,6 @@ UEF.E33 (original line 3841)
   The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.
 UEF.Erdos.power_law (original line 14380)
   The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.
-UEF.Riemann.transport_determinant (original line 10431)
-  The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the agreement and modulus estimate for the constructed prime weights, the double-series interchange, and the complex exponential–Euler product identity.
-UEF.Riemann.unitarity (original line 10508)
-  The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.
 UEF.Stone.UnitaryGroup.U_smooth (original line 11409)
   The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.
 UEF.Stone.UnitaryGroup.dense_D (original line 11544)

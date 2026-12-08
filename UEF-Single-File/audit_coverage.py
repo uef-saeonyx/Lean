@@ -61,6 +61,31 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Riemann.transport_determinant': (
+        '4529a445376ba10db8c140949eab1d9637611e331a08c081d1e54bf739191b9f',
+        '83f5ac639404fc8467b75dc9182907e25a933a081ac2b7be1cbf72efeb5f264d',
+        'The statements quantify over the same open half-plane of complex arguments. primePowerSum_series establishes each Z(k+1,s), primePowerSum_trace_series identifies the weighted sum by ascending degree, and zetaDirichlet_series identifies the Dirichlet definition of zeta on that half-plane. The exact exponential of that trace equals that Dirichlet value.',
+    ),
+    'UEF.Ch24.B1_i': (
+        '6465819153a80abb935126b2be2440af4d75b76640fff1c270e74ce9acbb1a3e',
+        'da8cebcdeec6e837b5c59d3f0689fd4158fcb5f4bc365c327bb04f638de75cc0',
+        'The statements quantify over the same open half-plane of complex arguments. primePowerSum_series establishes each Z(k+1,s), primePowerSum_trace_series identifies the weighted sum by ascending degree, and zetaDirichlet_series identifies the Dirichlet definition of zeta on that half-plane. The exact exponential of that trace equals that Dirichlet value.',
+    ),
+    'UEF.Ch28.theorem_xi4_4_1': (
+        '4529a445376ba10db8c140949eab1d9637611e331a08c081d1e54bf739191b9f',
+        'da8cebcdeec6e837b5c59d3f0689fd4158fcb5f4bc365c327bb04f638de75cc0',
+        'The statements quantify over the same open half-plane of complex arguments. primePowerSum_series establishes each Z(k+1,s), primePowerSum_trace_series identifies the weighted sum by ascending degree, and zetaDirichlet_series identifies the Dirichlet definition of zeta on that half-plane. The exact exponential of that trace equals that Dirichlet value.',
+    ),
+    'UEF.Riemann.unitarity': (
+        '3b959ce90d5bccdeea62bcf31b33090a0af0b5e2554cb0711cae0a3b532231d5',
+        'd43e2caa21709fa73ad49e846599c1a9e9a4013eb6183f6bfa105f468418967d',
+        'The positive integer base and every complex argument are retained. The logarithm of the base and gamma give the same complex exponent. The two sides have equal squares, and unitarity_magnitude establishes the unique nonnegative magnitude.',
+    ),
+    'UEF.Ch28.unitarity_line': (
+        '3b959ce90d5bccdeea62bcf31b33090a0af0b5e2554cb0711cae0a3b532231d5',
+        '34abed50fd1841b1a55228bc6d965a51eaf2fa24d0f0e9db145bcf39ee57e778',
+        'The positive integer base and every complex argument are retained. The logarithm of the base and gamma give the same complex exponent. The two sides have equal squares, and unitarity_magnitude establishes the unique nonnegative magnitude.',
+    ),
     'UEF.Ch29.step3': (
         '001ccaf6925e1304fdd3490258a58dc0ca1388d6b046865597c31ebf0c890ad2',
         'b4285bb5fa5da348535e5964038b692c9a8fcde38f292e27b3dc463e8210754c',
@@ -152,16 +177,13 @@ RELATED_PROOFS = {
 }
 
 OPEN_FORMULAS = {
-    'UEF.Ch24.B1_i': 'The original identifies the exponential of the complex prime trace series with the actual Riemann zeta function throughout Re(s) > 1. The port constructs the factorial-series exponential, the local trace on the half-unit disk, and prime weights using adjacent-ratio logarithm series. The exponential of each local prime trace and every finite prime trace sum has the Euler factor identity. The exact complex Dirichlet series now converges absolutely on Re(s) > 1 with an explicit tail modulus. The prime-trace interchange and equality of the resulting infinite Euler product with the Dirichlet series remain to be proved.',
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
     'UEF.Ch25.theorem_xi1_3_step8': 'The step bound needs the product and power identities for the real logarithm, and the inequality log p ≤ p for every real p ≥ 1.',
     'UEF.Ch26.sobolev_R3': 'The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.',
-    'UEF.Ch28.theorem_xi4_4_1': 'The original proof uses UEF.Riemann.transport_determinant.',
     'UEF.Ch28.continuation': 'The original needs the analytic identity theorem for the actual zeta function on the punctured complex plane.',
     'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
-    'UEF.Ch28.unitarity_line': 'The original proof uses UEF.Riemann.unitarity.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
     'UEF.Complexity.pow_le_exp': 'The finite-power bound uses the real exponential inequality 1 − x ≤ exp(−x) and the exponential addition law for real x.',
     'UEF.Complexity.threshold': 'The real threshold uses monotonicity of exp and its inverse law with log at the positive value 4KP.',
@@ -170,8 +192,6 @@ OPEN_FORMULAS = {
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',
     'UEF.Erdos.power_law': 'The original needs a real exponent for every positive monotone multiplicative weight. Its proof uses the real logarithm to obtain an additive function and bounds it using integer powers.',
     'UEF.G4_graph': 'The axiom-free graph consequence UEF.true_propositions_equal_of_graph_existence shows that even the existence clause implies equality of any two true propositions.',
-    'UEF.Riemann.transport_determinant': 'The related proofs cover the exact exponential, the local complex trace limit and the integer-exponent Euler product. The original equates the exponential of the full complex prime trace to actual zeta throughout Re(s) > 1. This needs the agreement and modulus estimate for the constructed prime weights, the double-series interchange, and the complex exponential–Euler product identity.',
-    'UEF.Riemann.unitarity': 'The identity needs the complex exponential modulus formula and its agreement with real powers for a positive prime base and arbitrary complex ρ.',
     'UEF.Stone.UnitaryGroup.U_smooth': 'The orbit smoothing identity needs commutation of the unitary operator with the continuous vector integral and translation invariance of Lebesgue integration.',
     'UEF.Stone.UnitaryGroup.dense_D': 'The original constructs a smooth compactly supported approximate identity and uses its orbit integrals to approximate every Hilbert-space vector in norm.',
     'UEF.Stone.UnitaryGroup.ftc': 'The orbit derivative must be integrated over a real interval using the vector-valued fundamental theorem of calculus.',
@@ -407,7 +427,9 @@ def main():
             parser.error(f'original axiom report has no dependency result for {unreported}')
     preserved_lines = range(0)
     arithmetic = original_arithmetic(original_source)
-    if arithmetic == original_arithmetic(port_source):
+    arithmetic_lines = [line.rstrip() for line in without_comments(arithmetic).splitlines()]
+    port_arithmetic_lines = [line.rstrip() for line in without_comments(original_arithmetic(port_source)).splitlines()]
+    if arithmetic_lines == port_arithmetic_lines:
         start = original_source[:original_source.index(arithmetic)].count('\n') + 1
         preserved_lines = range(start, start + arithmetic.count('\n'))
     rows = [(*row, original_axioms.get(row[0], ''))

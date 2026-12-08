@@ -5289,19 +5289,19 @@ def nat (k : Nat) : Q := Q.over k 0
 /-- the inverse of two -/
 def half : Q := Q.inv 1
 
-/-- √2: the symbol with √2 · √2 = 2 -/
+/-- The symbolic generator s₂ with s₂ · s₂ = 2. -/
 def sqrt2 : Sym (nat 2) := Sym.s
-/-- √3: the symbol with √3 · √3 = 3 -/
+/-- The symbolic generator s₃ with s₃ · s₃ = 3. -/
 def sqrt3 : Sym (nat 3) := Sym.s
-/-- √5: the symbol with √5 · √5 = 5 -/
+/-- The symbolic generator s₅ with s₅ · s₅ = 5. -/
 def sqrt5 : Sym (nat 5) := Sym.s
 /-- i: the symbol with i · i = −1 -/
 def i : Sym (Q.neg Q.one) := Sym.s
-/-- φ = (1 + √5)/2 -/
+/-- φ = (1 + s₅)/2 -/
 def phi : Sym (nat 5) := ⟨half, half⟩
-/-- φ⁻¹ = (√5 − 1)/2 -/
+/-- φ⁻¹ = (s₅ − 1)/2 -/
 def invPhi : Sym (nat 5) := ⟨Q.neg half, half⟩
-/-- the silver ratio 1 + √2 -/
+/-- the silver ratio 1 + s₂ -/
 def silver : Sym (nat 2) := ⟨Q.one, Q.one⟩
 
 theorem sqrt2_sq : Sym.eq (Sym.mul sqrt2 sqrt2) (Sym.ofQ (nat 2)) := Sym.s_sq
@@ -5322,11 +5322,11 @@ theorem invPhi_fixed : Sym.eq (Sym.sub (Sym.add (Sym.mul invPhi invPhi) invPhi) 
 theorem recip_phi : Sym.eq (Sym.recip phi) invPhi := by decide
 /-- the silver ratio: δ · δ = 2δ + 1 -/
 theorem silver_sq : Sym.eq (Sym.mul silver silver) (Sym.add (Sym.add silver silver) Sym.one) := by decide
-/-- the inverse of √2 is half of √2: 1/√2 = √2/2 -/
+/-- The reciprocal of the generator s₂ is s₂/2, since s₂ · s₂ = 2. -/
 theorem recip_sqrt2 : Sym.eq (Sym.recip sqrt2) ⟨Q.zero, half⟩ := by decide
-/-- the inverse of √3 is a third of √3 -/
+/-- The reciprocal of the generator s₃ is s₃/3, since s₃ · s₃ = 3. -/
 theorem recip_sqrt3 : Sym.eq (Sym.recip sqrt3) ⟨Q.zero, Q.inv 2⟩ := by decide
-/-- cos 60° = 1/2 and cos 30° = √3/2: (√3/2)² + (1/2)² = 1 -/
+/-- The exact pair s₃/2 and 1/2 has squared sum 1, using s₃ · s₃ = 3. -/
 theorem equilateral : Sym.eq (Sym.add (Sym.mul (⟨Q.zero, half⟩ : Sym (nat 3)) ⟨Q.zero, half⟩)
     (Sym.mul (Sym.ofQ half) (Sym.ofQ half))) Sym.one := by decide
 
@@ -5719,7 +5719,7 @@ def r5 : F := Const.sqrt5
 
 /-! ## 6.1 -/
 
--- L = 1 + 1/L ⟹ L² = L + 1 ⟹ L² − L − 1 = 0 ⟹ L = (1 ± √5)/2
+-- L = 1 + 1/L ⟹ L² = L + 1 ⟹ L² − L − 1 = 0 ⟹ L = (1 ± s₅)/2
 theorem g1 : Sym.eq Const.phi (Sym.add Sym.one (Sym.recip Const.phi)) := by decide
 theorem g2 : Sym.eq (Sym.mul Const.phi Const.phi) (Sym.add Const.phi Sym.one) := by decide
 theorem g3 : Sym.eq (Sym.sub (Sym.sub (Sym.mul Const.phi Const.phi) Const.phi) Sym.one) Sym.zero := by decide
@@ -5728,14 +5728,14 @@ theorem g5 : Sym.eq (Sym.sub (Sym.sub (Sym.mul (Sym.div (Sym.sub Sym.one r5) (k 
 theorem g6 : Sym.pos Const.phi := by decide
 theorem g7 : ¬ Sym.pos (Sym.div (Sym.sub Sym.one r5) (k 2)) := by decide
 
--- φ⁻¹ = 2/(1 + √5) = 2(√5 − 1)/((√5 + 1)(√5 − 1)) = 2(√5 − 1)/4 = (√5 − 1)/2
+-- φ⁻¹ = 2/(1 + s₅) = 2(s₅ − 1)/((s₅ + 1)(s₅ − 1)) = 2(s₅ − 1)/4 = (s₅ − 1)/2
 theorem g8 : Sym.eq (Sym.recip Const.phi) (Sym.div (k 2) (Sym.add Sym.one r5)) := by decide
 theorem g9 : Sym.eq (Sym.div (k 2) (Sym.add Sym.one r5)) (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (Sym.mul (Sym.add r5 Sym.one) (Sym.sub r5 Sym.one))) := by decide
 theorem g10 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (Sym.mul (Sym.add r5 Sym.one) (Sym.sub r5 Sym.one))) (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (k 4)) := by decide
 theorem g11 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub r5 Sym.one)) (k 4)) (Sym.div (Sym.sub r5 Sym.one) (k 2)) := by decide
 theorem g12 : Sym.eq (Sym.div (Sym.sub r5 Sym.one) (k 2)) Const.invPhi := by decide
 
--- x = 1/(1 + x) on (0, 1) ⟺ x² + x − 1 = 0; roots (−1 ± √5)/2; exactly Sym.one, (√5 − 1)/2 = φ⁻¹, lies in (0, 1)
+-- x = 1/(1 + x) on (0, 1) ⟺ x² + x − 1 = 0; roots (−1 ± s₅)/2; exactly Sym.one, (s₅ − 1)/2 = φ⁻¹, lies in (0, 1)
 theorem g13 : Sym.eq Const.invPhi (Sym.div Sym.one (Sym.add Sym.one Const.invPhi)) := by decide
 theorem g14 : Sym.eq (Sym.sub (Sym.add (Sym.mul Const.invPhi Const.invPhi) Const.invPhi) Sym.one) Sym.zero := by decide
 theorem g15 : Sym.eq Const.invPhi (Sym.div (Sym.add (Sym.neg Sym.one) r5) (k 2)) := by decide
@@ -5743,22 +5743,22 @@ theorem g16 : Sym.eq (Sym.sub (Sym.add (Sym.mul (Sym.div (Sym.sub (Sym.neg Sym.o
 theorem g17 : Sym.pos Const.invPhi ∧ Sym.lt Const.invPhi Sym.one := by decide
 theorem g18 : ¬ Sym.pos (Sym.div (Sym.sub (Sym.neg Sym.one) r5) (k 2)) := by decide
 
--- r* = 1 − φ⁻¹ = 1 − (√5 − 1)/2 = (3 − √5)/2
+-- r* = 1 − φ⁻¹ = 1 − (s₅ − 1)/2 = (3 − s₅)/2
 theorem g19 : Sym.eq (Sym.sub Sym.one Const.invPhi) (Sym.sub Sym.one (Sym.div (Sym.sub r5 Sym.one) (k 2))) := by decide
 theorem g20 : Sym.eq (Sym.sub Sym.one (Sym.div (Sym.sub r5 Sym.one) (k 2))) (Sym.div (Sym.sub (k 3) r5) (k 2)) := by decide
--- φ⁻² = 1/φ² = 2/(3 + √5) = 2(3 − √5)/(9 − 5) = (3 − √5)/2, so r* = φ⁻²
+-- φ⁻² = 1/φ² = 2/(3 + s₅) = 2(3 − s₅)/(9 − 5) = (3 − s₅)/2, so r* = φ⁻²
 theorem g21 : Sym.eq (Sym.mul Const.invPhi Const.invPhi) (Sym.div Sym.one (Sym.mul Const.phi Const.phi)) := by decide
 theorem g22 : Sym.eq (Sym.div Sym.one (Sym.mul Const.phi Const.phi)) (Sym.div (k 2) (Sym.add (k 3) r5)) := by decide
 theorem g23 : Sym.eq (Sym.div (k 2) (Sym.add (k 3) r5)) (Sym.div (Sym.mul (k 2) (Sym.sub (k 3) r5)) (Sym.sub (k 9) (k 5))) := by decide
 theorem g24 : Sym.eq (Sym.div (Sym.mul (k 2) (Sym.sub (k 3) r5)) (Sym.sub (k 9) (k 5))) (Sym.div (Sym.sub (k 3) r5) (k 2)) := by decide
 theorem g25 : Sym.eq (Sym.sub Sym.one Const.invPhi) (Sym.mul Const.invPhi Const.invPhi) := by decide
 
--- Ω_Λ* + Ω_m* = φ⁻¹ + φ⁻² = (√5 − 1)/2 + (3 − √5)/2 = 1; Ω_Λ*/Ω_m* = φ⁻¹/φ⁻² = φ
+-- Ω_Λ* + Ω_m* = φ⁻¹ + φ⁻² = (s₅ − 1)/2 + (3 − s₅)/2 = 1; Ω_Λ*/Ω_m* = φ⁻¹/φ⁻² = φ
 theorem g26 : Sym.eq (Sym.add Const.invPhi (Sym.mul Const.invPhi Const.invPhi)) (Sym.add (Sym.div (Sym.sub r5 Sym.one) (k 2)) (Sym.div (Sym.sub (k 3) r5) (k 2))) := by decide
 theorem g27 : Sym.eq (Sym.add (Sym.div (Sym.sub r5 Sym.one) (k 2)) (Sym.div (Sym.sub (k 3) r5) (k 2))) Sym.one := by decide
 theorem g28 : Sym.eq (Sym.div Const.invPhi (Sym.mul Const.invPhi Const.invPhi)) Const.phi := by decide
 
--- φ < 2 because √5 < 3, that is 5 < 9
+-- φ < 2 because s₅ < 3, that is 5 < 9
 theorem g29 : Q.lt (Const.nat 5) (Const.nat 9) := by decide
 theorem g30 : Sym.lt r5 (k 3) := by decide
 theorem g31 : Sym.lt Const.phi (k 2) := by decide
@@ -5788,7 +5788,7 @@ def B : Pt := ⟨Sym.one, Sym.zero⟩
 def C : Pt := ⟨Sym.zero, r3⟩
 /-- its center -/
 def O : Pt := ⟨Sym.zero, Sym.div r3 (k 3)⟩
-/-- outer radius R = 2√3/3, inner radius r = √3/3 -/
+/-- outer radius R = 2s₃/3, inner radius r = s₃/3 -/
 def R : F := Sym.div (Sym.mul (k 2) r3) (k 3)
 def r : F := Sym.div r3 (k 3)
 
@@ -5811,10 +5811,10 @@ theorem touch : Sym.eq (dot (vsub (mid A B) O) (vsub B A)) Sym.zero ∧
 -- r = R/2
 theorem half : Sym.eq r (Sym.div R (k 2)) := by decide
 
--- R + r = √3, the height
+-- R + r = s₃, the height
 theorem height : Sym.eq (Sym.add R r) r3 ∧ Sym.eq (d2 C (mid A B)) (k 3) := by decide
 
--- area of the triangle: (1/2)·2·√3 = √3 = (√3/4)·2²
+-- area of the triangle: (1/2)·2·s₃ = s₃ = (s₃/4)·2²
 theorem area : Sym.eq (Sym.mul (fr 1 2) (Sym.mul (k 2) r3)) r3 ∧
     Sym.eq (Sym.mul (Sym.div r3 (k 4)) (k 4)) r3 := by decide
 
@@ -9274,9 +9274,9 @@ def dimU : Nat := 4
 def dimT4 : Nat := 4
 theorem dim_M : dimU + dimT4 = 8 := rfl
 
-/-! ## Evidence §14.3 — Ξ̄* = φ⁻¹ = (√5 − 1)/2, exactly -/
+/-! ## Evidence §14.3 — Ξ̄* = φ⁻¹ = (s₅ − 1)/2, exactly -/
 
-/-- a + b√5, with whole a and b: exact, no decimal of √5 is ever taken. -/
+/-- The integer coefficient pair a + b·s₅, with s₅ · s₅ = 5. -/
 structure Root5 where
   a : Int
   b : Int
@@ -9285,14 +9285,14 @@ structure Root5 where
 def Root5.mul (x y : Root5) : Root5 := ⟨x.a * y.a + 5 * x.b * y.b, x.a * y.b + x.b * y.a⟩
 def Root5.add (x y : Root5) : Root5 := ⟨x.a + y.a, x.b + y.b⟩
 
-/-- 2φ⁻¹ = √5 − 1 and 2φ = √5 + 1. -/
+/-- 2φ⁻¹ = s₅ − 1 and 2φ = s₅ + 1. -/
 def twoInvPhi : Root5 := ⟨-1, 1⟩
 def twoPhi : Root5 := ⟨1, 1⟩
 
-/-- φ⁻¹ · φ = 1: (√5 − 1)(√5 + 1) = 4 = 2 · 2. -/
+/-- φ⁻¹ · φ = 1: (s₅ − 1)(s₅ + 1) = 4 = 2 · 2. -/
 theorem invPhi_mul_phi : twoInvPhi.mul twoPhi = ⟨4, 0⟩ := by decide
 
-/-- φ⁻¹ is the positive root of x² + x = 1: (√5 − 1)² + 2(√5 − 1) = 4.   (evidence §14.3) -/
+/-- φ⁻¹ is the positive root of x² + x = 1: (s₅ − 1)² + 2(s₅ − 1) = 4.   (evidence §14.3) -/
 theorem invPhi_root : (twoInvPhi.mul twoInvPhi).add (Root5.mul ⟨2, 0⟩ twoInvPhi) = ⟨4, 0⟩ := by decide
 
 /-! ## §3.19 — Translated reciprocity -/
@@ -11443,8 +11443,8 @@ theorem padded_time {p : Nat} (c : Nat → Config p) (hc : ∀ t, (c t).t = t) (
 instance instNonemptyConfig {p : Nat} : Nonempty (Config p) :=
   ⟨⟨0, fun _ => 0, 0, 0⟩⟩
 
-/-- Lemma ξ₁.1, Step 4: ℓ(σ_t) = ∫₀¹ √(g_I(σ′_t, σ′_t)) dτ = ∫₀¹ 1 dτ = 1. -/
--- ∫₀¹ √1 dτ = 1: √1 = 1, and 1 · (1 − 0) = 1.
+/-- Lemma ξ₁.1, Step 4. The squared speed is 1 and the nonnegative speed is 1. -/
+-- The constant speed over the unit interval gives length 1 · (1 − 0) = 1.
 theorem step_correspondence_step4 :
     UEF.Num.Q.eq (UEF.Num.Q.mul UEF.Num.Q.one (UEF.Num.Q.sub UEF.Num.Q.one UEF.Num.Q.zero)) UEF.Num.Q.one ∧
       UEF.Num.Sym.eq (UEF.Num.Sym.mul (UEF.Num.Sym.s : UEF.Num.Sym UEF.Num.Q.one) UEF.Num.Sym.s) UEF.Num.Sym.one := by
@@ -11703,7 +11703,7 @@ def div (x y : Q) : Q := mul x (inv y)
 
 end Q
 
-/-- a + b√k with a, b exact rationals. -/
+/-- The rational coefficient pair a + b·s, with s · s = k. -/
 structure Ext (k : Int) where
   a : Q
   b : Q
@@ -11727,12 +11727,12 @@ def mul (x y : Ext k) : Ext k :=
 
 end Ext
 
-/-! ## The golden ratio, exactly, in ℚ(√5) -/
+/-! ## The golden ratio in rational coefficient pairs with generator square 5 -/
 
-/-- φ⁻¹ = (√5 − 1)/2. -/
+/-- φ⁻¹ = (s₅ − 1)/2. -/
 def invPhi : Ext 5 := ⟨Q.frac (-1) 2, Q.frac 1 2⟩
 
-/-- φ = (1 + √5)/2. -/
+/-- φ = (1 + s₅)/2. -/
 def phi : Ext 5 := ⟨Q.frac 1 2, Q.frac 1 2⟩
 
 def one : Ext 5 := Ext.ofQ (Q.ofInt 1)
@@ -15002,7 +15002,7 @@ section GoldenSource
 namespace UEF.Golden
 open UEF.Num
 
-/-- the numbers a + b√5 -/
+/-- the numbers a + bs₅ -/
 abbrev F := Sym (Const.nat 5)
 
 /-! ## 14.2 — The Lagrangian forces a binary partition -/
@@ -15089,7 +15089,7 @@ theorem whole {d : Q} (x : Sym d) : ∀ N, Sym.eq (Sym.add (resolved x N) (u x N
 
 /-! ## Step 4d — full self-similarity, and Theorem 19 -/
 
-/-- Ξ̄* = (√5 − 1)/2 -/
+/-- Ξ̄* = (s₅ − 1)/2 -/
 def root : F := Sym.div (Sym.sub Const.sqrt5 Sym.one) (Sym.ofQ (Const.nat 2))
 
 theorem sqrt5_sq : Sym.eq (Sym.mul Const.sqrt5 Const.sqrt5) (Sym.ofQ (Const.nat 5)) := Const.sqrt5_sq
@@ -15098,7 +15098,7 @@ theorem one_lt_sqrt5 : Sym.lt Sym.one Const.sqrt5 := by decide
 
 theorem sqrt5_lt_three : Sym.lt Const.sqrt5 (Sym.ofQ (Const.nat 3)) := by decide
 
-/-- φ⁻¹ = (√5 − 1)/2 lies in (0, 1). -/
+/-- φ⁻¹ = (s₅ − 1)/2 lies in (0, 1). -/
 theorem invPhi_in_unit : Sym.lt Sym.zero root ∧ Sym.lt root Sym.one := by decide
 
 -- a² − 5b² = 0 only when a = b = 0, since no fraction squares to 5
@@ -15130,7 +15130,7 @@ theorem norm_mul (x y : F) : Q.eq (Sym.norm (Sym.mul x y)) (Q.mul (Sym.norm x) (
 theorem norm_congr {x y : F} (h : Sym.eq x y) : Q.eq (Sym.norm x) (Sym.norm y) :=
   Q.sub_congr (Q.mul_congr h.1 h.1) (Q.mul_congr (Q.eq_refl _) (Q.mul_congr h.2 h.2))
 
-/-- in a + b√5, a product is 0 only when a factor is 0 -/
+/-- in a + bs₅, a product is 0 only when a factor is 0 -/
 theorem mul_eq_zero {x y : F} (h : Sym.eq (Sym.mul x y) Sym.zero) : Sym.eq x Sym.zero ∨ Sym.eq y Sym.zero :=
   if hx : Sym.eq x Sym.zero then .inl hx else if hy : Sym.eq y Sym.zero then .inr hy else
   absurd (Q.eq_trans (Q.eq_symm (norm_mul x y))
@@ -15182,7 +15182,7 @@ theorem continued_fraction (x : F) (hx : Sym.lt Sym.zero x) :
         (Sym.eq_refl _)) (Alg.proveS [] (1 - 1) 0 rfl)))⟩
 
 /-- Theorem 19 — The golden ratio pre-collapse equilibrium. The only x in (0, 1) with
-    x = (1 − x)/x is Ξ̄* = φ⁻¹ = (√5 − 1)/2. No other value is consistent. -/
+    x = (1 − x)/x is Ξ̄* = φ⁻¹ = (s₅ − 1)/2. No other value is consistent. -/
 theorem theorem19 (x : F) (h0 : Sym.lt Sym.zero x) (hself : Sym.eq x (Sym.div (Sym.sub Sym.one x) x)) :
     Sym.eq x root :=
   have hq := (self_similar_iff x h0).mp hself
@@ -15589,7 +15589,7 @@ theorem sun_radius_bounds :
     UEF.Num.Q.lt (UEF.Num.Const.nat 2953) (UEF.Num.S6.fr 9479460000000000000 3209839924060063) ∧ UEF.Num.Q.lt (UEF.Num.S6.fr 9479460000000000000 3209839924060063) (UEF.Num.Const.nat 2954) := by decide
 
 /-- Step 7 — light climbing from r₁ to r₂ > r₁ arrives redshifted:
-    ν₂/ν₁ = √(1 − r_s/r₁)/√(1 − r_s/r₂) < 1. Here s₁ = √(1 − r_s/r₁) and s₂ = √(1 − r_s/r₂):
+    ν₂/ν₁ = s₁/s₂ < 1. The positive quantities s₁ and s₂ are specified by their squares:
     each positive, with s₁ · s₁ = 1 − r_s/r₁ and s₂ · s₂ = 1 − r_s/r₂. -/
 theorem redshift (rs r₁ r₂ s₁ s₂ : Q) (hrs : Q.lt Q.zero rs) (h1 : Q.lt rs r₁) (h12 : Q.lt r₁ r₂)
     (hs₁ : Q.lt Q.zero s₁) (hs₁₁ : Q.eq (Q.mul s₁ s₁) (Q.sub Q.one (Q.div rs r₁)))
@@ -15856,7 +15856,7 @@ theorem ingoing_smooth (rs r : Q) (hr : Q.lt Q.zero r) :
       (Q.mul_recip (QO.pos_ne hr))),
    QO.pos_ne hr⟩
 
-/-- An observer falling in from rest at infinity has E = 1 and ṙ = −√(r_s/r). Write a = √(r_s/r),
+/-- An observer falling in from rest at infinity has E = 1 and ṙ = −a, with a ≥ 0 and a·a = r_s/r,
     so f = 1 − a², and v̇ = 1/(1 + a). The worldline is timelike, −f v̇² + 2 v̇ ṙ = −1, with
     E = f v̇ − ṙ = 1, for every a ≥ 0: at the horizon a = 1 it has v̇ = 1/2 and ṙ = −1. The
     observer crosses r = r_s with finite velocity. -/
@@ -15876,8 +15876,8 @@ theorem infall_crosses (a : Q) (ha : Q.le Q.zero a) :
       (Alg.proveQ [a, Q.recip (Q.add Q.one a)] ((1 - Alg.e 0 * Alg.e 0) * (1 * Alg.e 1) - (- Alg.e 0))
         (1 + ((1 + Alg.e 0) * Alg.e 1 - 1) * (1 - Alg.e 0)) rfl) ht⟩
 
-/-- The proper time of that fall is T(r₀) − T(r) with T(r) = (2/3) r^{3/2}/√r_s. By the power
-    rule d(r^{3/2}) = (3/2) r^{1/2}; with t = √r and s = √r_s, dT/dr = (2/3)(3/2) t/s = t/s,
+/-- The proper time of that fall is T(r₀) − T(r), with T(r) = (2/3)·t³/s, t·t = r and s·s = r_s.
+    For positive t and s, the derivative is dT/dr = (2/3)(3/2)·t/s = t/s,
     which is 1/|ṙ| = 1/(s/t), so the fall from r₀ to r_s takes the finite time T(r₀) − T(r_s). -/
 theorem infall_time (t s : Q) (hs : ¬ Q.eq s Q.zero) (ht : ¬ Q.eq t Q.zero) :
     Q.eq (Q.div (Q.mul (S6.fr 2 3) (Q.mul (S6.fr 3 2) t)) s) (Q.div t s) ∧
@@ -15933,7 +15933,7 @@ theorem planck_sq :
       ⟨S6.fr 10028582727333170789230704275545940634316796305047 834287500000000000000000000000, Z.neg Z.one⟩ := by
   decide
 
-/-- Step 11 — E_UEF = m_P c² = √(ħc⁵/G)/E_GeV GeV, with E_GeV = 1602176634/10¹⁹ J. Exactly,
+/-- Step 11. With E_GeV = 1602176634/10¹⁹ J, the energy E_UEF = m_P c² is specified by its square.
     E_UEF² = (ħc⁵/G)/E_GeV² = K′/π GeV², for the exact fraction K′ below. -/
 theorem planck_energy :
     PiPow.eq (PiPow.div (PiPow.div (PiPow.mul S6.hbar c5) (PiPow.ofQ S6.GN)) (PiPow.ofQ (Q.mul S6.EG S6.EG)))
@@ -17718,7 +17718,7 @@ namespace UEF.Predictions
 theorem F1 :
     UEF.Num.Q.eq (UEF.Num.Q.div (UEF.Num.Q.neg (UEF.Num.Const.nat 4000)) (UEF.Num.Const.nat 1000)) (UEF.Num.Q.neg (UEF.Num.Const.nat 4)) ∧ UEF.Num.Z.eq (UEF.Num.Z.sub (UEF.Num.Z.ofNat 6) (UEF.Num.Z.ofNat 2)) (UEF.Num.Z.ofNat 4) := ⟨by decide, rfl⟩
 
-/-- F2 — m_H = 12520/100 GeV fixes μ = m_H/√2 = (313/5)√2 GeV: ((313/5)√2)·√2 = 12520/100. -/
+/-- F2 — m_H = 12520/100 GeV fixes μ = m_H/s₂ = (313/5)s₂ GeV: ((313/5)s₂)·s₂ = 12520/100. -/
 theorem F2 :
     UEF.Num.Sym.eq (UEF.Num.Sym.mul (UEF.Num.Sym.mul (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 313 5)) UEF.Num.Const.sqrt2) UEF.Num.Const.sqrt2) (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 12520 100)) := by decide
 
@@ -17854,7 +17854,7 @@ theorem vacuum_nonzero (μ2 lam : Q) (hl : Q.lt Q.zero lam) :
   ⟨fun h => QO.lt_congr (Q.eq_refl _) hs (QO.mul_pos h2l h),
    fun h hle => h (Q.le_congr hs (Q.mul_zero _) (Q.mul_le_mul_left (QO.pos_le h2l) hle))⟩
 
-/-- v = μ/√λ gives |φ|² = μ²/2λ = v²/2. Here t is √λ: t > 0 and t · t = λ. -/
+/-- With t > 0 and t · t = λ, v = μ/t gives |φ|² = μ²/2λ = v²/2. -/
 theorem v_squared (μ t lam : Q) (ht : Q.lt Q.zero t) (htt : Q.eq (Q.mul t t) lam) :
     Q.eq (Q.div (Q.mul (Q.div μ t) (Q.div μ t)) (Const.nat 2)) (Q.div (Q.mul μ μ) (Q.mul (Const.nat 2) lam)) :=
   have hl : Q.lt Q.zero lam := QO.lt_congr (Q.eq_refl _) htt (QO.mul_pos ht ht)
@@ -17869,8 +17869,8 @@ theorem v_squared (μ t lam : Q) (ht : Q.lt Q.zero t) (htt : Q.eq (Q.mul t t) la
               ((Alg.e 1 * Alg.e 0) * (Alg.e 1 * Alg.e 0)) rfl)
             (Q.mul_congr h1 h1)))))
 
-/-! ## The measured values, exactly: μ = (313/5)√2, λ = 19593800/151560721,
-    √λ = (3130/12311)√2, √(2λ) = 6260/12311, v = 24622/100. -/
+/-! ## The measured values, exactly: μ = (313/5)s₂, λ = 19593800/151560721,
+    t = (3130/12311)·s₂, u = 6260/12311, v = 24622/100, t·t = λ and u·u = 2λ. -/
 
 abbrev S2 := Sym (Const.nat 2)
 def μ : S2 := Sym.mul (Sym.ofQ (S6.fr 313 5)) Const.sqrt2
@@ -17879,7 +17879,7 @@ def sqrtLam : S2 := Sym.mul (Sym.ofQ (S6.fr 3130 12311)) Const.sqrt2
 def sqrt2Lam : S2 := Sym.ofQ (S6.fr 6260 12311)
 def v : S2 := Sym.ofQ (S6.fr 24622 100)
 
-/-- √λ · √λ = λ and √(2λ) · √(2λ) = 2λ, both roots positive; v = μ/√λ; v²/2 = μ²/2λ -/
+/-- The two positive factors t and u satisfy t·t = λ and u·u = 2λ. The partition gives v = μ/t and v²/2 = μ²/2λ. -/
 theorem measured :
     Sym.eq (Sym.mul sqrtLam sqrtLam) lam ∧ Sym.lt Sym.zero sqrtLam ∧
     Sym.eq (Sym.mul sqrt2Lam sqrt2Lam) (Sym.mul (Sym.ofQ (Const.nat 2)) lam) ∧ Sym.lt Sym.zero sqrt2Lam ∧
@@ -17889,14 +17889,14 @@ theorem measured :
 
 /-! ## Corollary 1.2 — Mass generation -/
 
-/-- m_F = g_F · v/√2 = g_F · μ/√(2λ), for every coupling g_F. -/
+/-- For every coupling g_F, m_F = g_F·v/s₂ = g_F·μ/u, where s₂·s₂ = 2 and u·u = 2λ. -/
 theorem fermion_mass (gF : S2) :
     Sym.eq (Sym.mul gF (Sym.div (Sym.div μ sqrtLam) Const.sqrt2)) (Sym.mul gF (Sym.div μ sqrt2Lam)) :=
   Sym.mul_congr (Sym.eq_refl gF) (by decide)
 
 /-! ## Corollary 1.3 — The Higgs boson mass -/
 
-/-- V_H(h) = −(μ²/2)(v + h)² + (λ/4)(v + h)⁴, with φ = (v + h)/√2. -/
+/-- V_H(h) = −(μ²/2)(v + h)² + (λ/4)(v + h)⁴, with φ = (v + h)/s₂. -/
 def Vh (μ2 lam v h : Q) : Q :=
   Q.add (Q.mul (Q.neg (Q.div μ2 (Const.nat 2))) (Q.mul (Q.add v h) (Q.add v h)))
     (Q.mul (Q.div lam (Const.nat 4)) (Q.mul (Q.mul (Q.add v h) (Q.add v h)) (Q.mul (Q.add v h) (Q.add v h))))
@@ -17943,7 +17943,7 @@ theorem higgs_mass (μ lam v : Q) (hv : Q.eq (Q.mul lam (Q.mul v v)) (Q.mul μ �
    Q.eq_trans (Q.add_congr (Q.eq_refl _) (Q.mul_congr (Q.eq_refl _) hv))
     (Alg.proveQ [μ] (- (Alg.e 0 * Alg.e 0) + 3 * (Alg.e 0 * Alg.e 0)) (2 * (Alg.e 0 * Alg.e 0)) rfl)⟩
 
-/-- m_H = √2 μ: (√2 μ)² = 2μ², and √2 μ > 0 when μ > 0. -/
+/-- m_H = s₂ μ: (s₂ μ)² = 2μ², and s₂ μ > 0 when μ > 0. -/
 theorem higgs_root (m : Q) (hm : Q.lt Q.zero m) :
     Sym.eq (Sym.mul (Sym.mul Const.sqrt2 (Sym.ofQ m)) (Sym.mul Const.sqrt2 (Sym.ofQ m)))
       (Sym.mul (Sym.ofQ (Const.nat 2)) (Sym.mul (Sym.ofQ m) (Sym.ofQ m))) ∧
@@ -17955,7 +17955,7 @@ theorem higgs_root (m : Q) (hm : Q.lt Q.zero m) :
     ⟨Alg.proveQ [m] 0 (0 * Alg.e 0 + 2 * (1 * 0)) rfl, Alg.proveQ [m] (Alg.e 0) (0 * 0 + 1 * Alg.e 0) rfl⟩
     (.inr (.inl ⟨Q.le_refl _, hm⟩))⟩
 
-/-- m_H = 12520/100 GeV gives μ = m_H/√2 = (313/5)√2 GeV. -/
+/-- m_H = 12520/100 GeV gives μ = m_H/s₂ = (313/5)s₂ GeV. -/
 theorem mu_value :
     UEF.Num.Sym.eq (UEF.Num.Sym.div (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 12520 100)) UEF.Num.Const.sqrt2) (UEF.Num.Sym.mul (UEF.Num.Sym.ofQ (UEF.Num.S6.fr 313 5)) UEF.Num.Const.sqrt2) := by decide
 
@@ -18028,8 +18028,8 @@ theorem lambda_QCD (g0 b : Q) (hg : Q.lt Q.zero g0) (hb : Q.lt Q.zero b) :
 
 /-! ## Theorem 8 — Electroweak unification and the Weinberg angle -/
 
-/-- m_W = (1/2) g v, m_Z = (1/2)√(g² + g′²) v, so m_W/m_Z = g/√(g² + g′²) = 1/√(1 + tan²θ_W)
-    = cos θ_W, with tan θ_W = g′/g. Here S is √(g² + g′²) and T is √(1 + (g′/g)²):
+/-- The masses m_W = (1/2)·g·v and m_Z = (1/2)·S·v give m_W/m_Z = g/S = 1/T.
+    The coefficients S and T are specified by the following positive squared quantities:
     each positive, with S · S = g² + g′² and T · T = 1 + (g′/g)². -/
 theorem mass_ratio (g g' v S T : Q) (hg : Q.lt Q.zero g) (hv : Q.lt Q.zero v)
     (hS : Q.lt Q.zero S) (hSS : Q.eq (Q.mul S S) (Q.add (Q.mul g g) (Q.mul g' g')))
@@ -33835,6 +33835,1268 @@ theorem group_unique (G G' : UnitaryGroup n) (generator : Nat → Num.C)
 end UEF.Stone.UnitaryGroup
 
 end ExactUnitaryUniquenessSource
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private theorem normSq_le_coordinateNorm_sq (z : Num.C) :
+    R.le (Num.C.normSq z) ((Num.C.coordinateNorm z *ᵣ Num.C.coordinateNorm z)) := by
+  let u := R.abs z.re
+  let v := R.abs z.im
+  let P := u *ᵣ u +ᵣ v *ᵣ v
+  have ps : R.eq P (Num.C.normSq z) := R.add_congr (R.square_abs _) (R.square_abs _)
+  have cross : R.le R.zero (u *ᵣ v +ᵣ u *ᵣ v) :=
+    R.add_nonneg (R.mul_nonneg (R.abs_nonneg _) (R.abs_nonneg _))
+      (R.mul_nonneg (R.abs_nonneg _) (R.abs_nonneg _))
+  have expand : R.eq (P +ᵣ (u *ᵣ v +ᵣ u *ᵣ v)) ((Num.C.coordinateNorm z *ᵣ Num.C.coordinateNorm z)) :=
+    Alg.proveR [u,v] ((Alg.e 0*Alg.e 0+Alg.e 1*Alg.e 1) + (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 1))
+      ((Alg.e 0+Alg.e 1)*(Alg.e 0+Alg.e 1)) rfl
+  exact R.le_congr (R.eq_trans (R.add_zero _) ps) expand (R.add_le_add (R.le_refl P) cross)
+
+private theorem trace_coordinateNorm_le (z : Num.C) (hz : traceDisk z) :
+    R.le (Num.C.coordinateNorm (localTrace z hz)) (natReal 4 *ᵣ Num.C.coordinateNorm z) := by
+  let w := Num.C.coordinateNorm z
+  have h := localTrace_coordinate_bounds z w (Num.C.coordinateNorm_nonneg z)
+    (normSq_le_coordinateNorm_sq z) hz
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [w] ((Alg.e 0+Alg.e 0)+(Alg.e 0+Alg.e 0))
+    (4*Alg.e 0) rfl) (R.add_le_add h.1 h.2)
+
+private abbrev fullTraceScale : Num.C := Num.C.ofQ (Q.over 4 0)
+private abbrev quarterTraceScale : Num.C := Num.C.ofQ (Q.inv 3)
+
+private theorem quarterTraceScale_norm :
+    R.eq (Num.C.coordinateNorm quarterTraceScale) (R.ofQ (Q.inv 3)) := by
+  have hz : R.eq (R.abs R.zero) R.zero := R.abs_of_nonneg (R.le_refl _)
+  have q : R.eq (R.abs (R.ofQ (Q.inv 3))) (R.ofQ (Q.inv 3)) :=
+    R.abs_of_nonneg (R.positive_inv 3).nonneg
+  exact R.eq_trans (R.add_congr q hz) (R.add_zero _)
+
+/-- The prime's local trace at base `n+1`, with zero at composite bases
+    and at base one. -/
+def primeTraceAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
+  letI := UEF.Erdos.primeDec (n+1)
+  if h : IntegralPlane.Prime (n+1) then
+    let p : {a : Nat // IntegralPlane.Prime a} := ⟨n+1,h⟩
+    localTrace (primeWeight s p) (primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p)
+  else Num.C.zero
+
+private abbrev scaledPrimeTraceAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
+  quarterTraceScale *ᶜ primeTraceAt s hs n
+
+private theorem scaledPrimeTraceAt_norm_le (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (n : Nat) :
+    R.le (Num.C.coordinateNorm (scaledPrimeTraceAt s hs n))
+      (Num.C.coordinateNorm (dirichletWeight s n)) := by
+  letI := UEF.Erdos.primeDec (n+1)
+  by_cases hp : IntegralPlane.Prime (n+1)
+  · let p : {a : Nat // IntegralPlane.Prime a} := ⟨n+1,hp⟩
+    let z := primeWeight s p
+    let hz := primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p
+    let w := Num.C.coordinateNorm z
+    let t := localTrace z hz
+    rw [show scaledPrimeTraceAt s hs n = quarterTraceScale *ᶜ t from
+      congrArg (Num.C.mul quarterTraceScale) (dif_pos hp)]
+    have h := R.le_trans (Num.C.coordinateNorm_mul_le quarterTraceScale t)
+      (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg quarterTraceScale) (trace_coordinateNorm_le z hz))
+    have move : R.eq ((Num.C.coordinateNorm quarterTraceScale) *ᵣ (natReal 4 *ᵣ w)) w :=
+      R.eq_trans (R.mul_congr quarterTraceScale_norm (R.eq_refl _))
+        (Alg.proveR [w] (Alg.k (Q.inv 3)*(4*Alg.e 0)) (Alg.e 0) rfl)
+    exact R.le_congr (R.eq_refl _) move h
+  · rw [show scaledPrimeTraceAt s hs n = quarterTraceScale *ᶜ Num.C.zero from
+      congrArg (Num.C.mul quarterTraceScale) (dif_neg hp)]
+    have z : Num.C.eq (quarterTraceScale *ᶜ Num.C.zero) Num.C.zero :=
+      Alg.proveComplex [quarterTraceScale] (Alg.e 0 * 0) 0 rfl
+    have norm : R.eq (Num.C.coordinateNorm (quarterTraceScale *ᶜ Num.C.zero)) R.zero :=
+      R.eq_trans (Num.C.coordinateNorm_congr z) (R.eq_trans
+        (R.add_congr (R.abs_of_nonneg (R.le_refl _)) (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _))
+    exact R.le_congr (R.eq_symm norm) (R.eq_refl _) (Num.C.coordinateNorm_nonneg _)
+
+private theorem scaledPrimeTraceAt_dyadic_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (n k : Nat) (hk : 2^k ≤ n+1) :
+    R.le (Num.C.coordinateNorm (scaledPrimeTraceAt s hs n))
+      (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
+  R.le_trans (scaledPrimeTraceAt_norm_le s hs n) (dirichletWeight_dyadic_bound s hs n k hk)
+
+private abbrev scaledPrimeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
+  dyadicSeriesLimit (scaledPrimeTraceAt s hs) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (scaledPrimeTraceAt_dyadic_bound s hs)
+
+/-- The exact sum over the local prime traces in the half-plane of
+    absolute convergence. -/
+def primeTraceLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : Num.C :=
+  fullTraceScale *ᶜ scaledPrimeTraceLimit s hs
+
+private theorem scaledPrimeTrace_sum (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) :
+    Num.C.eq (fullTraceScale *ᶜ CyclicModes.sum (scaledPrimeTraceAt s hs) n)
+      (CyclicModes.sum (primeTraceAt s hs) n) := by
+  let f := scaledPrimeTraceAt s hs
+  let g := primeTraceAt s hs
+  have undo (j : Nat) : Num.C.eq (fullTraceScale *ᶜ f j) (g j) :=
+    Alg.proveComplex [g j] (4*(Alg.k (Q.inv 3)*Alg.e 0)) (Alg.e 0) rfl
+  exact Num.C.eq_trans (Num.C.eq_symm (CyclicModes.sum_smul f n fullTraceScale))
+    (CyclicModes.sum_congr n (fun j _ => undo j))
+
+theorem primeTraceLimit_series (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (CyclicModes.sum (primeTraceAt s hs)) (primeTraceLimit s hs) :=
+  ((dyadicSeriesLimit_converges (scaledPrimeTraceAt s hs) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (scaledPrimeTraceAt_dyadic_bound s hs)).const_mul fullTraceScale).congr
+      (scaledPrimeTrace_sum s hs) (Num.C.eq_refl _)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private theorem expReal_one_excludes_pos {x : R} (e : R.eq (expReal x) R.one)
+    (hx : R.Pos x) : False := by
+  have bound : R.le (R.one +ᵣ x) R.one :=
+    R.le_trans (expReal_one_add_le hx.nonneg) (R.le_of_eq e)
+  have sub := R.add_le_add bound (R.le_refl (R.neg R.one))
+  have nonpos : R.le x R.zero :=
+    R.le_congr (Alg.proveR [x] ((1+Alg.e 0)-1) (Alg.e 0) rfl) (R.add_neg _) sub
+  exact hx.ne_zero (R.le_antisymm nonpos hx.nonneg)
+
+private theorem expReal_injective {x y : R} (h : R.eq (expReal x) (expReal y)) : R.eq x y := by
+  let d := x -ᵣ y
+  have hd : R.eq (expReal d) R.one :=
+    R.eq_trans (expReal_add x (R.neg y))
+      (R.eq_trans (R.mul_congr h (R.eq_refl _))
+        (R.eq_trans (R.mul_comm _ _) (expReal_neg_mul y)))
+  have hn : R.eq (expReal (R.neg d)) R.one :=
+    R.eq_trans (R.eq_symm (R.mul_one _))
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_symm hd)) (expReal_neg_mul d))
+  have z : R.eq d R.zero := FiniteSpectral.eq_zero_of_no_apart d (fun apart =>
+    match apart with
+    | .pos pos => expReal_one_excludes_pos hd pos
+    | .neg pos => expReal_one_excludes_pos hn pos)
+  exact Alg.eq_of_sub Alg.RR z
+
+/-- Multiplication of positive integer bases adds their exact logarithms. -/
+theorem logNatSucc_mul (m n : Nat) :
+    R.eq (logNatSucc (m*n+m+n)) (logNatSucc m +ᵣ logNatSucc n) := by
+  let p := m*n+m+n
+  have expLog (k : Nat) : R.eq (expReal (logNatSucc k)) (natReal (k+1)) :=
+    (complexExp_logNatSucc k).1
+  have packed : R.eq (natReal (m+1) *ᵣ natReal (n+1)) (natReal (p+1)) :=
+    R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.eq_trans (Q.over_mul _ _) (N.succ_mul_succ m n ▸ Q.eq_refl _)))
+  exact expReal_injective (R.eq_trans (expLog p)
+    (R.eq_symm (R.eq_trans (expReal_add _ _)
+      (R.eq_trans (R.mul_congr (expLog m) (expLog n)) packed))))
+
+/-- The half-plane Dirichlet terms are completely multiplicative in the
+    positive natural base, with `m*n+m+n` indexing `(m+1)*(n+1)`. -/
+theorem dirichletWeight_mul (s : Num.C) (m n : Nat) :
+    Num.C.eq (dirichletWeight s (m*n+m+n)) (dirichletWeight s m *ᶜ dirichletWeight s n) := by
+  let a := Num.C.neg s
+  let b := Num.C.ofR (logNatSucc m)
+  let c := Num.C.ofR (logNatSucc n)
+  have pack : Num.C.eq (Num.C.ofR (logNatSucc (m*n+m+n))) (b +ᶜ c) :=
+    ⟨logNatSucc_mul m n, Alg.proveR [] 0 (0+0) rfl⟩
+  have expand : Num.C.eq (a *ᶜ (b +ᶜ c)) ((a *ᶜ b) +ᶜ (a *ᶜ c)) :=
+    Alg.proveComplex [a,b,c] (Alg.e 0*(Alg.e 1+Alg.e 2))
+      (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 2) rfl
+  exact Num.C.eq_trans (complexExp_congr (Num.C.eq_trans
+    (Num.C.mul_congr (Num.C.eq_refl a) pack) expand)) (complexExp_add (a *ᶜ b) (a *ᶜ c))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private def maskedDirichletTerm (s : Num.C) (mask : Nat → Bool) (n : Nat) : Num.C :=
+  if mask (n+1) then dirichletWeight s n else Num.C.zero
+
+private theorem maskedDirichletTerm_norm_le (s : Num.C) (mask : Nat → Bool) (n : Nat) :
+    R.le (Num.C.coordinateNorm (maskedDirichletTerm s mask n))
+      (Num.C.coordinateNorm (dirichletWeight s n)) := by
+  unfold maskedDirichletTerm
+  cases mask (n+1)
+  · have h : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+      R.eq_trans (R.add_congr (R.abs_of_nonneg (R.le_refl _))
+        (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _)
+    exact R.le_congr (R.eq_symm h) (R.eq_refl _) (Num.C.coordinateNorm_nonneg _)
+  · exact R.le_refl _
+
+private theorem maskedDirichletTerm_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (mask : Nat → Bool) (n k : Nat) (hk : 2^k ≤ n+1) :
+    R.le (Num.C.coordinateNorm (maskedDirichletTerm s mask n))
+      (R.mul (R.mul (natReal 2) (R.ofQ (Q.inv n))) (R.pow (dyadicRate s) k)) :=
+  R.le_trans (maskedDirichletTerm_norm_le s mask n) (dirichletWeight_dyadic_bound s hs n k hk)
+
+private def complexMaskedDirichlet (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (mask : Nat → Bool) : Num.C :=
+  dyadicSeriesLimit (maskedDirichletTerm s mask) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (maskedDirichletTerm_bound s hs mask)
+
+private theorem complexMaskedDirichlet_tends (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (mask : Nat → Bool) :
+    Num.C.SequenceLimit (CyclicModes.sum (maskedDirichletTerm s mask))
+      (complexMaskedDirichlet s hs mask) :=
+  dyadicSeriesLimit_converges (maskedDirichletTerm s mask) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (maskedDirichletTerm_bound s hs mask)
+
+private theorem dirichletWeight_product_at (s : Num.C) (p k j : Nat) (hp : 0 < p)
+    (hj : j+1 = p*(k+1)) :
+    dirichletWeight s j ≃ᶜ dirichletWeight s (p-1) *ᶜ dirichletWeight s k := by
+  let m := p-1
+  have base : m+1 = p := NaturalArithmetic.sub_add (Nat.succ_le_of_lt hp)
+  have ej : j = m*k+m+k :=
+    Nat.succ.inj (hj.trans ((congrArg (·*(k+1)) base).symm.trans (N.succ_mul_succ m k)))
+  exact ej.symm ▸ dirichletWeight_mul s m k
+
+private abbrev multipleMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
+  fun i => mask i && UEF.Erdos.isMultiple p i
+
+private abbrev otherMask (mask : Nat → Bool) (p : Nat) : Nat → Bool :=
+  fun i => mask i && !UEF.Erdos.isMultiple p i
+
+private theorem complex_empty_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat) :
+    ∀ r, r < p → CyclicModes.sum
+      (fun i => maskedDirichletTerm s (multipleMask mask p) (p*k+i)) r ≃ᶜ Num.C.zero
+  | 0, _ => Num.C.eq_refl _
+  | r+1, hr => by
+    let term := maskedDirichletTerm s (multipleMask mask p)
+    have misses : UEF.Erdos.isMultiple p (p*k+r+1) = false :=
+      UEF.Erdos.isMultiple_false (Nat.add_assoc (p*k) r 1 ▸
+        UEF.Erdos.no_multiple_between p k (r+1) (Nat.succ_pos _) hr)
+    have next : term (p*k+r) ≃ᶜ Num.C.zero := by
+      change (if mask (p*k+r+1) && UEF.Erdos.isMultiple p (p*k+r+1)
+        then dirichletWeight s (p*k+r) else Num.C.zero) ≃ᶜ Num.C.zero
+      rw [misses, Bool.and_false]
+      exact Num.C.eq_refl _
+    exact Num.C.eq_trans (Num.C.add_congr
+      (complex_empty_multiples_block s mask p k r (Nat.lt_trans (Nat.lt_succ_self r) hr)) next)
+      (Num.C.add_zero _)
+
+private theorem complex_all_multiples_block (s : Num.C) (mask : Nat → Bool) (p k : Nat)
+    (hp : 0 < p) (stable : mask (p*(k+1)) = mask (k+1)) :
+    CyclicModes.sum (fun i => maskedDirichletTerm s (multipleMask mask p) (p*k+i)) p
+      ≃ᶜ dirichletWeight s (p-1) *ᶜ maskedDirichletTerm s mask k := by
+  let term := maskedDirichletTerm s (multipleMask mask p)
+  let j := p*k+(p-1)
+  have ep := NaturalArithmetic.sub_add (Nat.succ_le_of_lt hp)
+  have hj : j+1 = p*(k+1) := by
+    dsimp only [j]
+    rw [Nat.add_assoc, ep, Nat.mul_succ]
+  have hits : UEF.Erdos.isMultiple p (j+1) = true := UEF.Erdos.isMultiple_true.mpr ⟨k+1,hj⟩
+  have prior := complex_empty_multiples_block s mask p k (p-1) (ep ▸ Nat.lt_succ_self (p-1))
+  have block : CyclicModes.sum (fun i => term (p*k+i)) p ≃ᶜ term j := by
+    have oneMore : CyclicModes.sum (fun i => term (p*k+i)) (p-1+1) ≃ᶜ term j :=
+      Num.C.eq_trans (Num.C.add_congr prior (Num.C.eq_refl (term j)))
+        (Alg.proveComplex [term j] (0+Alg.e 0) (Alg.e 0) rfl)
+    exact Eq.mp (congrArg (fun n => CyclicModes.sum (fun i => term (p*k+i)) n ≃ᶜ term j) ep) oneMore
+  have hit : term j ≃ᶜ dirichletWeight s (p-1) *ᶜ maskedDirichletTerm s mask k := by
+    change (if mask (j+1) && UEF.Erdos.isMultiple p (j+1)
+      then dirichletWeight s j else Num.C.zero) ≃ᶜ
+        dirichletWeight s (p-1) *ᶜ (if mask (k+1) then dirichletWeight s k else Num.C.zero)
+    rw [hits, Bool.and_true, hj, stable]
+    cases mask (k+1)
+    · exact Alg.proveComplex [dirichletWeight s (p-1)] 0 (Alg.e 0*0) rfl
+    · exact dirichletWeight_product_at s p k j hp hj
+  exact Num.C.eq_trans block hit
+
+private theorem complex_multiples_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat)
+    (hp : 0 < p) (stable : ∀ k, mask (p*(k+1)) = mask (k+1)) : ∀ n,
+    CyclicModes.sum (maskedDirichletTerm s (multipleMask mask p)) (p*n)
+      ≃ᶜ dirichletWeight s (p-1) *ᶜ CyclicModes.sum (maskedDirichletTerm s mask) n
+  | 0 => Alg.proveComplex [dirichletWeight s (p-1)] 0 (Alg.e 0*0) rfl
+  | n+1 => by
+    rw [Nat.mul_succ]
+    have split := sum_range_splice (maskedDirichletTerm s (multipleMask mask p)) (p*n) p
+    let c := dirichletWeight s (p-1)
+    let u := CyclicModes.sum (maskedDirichletTerm s mask) n
+    let v := maskedDirichletTerm s mask n
+    exact Num.C.eq_trans split (Num.C.eq_trans
+      (Num.C.add_congr (complex_multiples_prefix s mask p hp stable n)
+        (complex_all_multiples_block s mask p n hp (stable n)))
+      (Alg.proveComplex [c,u,v] (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 2)
+        (Alg.e 0*(Alg.e 1+Alg.e 2)) rfl))
+
+private theorem bool_mask_partition (a b : Bool) (z : Num.C) :
+    (if a && !b then z else Num.C.zero) +ᶜ (if a && b then z else Num.C.zero)
+      ≃ᶜ (if a then z else Num.C.zero) := by
+  cases a <;> cases b
+  · exact Num.C.add_zero _
+  · exact Num.C.add_zero _
+  · exact Num.C.add_zero _
+  · exact Alg.proveComplex [z] (0+Alg.e 0) (Alg.e 0) rfl
+
+private theorem complex_partition_prefix (s : Num.C) (mask : Nat → Bool) (p : Nat) : ∀ n,
+    (CyclicModes.sum (maskedDirichletTerm s (otherMask mask p)) n +ᶜ
+     CyclicModes.sum (maskedDirichletTerm s (multipleMask mask p)) n)
+      ≃ᶜ CyclicModes.sum (maskedDirichletTerm s mask) n
+  | 0 => Num.C.add_zero _
+  | n+1 => by
+    let g := maskedDirichletTerm s (otherMask mask p)
+    let h := maskedDirichletTerm s (multipleMask mask p)
+    let a := CyclicModes.sum g n
+    let b := CyclicModes.sum h n
+    let c := g n
+    let d := h n
+    have part : c +ᶜ d ≃ᶜ maskedDirichletTerm s mask n :=
+      bool_mask_partition (mask (n+1)) (UEF.Erdos.isMultiple p (n+1)) (dirichletWeight s n)
+    exact Num.C.eq_trans
+      (Alg.proveComplex [a,c,b,d] ((Alg.e 0+Alg.e 1)+(Alg.e 2+Alg.e 3))
+        ((Alg.e 0+Alg.e 2)+(Alg.e 1+Alg.e 3)) rfl)
+      (Num.C.add_congr (complex_partition_prefix s mask p n) part)
+
+/-- Removing a prime's multiples multiplies the exact masked Dirichlet sum
+    by its Euler factor when the preceding mask is invariant under that prime. -/
+theorem complexRemoveMultiples (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (mask : Nat → Bool) (p : Nat) (hp : 0 < p)
+    (stable : ∀ k, mask (p*(k+1)) = mask (k+1)) :
+    (Num.C.one -ᶜ dirichletWeight s (p-1)) *ᶜ complexMaskedDirichlet s hs mask
+      ≃ᶜ complexMaskedDirichlet s hs (otherMask mask p) := by
+  let c := dirichletWeight s (p-1)
+  let f := complexMaskedDirichlet s hs mask
+  let m := complexMaskedDirichlet s hs (multipleMask mask p)
+  let k := complexMaskedDirichlet s hs (otherMask mask p)
+  let M := maskedDirichletTerm s (multipleMask mask p)
+  have takeMultiples : Num.C.SequenceLimit (fun n => CyclicModes.sum M (p*n)) m :=
+    (complexMaskedDirichlet_tends s hs (multipleMask mask p)).reindex (fun n => p*n)
+      (fun n => by
+        change n ≤ p*n
+        rw [Nat.mul_comm p n]
+        exact Nat.le_mul_of_pos_right n hp)
+  have factor : c *ᶜ f ≃ᶜ m := Num.C.SequenceLimit.unique
+    (((complexMaskedDirichlet_tends s hs mask).const_mul c).congr
+      (fun n => Num.C.eq_symm (complex_multiples_prefix s mask p hp stable n)) (Num.C.eq_refl _))
+    takeMultiples
+  have partition : k +ᶜ m ≃ᶜ f := Num.C.SequenceLimit.unique
+    (((complexMaskedDirichlet_tends s hs (otherMask mask p)).add
+      (complexMaskedDirichlet_tends s hs (multipleMask mask p))).congr
+        (complex_partition_prefix s mask p) (Num.C.eq_refl _))
+    (complexMaskedDirichlet_tends s hs mask)
+  have hf : f ≃ᶜ k +ᶜ c *ᶜ f :=
+    Num.C.eq_trans (Num.C.eq_symm partition) (Num.C.add_congr (Num.C.eq_refl _) (Num.C.eq_symm factor))
+  exact Num.C.eq_trans
+    (Alg.proveComplex [c,f] ((1-Alg.e 0)*Alg.e 1) (Alg.e 1-Alg.e 0*Alg.e 1) rfl)
+    (Num.C.eq_trans (Num.C.add_congr hf (Num.C.eq_refl _))
+      (Alg.proveComplex [k,c *ᶜ f] ((Alg.e 0+Alg.e 1)-Alg.e 1) (Alg.e 0) rfl))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem complexExp_zero_local_bound (z : Num.C)
+    (hz : R.le (Num.C.coordinateNorm z) traceHalf) :
+    R.le (Num.C.coordinateNorm (complexExp z -ᶜ Num.C.one))
+      (natReal 2 *ᵣ Num.C.coordinateNorm z) := by
+  let t := complexExp z
+  let r := t -ᶜ (Num.C.one +ᶜ z)
+  let h := Num.C.coordinateNorm z
+  have e : t -ᶜ Num.C.one ≃ᶜ r +ᶜ z :=
+    Alg.proveComplex [t,z] (Alg.e 0-1) ((Alg.e 0-(1+Alg.e 1))+Alg.e 1) rfl
+  have parts := Num.C.coordinateNorm_add_le r z
+  have scale : R.le ((h *ᵣ h) *ᵣ natReal 2) h := by
+    have h2 : R.le (h *ᵣ natReal 2) R.one :=
+      R.le_congr (R.eq_refl _) (Alg.proveR [] (Alg.k (Q.inv 1)*2) 1 rfl)
+        (R.mul_le_mul_right (R.ofQ_le_ofQ (Q.over_nonneg _ _)) hz)
+    exact R.le_congr (R.eq_symm (R.mul_assoc _ _ _)) (R.mul_one _)
+      (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg z) h2)
+  have rh : R.le (Num.C.coordinateNorm r) h :=
+    R.le_trans (complexExp_tangent_error z hz) scale
+  exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr e))
+    (Alg.proveR [h] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl)
+    (R.le_trans parts (R.add_le_add rh (R.le_refl h)))
+
+private theorem complexExp_limit_at_zero {f : Nat → Num.C}
+    (h : Num.C.SequenceLimit f Num.C.zero) :
+    Num.C.SequenceLimit (fun n => complexExp (f n)) Num.C.one := by
+  let g := fun n => Num.C.coordinateNorm (f n)
+  let a := fun n => complexExp (f n) -ᶜ Num.C.one
+  have znorm : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+    R.eq_trans (R.add_congr (R.abs_of_nonneg (R.le_refl _))
+      (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _)
+  have hg : R.TendsTo g R.zero :=
+    h.coordinateNorm.congr (fun _ => R.eq_refl _) znorm
+  have eventually : ∃ N, ∀ n, N ≤ n → R.le (g n) traceHalf := by
+    obtain ⟨N,hN⟩ := (R.TendsTo.zero_iff g).mp hg traceHalf (R.positive_inv 1)
+    exact ⟨N, fun n hn => R.le_trans (R.le_abs _) (hN n hn)⟩
+  have small : R.TendsTo (fun n => natReal 2 *ᵣ g n) R.zero := hg.const_mul_zero (natReal 2)
+  have coord (f' : Num.C → R) (bound : ∀ z, R.le (R.abs (f' z)) (Num.C.coordinateNorm z)) :
+      R.TendsTo (fun n => f' (a n)) R.zero := by
+    apply (R.TendsTo.zero_iff _).mpr
+    intro ε hε
+    obtain ⟨A,hA⟩ := eventually
+    obtain ⟨B,hB⟩ := (R.TendsTo.zero_iff _).mp small ε hε
+    refine ⟨A+B, fun n hn => ?_⟩
+    have hA' : A ≤ n := Nat.le_trans (Nat.le_add_right _ _) hn
+    have hB' : B ≤ n := Nat.le_trans (Nat.le_add_left _ _) hn
+    exact R.le_trans (bound (a n)) (R.le_trans (complexExp_zero_local_bound (f n) (hA n hA'))
+      (R.le_trans (R.le_abs _) (hB n hB')))
+  have hr : ∀ z : Num.C, R.le (R.abs z.re) (Num.C.coordinateNorm z) := fun z =>
+    R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
+  have hi : ∀ z : Num.C, R.le (R.abs z.im) (Num.C.coordinateNorm z) := fun z =>
+    R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _) (R.add_le_add (R.abs_nonneg _) (R.le_refl _))
+  have err : Num.C.SequenceLimit a Num.C.zero := ⟨coord Num.C.re hr,coord Num.C.im hi⟩
+  exact (err.add (Num.C.SequenceLimit.constant Num.C.one)).congr
+    (fun n => Alg.proveComplex [complexExp (f n)] (Alg.e 0-1+1) (Alg.e 0) rfl)
+    (Alg.proveComplex [] (0+1) 1 rfl)
+
+/-- The constructed complex exponential preserves sequential limits. -/
+theorem complexExp_sequenceLimit {f : Nat → Num.C} {a : Num.C}
+    (h : Num.C.SequenceLimit f a) :
+    Num.C.SequenceLimit (fun n => complexExp (f n)) (complexExp a) := by
+  let g := fun n => f n -ᶜ a
+  have hg : Num.C.SequenceLimit g Num.C.zero :=
+    (h.sub (Num.C.SequenceLimit.constant a)).congr (fun n => Num.C.eq_refl _)
+      (Alg.proveComplex [a] (Alg.e 0-Alg.e 0) 0 rfl)
+  have rejoin (n : Nat) : complexExp a *ᶜ complexExp (g n) ≃ᶜ complexExp (f n) :=
+    Num.C.eq_trans (Num.C.eq_symm (complexExp_add a (g n)))
+      (complexExp_congr (Alg.proveComplex [a,f n] (Alg.e 0+(Alg.e 1-Alg.e 0)) (Alg.e 1) rfl))
+  exact ((complexExp_limit_at_zero hg).const_mul (complexExp a)).congr rejoin (Num.C.mul_one _)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private theorem complexExp_neg_localTrace (z : Num.C) (hz : traceDisk z) :
+    complexExp (Num.C.neg (localTrace z hz)) ≃ᶜ Num.C.one -ᶜ z := by
+  let t := localTrace z hz
+  let u := complexExp t
+  let v := complexExp (Num.C.neg t)
+  let d := Num.C.one -ᶜ z
+  have e := complexExp_localTrace z hz
+  have ud : u *ᶜ d ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_congr e (Num.C.eq_refl _))
+      (Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.mul_recip d _))
+  have vu : v *ᶜ u ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_comm _ _) (complexExp_mul_neg t)
+  exact Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_one v))
+    (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.eq_symm ud))
+      (Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_assoc _ _ _))
+        (Num.C.eq_trans (Num.C.mul_congr vu (Num.C.eq_refl _))
+          (Alg.proveComplex [d] (1*Alg.e 0) (Alg.e 0) rfl))))
+
+private abbrev primeTracePrefix (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n : Nat) : Num.C :=
+  CyclicModes.sum (primeTraceAt s hs) n
+
+private theorem negTracePrefix_succ (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) :
+    complexExp (Num.C.neg (primeTracePrefix s hs (k+1)))
+      ≃ᶜ complexExp (Num.C.neg (primeTraceAt s hs k)) *ᶜ
+         complexExp (Num.C.neg (primeTracePrefix s hs k)) :=
+  Num.C.eq_trans (complexExp_congr (Alg.proveComplex [primeTracePrefix s hs k,primeTraceAt s hs k]
+    (-(Alg.e 0+Alg.e 1)) (-Alg.e 1 + -Alg.e 0) rfl))
+    (complexExp_add _ _)
+
+private theorem complexMaskedDirichlet_all (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    complexMaskedDirichlet s hs (fun _ => true) ≃ᶜ zetaDirichlet s hs :=
+  Num.C.SequenceLimit.unique
+    ((complexMaskedDirichlet_tends s hs (fun _ => true)).congr
+      (fun n => CyclicModes.sum_congr n fun _ _ => Num.C.eq_refl _) (Num.C.eq_refl _))
+    (zetaDirichlet_series s hs)
+
+private theorem primeTrace_sieve (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) : ∀ k,
+    complexExp (Num.C.neg (primeTracePrefix s hs k)) *ᶜ zetaDirichlet s hs
+      ≃ᶜ complexMaskedDirichlet s hs (UEF.Erdos.primeMask k)
+  | 0 => by
+    have e : complexExp (Num.C.neg (primeTracePrefix s hs 0)) ≃ᶜ Num.C.one :=
+      Num.C.eq_trans (complexExp_congr (Alg.proveComplex [] (-0) 0 rfl)) complexExp_zero
+    exact Num.C.eq_trans (Num.C.mul_congr e (Num.C.eq_refl _))
+      (Num.C.eq_trans (Alg.proveComplex [zetaDirichlet s hs] (1*Alg.e 0) (Alg.e 0) rfl)
+        (Num.C.eq_symm (complexMaskedDirichlet_all s hs)))
+  | k+1 => by
+    letI := UEF.Erdos.primeDec (k+1)
+    let old := UEF.Erdos.primeMask k
+    let z := zetaDirichlet s hs
+    let u := complexExp (Num.C.neg (primeTracePrefix s hs k))
+    have peel : complexExp (Num.C.neg (primeTracePrefix s hs (k+1))) *ᶜ z
+        ≃ᶜ complexExp (Num.C.neg (primeTraceAt s hs k)) *ᶜ complexMaskedDirichlet s hs old :=
+      Num.C.eq_trans (Num.C.mul_congr (negTracePrefix_succ s hs k) (Num.C.eq_refl _))
+        (Num.C.eq_trans (Num.C.mul_assoc _ u z) (Num.C.mul_congr (Num.C.eq_refl _)
+          (primeTrace_sieve s hs k)))
+    by_cases hp : IntegralPlane.Prime (k+1)
+    · let p : {n : Nat // IntegralPlane.Prime n} := ⟨k+1,hp⟩
+      let hz := primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p
+      let w := primeWeight s p
+      have ht : primeTraceAt s hs k = localTrace w hz := dif_pos hp
+      have factor : complexExp (Num.C.neg (primeTraceAt s hs k)) ≃ᶜ Num.C.one -ᶜ w :=
+        ht.symm ▸ complexExp_neg_localTrace w hz
+      have maskEq : UEF.Erdos.primeMask (k+1) = otherMask old (k+1) := by
+        change (fun n => if @decide (IntegralPlane.Prime (k+1)) (UEF.Erdos.primeDec (k+1)) then
+          old n && !UEF.Erdos.isMultiple (k+1) n else old n) = _
+        rw [UEF.Erdos.prime_test_true hp]
+        rfl
+      rw [maskEq]
+      exact Num.C.eq_trans peel (Num.C.eq_trans
+        (Num.C.mul_congr factor (Num.C.eq_refl _))
+        (complexRemoveMultiples s hs old (k+1) (Nat.succ_pos _)
+          (fun n => UEF.Erdos.mask_stable (k+1) hp (n+1) k (Nat.lt_succ_self _))))
+    · have ht : primeTraceAt s hs k = Num.C.zero := dif_neg hp
+      have e : complexExp (Num.C.neg (primeTraceAt s hs k)) ≃ᶜ Num.C.one :=
+        ht.symm ▸ Num.C.eq_trans (complexExp_congr (Alg.proveComplex [] (-0) 0 rfl)) complexExp_zero
+      have maskEq : UEF.Erdos.primeMask (k+1) = old := by
+        change (fun n => if @decide (IntegralPlane.Prime (k+1)) (UEF.Erdos.primeDec (k+1)) then
+          old n && !UEF.Erdos.isMultiple (k+1) n else old n) = _
+        rw [UEF.Erdos.prime_test_false hp]
+        rfl
+      rw [maskEq]
+      exact Num.C.eq_trans peel (Num.C.eq_trans (Num.C.mul_congr e (Num.C.eq_refl _))
+        (Alg.proveComplex [complexMaskedDirichlet s hs old] (1*Alg.e 0) (Alg.e 0) rfl))
+
+private theorem dirichletWeight_base_one (s : Num.C) :
+    dirichletWeight s 0 ≃ᶜ Num.C.one := by
+  have arg : Num.C.eq (Num.C.ofR (logNatSucc 0)) Num.C.zero :=
+    ⟨logNatSucc_zero, R.eq_refl _⟩
+  exact Num.C.eq_trans (complexExp_congr (Num.C.eq_trans
+    (Num.C.mul_congr (Num.C.eq_refl _) arg)
+    (Alg.proveComplex [Num.C.neg s] (Alg.e 0*0) 0 rfl))) complexExp_zero
+
+private theorem complexPrimeMask_prefix (s : Num.C) (k : Nat) :
+    ∀ j, j+1 ≤ k → CyclicModes.sum (maskedDirichletTerm s (UEF.Erdos.primeMask k)) (j+1)
+      ≃ᶜ Num.C.one
+  | 0, _ => by
+    have e : maskedDirichletTerm s (UEF.Erdos.primeMask k) 0 = dirichletWeight s 0 := by
+      unfold maskedDirichletTerm
+      rw [UEF.Erdos.prime_mask_one k] <;> rfl
+    exact Num.C.eq_trans (Alg.proveComplex [maskedDirichletTerm s (UEF.Erdos.primeMask k) 0]
+      (0+Alg.e 0) (Alg.e 0) rfl) (e.symm ▸ dirichletWeight_base_one s)
+  | j+1, h => by
+    have e : maskedDirichletTerm s (UEF.Erdos.primeMask k) (j+1) = Num.C.zero := by
+      unfold maskedDirichletTerm
+      rw [UEF.Erdos.prime_mask_small k (j+1+1) (Nat.succ_lt_succ (Nat.succ_pos j)) h] <;> rfl
+    have ih := complexPrimeMask_prefix s k j (Nat.le_trans (Nat.le_succ _) h)
+    exact Num.C.eq_trans (Num.C.add_congr ih (e.symm ▸ Num.C.eq_refl Num.C.zero))
+      (Num.C.add_zero _)
+
+private theorem dyadicSeriesCut_pos (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
+    0 < dyadicSeriesCut q gap m := by
+  let n := ((gap.N+1)*(3*(m+1)+1))*R.kbound (dyadicScale q gap)
+  have scale : 0 < R.kbound (dyadicScale q gap) :=
+    Nat.lt_of_lt_of_le (by decide : 0 < 2) (Nat.le_add_left _ _)
+  have hp : 0 < n := Nat.mul_pos (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)) scale
+  exact Nat.lt_of_lt_of_le hp (dyadicIndex_ge_index n)
+
+private theorem boundedCoordinateLimitsAtOne (f : Nat → Num.C) (u : Num.C) (δ : R)
+    (hf : Num.C.SequenceLimit f u)
+    (hRe : ∀ n, R.le (R.abs (R.sub (f n).re R.one)) δ)
+    (hIm : ∀ n, R.le (R.abs (R.sub (f n).im R.zero)) δ) :
+    R.le (R.abs (R.sub u.re R.one)) δ ∧ R.le (R.abs (R.sub u.im R.zero)) δ := by
+  have dist : Num.C.SequenceLimit (fun n => f n -ᶜ Num.C.one) (u -ᶜ Num.C.one) :=
+    hf.sub (Num.C.SequenceLimit.constant Num.C.one)
+  have reLim : R.TendsTo (fun n => R.sub (f n).re R.one) (R.sub u.re R.one) := dist.1
+  have imLim : R.TendsTo (fun n => R.sub (f n).im R.zero) (R.sub u.im R.zero) := dist.2
+  exact ⟨reLim.abs.lower_of_le hRe, imLim.abs.lower_of_le hIm⟩
+
+set_option maxHeartbeats 1200000 in
+private theorem complexPrimeMask_tends_one (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (fun k => complexMaskedDirichlet s hs (UEF.Erdos.primeMask k)) Num.C.one := by
+  let q := dyadicRate s
+  let g := dyadicRate_gap s hs
+  let C := dyadicSeriesCut q g
+  have prefixEq (m k : Nat) (h : C m ≤ k) :
+      CyclicModes.sum (maskedDirichletTerm s (UEF.Erdos.primeMask k)) (C m) ≃ᶜ Num.C.one := by
+    obtain ⟨j, hj⟩ := Nat.le.dest (dyadicSeriesCut_pos q g m)
+    have e : C m = j+1 := hj.symm.trans (Nat.add_comm 1 j)
+    have hk : j+1 ≤ k := e ▸ h
+    exact Eq.mp (congrArg (fun n => CyclicModes.sum (maskedDirichletTerm s (UEF.Erdos.primeMask k)) n
+      ≃ᶜ Num.C.one) e.symm) (complexPrimeMask_prefix s k j hk)
+  have fixed (m k : Nat) (h : C m ≤ k) :
+      let u := complexMaskedDirichlet s hs (UEF.Erdos.primeMask k)
+      R.le (R.abs (R.sub u.re R.one)) (R.ofQ (Q.inv m)) ∧
+      R.le (R.abs (R.sub u.im R.zero)) (R.ofQ (Q.inv m)) := by
+    let mask := UEF.Erdos.primeMask k
+    let a := maskedDirichletTerm s mask
+    let u := complexMaskedDirichlet s hs mask
+    let f := fun n => CyclicModes.sum a (C m+n)
+    have hf : Num.C.SequenceLimit f u :=
+      (complexMaskedDirichlet_tends s hs mask).reindex (fun n => C m+n)
+        (fun n => Nat.le_add_left _ _)
+    have realBound (n : Nat) :
+        R.le (R.abs (R.sub (f n).re R.one)) (R.ofQ (Q.inv m)) :=
+      R.le_congr (R.abs_congr (R.add_congr (R.eq_refl _)
+        (R.neg_congr (prefixEq m k h).1))) (R.eq_refl _)
+        (dyadic_sample_re a q (dyadicRate_nonneg s) g (maskedDirichletTerm_bound s hs mask)
+          m (C m+n) (Nat.le_add_right _ _))
+    have imagBound (n : Nat) :
+        R.le (R.abs (R.sub (f n).im R.zero)) (R.ofQ (Q.inv m)) :=
+      R.le_congr (R.abs_congr (R.add_congr (R.eq_refl _)
+        (R.neg_congr (prefixEq m k h).2))) (R.eq_refl _)
+        (dyadic_sample_im a q (dyadicRate_nonneg s) g (maskedDirichletTerm_bound s hs mask)
+          m (C m+n) (Nat.le_add_right _ _))
+    have answer : R.le (R.abs (R.sub u.re R.one)) (R.ofQ (Q.inv m)) ∧
+        R.le (R.abs (R.sub u.im R.zero)) (R.ofQ (Q.inv m)) :=
+      boundedCoordinateLimitsAtOne f u (R.ofQ (Q.inv m)) hf realBound imagBound
+    exact answer
+  exact ⟨fun ε p => ⟨C p.N, fun n h => R.le_trans (fixed p.N n h).1 p.lower⟩,
+    fun ε p => ⟨C p.N, fun n h => R.le_trans (fixed p.N n h).2 p.lower⟩⟩
+
+/-- The exponential of the sum over exact local prime traces equals the
+    exact Dirichlet series in the half-plane of absolute convergence. -/
+theorem zetaDirichlet_eulerTrace (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    complexExp (primeTraceLimit s hs) ≃ᶜ zetaDirichlet s hs := by
+  let t := primeTraceLimit s hs
+  let z := zetaDirichlet s hs
+  have neg : Num.C.SequenceLimit (fun k => Num.C.neg (primeTracePrefix s hs k)) (Num.C.neg t) :=
+    ((primeTraceLimit_series s hs).const_mul (Num.C.neg Num.C.one)).congr
+      (fun k => Alg.proveComplex [primeTracePrefix s hs k] ((-1)*Alg.e 0) (-Alg.e 0) rfl)
+      (Alg.proveComplex [t] ((-1)*Alg.e 0) (-Alg.e 0) rfl)
+  have times := (complexExp_sequenceLimit neg).mul (Num.C.SequenceLimit.constant z)
+  have eqn : complexExp (Num.C.neg t) *ᶜ z ≃ᶜ Num.C.one :=
+    Num.C.SequenceLimit.unique (times.congr (primeTrace_sieve s hs) (Num.C.eq_refl _))
+      (complexPrimeMask_tends_one s hs)
+  let a := complexExp t
+  let b := complexExp (Num.C.neg t)
+  have identity : a *ᶜ b ≃ᶜ Num.C.one := complexExp_mul_neg t
+  exact Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_one a))
+    (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) (Num.C.eq_symm eqn))
+      (Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_assoc _ _ _))
+        (Num.C.eq_trans (Num.C.mul_congr identity (Num.C.eq_refl _))
+          (Alg.proveComplex [z] (1*Alg.e 0) (Alg.e 0) rfl))))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+
+private def primesThrough : Nat → List PrimeIndex
+  | 0 => []
+  | n+1 =>
+    letI := UEF.Erdos.primeDec (n+1)
+    if h : IntegralPlane.Prime (n+1) then ⟨n+1,h⟩ :: primesThrough n
+    else primesThrough n
+
+private theorem primeTracePrefix_primes (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    ∀ n, primeTracePrefix s hs n ≃ᶜ
+      finitePrimeTrace s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) (primesThrough n)
+  | 0 => Num.C.eq_refl _
+  | n+1 => by
+    letI := UEF.Erdos.primeDec (n+1)
+    let a := primeTracePrefix s hs n
+    let b := primeTraceAt s hs n
+    let hr := (R.le_iff_sub_nonneg R.one s.re).mpr hs.nonneg
+    let T := finitePrimeTrace s hr
+    have prev : a ≃ᶜ T (primesThrough n) := primeTracePrefix_primes s hs n
+    change a +ᶜ b ≃ᶜ T (primesThrough (n+1))
+    by_cases hp : IntegralPlane.Prime (n+1)
+    · let p : PrimeIndex := ⟨n+1,hp⟩
+      let trace := localTrace (primeWeight s p) (primeWeight_traceDisk s hr p)
+      have member : primesThrough (n+1) = p :: primesThrough n := dif_pos hp
+      have value : b = trace := dif_pos hp
+      rw [member, value]
+      exact Num.C.eq_trans (Num.C.add_comm _ _) (Num.C.add_congr (Num.C.eq_refl _) prev)
+    · have skipped : primesThrough (n+1) = primesThrough n := dif_neg hp
+      have value : b = Num.C.zero := dif_neg hp
+      rw [skipped, value]
+      exact Num.C.eq_trans (Num.C.add_zero _) prev
+
+/-- The finite Euler products cut off at successive positive integers
+    converge to the exact Dirichlet value on the open half-plane. -/
+theorem zetaDirichlet_eulerProduct (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit
+      (fun n => finiteComplexEulerProduct s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) (primesThrough n))
+      (zetaDirichlet s hs) :=
+  (complexExp_sequenceLimit (primeTraceLimit_series s hs)).congr
+    (fun n => Num.C.eq_trans (complexExp_congr (primeTracePrefix_primes s hs n))
+      (finitePrimeTrace_eulerProduct s _ (primesThrough n))) (zetaDirichlet_eulerTrace s hs)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:70 " *ᶜ " => Num.C.mul
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+/-- The degree-`k+1` contribution from the prime at base `n+1`,
+    divided by that degree. Nonprime bases contribute zero. -/
+def primeTraceDegreeAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (n k : Nat) : Num.C :=
+  letI := UEF.Erdos.primeDec (n+1)
+  if h : IntegralPlane.Prime (n+1) then
+    localTraceTerm (primeWeight s ⟨n+1,h⟩) k
+  else Num.C.zero
+
+private theorem localTraceTerm_norm_weighted (z : Num.C) (hz : traceDisk z) (k : Nat) :
+    R.le (Num.C.coordinateNorm (localTraceTerm z k))
+      ((natReal 2 *ᵣ Num.C.coordinateNorm z) *ᵣ R.pow traceHalf k) := by
+  let w := Num.C.coordinateNorm z
+  let h := R.pow traceHalf k
+  have hw := Num.C.coordinateNorm_nonneg z
+  have hw2 := normSq_le_coordinateNorm_sq z
+  have re := trace_coordinate_weight_bound z w hw hw2 hz k Num.C.re re_square_le_normSq
+    (fun u q => Alg.proveR [u.re,u.im,R.ofQ q] (Alg.e 0*Alg.e 2-Alg.e 1*0) (Alg.e 0*Alg.e 2) rfl)
+  have im := trace_coordinate_weight_bound z w hw hw2 hz k Num.C.im im_square_le_normSq
+    (fun u q => Alg.proveR [u.re,u.im,R.ofQ q] (Alg.e 0*0+Alg.e 1*Alg.e 2) (Alg.e 1*Alg.e 2) rfl)
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [w,h] (Alg.e 0*Alg.e 1+Alg.e 0*Alg.e 1)
+    ((2*Alg.e 0)*Alg.e 1) rfl) (R.add_le_add re im)
+
+theorem primeTraceDegreeAt_norm_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (n k : Nat) :
+    R.le (Num.C.coordinateNorm (primeTraceDegreeAt s hs n k))
+      ((natReal 2 *ᵣ Num.C.coordinateNorm (dirichletWeight s n)) *ᵣ R.pow traceHalf k) := by
+  letI := UEF.Erdos.primeDec (n+1)
+  by_cases hp : IntegralPlane.Prime (n+1)
+  · let p : {i : Nat // IntegralPlane.Prime i} := ⟨n+1,hp⟩
+    let z := primeWeight s p
+    have hz := primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p
+    have e : primeTraceDegreeAt s hs n k = localTraceTerm z k := dif_pos hp
+    rw [e]
+    exact localTraceTerm_norm_weighted z hz k
+  · rw [show primeTraceDegreeAt s hs n k = Num.C.zero from dif_neg hp]
+    have zeroNorm : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+      R.eq_trans (R.add_congr (R.abs_of_nonneg (R.le_refl _)) (R.abs_of_nonneg (R.le_refl _)))
+        (R.add_zero _)
+    have boundNonneg := R.mul_nonneg
+      (R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg 2 0)) (Num.C.coordinateNorm_nonneg (dirichletWeight s n)))
+      (half_power_nonneg k)
+    exact R.le_congr (R.eq_symm zeroNorm) (R.eq_refl _) boundNonneg
+
+private theorem primeTraceDegreeAt_row_limit (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (n : Nat) :
+    Num.C.SequenceLimit (CyclicModes.sum (primeTraceDegreeAt s hs n)) (primeTraceAt s hs n) := by
+  letI := UEF.Erdos.primeDec (n+1)
+  by_cases hp : IntegralPlane.Prime (n+1)
+  · let p : {i : Nat // IntegralPlane.Prime i} := ⟨n+1,hp⟩
+    let z := primeWeight s p
+    let hz := primeWeight_traceDisk s ((R.le_iff_sub_nonneg _ _).mpr hs.nonneg) p
+    have h : primeTraceAt s hs n = localTrace z hz := dif_pos hp
+    rw [h]
+    exact (localTrace_limit z hz).congr
+      (fun k => CyclicModes.sum_congr k fun j _ =>
+        (show primeTraceDegreeAt s hs n j = localTraceTerm z j from dif_pos hp).symm ▸ Num.C.eq_refl _)
+      (Num.C.eq_refl _)
+  · rw [show primeTraceAt s hs n = Num.C.zero from dif_neg hp]
+    have all : ∀ k, Num.C.zero ≃ᶜ CyclicModes.sum (primeTraceDegreeAt s hs n) k := by
+      intro k
+      induction k with
+      | zero => exact Num.C.eq_refl _
+      | succ k ih =>
+        have e : primeTraceDegreeAt s hs n k = Num.C.zero := dif_neg hp
+        exact Num.C.eq_trans (Num.C.eq_symm (Num.C.add_zero Num.C.zero))
+          (Num.C.add_congr ih (e.symm ▸ Num.C.eq_refl Num.C.zero))
+    exact (Num.C.SequenceLimit.constant Num.C.zero).congr all (Num.C.eq_refl _)
+
+private abbrev halfTraceScale : Num.C := Num.C.ofQ (Q.inv 1)
+private abbrev doubleTraceScale : Num.C := Num.C.ofQ (Q.over 2 0)
+
+private def halfTraceDegreeAt (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n : Nat) : Num.C :=
+  halfTraceScale *ᶜ primeTraceDegreeAt s hs n k
+
+private theorem halfTraceDegreeAt_bound (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k n b : Nat)
+    (hn : 2^b ≤ n+1) :
+    R.le (Num.C.coordinateNorm (halfTraceDegreeAt s hs k n))
+      ((natReal 2 *ᵣ R.ofQ (Q.inv n)) *ᵣ R.pow (dyadicRate s) b) := by
+  let a := primeTraceDegreeAt s hs n k
+  let w := Num.C.coordinateNorm (dirichletWeight s n)
+  let p := R.pow traceHalf k
+  have scaleNorm : R.eq (Num.C.coordinateNorm halfTraceScale) traceHalf :=
+    R.eq_trans (R.add_congr (R.abs_of_nonneg (R.positive_inv 1).nonneg)
+      (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _)
+  have h := R.le_trans (Num.C.coordinateNorm_mul_le halfTraceScale a)
+    (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (primeTraceDegreeAt_norm_bound s hs n k))
+  have e : R.eq ((Num.C.coordinateNorm halfTraceScale) *ᵣ ((natReal 2 *ᵣ w) *ᵣ p)) (w *ᵣ p) :=
+    R.eq_trans (R.mul_congr scaleNorm (R.eq_refl _))
+      (Alg.proveR [w,p] (Alg.k (Q.inv 1)*((2*Alg.e 0)*Alg.e 1)) (Alg.e 0*Alg.e 1) rfl)
+  have d : R.le (w *ᵣ p) w :=
+    R.le_congr (R.eq_refl _) (R.mul_one _) (R.mul_le_mul_left (Num.C.coordinateNorm_nonneg _) (half_power_le_one k))
+  exact R.le_trans (R.le_trans (R.le_congr (R.eq_refl _) e h) d)
+    (dirichletWeight_dyadic_bound s hs n b hn)
+
+private abbrev halfTraceDegreeLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) : Num.C :=
+  dyadicSeriesLimit (halfTraceDegreeAt s hs k) (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (halfTraceDegreeAt_bound s hs k)
+
+/-- The sum over the prime bases at a fixed degree, already divided by
+    that degree. -/
+def primeTraceDegreeLimit (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) : Num.C :=
+  doubleTraceScale *ᶜ halfTraceDegreeLimit s hs k
+
+theorem primeTraceDegreeLimit_series (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) :
+    Num.C.SequenceLimit (CyclicModes.sum (fun n => primeTraceDegreeAt s hs n k))
+      (primeTraceDegreeLimit s hs k) := by
+  let f := halfTraceDegreeAt s hs k
+  let g := fun n => primeTraceDegreeAt s hs n k
+  have h := dyadicSeriesLimit_converges f (dyadicRate s) (dyadicRate_nonneg s)
+    (dyadicRate_gap s hs) (halfTraceDegreeAt_bound s hs k)
+  have reorganize (n : Nat) : doubleTraceScale *ᶜ CyclicModes.sum f n ≃ᶜ CyclicModes.sum g n :=
+    Num.C.eq_trans (Num.C.eq_symm (CyclicModes.sum_smul f n doubleTraceScale))
+      (CyclicModes.sum_congr n (fun j _ =>
+        Alg.proveComplex [g j] (2*(Alg.k (Q.inv 1)*Alg.e 0)) (Alg.e 0) rfl))
+  exact (h.const_mul doubleTraceScale).congr reorganize (Num.C.eq_refl _)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem finiteNorm_scale_bound (f : Nat → Num.C) (a : Nat → R) (d : R) (n : Nat)
+    (terms : ∀ i, i < n → R.le (Num.C.coordinateNorm (f i)) (d *ᵣ a i)) :
+    R.le (normMass f n) (d *ᵣ FiniteSpectral.sumReal a n) :=
+  R.le_congr (R.eq_refl _) (FiniteSpectral.sumReal_scale n d a)
+    (FiniteSpectral.sumReal_le n terms)
+
+private theorem finiteComplexSum_sub (f g : Nat → Num.C) (n : Nat) :
+    CyclicModes.sum f n -ᶜ CyclicModes.sum g n ≃ᶜ CyclicModes.sum (fun i => f i -ᶜ g i) n := by
+  induction n with
+  | zero => exact Alg.proveComplex [] (0-0) 0 rfl
+  | succ n ih =>
+    let a := CyclicModes.sum f n
+    let b := CyclicModes.sum g n
+    let c := f n
+    let d := g n
+    exact Num.C.eq_trans
+      (Alg.proveComplex [a,c,b,d] ((Alg.e 0+Alg.e 1)-(Alg.e 2+Alg.e 3))
+        ((Alg.e 0-Alg.e 2)+(Alg.e 1-Alg.e 3)) rfl)
+      (Num.C.add_congr ih (Num.C.eq_refl _))
+
+private theorem futureSuffix_limit {a : Nat → Num.C} {u : Num.C}
+    (h : Num.C.SequenceLimit (CyclicModes.sum a) u) (start : Nat) :
+    Num.C.SequenceLimit (fun n => CyclicModes.sum (fun j => a (start+j)) n)
+      (u -ᶜ CyclicModes.sum a start) := by
+  let f := CyclicModes.sum a
+  let S := f start
+  let T := fun n => CyclicModes.sum (fun j => a (start+j)) n
+  have h' := (h.reindex (fun n => start+n) (fun n => Nat.le_add_left _ _)).sub
+    (Num.C.SequenceLimit.constant S)
+  have same (n : Nat) : f (start+n) -ᶜ S ≃ᶜ T n :=
+    Num.C.eq_trans (Num.C.add_congr (sum_range_splice a start n) (Num.C.eq_refl _))
+      (Alg.proveComplex [S,T n] (Alg.e 0+Alg.e 1-Alg.e 0) (Alg.e 1) rfl)
+  exact h'.congr same (Num.C.eq_refl _)
+
+private abbrev positiveBaseNorm (s : Num.C) (n : Nat) : R := Num.C.coordinateNorm (dirichletWeight s n)
+
+private theorem primeTrace_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (i k : Nat) :
+    R.le (Num.C.coordinateNorm (primeTraceAt s hs i -ᶜ CyclicModes.sum (primeTraceDegreeAt s hs i) k))
+      ((natReal 4 *ᵣ R.pow traceHalf k) *ᵣ positiveBaseNorm s i) := by
+  let w := positiveBaseNorm s i
+  let r := R.pow traceHalf k
+  let d := (natReal 2 *ᵣ w) *ᵣ r
+  let f := fun j => primeTraceDegreeAt s hs i (k+j)
+  have d0 : R.le R.zero d :=
+    R.mul_nonneg (R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg 2 0)) (Num.C.coordinateNorm_nonneg _))
+      (half_power_nonneg _)
+  have term (j : Nat) :
+      R.le (Num.C.coordinateNorm (f j)) (d *ᵣ R.pow traceHalf j) :=
+    R.le_congr (R.eq_refl _) (R.eq_trans
+      (R.mul_congr (R.eq_refl _) (half_power_add k j)) (R.eq_symm (R.mul_assoc _ _ _)))
+      (primeTraceDegreeAt_norm_bound s hs i (k+j))
+  have tail (n : Nat) :
+      R.le (Num.C.coordinateNorm (CyclicModes.sum f n)) ((natReal 4 *ᵣ r) *ᵣ w) := by
+    have one := finiteNorm_scale_bound f (R.pow traceHalf) d n (fun j _ => term j)
+    have cap := R.le_trans one (R.mul_le_mul_left d0 (half_power_sum_bound n))
+    exact R.le_trans (coordinateNorm_sum_le f n) (R.le_congr (R.eq_refl _)
+      (Alg.proveR [w,r] (((2*Alg.e 0)*Alg.e 1)*2) ((4*Alg.e 1)*Alg.e 0) rfl) cap)
+  exact ((futureSuffix_limit (primeTraceDegreeAt_row_limit s hs i) k).coordinateNorm).lower_of_le tail
+
+private theorem primeTrace_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (m k : Nat) :
+    R.le (Num.C.coordinateNorm (primeTraceDegreeLimit s hs k -ᶜ
+       CyclicModes.sum (fun i => primeTraceDegreeAt s hs i k) (dyadicSeriesCut (dyadicRate s)
+        (dyadicRate_gap s hs) m)))
+      ((natReal 2 *ᵣ R.ofQ (Q.inv m)) *ᵣ R.pow traceHalf k) := by
+  let start := dyadicSeriesCut (dyadicRate s) (dyadicRate_gap s hs) m
+  let f := fun i => primeTraceDegreeAt s hs (start+i) k
+  let a := fun i => positiveBaseNorm s (start+i)
+  let p := R.pow traceHalf k
+  let d := natReal 2 *ᵣ p
+  have d0 : R.le R.zero d := R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg _ _)) (half_power_nonneg _)
+  have term (i : Nat) : R.le (Num.C.coordinateNorm (f i)) (d *ᵣ a i) :=
+    R.le_congr (R.eq_refl _)
+      (Alg.proveR [a i,p] ((2*Alg.e 0)*Alg.e 1) ((2*Alg.e 1)*Alg.e 0) rfl)
+      (primeTraceDegreeAt_norm_bound s hs (start+i) k)
+  have tail (n : Nat) : R.le (Num.C.coordinateNorm (CyclicModes.sum f n))
+      ((natReal 2 *ᵣ R.ofQ (Q.inv m)) *ᵣ p) := by
+    have cap := R.le_trans (finiteNorm_scale_bound f a d n (fun i _ => term i))
+      (R.mul_le_mul_left d0 (zetaDirichlet_tail s hs m n))
+    exact R.le_trans (coordinateNorm_sum_le f n) (R.le_congr (R.eq_refl _)
+      (Alg.proveR [R.ofQ (Q.inv m),p] ((2*Alg.e 1)*Alg.e 0) ((2*Alg.e 0)*Alg.e 1) rfl) cap)
+  exact ((futureSuffix_limit (primeTraceDegreeLimit_series s hs k) start).coordinateNorm).lower_of_le tail
+
+private abbrev traceRectangle (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) : Num.C :=
+  CyclicModes.sum (fun i => CyclicModes.sum (primeTraceDegreeAt s hs i) k) m
+
+set_option maxHeartbeats 1200000 in
+private theorem traceRectangle_row_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (m k : Nat) :
+    R.le (Num.C.coordinateNorm
+      (CyclicModes.sum (primeTraceAt s hs) m -ᶜ traceRectangle s hs m k))
+      (R.pow traceHalf k *ᵣ (natReal 4 *ᵣ dyadicScale (dyadicRate s) (dyadicRate_gap s hs))) := by
+  let f := primeTraceAt s hs
+  let g := fun i => CyclicModes.sum (primeTraceDegreeAt s hs i) k
+  let q := dyadicRate s
+  let p := R.pow traceHalf k
+  let C := R.recipPos (R.sub R.one q) (dyadicRate_gap s hs)
+  let d := natReal 4 *ᵣ p
+  have d0 : R.le R.zero d := R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg _ _)) (half_power_nonneg _)
+  have split := finiteComplexSum_sub f g m
+  have mass := dyadic_tail_mass (dirichletWeight s) q (dyadicRate_nonneg s) (dyadicRate_gap s hs)
+    (dirichletWeight_dyadic_bound s hs) 0 m
+  have terms : R.le (normMass (dirichletWeight s) m)
+      (normMass (fun j => dirichletWeight s (dyadicIndex 0+j)) m) := by
+    apply FiniteSpectral.sumReal_le
+    intro j _
+    change R.le (Num.C.coordinateNorm (dirichletWeight s j))
+      (Num.C.coordinateNorm (dirichletWeight s (0+j)))
+    rw [Nat.zero_add j]
+    exact R.le_refl _
+  have cap : R.le (normMass (dirichletWeight s) m) ((natReal 2 *ᵣ R.one) *ᵣ C) :=
+    R.le_trans terms mass
+  have scaled : R.le (normMass (fun i => f i -ᶜ g i) m)
+      (d *ᵣ normMass (dirichletWeight s) m) :=
+    finiteNorm_scale_bound (fun i => f i -ᶜ g i) (positiveBaseNorm s) d m
+      (fun i _ => primeTrace_row_error s hs i k)
+  have bound := R.le_trans scaled (R.mul_le_mul_left d0 cap)
+  apply R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
+    (coordinateNorm_sum_le (fun i => f i -ᶜ g i) m))
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [p,C] ((4*Alg.e 0)*((2*1)*Alg.e 1))
+      (Alg.e 0 * (4*(2*Alg.e 1))) rfl) bound
+
+private theorem traceRectangle_column_error (s : Num.C) (hs : R.Pos (R.sub s.re R.one))
+    (m k : Nat) :
+    R.le (Num.C.coordinateNorm (CyclicModes.sum (primeTraceDegreeLimit s hs) k -ᶜ
+      traceRectangle s hs (dyadicSeriesCut (dyadicRate s) (dyadicRate_gap s hs) m) k))
+      (natReal 4 *ᵣ R.ofQ (Q.inv m)) := by
+  let start := dyadicSeriesCut (dyadicRate s) (dyadicRate_gap s hs) m
+  let a := primeTraceDegreeLimit s hs
+  let b := fun j => CyclicModes.sum (fun i => primeTraceDegreeAt s hs i j) start
+  let d := natReal 2 *ᵣ R.ofQ (Q.inv m)
+  have d0 : R.le R.zero d := R.mul_nonneg (R.ofQ_le_ofQ (Q.over_nonneg _ _)) (R.positive_inv m).nonneg
+  have split : (CyclicModes.sum a k -ᶜ traceRectangle s hs start k) ≃ᶜ
+      CyclicModes.sum (fun i => a i -ᶜ b i) k :=
+    Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl _) (Num.C.neg_congr
+      (CyclicModes.sum_swap (primeTraceDegreeAt s hs) start k))) (finiteComplexSum_sub a b k)
+  have capped := R.le_trans (finiteNorm_scale_bound (fun i => a i -ᶜ b i) (R.pow traceHalf) d k
+    (fun i _ => primeTrace_column_error s hs m i)) (R.mul_le_mul_left d0 (half_power_sum_bound k))
+  apply R.le_trans (R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr split)) (R.eq_refl _)
+    (coordinateNorm_sum_le (fun i => a i -ᶜ b i) k))
+  exact R.le_congr (R.eq_refl _) (Alg.proveR [R.ofQ (Q.inv m)] ((2*Alg.e 0)*2)
+    (4*Alg.e 0) rfl) capped
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:65 " -ᶜ " => Num.C.sub
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem dyadicSeriesCut_ge_index (q : R) (gap : R.Pos (R.sub R.one q)) (m : Nat) :
+    m ≤ dyadicSeriesCut q gap m := by
+  let d := R.kbound (dyadicScale q gap)
+  let b := 3*(m+1)+1
+  have dp : 0 < d := Nat.lt_of_lt_of_le (by decide : 0 < 2) (Nat.le_add_left _ _)
+  have steps : m+1 ≤ 3*(m+1) := by
+    rw [Nat.mul_comm 3]
+    exact Nat.le_mul_of_pos_right (m+1) (by decide)
+  have next : b ≤ (gap.N+1)*b := by
+    rw [Nat.mul_comm (gap.N+1)]
+    exact Nat.le_mul_of_pos_right b (Nat.succ_pos _)
+  exact Nat.le_trans (Nat.le_succ _) (Nat.le_trans steps (Nat.le_trans (Nat.le_succ _)
+    (Nat.le_trans next (Nat.le_trans (Nat.le_mul_of_pos_right _ dp)
+      (dyadicIndex_ge_index (((gap.N+1)*b)*d))))))
+
+private theorem reciprocal_tends_zero : R.TendsTo (fun m => R.ofQ (Q.inv m)) R.zero := by
+  apply (R.TendsTo.zero_iff _).mpr
+  intro ε hε
+  exact ⟨hε.N, fun m hm => R.le_trans (R.le_congr
+    (R.eq_symm (R.abs_of_nonneg (R.positive_inv m).nonneg)) (R.eq_refl _)
+    (R.ofQ_le_ofQ (Q.inv_le hm))) hε.lower⟩
+
+private theorem coordinateNorm_neg_eq (x : Num.C) :
+    R.eq (Num.C.coordinateNorm (Num.C.neg x)) (Num.C.coordinateNorm x) :=
+  R.add_congr (R.abs_neg _) (R.abs_neg _)
+
+private theorem three_way_trace_bound (a b c e : Num.C) (δ : R)
+    (ha : R.le (Num.C.coordinateNorm (a -ᶜ b)) δ)
+    (hb : R.le (Num.C.coordinateNorm (c -ᶜ b)) δ)
+    (hc : R.le (Num.C.coordinateNorm (c -ᶜ e)) δ) :
+    R.le (Num.C.coordinateNorm (a -ᶜ e)) ((δ +ᵣ δ) +ᵣ δ) := by
+  let U := a -ᶜ b
+  let V := c -ᶜ b
+  let W := c -ᶜ e
+  have delta : a -ᶜ e ≃ᶜ (U +ᶜ Num.C.neg V) +ᶜ W :=
+    Alg.proveComplex [a,b,c,e] (Alg.e 0-Alg.e 3)
+      (((Alg.e 0-Alg.e 1)-(Alg.e 2-Alg.e 1))+(Alg.e 2-Alg.e 3)) rfl
+  have hb' : R.le (Num.C.coordinateNorm (Num.C.neg V)) δ :=
+    R.le_congr (R.eq_symm (coordinateNorm_neg_eq V)) (R.eq_refl _) hb
+  have pair := R.le_trans (Num.C.coordinateNorm_add_le U (Num.C.neg V)) (R.add_le_add ha hb')
+  have full := R.le_trans (Num.C.coordinateNorm_add_le (U +ᶜ Num.C.neg V) W) (R.add_le_add pair hc)
+  exact R.le_congr (R.eq_symm (Num.C.coordinateNorm_congr delta)) (R.eq_refl _) full
+
+/-- Absolute tail bounds in both indices justify summing the prime trace
+    by degree. The column sums converge to the same exact prime trace. -/
+theorem primeTraceLimit_by_degree (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (CyclicModes.sum (primeTraceDegreeLimit s hs)) (primeTraceLimit s hs) := by
+  let t := primeTraceLimit s hs
+  let q := dyadicRate s
+  let g := dyadicRate_gap s hs
+  let D := natReal 4 *ᵣ dyadicScale q g
+  let rows := CyclicModes.sum (primeTraceAt s hs)
+  let cols := CyclicModes.sum (primeTraceDegreeLimit s hs)
+  have znorm : R.eq (Num.C.coordinateNorm Num.C.zero) R.zero :=
+    R.eq_trans (R.add_congr (R.abs_of_nonneg (R.le_refl _))
+      (R.abs_of_nonneg (R.le_refl _))) (R.add_zero _)
+  have rt : Num.C.SequenceLimit (fun n => rows n -ᶜ t) Num.C.zero :=
+    ((primeTraceLimit_series s hs).sub (Num.C.SequenceLimit.constant t)).congr
+      (fun n => Num.C.eq_refl _) (Alg.proveComplex [t] (Alg.e 0-Alg.e 0) 0 rfl)
+  have smallRow : R.TendsTo (fun n => Num.C.coordinateNorm (rows n -ᶜ t)) R.zero :=
+    rt.coordinateNorm.congr (fun _ => R.eq_refl _) znorm
+  have smallDeg : R.TendsTo (fun j => R.pow traceHalf j *ᵣ D) R.zero :=
+    R.tends_pow_mul_zero traceHalf D (R.positive_inv 1).nonneg
+      ((R.positive_inv 1).of_le (R.le_of_eq
+        (Alg.proveR [] (Alg.k (Q.inv 1)) (1-Alg.k (Q.inv 1)) rfl)))
+  have smallPrime : R.TendsTo (fun n => natReal 4 *ᵣ R.ofQ (Q.inv n)) R.zero :=
+    reciprocal_tends_zero.const_mul_zero (natReal 4)
+  have close (ε : R) (hε : R.Pos ε) :
+      ∃ N, ∀ n, N ≤ n → R.le (Num.C.coordinateNorm (cols n -ᶜ t)) ε := by
+    let b := R.ofQ (Q.inv hε.N)
+    let δ := R.ofQ (Q.inv 3) *ᵣ b
+    have hp : R.Pos δ := (R.positive_inv 3).mul (R.positive_inv hε.N)
+    have fit : R.le ((δ+ᵣδ)+ᵣδ) ε :=
+      R.le_trans (R.le_congr (R.eq_refl _) (Alg.proveR [b]
+        ((Alg.k (Q.inv 3)*Alg.e 0)*4) (Alg.e 0) rfl)
+        (R.le_congr (R.eq_refl _) (R.eq_symm (Alg.proveR [δ]
+          (Alg.e 0*4) (((Alg.e 0+Alg.e 0)+Alg.e 0)+Alg.e 0) rfl))
+          (R.le_congr (R.add_zero _) (R.eq_refl _)
+            (R.add_le_add (R.le_refl _) hp.nonneg)))) hε.lower
+    obtain ⟨A,hA⟩ := (R.TendsTo.zero_iff _).mp smallRow δ hp
+    obtain ⟨B,hB⟩ := (R.TendsTo.zero_iff _).mp smallPrime δ hp
+    obtain ⟨N,hN⟩ := (R.TendsTo.zero_iff _).mp smallDeg δ hp
+    let m := A+B
+    let start := dyadicSeriesCut q g m
+    refine ⟨N, fun n hn => ?_⟩
+    have astart : A ≤ start := Nat.le_trans (Nat.le_add_right _ _) (dyadicSeriesCut_ge_index q g m)
+    have bstart : B ≤ m := Nat.le_add_left _ _
+    have colLe := R.le_trans (traceRectangle_column_error s hs m n)
+      (R.le_trans (R.le_abs _) (hB m bstart))
+    have rowLe := R.le_trans (traceRectangle_row_error s hs start n)
+      (R.le_trans (R.le_abs _) (hN n hn))
+    have centerLe := R.le_trans (R.le_abs _) (hA start astart)
+    exact R.le_trans (three_way_trace_bound (cols n) (traceRectangle s hs start n)
+      (rows start) t δ colLe rowLe centerLe) fit
+  constructor
+  · intro ε hε
+    obtain ⟨N,hN⟩ := close ε hε
+    refine ⟨N, fun n hn => ?_⟩
+    let x := cols n -ᶜ t
+    have h : R.le (R.abs x.re) (Num.C.coordinateNorm x) :=
+      R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add (R.le_refl _) (R.abs_nonneg _))
+    exact R.le_trans h (hN n hn)
+  · intro ε hε
+    obtain ⟨N,hN⟩ := close ε hε
+    refine ⟨N, fun n hn => ?_⟩
+    let x := cols n -ᶜ t
+    have h : R.le (R.abs x.im) (Num.C.coordinateNorm x) :=
+      R.le_congr (Alg.zero_add Alg.RR _) (R.eq_refl _) (R.add_le_add (R.abs_nonneg _) (R.le_refl _))
+    exact R.le_trans h (hN n hn)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:70 " *ᶜ " => Num.C.mul
+
+/-- The degree-`k+1` prime power at the positive natural base `i+1`. -/
+def primePowerAt (s : Num.C) (i k : Nat) : Num.C :=
+  letI := UEF.Erdos.primeDec (i+1)
+  if h : IntegralPlane.Prime (i+1) then CyclicModes.power (primeWeight s ⟨i+1,h⟩) (k+1)
+  else Num.C.zero
+
+private theorem primePowerAt_from_degree (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (i k : Nat) :
+    CyclicModes.count (k+1) *ᶜ primeTraceDegreeAt s hs i k ≃ᶜ primePowerAt s i k := by
+  letI := UEF.Erdos.primeDec (i+1)
+  by_cases hp : IntegralPlane.Prime (i+1)
+  · let p : {a : Nat // IntegralPlane.Prime a} := ⟨i+1,hp⟩
+    let z := primeWeight s p
+    let v := CyclicModes.power z (k+1)
+    let c := CyclicModes.count (k+1)
+    let q := Num.C.ofQ (Q.inv k)
+    rw [show primeTraceDegreeAt s hs i k = localTraceTerm z k from dif_pos hp,
+      show primePowerAt s i k = v from dif_pos hp]
+    have refl : c *ᶜ q ≃ᶜ Num.C.one :=
+      Num.C.eq_trans (Num.C.mul_comm _ _)
+        (Num.C.eq_trans (Num.C.eq_symm (Alg.ComplexRing.ofQ_mul _ _))
+          (Alg.ComplexRing.ofQ_congr (Q.inv_mul_over k)))
+    exact Num.C.eq_trans (Alg.proveComplex [c,v,q] (Alg.e 0*(Alg.e 1*Alg.e 2))
+      ((Alg.e 0*Alg.e 2)*Alg.e 1) rfl)
+      (Num.C.eq_trans (Num.C.mul_congr refl (Num.C.eq_refl _))
+        (Alg.proveComplex [v] (1*Alg.e 0) (Alg.e 0) rfl))
+  · rw [show primeTraceDegreeAt s hs i k = Num.C.zero from dif_neg hp,
+      show primePowerAt s i k = Num.C.zero from dif_neg hp]
+    exact Alg.proveComplex [CyclicModes.count (k+1)] (Alg.e 0*0) 0 rfl
+
+/-- The exact prime-power sum `Z(k+1,s)`, indexed by the nonnegative
+    predecessor of the positive degree. -/
+def primePowerSum (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) : Num.C :=
+  CyclicModes.count (k+1) *ᶜ primeTraceDegreeLimit s hs k
+
+theorem primePowerSum_series (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) (k : Nat) :
+    Num.C.SequenceLimit (CyclicModes.sum (fun i => primePowerAt s i k)) (primePowerSum s hs k) := by
+  let f := fun i => primeTraceDegreeAt s hs i k
+  let c := CyclicModes.count (k+1)
+  have limit := (primeTraceDegreeLimit_series s hs k).const_mul c
+  exact limit.congr (fun n => Num.C.eq_trans (Num.C.eq_symm (CyclicModes.sum_smul f n c))
+    (CyclicModes.sum_congr n (fun i _ => primePowerAt_from_degree s hs i k))) (Num.C.eq_refl _)
+
+/-- The exact trace series ordered by degree has terms `Z(k+1,s)/(k+1)`. -/
+theorem primePowerSum_trace_series (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.SequenceLimit (CyclicModes.sum (fun k => Num.C.ofQ (Q.inv k) *ᶜ primePowerSum s hs k))
+      (primeTraceLimit s hs) := by
+  have same (k : Nat) : primeTraceDegreeLimit s hs k ≃ᶜ
+      Num.C.ofQ (Q.inv k) *ᶜ primePowerSum s hs k := by
+    let v := primeTraceDegreeLimit s hs k
+    let q := Num.C.ofQ (Q.inv k)
+    let c := CyclicModes.count (k+1)
+    have prod : q *ᶜ c ≃ᶜ Num.C.one :=
+      Num.C.eq_trans (Num.C.eq_symm (Alg.ComplexRing.ofQ_mul _ _))
+        (Alg.ComplexRing.ofQ_congr (Q.inv_mul_over k))
+    exact Num.C.eq_symm (Num.C.eq_trans (Num.C.eq_symm (Num.C.mul_assoc q c v))
+      (Num.C.eq_trans (Num.C.mul_congr prod (Num.C.eq_refl _))
+        (Alg.proveComplex [v] (1*Alg.e 0) (Alg.e 0) rfl)))
+  exact (primeTraceLimit_by_degree s hs).congr
+    (fun n => CyclicModes.sum_congr n (fun k _ => same k)) (Num.C.eq_refl _)
+
+/-- The exact Euler-trace identity on the half-plane of absolute convergence.
+    The series in the exponent is identified by `primePowerSum_trace_series`. -/
+theorem transport_determinant (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    complexExp (primeTraceLimit s hs) ≃ᶜ zetaDirichlet s hs :=
+  zetaDirichlet_eulerTrace s hs
+
+end UEF.Riemann
+
+namespace UEF.Ch24
+
+open Num
+open Riemann
+
+/-- The exponential of the prime-power trace sum is the Dirichlet value of
+    zeta on `Re(s) > 1`. -/
+theorem B1_i (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.eq (complexExp (primeTraceLimit s hs)) (zetaDirichlet s hs) :=
+  transport_determinant s hs
+
+end UEF.Ch24
+
+namespace UEF.Ch28
+
+open Num
+open Riemann
+
+/-- The half-plane identity used in the final phase of Chapter 28. -/
+theorem theorem_xi4_4_1 (s : Num.C) (hs : R.Pos (R.sub s.re R.one)) :
+    Num.C.eq (complexExp (primeTraceLimit s hs)) (zetaDirichlet s hs) :=
+  transport_determinant s hs
+
+end UEF.Ch28
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+local infixl:70 " *ᶜ " => Num.C.mul
+
+/-- The phase from the logarithm of the positive integer base and the
+    spectral coordinate of `ρ`. -/
+def unitarityExponent (p : Nat) (ρ : Num.C) : Num.C :=
+  Num.C.i *ᶜ Num.C.ofR (logNatSucc (p-1)) *ᶜ Channels.gamma ρ
+
+private def unitarityRealExponent (p : Nat) (ρ : Num.C) : R :=
+  (ρ.re -ᵣ R.ofQ (S6.fr 1 2)) *ᵣ logNatSucc (p-1)
+
+private theorem unitarityExponent_re (p : Nat) (ρ : Num.C) :
+    R.eq (unitarityExponent p ρ).re (unitarityRealExponent p ρ) := by
+  let L := logNatSucc (p-1)
+  let g := Channels.gamma ρ
+  let x := Num.C.i *ᶜ Num.C.ofR L
+  have xre : R.eq x.re R.zero := Alg.proveR [L] (0*Alg.e 0-1*0) 0 rfl
+  have xim : R.eq x.im L := Alg.proveR [L] (0*0+1*Alg.e 0) (Alg.e 0) rfl
+  have gIm := Channels.gamma_im ρ
+  exact R.eq_trans (R.add_congr (R.mul_congr xre (R.eq_refl g.re))
+    (R.neg_congr (R.mul_congr xim gIm)))
+    (Alg.proveR [g.re,L,ρ.re,R.ofQ (S6.fr 1 2)]
+      (0*Alg.e 0 - Alg.e 1 * -(Alg.e 2-Alg.e 3))
+      ((Alg.e 2-Alg.e 3)*Alg.e 1) rfl)
+
+/-- The nonnegative magnitude of the spectral phase is the real power
+    `p^(Re ρ - 1/2)`. Its square is checked directly in exact arithmetic. -/
+theorem unitarity (p : Nat) (_hp : 0 < p) (ρ : Num.C) :
+    let b := expReal (unitarityRealExponent p ρ)
+    R.le R.zero b ∧ R.eq (Num.C.normSq (complexExp (unitarityExponent p ρ))) (b *ᵣ b) := by
+  let z := unitarityExponent p ρ
+  let x := unitarityRealExponent p ρ
+  have e : R.eq (z.re +ᵣ z.re) (x +ᵣ x) :=
+    R.add_congr (unitarityExponent_re p ρ) (unitarityExponent_re p ρ)
+  exact ⟨complexExp_ofR_nonneg x, R.eq_trans (complexExp_normSq z)
+    (R.eq_trans (expReal_congr e) (expReal_add x x))⟩
+
+/-- The exact phase magnitude is uniquely characterized by nonnegativity
+    and the squared norm, without requiring a radical operation. -/
+theorem unitarity_magnitude (p : Nat) (hp : 0 < p) (ρ : Num.C) (r : R) (hr : R.le R.zero r) :
+    R.eq (r *ᵣ r) (Num.C.normSq (complexExp (unitarityExponent p ρ))) ↔
+      R.eq r (expReal (unitarityRealExponent p ρ)) := by
+  obtain ⟨nonneg,hsq⟩ := unitarity p hp ρ
+  constructor
+  · intro h
+    have e := R.eq_trans h hsq
+    exact R.le_antisymm (R.le_of_square_le_square hr nonneg (R.le_of_eq e))
+      (R.le_of_square_le_square nonneg hr (R.le_of_eq (R.eq_symm e)))
+  · intro h
+    exact R.eq_trans (R.mul_congr h h) (R.eq_symm hsq)
+
+end UEF.Riemann
+
+namespace UEF.Ch28
+
+open Num
+open Riemann
+
+theorem unitarity_line (p : Nat) (hp : 0 < p) (ρ : Num.C) :
+    let b := expReal (unitarityRealExponent p ρ)
+    R.le R.zero b ∧ R.eq (Num.C.normSq (complexExp (unitarityExponent p ρ))) (R.mul b b) :=
+  unitarity p hp ρ
+
+end UEF.Ch28
 
 section AxiomAudit
 
