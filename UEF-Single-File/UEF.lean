@@ -29424,6 +29424,255 @@ theorem primeWeight_zero (p : {p : Nat // IntegralPlane.Prime p}) :
 
 end UEF.Riemann
 
+namespace UEF.Riemann
+
+open Num
+
+private theorem power_real (x : R) (n : Nat) :
+    Num.C.eq (CyclicModes.power (Num.C.ofR x) n) (Num.C.ofR (R.pow x n)) := by
+  induction n with
+  | zero => exact Num.C.eq_refl _
+  | succ n ih =>
+    exact Num.C.eq_trans (Num.C.mul_congr ih (Num.C.eq_refl _))
+      (Num.C.eq_trans (Num.C.eq_symm (Num.C.ofR_mul _ _)) ⟨R.mul_comm _ _, R.eq_refl _⟩)
+
+private theorem real_power_nonneg (x : R) (hx : R.le R.zero x) :
+    ∀ n, R.le R.zero (R.pow x n)
+  | 0 => (R.positive_inv 0).nonneg
+  | n+1 => R.mul_nonneg hx (real_power_nonneg x hx n)
+
+private theorem real_trace_term_nonneg (x : R) (hx : R.le R.zero x) (n : Nat) :
+    R.le R.zero (localTraceTerm (Num.C.ofR x) n).re := by
+  have h : Num.C.eq (localTraceTerm (Num.C.ofR x) n)
+      (Num.C.ofR (R.mul (R.pow x (n+1)) (R.ofQ (Q.inv n)))) :=
+    Num.C.eq_trans (Num.C.mul_congr (power_real x (n+1)) (Num.C.eq_refl _))
+      (Num.C.eq_symm (Num.C.ofR_mul _ _))
+  exact R.le_congr (R.eq_refl _) (R.eq_symm h.1)
+    (R.mul_nonneg (real_power_nonneg x hx _) (R.positive_inv n).nonneg)
+
+private theorem real_trace_first_term_lower (x : R) (hx : R.le R.zero x) (n : Nat) :
+    R.le x (localTracePartial (Num.C.ofR x) (n+1)).re := by
+  induction n with
+  | zero =>
+    have h : Num.C.eq (localTracePartial (Num.C.ofR x) 1) (Num.C.ofR x) :=
+      Alg.proveComplex [Num.C.ofR x] (0 + (1 * Alg.e 0) * 1) (Alg.e 0) rfl
+    exact R.le_of_eq (R.eq_symm h.1)
+  | succ n ih =>
+    exact R.le_congr (R.add_zero _) (R.eq_refl _)
+      (R.add_le_add ih (real_trace_term_nonneg x hx (n+1)))
+
+/-- The first term of the adjacent-ratio logarithm series gives an exact
+    positive lower bound for the logarithm increment. -/
+theorem adjacentNaturalLog_lower (k : Nat) :
+    R.le (R.ofQ (Q.inv (k+1))) (adjacentNaturalLog k) := by
+  let q := R.ofQ (Q.inv (k+1))
+  have limit : R.TendsTo (fun n => (localTracePartial (Num.C.ofR q) n).re) (adjacentNaturalLog k) :=
+    (localTrace_limit (Num.C.ofQ (Q.inv (k+1))) (adjacent_trace_bound k)).1
+  have shifted : R.TendsTo (fun n => (localTracePartial (Num.C.ofR q) (n+1)).re)
+      (adjacentNaturalLog k) := by
+    intro ε hε
+    obtain ⟨N, hN⟩ := limit ε hε
+    exact ⟨N, fun n hn => hN (n+1) (Nat.le_trans hn (Nat.le_succ _))⟩
+  exact shifted.upper_of_le (real_trace_first_term_lower q (R.positive_inv (k+1)).nonneg)
+
+/-- The logarithm of every integer at least two is bounded below by one half. -/
+theorem logNatSucc_positive (n : Nat) : R.le traceHalf (logNatSucc (n+1)) := by
+  induction n with
+  | zero =>
+    exact R.le_congr (R.eq_refl _) (R.eq_symm (Alg.zero_add Alg.RR _)) (adjacentNaturalLog_lower 0)
+  | succ n ih =>
+    exact R.le_congr (R.add_zero _) (R.eq_refl _) (R.add_le_add ih
+      (R.le_trans (R.positive_inv (n+2)).nonneg (adjacentNaturalLog_lower (n+1))))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+
+local instance : Trans Num.C.eq Num.C.eq Num.C.eq where
+  trans := Num.C.eq_trans
+
+private def sumByTotalDegree (f : Nat → Nat → Num.C) : Nat → Num.C
+  | 0 => f 0 0
+  | n+1 => f 0 (n+1) +ᶜ sumByTotalDegree (fun i j => f (i+1) j) n
+
+private theorem sumByTotalDegree_congr {f g : Nat → Nat → Num.C} (n : Nat)
+    (h : ∀ i j, i+j = n → f i j ≃ᶜ g i j) : sumByTotalDegree f n ≃ᶜ sumByTotalDegree g n := by
+  induction n generalizing f g with
+  | zero => exact h 0 0 rfl
+  | succ n ih =>
+    exact Num.C.add_congr (h 0 (n+1) (Nat.zero_add _)) (ih fun i j hij =>
+      h (i+1) j ((Nat.succ_add i j).trans (congrArg Nat.succ hij)))
+
+private theorem sumByTotalDegree_add (f g : Nat → Nat → Num.C) (n : Nat) :
+    sumByTotalDegree (fun i j => f i j +ᶜ g i j) n ≃ᶜ sumByTotalDegree f n +ᶜ sumByTotalDegree g n := by
+  induction n generalizing f g with
+  | zero => exact Num.C.eq_refl _
+  | succ n ih =>
+    let a := f 0 (n+1)
+    let b := g 0 (n+1)
+    let s := sumByTotalDegree (fun i j => f (i+1) j) n
+    let t := sumByTotalDegree (fun i j => g (i+1) j) n
+    exact Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl _) (ih _ _))
+      (Alg.proveComplex [a,b,s,t] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
+
+private theorem sumByTotalDegree_scale (a : Num.C) (f : Nat → Nat → Num.C) (n : Nat) :
+    a *ᶜ sumByTotalDegree f n ≃ᶜ sumByTotalDegree (fun i j => a *ᶜ f i j) n := by
+  induction n generalizing f with
+  | zero => exact Num.C.eq_refl _
+  | succ n ih =>
+    exact Num.C.eq_trans (Num.C.left_distrib _ _ _) (Num.C.add_congr (Num.C.eq_refl _) (ih _))
+
+private theorem sumByTotalDegree_split_right (f : Nat → Nat → Num.C) (n : Nat) :
+    sumByTotalDegree f (n+1) ≃ᶜ sumByTotalDegree (fun i j => f i (j+1)) n +ᶜ f (n+1) 0 := by
+  induction n generalizing f with
+  | zero => exact Num.C.eq_refl _
+  | succ n ih =>
+    exact Num.C.eq_trans (Num.C.add_congr (Num.C.eq_refl _) (ih (fun i j => f (i+1) j)))
+      (Num.C.eq_symm (Num.C.add_assoc _ _ _))
+
+private theorem count_add (i j : Nat) :
+    CyclicModes.count (i+j) ≃ᶜ CyclicModes.count i +ᶜ CyclicModes.count j :=
+  Num.C.eq_trans (Alg.ComplexRing.ofQ_congr (Num.Q.eq_symm (Q.over_add i j 0)))
+    (Alg.ComplexRing.ofQ_add _ _)
+
+/-- The coefficient of total degree `n` in the product of two factorial
+    series. -/
+def exponentialConvolution (x y : Num.C) (n : Nat) : Num.C :=
+  sumByTotalDegree (fun i j => exponentialTerm x i *ᶜ exponentialTerm y j) n
+
+private theorem exponentialConvolution_count (x y : Num.C) (n : Nat) :
+    CyclicModes.count (n+1) *ᶜ exponentialConvolution x y (n+1)
+      ≃ᶜ (x +ᶜ y) *ᶜ exponentialConvolution x y n := by
+  let term := fun i j => exponentialTerm x i *ᶜ exponentialTerm y j
+  let first := fun i j => CyclicModes.count i *ᶜ term i j
+  let second := fun i j => CyclicModes.count j *ᶜ term i j
+  have weight : sumByTotalDegree (fun i j => CyclicModes.count (n+1) *ᶜ term i j) (n+1)
+      ≃ᶜ sumByTotalDegree (fun i j => first i j +ᶜ second i j) (n+1) := by
+    apply sumByTotalDegree_congr
+    intro i j hij
+    rw [← hij]
+    exact Num.C.eq_trans (Num.C.mul_congr (count_add i j) (Num.C.eq_refl _))
+      (Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.eq_trans (Num.C.left_distrib _ _ _)
+        (Num.C.add_congr (Num.C.mul_comm _ _) (Num.C.mul_comm _ _))))
+  have dropLeft : first 0 (n+1) ≃ᶜ Num.C.zero :=
+    Alg.proveComplex [term 0 (n+1)] (0 * Alg.e 0) 0 rfl
+  have left (i j : Nat) : first (i+1) j ≃ᶜ x *ᶜ term i j := by
+    let a := exponentialTerm x (i+1)
+    let b := exponentialTerm y j
+    let k := CyclicModes.count (i+1)
+    let c := exponentialTerm x i
+    calc
+      k *ᶜ (a *ᶜ b) ≃ᶜ (k *ᶜ a) *ᶜ b := Num.C.eq_symm (Num.C.mul_assoc _ _ _)
+      _ ≃ᶜ (c *ᶜ x) *ᶜ b := Num.C.mul_congr (term_successor_count x i) (Num.C.eq_refl _)
+      _ ≃ᶜ x *ᶜ (c *ᶜ b) :=
+        Alg.proveComplex [c,x,b] ((Alg.e 0 * Alg.e 1) * Alg.e 2)
+          (Alg.e 1 * (Alg.e 0 * Alg.e 2)) rfl
+  have leftSum : sumByTotalDegree first (n+1) ≃ᶜ x *ᶜ exponentialConvolution x y n := by
+    have tail := sumByTotalDegree_congr n (fun i j _ => left i j)
+    exact Num.C.eq_trans (Num.C.add_congr dropLeft tail)
+      (Num.C.eq_trans (Alg.proveComplex [sumByTotalDegree (fun i j => x *ᶜ term i j) n] (0 + Alg.e 0) (Alg.e 0) rfl)
+        (Num.C.eq_symm (sumByTotalDegree_scale x term n)))
+  have dropRight : second (n+1) 0 ≃ᶜ Num.C.zero :=
+    Alg.proveComplex [term (n+1) 0] (0 * Alg.e 0) 0 rfl
+  have right (i j : Nat) : second i (j+1) ≃ᶜ y *ᶜ term i j := by
+    let a := exponentialTerm x i
+    let b := exponentialTerm y (j+1)
+    let c := exponentialTerm y j
+    let k := CyclicModes.count (j+1)
+    calc
+      k *ᶜ (a *ᶜ b) ≃ᶜ a *ᶜ (k *ᶜ b) :=
+        Alg.proveComplex [a,b,k] (Alg.e 2 * (Alg.e 0 * Alg.e 1))
+          (Alg.e 0 * (Alg.e 2 * Alg.e 1)) rfl
+      _ ≃ᶜ a *ᶜ (c *ᶜ y) := Num.C.mul_congr (Num.C.eq_refl _) (term_successor_count y j)
+      _ ≃ᶜ y *ᶜ (a *ᶜ c) :=
+        Alg.proveComplex [a,c,y] (Alg.e 0 * (Alg.e 1 * Alg.e 2))
+          (Alg.e 2 * (Alg.e 0 * Alg.e 1)) rfl
+  have rightSum : sumByTotalDegree second (n+1) ≃ᶜ y *ᶜ exponentialConvolution x y n := by
+    have tail := sumByTotalDegree_congr n (fun i j _ => right i j)
+    exact Num.C.eq_trans (sumByTotalDegree_split_right second n)
+      (Num.C.eq_trans (Num.C.add_congr tail dropRight)
+        (Num.C.eq_trans (Num.C.add_zero _) (Num.C.eq_symm (sumByTotalDegree_scale y term n))))
+  calc
+    _ ≃ᶜ sumByTotalDegree (fun i j => CyclicModes.count (n+1) *ᶜ term i j) (n+1) :=
+      sumByTotalDegree_scale _ _ _
+    _ ≃ᶜ sumByTotalDegree (fun i j => first i j +ᶜ second i j) (n+1) := weight
+    _ ≃ᶜ sumByTotalDegree first (n+1) +ᶜ sumByTotalDegree second (n+1) := sumByTotalDegree_add _ _ _
+    _ ≃ᶜ x *ᶜ exponentialConvolution x y n +ᶜ y *ᶜ exponentialConvolution x y n :=
+      Num.C.add_congr leftSum rightSum
+    _ ≃ᶜ (x +ᶜ y) *ᶜ exponentialConvolution x y n :=
+      Alg.proveComplex [x,y,exponentialConvolution x y n] (Alg.e 0 * Alg.e 2 + Alg.e 1 * Alg.e 2)
+        ((Alg.e 0 + Alg.e 1) * Alg.e 2) rfl
+
+/-- At each finite degree, multiplying the factorial series gives the
+    coefficient for the sum of the two arguments. -/
+theorem exponential_convolution_coefficient (x y : Num.C) (n : Nat) :
+    exponentialConvolution x y n ≃ᶜ exponentialTerm (x +ᶜ y) n := by
+  induction n with
+  | zero =>
+    exact Num.C.eq_trans (Num.C.mul_congr (exponentialTerm_zero x) (exponentialTerm_zero y))
+      (Num.C.eq_trans (Num.C.mul_one _) (Num.C.eq_symm (exponentialTerm_zero _)))
+  | succ n ih =>
+    let a := exponentialConvolution x y (n+1)
+    let b := exponentialTerm (x +ᶜ y) (n+1)
+    let k := CyclicModes.count (n+1)
+    let r := Num.C.ofQ (Q.inv n)
+    have same : k *ᶜ a ≃ᶜ k *ᶜ b :=
+      Num.C.eq_trans (exponentialConvolution_count x y n)
+        (Num.C.eq_trans (Num.C.mul_congr (Num.C.eq_refl _) ih)
+          (Num.C.eq_trans (Num.C.mul_comm _ _) (Num.C.eq_symm (term_successor_count (x +ᶜ y) n))))
+    have cancel (z : Num.C) : (k *ᶜ z) *ᶜ r ≃ᶜ z :=
+      Num.C.eq_trans (Alg.proveComplex [k,z,r] ((Alg.e 0 * Alg.e 1) * Alg.e 2)
+        ((Alg.e 0 * Alg.e 2) * Alg.e 1) rfl)
+        (Num.C.eq_trans (Num.C.mul_congr (factorial_multiplier n) (Num.C.eq_refl _))
+          (Alg.proveComplex [z] (1 * Alg.e 0) (Alg.e 0) rfl))
+    exact Num.C.eq_trans (Num.C.eq_symm (cancel a))
+      (Num.C.eq_trans (Num.C.mul_congr same (Num.C.eq_refl _)) (cancel b))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᶜ " => Num.C.add
+local infixl:70 " *ᶜ " => Num.C.mul
+
+/-- Sum over pairs whose total degree is below the given cutoff. -/
+def sumByTotalDegreeBelow (f : Nat → Nat → Num.C) (n : Nat) : Num.C :=
+  CyclicModes.sum (sumByTotalDegree f) n
+
+theorem sumByTotalDegreeBelow_first_row (f : Nat → Nat → Num.C) (n : Nat) :
+    sumByTotalDegreeBelow f (n+1)
+      ≃ᶜ CyclicModes.sum (f 0) (n+1) +ᶜ sumByTotalDegreeBelow (fun i j => f (i+1) j) n := by
+  induction n with
+  | zero =>
+    exact Num.C.eq_symm (Num.C.add_zero _)
+  | succ n ih =>
+    let a := CyclicModes.sum (f 0) (n+1)
+    let b := sumByTotalDegreeBelow (fun i j => f (i+1) j) n
+    let c := f 0 (n+1)
+    let d := sumByTotalDegree (fun i j => f (i+1) j) n
+    exact Num.C.eq_trans (Num.C.add_congr ih (Num.C.eq_refl _))
+      (Alg.proveComplex [a,b,c,d] ((Alg.e 0 + Alg.e 1) + (Alg.e 2 + Alg.e 3))
+        ((Alg.e 0 + Alg.e 2) + (Alg.e 1 + Alg.e 3)) rfl)
+
+/-- Truncating the factorial series by total degree agrees with the
+    same truncation of the series at the sum of the arguments. -/
+theorem exponential_convolution_partial (x y : Num.C) (n : Nat) :
+    sumByTotalDegreeBelow (fun i j => exponentialTerm x i *ᶜ exponentialTerm y j) n
+      ≃ᶜ CyclicModes.sum (exponentialTerm (x +ᶜ y)) n :=
+  CyclicModes.sum_congr n (fun j _ => exponential_convolution_coefficient x y j)
+
+end UEF.Riemann
+
 end EulerTraceSource
 
 

@@ -9183,6 +9183,9 @@ theorem UEF.Reals.sampledVK_change :
   ∀ (x y g : UEF.Bridges.ChannelVector),
     (∀ (i : Fin 7), (y i).eq ((x i).add (g i))) →
       ((UEF.Reals.sampledVK y).sub (UEF.Reals.sampledVK x)).eq (UEF.Reals.sampledWork x g)
+'UEF.Riemann.adjacentNaturalLog_lower' does not depend on any axioms
+theorem UEF.Riemann.adjacentNaturalLog_lower :
+  ∀ (k : Nat), (UEF.Num.R.ofQ (UEF.Num.Q.inv (k + 1))).le (UEF.Riemann.adjacentNaturalLog k)
 'UEF.Riemann.centered_subset_negation' does not depend on any axioms
 theorem UEF.Riemann.centered_subset_negation :
   UEF.Synthesis.centeredSubsetSums.Perm [-13, -12, -9, -8, -4, -3, -1, 0, 0, 1, 3, 4, 8, 9, 12, 13] ∧
@@ -9236,6 +9239,15 @@ theorem UEF.Riemann.exponentialTerm_succ :
 'UEF.Riemann.exponentialTerm_zero' does not depend on any axioms
 theorem UEF.Riemann.exponentialTerm_zero :
   ∀ (z : UEF.Num.C), (UEF.Riemann.exponentialTerm z 0).eq UEF.Num.C.one
+'UEF.Riemann.exponential_convolution_coefficient' does not depend on any axioms
+theorem UEF.Riemann.exponential_convolution_coefficient :
+  ∀ (x y : UEF.Num.C) (n : Nat), (UEF.Riemann.exponentialConvolution x y n).eq (UEF.Riemann.exponentialTerm (x.add y) n)
+'UEF.Riemann.exponential_convolution_partial' does not depend on any axioms
+theorem UEF.Riemann.exponential_convolution_partial :
+  ∀ (x y : UEF.Num.C) (n : Nat),
+    (UEF.Riemann.sumByTotalDegreeBelow
+          (fun i j => (UEF.Riemann.exponentialTerm x i).mul (UEF.Riemann.exponentialTerm y j)) n).eq
+      (UEF.CyclicModes.sum (UEF.Riemann.exponentialTerm (x.add y)) n)
 'UEF.Riemann.exponential_partial_derivative' does not depend on any axioms
 theorem UEF.Riemann.exponential_partial_derivative :
   ∀ (z : UEF.Num.C) (n : Nat),
@@ -9319,6 +9331,9 @@ theorem UEF.Riemann.localTrace_residual_uniform_bound :
     x.normSq.le (UEF.Num.R.ofQ (UEF.Num.Q.inv 3)) →
       y.normSq.le (UEF.Num.R.ofQ (UEF.Num.Q.inv 3)) →
         ∀ (n : Nat), (UEF.Riemann.localTraceResidual x y n).coordinateNorm.le (UEF.Num.R.ofQ (UEF.Num.Q.over 16 0))
+'UEF.Riemann.logNatSucc_positive' does not depend on any axioms
+theorem UEF.Riemann.logNatSucc_positive :
+  ∀ (n : Nat), UEF.Riemann.traceHalf.le (UEF.Riemann.logNatSucc (n + 1))
 'UEF.Riemann.logNatSucc_step' does not depend on any axioms
 theorem UEF.Riemann.logNatSucc_step :
   ∀ (n : Nat), (UEF.Riemann.logNatSucc (n + 1)).eq ((UEF.Riemann.logNatSucc n).add (UEF.Riemann.adjacentNaturalLog n))
@@ -9363,6 +9378,11 @@ theorem UEF.Riemann.spectral_bridge_conjugation :
       c.apply i = -i →
         ∀ (ξ : K → K),
           (∀ (s : K), ξ s = 0 → c.apply (-i * (s - 1 / 2)) = -i * (s - 1 / 2)) ↔ UEF.ZetaZerosOnCriticalLine c ξ
+'UEF.Riemann.sumByTotalDegreeBelow_first_row' does not depend on any axioms
+theorem UEF.Riemann.sumByTotalDegreeBelow_first_row :
+  ∀ (f : Nat → Nat → UEF.Num.C) (n : Nat),
+    (UEF.Riemann.sumByTotalDegreeBelow f (n + 1)).eq
+      ((UEF.CyclicModes.sum (f 0) (n + 1)).add (UEF.Riemann.sumByTotalDegreeBelow (fun i j => f (i + 1) j) n))
 'UEF.Riemann.trace_coefficient_series_euler_factor' does not depend on any axioms
 theorem UEF.Riemann.trace_coefficient_series_euler_factor :
   ∀ (z : UEF.Num.C) (gap : (UEF.Num.R.one.sub z.normSq).Pos) (a : Nat → UEF.Num.C),
@@ -11704,9 +11724,17 @@ theorem _private.UEF.0.UEF.Riemann.conjugate_power :
 theorem _private.UEF.0.UEF.Riemann.coordinateNorm_sum_le :
   ∀ (f : Nat → UEF.Num.C) (n : Nat),
     (UEF.CyclicModes.sum f n).coordinateNorm.le (UEF.FiniteSpectral.sumReal (fun j => (f j).coordinateNorm) n)
+'_private.UEF.0.UEF.Riemann.count_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.count_add :
+  ∀ (i j : Nat), (UEF.CyclicModes.count (i + j)).eq ((UEF.CyclicModes.count i).add (UEF.CyclicModes.count j))
 '_private.UEF.0.UEF.Riemann.derivative_of_scaled_argument' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.derivative_of_scaled_argument :
   ∀ (d z : UEF.Num.C), UEF.Num.C.HasDerivAt (fun x => x.mul d) d z
+'_private.UEF.0.UEF.Riemann.exponentialConvolution_count' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.exponentialConvolution_count :
+  ∀ (x y : UEF.Num.C) (n : Nat),
+    ((UEF.CyclicModes.count (n + 1)).mul (UEF.Riemann.exponentialConvolution x y (n + 1))).eq
+      ((x.add y).mul (UEF.Riemann.exponentialConvolution x y n))
 '_private.UEF.0.UEF.Riemann.exponentialCut_mono' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.exponentialCut_mono :
   ∀ (z : UEF.Num.C) (m n : Nat), m ≤ n → UEF.Riemann.exponentialCut z m ≤ UEF.Riemann.exponentialCut z n
@@ -11812,12 +11840,26 @@ theorem _private.UEF.0.UEF.Riemann.power_derivative_succ :
 '_private.UEF.0.UEF.Riemann.power_eq_of_eq' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.power_eq_of_eq :
   ∀ {x y : UEF.Num.C}, x.eq y → ∀ (n : Nat), (UEF.CyclicModes.power x n).eq (UEF.CyclicModes.power y n)
+'_private.UEF.0.UEF.Riemann.power_real' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.power_real :
+  ∀ (x : UEF.Num.R) (n : Nat), (UEF.CyclicModes.power (UEF.Num.C.ofR x) n).eq (UEF.Num.C.ofR (x.pow n))
 '_private.UEF.0.UEF.Riemann.radius_sum_bound' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.radius_sum_bound :
   ∀ (n : Nat), (UEF.FiniteSpectral.sumReal UEF.Riemann.traceRadius.pow n).le (UEF.Num.R.ofQ (UEF.Num.Q.over 4 0))
 '_private.UEF.0.UEF.Riemann.re_square_le_normSq' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.re_square_le_normSq :
   ∀ (z : UEF.Num.C), (z.re.mul z.re).le z.normSq
+'_private.UEF.0.UEF.Riemann.real_power_nonneg' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.real_power_nonneg :
+  ∀ (x : UEF.Num.R), UEF.Num.R.zero.le x → ∀ (n : Nat), UEF.Num.R.zero.le (x.pow n)
+'_private.UEF.0.UEF.Riemann.real_trace_first_term_lower' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.real_trace_first_term_lower :
+  ∀ (x : UEF.Num.R),
+    UEF.Num.R.zero.le x → ∀ (n : Nat), x.le (UEF.Riemann.localTracePartial (UEF.Num.C.ofR x) (n + 1)).re
+'_private.UEF.0.UEF.Riemann.real_trace_term_nonneg' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.real_trace_term_nonneg :
+  ∀ (x : UEF.Num.R),
+    UEF.Num.R.zero.le x → ∀ (n : Nat), UEF.Num.R.zero.le (UEF.Riemann.localTraceTerm (UEF.Num.C.ofR x) n).re
 '_private.UEF.0.UEF.Riemann.reciprocal_factorial_step' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.reciprocal_factorial_step :
   ∀ (n : Nat),
@@ -11848,6 +11890,25 @@ theorem _private.UEF.0.UEF.Riemann.residual_sum_bound :
 '_private.UEF.0.UEF.Riemann.squared_norm_power' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.squared_norm_power :
   ∀ (z : UEF.Num.C) (n : Nat), (UEF.CyclicModes.power z n).normSq.eq (z.normSq.pow n)
+'_private.UEF.0.UEF.Riemann.sumByTotalDegree_add' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.sumByTotalDegree_add :
+  ∀ (f g : Nat → Nat → UEF.Num.C) (n : Nat),
+    (UEF.Riemann.sumByTotalDegree (fun i j => (f i j).add (g i j)) n).eq
+      ((UEF.Riemann.sumByTotalDegree f n).add (UEF.Riemann.sumByTotalDegree g n))
+'_private.UEF.0.UEF.Riemann.sumByTotalDegree_congr' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.sumByTotalDegree_congr :
+  ∀ {f g : Nat → Nat → UEF.Num.C} (n : Nat),
+    (∀ (i j : Nat), i + j = n → (f i j).eq (g i j)) →
+      (UEF.Riemann.sumByTotalDegree f n).eq (UEF.Riemann.sumByTotalDegree g n)
+'_private.UEF.0.UEF.Riemann.sumByTotalDegree_scale' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.sumByTotalDegree_scale :
+  ∀ (a : UEF.Num.C) (f : Nat → Nat → UEF.Num.C) (n : Nat),
+    (a.mul (UEF.Riemann.sumByTotalDegree f n)).eq (UEF.Riemann.sumByTotalDegree (fun i j => a.mul (f i j)) n)
+'_private.UEF.0.UEF.Riemann.sumByTotalDegree_split_right' does not depend on any axioms
+theorem _private.UEF.0.UEF.Riemann.sumByTotalDegree_split_right :
+  ∀ (f : Nat → Nat → UEF.Num.C) (n : Nat),
+    (UEF.Riemann.sumByTotalDegree f (n + 1)).eq
+      ((UEF.Riemann.sumByTotalDegree (fun i j => f i (j + 1)) n).add (f (n + 1) 0))
 '_private.UEF.0.UEF.Riemann.sumReal_shift' does not depend on any axioms
 theorem _private.UEF.0.UEF.Riemann.sumReal_shift :
   ∀ (f : Nat → UEF.Num.R) (n : Nat),
@@ -17177,8 +17238,8 @@ theorem UEF.Num.Tri.Pt.mk.injEq :
 'UEF.Num.Tri.Pt.mk.sizeOf_spec' does not depend on any axioms
 theorem UEF.Num.Tri.Pt.mk.sizeOf_spec :
   ∀ (x y : UEF.Num.Tri.F), sizeOf { x := x, y := y } = 1 + sizeOf x + sizeOf y
-Theorems audited: 3590
-Theorems with no axiom dependencies: 3197
+Theorems audited: 3605
+Theorems with no axiom dependencies: 3212
 Theorems with axiom dependencies: 393
 Project axiom declarations: []
 Nonstandard axiom dependencies: []
