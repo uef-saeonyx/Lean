@@ -1,15 +1,15 @@
 UEF original statement coverage
 
 Compared 1544 original statements against the Lean port.
-  22  missing proof
+  20  missing proof
  506  preserved arithmetic
    3  related proof needs comparison
-  16  reviewed equivalent translation
+  18  reviewed equivalent translation
  306  same written statement
   28  scope differs
  663  translated statement needs comparison
    1  matched proofs depend on axioms
- 716  original statements still need a proof or statement comparison
+ 714  original statements still need a proof or statement comparison
  854/854  originally axiom-free names still axiom-free
  690  original names with axiom dependencies in the supplied report
 
@@ -34,12 +34,13 @@ The exact exponential obeys the addition-to-product law. Its inverse identity, r
 The local trace and exponential have exact quadratic remainder bounds. Finite rational subdivisions prove that exponentiating the local trace yields each geometric Euler factor. The integer logarithm and exponential cancel, and every constructed prime weight satisfies the half-unit disk bound throughout Re(s) ≥ 1. These proofs have zero axiom dependencies.
 The paired alternating Dirichlet series has an exact convergence proof throughout Re(s) > 0. Division by its factor recovers the Dirichlet value throughout Re(s) > 1. The divisor stays apart from zero in the open critical strip, where the quotient and alternating series have the same zeros. The quotient respects conjugation and has no zeros at real arguments strictly between zero and one. These proofs have zero axiom dependencies.
 The exact real exponential lies above 1+x for every real x. The original finite-power inequality pow_le_exp follows for every natural exponent and every nonnegative factor 1−x. The critical-line and reciprocal-circle statements are equivalent for zeros of the constructed exact strip quotient. These proofs have zero axiom dependencies.
+The positive-real logarithm is the finite sum of local exact traces along positive ratios. Exponentiating gives the original input, and the product law and global logarithmic inequality follow. The original all-real threshold and logarithmic step bound have zero axiom dependencies.
 The exact real exponential supplies Chapter 28’s kernel continuity limit at zero.
 Explicit dyadic block bounds control the absolute tails of the exact Dirichlet series throughout Re(s) > 1. The partial sums converge to the regular complex value zetaDirichlet with a reciprocal error modulus. The prime weights are specializations of the same integer-base weights. The exact complex sieve identifies the exponential of the prime trace with the Dirichlet value. Absolute tails prove interchange of the sums over primes and degree, and the successive finite Euler products converge to the same value. B1_i, transport_determinant, and theorem_xi4_4_1 are proved over the original half-plane. The unitarity identities give the exact nonnegative magnitude through squared norms.
 
 The seven channels of the universal K7 construction
 Chapter | S1 channel | Original entries | Reviewed equivalent and axiom-free | Remaining
-25 | ξ₁ consistency | 49 | 3 | 46
+25 | ξ₁ consistency | 49 | 4 | 45
 26 | ξ₂ continuity | 25 | 0 | 25
 27 | ξ₃ causality | 25 | 0 | 25
 28 | ξ₄ boundedness | 36 | 3 | 33
@@ -66,8 +67,6 @@ UEF.Ch25.lemma_xi1_0 (original line 12368)
   The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.
 UEF.Ch25.lemma_xi1_2_a (original line 12408)
   The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.
-UEF.Ch25.theorem_xi1_3_step8 (original line 12608)
-  The step bound needs the product and power identities for the real logarithm, and the inequality log p ≤ p for every real p ≥ 1.
 UEF.Ch26.sobolev_R3 (original line 13122)
   The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.
 UEF.Ch28.continuation (original line 13866)
@@ -76,8 +75,6 @@ UEF.Ch28.laplace_cos (original line 13726)
   The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.
 UEF.Ch28.ζc_entire_symm (original line 13896)
   The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.
-UEF.Complexity.threshold (original line 10702)
-  The real threshold uses monotonicity of exp and its inverse law with log at the positive value 4KP.
 UEF.Containment.feasible_later (original line 8916)
   The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.
 UEF.Cycle.tortoise (original line 9200)

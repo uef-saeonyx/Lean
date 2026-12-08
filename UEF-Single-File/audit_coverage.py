@@ -61,6 +61,16 @@ SCOPE_DIFFERENCES = {
 
 # A review applies only while both audited theorem signatures match.
 REVIEWED_TRANSLATIONS = {
+    'UEF.Complexity.threshold': (
+        'ae93caaf74121280cd938126e5aedb98b5708a146b1d4f7bbb9573d3d3154c1e',
+        '5f589a182018ed602c91e02ea0872baa5fbd94a2806aa2065bd48f817d90324f',
+        'Every real K, P, and j remains in scope with the same positivity and logarithmic threshold. The same squared-distance bound uses the exact inverse of exp on positive values and exact rational 1/4.',
+    ),
+    'UEF.Ch25.theorem_xi1_3_step8': (
+        '400bd14189c6079472336f8a3a93594f785c93838c2eac0168ac501e68574cb0',
+        'a813fff8f2f05dd35adfff84d7225df9170510dfa72a901acd3a05fcba1141de',
+        'The original all-real K and p are retained with positive K and p at least one. Both expressions use the same positive-real logarithm and the same products. The port carries positivity as exact rational witness data.',
+    ),
     'UEF.Complexity.pow_le_exp': (
         '394241e5c30ef2e0142c76ad27147e9bdf7f81104b7cc92cf4bbb0901cb7fb7a',
         '356ab1b0e9173846113f4fe665832b8f8f5f268c3e105a0757d32b9a85f60cff',
@@ -185,12 +195,10 @@ OPEN_FORMULAS = {
     'UEF.Ch25.descent_lemma': 'The inner-product-space inequality needs the Fréchet chain rule and the fundamental theorem of calculus along the segment from w to w + v.',
     'UEF.Ch25.lemma_xi1_0': 'The hull theorem needs compactness of the real standard simplex and preservation of compactness and connectedness under the continuous affine map.',
     'UEF.Ch25.lemma_xi1_2_a': 'The Lipschitz bound needs boundedness of the continuous Hessian operator norm on a compact set and the derivative bound along every segment in that set.',
-    'UEF.Ch25.theorem_xi1_3_step8': 'The step bound needs the product and power identities for the real logarithm, and the inequality log p ≤ p for every real p ≥ 1.',
     'UEF.Ch26.sobolev_R3': 'The statement needs the continuous L² and L⁶ norms with respect to volume on ℝ³ and the Sobolev inequality for compactly supported vector-valued functions.',
     'UEF.Ch28.continuation': 'The paired exact series converges on Re(s) > 0, and the quotient agrees with the Dirichlet series on Re(s) > 1. The original needs analytic continuation and the identity theorem for the actual zeta function on the punctured complex plane.',
     'UEF.Ch28.laplace_cos': 'The Laplace transform needs the improper integral on (0, ∞), the exponential–cosine antiderivative and the vanishing boundary term for a > 0.',
     'UEF.Ch28.ζc_entire_symm': 'The related theorem preserves entireness and reflection of a supplied regular part. The original establishes both for the actual completed zeta function.',
-    'UEF.Complexity.threshold': 'The real threshold uses monotonicity of exp and its inverse law with log at the positive value 4KP.',
     'UEF.Containment.feasible_later': 'The path must be spliced to the zero trajectory at the target time. The exact real port still needs this splice with the two neighborhood derivative identities away from the added event.',
     'UEF.Cycle.tortoise': 'The related theorem proves a rational identity for the target derivative. The original differentiates a function containing a real logarithm.',
     'UEF.E33': 'The continuity estimate gives the local lower bound. The original also needs compactness and strictly positive Lebesgue volume of the same Euclidean closed ball.',

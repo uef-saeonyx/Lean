@@ -35898,6 +35898,369 @@ theorem pow_le_exp (x : R) (hx : R.le R.zero (R.one -ᵣ x)) (j : Nat) :
 
 end UEF.Complexity
 
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private theorem ofNatural_add (m n : Nat) :
+    R.eq (natReal (m+n)) (natReal m +ᵣ natReal n) :=
+  R.eq_trans (R.ofQ_congr (Q.eq_symm (Q.over_add m n 0))) (Alg.RR.ofQ_add _ _)
+
+private theorem ofNatural_mul (m n : Nat) :
+    R.eq (natReal (m*n)) (natReal m *ᵣ natReal n) :=
+  R.eq_trans (R.ofQ_congr (Q.eq_symm (Q.over_mul m n))) (Alg.RR.ofQ_mul _ _)
+
+private theorem naturalReal_nonneg (m : Nat) : R.le R.zero (natReal m) :=
+  R.ofQ_le_ofQ (Q.over_nonneg _ _)
+
+private def positiveNaturalReal (m : Nat) (hm : 0 < m) : R.Pos (natReal m) :=
+  (R.positive_inv 0).of_le (R.ofQ_le_ofQ (Q.over_le hm))
+
+private def logGridMass (x : R) (m j : Nat) : R :=
+  natReal (m-j) +ᵣ natReal j *ᵣ x
+
+private theorem logGridMass_lower (x δ : R) (hδ : R.le δ R.one) (hx : R.le δ x)
+    {m j : Nat} (hj : j ≤ m) :
+    R.le (natReal m *ᵣ δ) (logGridMass x m j) := by
+  let a := natReal (m-j)
+  let b := natReal j
+  have hsum : R.eq (natReal m) (a +ᵣ b) :=
+    Eq.mp (congrArg (fun k => R.eq (natReal k) (a +ᵣ b)) (NaturalArithmetic.sub_add hj))
+      (ofNatural_add (m-j) j)
+  have expansion : R.eq (natReal m *ᵣ δ) ((a *ᵣ δ) +ᵣ (b *ᵣ δ)) :=
+    R.eq_trans (R.mul_congr hsum (R.eq_refl δ))
+      (Alg.proveR [a,b,δ] ((Alg.e 0+Alg.e 1)*Alg.e 2) (Alg.e 0*Alg.e 2+Alg.e 1*Alg.e 2) rfl)
+  have left : R.le (a *ᵣ δ) a :=
+    R.le_congr (R.eq_refl _) (R.mul_one _) (R.mul_le_mul_left (naturalReal_nonneg (m-j)) hδ)
+  exact R.le_congr (R.eq_symm expansion) (R.eq_refl _)
+    (R.add_le_add left (R.mul_le_mul_left (naturalReal_nonneg j) hx))
+
+private theorem logGridMass_step (x : R) {m j : Nat} (hj : j < m) :
+    R.eq (logGridMass x m (j+1) -ᵣ logGridMass x m j) (x -ᵣ R.one) := by
+  let a := natReal (m-(j+1))
+  let b := natReal j
+  have left : R.eq (natReal (m-j)) (a +ᵣ R.one) := by
+    have summed : (m-(j+1)+1)+j = m :=
+      (Nat.add_right_comm _ 1 j).trans ((Nat.add_assoc _ j 1).trans (NaturalArithmetic.sub_add hj))
+    have padded : (m-(j+1)+1)+j = (m-j)+j :=
+      summed.trans (NaturalArithmetic.sub_add (Nat.le_of_lt hj)).symm
+    have e : m-(j+1)+1 = m-j :=
+      Nat.le_antisymm (N.le_of_add_le_add_right (Nat.le_of_eq padded))
+        (N.le_of_add_le_add_right (Nat.le_of_eq padded.symm))
+    exact Eq.mp (congrArg (fun i => R.eq (natReal i) (a +ᵣ R.one)) e)
+      (ofNatural_add (m-(j+1)) 1)
+  have right : R.eq (natReal (j+1)) (b +ᵣ R.one) := ofNatural_add j 1
+  have g : R.eq (logGridMass x m (j+1) -ᵣ logGridMass x m j)
+      ((a +ᵣ (b +ᵣ R.one) *ᵣ x) -ᵣ ((a +ᵣ R.one) +ᵣ b *ᵣ x)) :=
+    R.add_congr (R.add_congr (R.eq_refl a) (R.mul_congr right (R.eq_refl x)))
+      (R.neg_congr (R.add_congr left (R.eq_refl _)))
+  exact R.eq_trans g (Alg.proveR [a,b,x]
+    ((Alg.e 0+(Alg.e 1+1)*Alg.e 2)-((Alg.e 0+1)+Alg.e 1*Alg.e 2)) (Alg.e 2-1) rfl)
+
+private abbrev logGridSize (x : R) (hx : R.Pos x) : Nat :=
+  (2*(R.kbound (x -ᵣ R.one)+1)) * (hx.N+1)
+
+private theorem logGridSize_pos (x : R) (hx : R.Pos x) : 0 < logGridSize x hx :=
+  Nat.mul_pos (Nat.mul_pos (by decide) (Nat.succ_pos _)) (Nat.succ_pos _)
+
+private theorem logGridMass_control (x : R) (hx : R.Pos x)
+    {j : Nat} (hj : j ≤ logGridSize x hx) :
+    R.le (natReal 2 *ᵣ R.abs (x -ᵣ R.one)) (logGridMass x (logGridSize x hx) j) := by
+  let b := R.kbound (x -ᵣ R.one)
+  let c := R.ofQ (Q.inv hx.N)
+  let k := natReal (2*(b+1))
+  have nc : R.eq (natReal (hx.N+1) *ᵣ c) R.one :=
+    R.eq_trans (R.mul_comm _ _) (R.eq_trans (R.eq_symm (Alg.RR.ofQ_mul _ _))
+      (R.ofQ_congr (Q.inv_mul_over hx.N)))
+  have scale : R.eq (natReal (logGridSize x hx) *ᵣ c) k :=
+    R.eq_trans (R.mul_congr (ofNatural_mul (2*(b+1)) (hx.N+1)) (R.eq_refl _))
+      (R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) nc) (R.mul_one _)))
+  have ap : R.le (R.abs (x -ᵣ R.one)) (natReal (b+1)) :=
+    R.le_trans (R.abs_le_natBound _) (R.ofQ_le_ofQ (Q.over_le (Nat.le_succ b)))
+  have upper : R.le (natReal 2 *ᵣ R.abs (x -ᵣ R.one)) k :=
+    R.le_congr (R.eq_refl _) (R.eq_symm (ofNatural_mul 2 (b+1)))
+      (R.mul_le_mul_left (naturalReal_nonneg 2) ap)
+  exact R.le_trans upper (R.le_congr scale (R.eq_refl _)
+    (logGridMass_lower x c (R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le _))) hx.lower hj))
+
+private def logGridMass_positive (x : R) (hx : R.Pos x)
+    {j : Nat} (hj : j ≤ logGridSize x hx) : R.Pos (logGridMass x (logGridSize x hx) j) :=
+  ((positiveNaturalReal (logGridSize x hx) (logGridSize_pos x hx)).mul (R.positive_inv hx.N)).of_le
+    (logGridMass_lower x _ (R.ofQ_le_ofQ (Q.inv_le (Nat.zero_le _))) hx.lower hj)
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infix:50 " ≃ᶜ " => Num.C.eq
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+local infixl:70 " *ᶜ " => Num.C.mul
+
+private def logGridWeight (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) : R :=
+  let b := logGridMass x (logGridSize x hx) (j+1)
+  (x -ᵣ R.one) *ᵣ R.recipPos b (logGridMass_positive x hx (Nat.succ_le_of_lt hj))
+
+private theorem logRatio_small (v b : R) (hb : R.Pos b)
+    (control : R.le (natReal 2 *ᵣ R.abs v) b) :
+    R.le (R.abs (v *ᵣ R.recipPos b hb)) traceHalf := by
+  let i := R.recipPos b hb
+  have divided : R.le (R.abs v) (traceHalf *ᵣ b) :=
+    R.le_congr (Alg.proveR [R.abs v] (Alg.k (Q.inv 1)*(2*Alg.e 0)) (Alg.e 0) rfl)
+      (R.eq_refl _) (R.mul_le_mul_left (R.positive_inv 1).nonneg control)
+  have clean : R.eq ((traceHalf *ᵣ b) *ᵣ i) traceHalf :=
+    R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos b hb))
+      (R.mul_one _))
+  have h := R.le_congr (R.eq_refl _) (R.mul_congr (R.eq_refl _) (R.abs_of_nonneg hb.recip_nonneg))
+    (R.abs_mul_le v i)
+  exact R.le_trans h (R.le_congr (R.eq_refl _) clean (R.mul_le_mul_right hb.recip_nonneg divided))
+
+private theorem logGridWeight_small (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
+    R.le (R.abs (logGridWeight x hx hj)) traceHalf :=
+  logRatio_small (x -ᵣ R.one) (logGridMass x (logGridSize x hx) (j+1))
+    (logGridMass_positive x hx (Nat.succ_le_of_lt hj)) (logGridMass_control x hx (Nat.succ_le_of_lt hj))
+
+private theorem real_traceDisk_of_abs (x : R) (h : R.le (R.abs x) traceHalf) :
+    traceDisk (Num.C.ofR x) :=
+  R.le_congr (R.eq_trans (R.square_abs x)
+    (Alg.proveR [x] (Alg.e 0*Alg.e 0) (Alg.e 0*Alg.e 0+0*0) rfl))
+    (R.eq_refl _) (R.mul_mono h h (R.abs_nonneg _) (R.positive_inv 1).nonneg)
+
+private def logGridStep (x : R) (hx : R.Pos x) (j : Nat) : R :=
+  if hj : j < logGridSize x hx then
+    (localTrace (Num.C.ofR (logGridWeight x hx hj)) (real_traceDisk_of_abs _ (logGridWeight_small x hx hj))).re
+  else R.zero
+
+private theorem mulOneMinusReal_re (v : Num.C) (w : R) :
+    R.eq (v *ᶜ Num.C.sub Num.C.one (Num.C.ofR w)).re (v.re *ᵣ (R.one -ᵣ w)) :=
+  Alg.proveR [v.re,v.im,w] (Alg.e 0*(1-Alg.e 2)-Alg.e 1*(0-0)) (Alg.e 0*(1-Alg.e 2)) rfl
+
+private theorem realExp_trace_factor (w : R) (hw : traceDisk (Num.C.ofR w)) :
+    R.eq (expReal (localTrace (Num.C.ofR w) hw).re *ᵣ (R.one -ᵣ w)) R.one := by
+  let z := Num.C.ofR w
+  let d := Num.C.sub Num.C.one z
+  let t := localTrace z hw
+  let hd := geometric_denominator_apart z (trace_gap z hw)
+  let inv := Num.C.recip d hd
+  have realTrace : Num.C.ofR t.re ≃ᶜ t :=
+    ⟨R.eq_refl _, R.eq_symm (trace_real_im_zero w hw)⟩
+  have prod : complexExp t *ᶜ d ≃ᶜ Num.C.one :=
+    Num.C.eq_trans (Num.C.mul_congr (complexExp_localTrace z hw) (Num.C.eq_refl d))
+      (Num.C.eq_trans (Num.C.mul_comm inv d) (Num.C.mul_recip d hd))
+  have projection : R.eq ((complexExp t).re *ᵣ (R.one -ᵣ w)) R.one :=
+    R.eq_trans (R.eq_symm (mulOneMinusReal_re (complexExp t) w)) prod.1
+  exact R.eq_trans (R.mul_congr (complexExp_congr realTrace).1 (R.eq_refl _)) projection
+
+private theorem expTrace_adjacentMass (a b d : R) (hb : R.Pos b) (diff : R.eq (b -ᵣ a) d)
+    (hw : traceDisk (Num.C.ofR (d *ᵣ R.recipPos b hb))) :
+    R.eq (expReal (localTrace (Num.C.ofR (d *ᵣ R.recipPos b hb)) hw).re *ᵣ a) b := by
+  let i := R.recipPos b hb
+  let w := d *ᵣ i
+  let e := expReal (localTrace (Num.C.ofR w) hw).re
+  have wb : R.eq (w *ᵣ b) d :=
+    R.eq_trans (Alg.proveR [d,i,b] ((Alg.e 0*Alg.e 1)*Alg.e 2)
+      (Alg.e 0*(Alg.e 2*Alg.e 1)) rfl)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos b hb)) (R.mul_one _))
+  have da : R.eq ((R.one -ᵣ w) *ᵣ b) a :=
+    R.eq_trans (Alg.proveR [w,b] ((1-Alg.e 0)*Alg.e 1) (Alg.e 1-Alg.e 0*Alg.e 1) rfl)
+      (R.eq_trans (R.add_congr (R.eq_refl _) (R.neg_congr (R.eq_trans wb (R.eq_symm diff))))
+        (Alg.proveR [b,a] (Alg.e 0-(Alg.e 0-Alg.e 1)) (Alg.e 1) rfl))
+  have unit : R.eq (e *ᵣ (R.one -ᵣ w)) R.one := realExp_trace_factor w hw
+  exact R.eq_trans (R.mul_congr (R.eq_refl _) (R.eq_symm da))
+    (R.eq_trans (R.eq_symm (R.mul_assoc _ _ _))
+      (R.eq_trans (R.mul_congr unit (R.eq_refl _)) (Alg.one_mul Alg.RR b)))
+
+private theorem exp_logGridStep (x : R) (hx : R.Pos x) {j : Nat} (hj : j < logGridSize x hx) :
+    R.eq (expReal (logGridStep x hx j) *ᵣ logGridMass x (logGridSize x hx) j)
+      (logGridMass x (logGridSize x hx) (j+1)) := by
+  let a := logGridMass x (logGridSize x hx) j
+  let b := logGridMass x (logGridSize x hx) (j+1)
+  let w := logGridWeight x hx hj
+  let h := real_traceDisk_of_abs w (logGridWeight_small x hx hj)
+  let t := (localTrace (Num.C.ofR w) h).re
+  have identity : logGridStep x hx j = t := dif_pos hj
+  have result : R.eq (expReal t *ᵣ a) b :=
+    expTrace_adjacentMass a b (x -ᵣ R.one) (logGridMass_positive x hx (Nat.succ_le_of_lt hj))
+      (logGridMass_step x hj) h
+  exact Eq.mp (congrArg (fun u => R.eq (expReal u *ᵣ a) b) identity.symm) result
+
+/-- The real logarithm of a positive regular rational sequence, built
+    from finite adjacent ratios with exact local trace values. -/
+def logPositive (x : R) (hx : R.Pos x) : R :=
+  FiniteSpectral.sumReal (logGridStep x hx) (logGridSize x hx)
+
+private theorem exp_logGridPrefix (x : R) (hx : R.Pos x) : ∀ j, j ≤ logGridSize x hx →
+    R.eq (expReal (FiniteSpectral.sumReal (logGridStep x hx) j) *ᵣ natReal (logGridSize x hx))
+      (logGridMass x (logGridSize x hx) j)
+  | 0, _ =>
+    let M := logGridSize x hx
+    R.eq_trans (R.eq_trans (R.mul_congr complexExp_zero.1 (R.eq_refl _)) (Alg.one_mul Alg.RR _))
+      (R.eq_symm (Alg.proveR [natReal M,x] (Alg.e 0+0*Alg.e 1) (Alg.e 0) rfl))
+  | j+1, h =>
+    let k := logGridSize x hx
+    let p := expReal (FiniteSpectral.sumReal (logGridStep x hx) j)
+    let e := expReal (logGridStep x hx j)
+    have step : R.eq (expReal (FiniteSpectral.sumReal (logGridStep x hx) (j+1))) (p *ᵣ e) :=
+      expReal_add _ _
+    R.eq_trans (R.mul_congr step (R.eq_refl _))
+      (R.eq_trans (Alg.proveR [p,e,natReal k] ((Alg.e 0*Alg.e 1)*Alg.e 2)
+        (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+        (R.eq_trans (R.mul_congr (R.eq_refl _) (exp_logGridPrefix x hx j (Nat.le_trans (Nat.le_succ _) h)))
+          (exp_logGridStep x hx h)))
+
+/-- The exact exponential of the constructed logarithm recovers every
+    positive real input. -/
+theorem exp_logPositive (x : R) (hx : R.Pos x) :
+    R.eq (expReal (logPositive x hx)) x := by
+  let m := logGridSize x hx
+  let n := natReal m
+  let i := R.recipPos n (positiveNaturalReal m (logGridSize_pos x hx))
+  have last : R.eq (logGridMass x m m) (x *ᵣ n) := by
+    unfold logGridMass
+    rw [Nat.sub_self]
+    exact Alg.proveR [x,n] (0+Alg.e 1*Alg.e 0) (Alg.e 0*Alg.e 1) rfl
+  have eqn := R.eq_trans (exp_logGridPrefix x hx m (Nat.le_refl _)) last
+  have cancel (a : R) : R.eq ((a *ᵣ n) *ᵣ i) a :=
+    R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _)
+      (R.mul_recipPos n (positiveNaturalReal m (logGridSize_pos x hx)))) (R.mul_one _))
+  exact R.eq_trans (R.eq_symm (cancel _)) (R.eq_trans (R.mul_congr eqn (R.eq_refl _)) (cancel _))
+
+end UEF.Riemann
+
+namespace UEF.Riemann
+
+open Num
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+theorem logPositive_mul (a b : R) (ha : R.Pos a) (hb : R.Pos b)
+    (h : R.Pos (a *ᵣ b)) :
+    R.eq (logPositive (a *ᵣ b) h) (logPositive a ha +ᵣ logPositive b hb) :=
+  expReal_injective (R.eq_trans (exp_logPositive (a *ᵣ b) h)
+    (R.eq_symm (R.eq_trans (expReal_add _ _) (R.mul_congr (exp_logPositive a ha) (exp_logPositive b hb)))))
+
+theorem logPositive_congr {a b : R} (ha : R.Pos a) (hb : R.Pos b) (e : R.eq a b) :
+    R.eq (logPositive a ha) (logPositive b hb) :=
+  expReal_injective (R.eq_trans (exp_logPositive a ha) (R.eq_trans e (R.eq_symm (exp_logPositive b hb))))
+
+theorem logPositive_le_sub_one (a : R) (ha : R.Pos a) :
+    R.le (logPositive a ha) (a -ᵣ R.one) := by
+  let t := logPositive a ha
+  have b : R.le (R.one +ᵣ t) a :=
+    R.le_congr (R.eq_refl _) (exp_logPositive a ha) (expReal_add_one_le t)
+  exact R.le_congr (Alg.proveR [t] (1+Alg.e 0-1) (Alg.e 0) rfl) (R.eq_refl _)
+    (R.add_le_add b (R.le_refl (R.neg R.one)))
+
+private theorem expReal_le_reflect {a b : R} (h : R.le (expReal a) (expReal b)) :
+    R.le a b := by
+  have d : R.le (expReal (a -ᵣ b)) R.one :=
+    R.le_congr (R.eq_symm (expReal_add a (R.neg b)))
+      (R.eq_trans (R.mul_comm _ _) (expReal_neg_mul b))
+      (R.mul_le_mul_right (complexExp_ofR_nonneg (R.neg b)) h)
+  have one : R.le (R.one +ᵣ (a -ᵣ b)) R.one :=
+    R.le_trans (expReal_add_one_le (a -ᵣ b)) d
+  exact R.le_congr (Alg.proveR [a,b] ((1+(Alg.e 0-Alg.e 1))+(Alg.e 1-1)) (Alg.e 0) rfl)
+    (Alg.proveR [b] (1+(Alg.e 0-1)) (Alg.e 0) rfl)
+    (R.add_le_add one (R.le_refl (b -ᵣ R.one)))
+
+end UEF.Riemann
+
+namespace UEF.Complexity
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:65 " -ᵣ " => R.sub
+local infixl:70 " *ᵣ " => R.mul
+
+private def positiveFour : R.Pos (natReal 4) :=
+  positiveNaturalReal 4 (by decide)
+
+/-- Steps 6–7. The original real threshold holds with the exact logarithm
+    and exponential on the positive domain. -/
+theorem threshold (K P j : R) (hK : R.Pos K) (hP : R.Pos P)
+    (hj : R.lt (K *ᵣ logPositive ((natReal 4 *ᵣ K) *ᵣ P) ((positiveFour.mul hK).mul hP)) j) :
+    R.lt ((K *ᵣ P) *ᵣ expReal (R.neg (R.div j K (.pos hK)))) (R.ofQ (Q.inv 3)) := by
+  let s := (natReal 4 *ᵣ K) *ᵣ P
+  let u := logPositive s ((positiveFour.mul hK).mul hP)
+  let k := R.recipPos K hK
+  let v := R.div j K (.pos hK)
+  let E := expReal v
+  let r := expReal (R.neg v)
+  let Qtr := R.ofQ (Q.inv 3)
+  have j_eq : R.eq (K *ᵣ v) j :=
+    R.eq_trans (Alg.proveR [K,j,k] (Alg.e 0*(Alg.e 1*Alg.e 2))
+      (Alg.e 1*(Alg.e 0*Alg.e 2)) rfl)
+      (R.eq_trans (R.mul_congr (R.eq_refl _) (R.mul_recipPos K hK)) (R.mul_one _))
+  have spec : ¬ R.le E s := fun h =>
+    hj (R.le_congr j_eq (R.eq_refl _) (R.mul_le_mul_left hK.nonneg
+      (expReal_le_reflect (R.le_congr (R.eq_refl _)
+        (R.eq_symm (exp_logPositive s ((positiveFour.mul hK).mul hP))) h))))
+  intro contra
+  have multiply : R.le (Qtr *ᵣ E) (((K *ᵣ P) *ᵣ r) *ᵣ E) :=
+    R.mul_le_mul_right (complexExp_ofR_nonneg v) contra
+  have cancel : R.eq (((K *ᵣ P) *ᵣ r) *ᵣ E) (K *ᵣ P) :=
+    R.eq_trans (R.mul_assoc _ _ _) (R.eq_trans (R.mul_congr (R.eq_refl _) (expReal_neg_mul v)) (R.mul_one _))
+  have one : R.eq (natReal 4 *ᵣ (Qtr *ᵣ E)) E :=
+    Alg.proveR [E] (4*(Alg.k (Q.inv 3)*Alg.e 0)) (Alg.e 0) rfl
+  exact spec (R.le_congr one (R.eq_symm (R.mul_assoc _ _ _))
+    (R.mul_le_mul_left positiveFour.nonneg (R.le_congr (R.eq_refl _) cancel multiply)))
+
+end UEF.Complexity
+
+namespace UEF.Ch25
+
+open Num Riemann
+local infixl:65 " +ᵣ " => R.add
+local infixl:70 " *ᵣ " => R.mul
+
+private def fourTimesPositive (K : R) (hK : R.Pos K) : R.Pos (natReal 4 *ᵣ K) :=
+  (positiveNaturalReal 4 (by decide)).mul hK
+
+private def atLeastOnePositive (p : R) (hp : R.le R.one p) : R.Pos p :=
+  (R.positive_inv 0).of_le hp
+
+/-- Step 8. The logarithmic iteration bound follows from the exact
+    real logarithm on the original positive domain. -/
+theorem theorem_xi1_3_step8 (K p : R) (hK : R.Pos K) (hp : R.le R.one p) :
+    let k := natReal 4 *ᵣ K
+    let a := fourTimesPositive K hK
+    let b := atLeastOnePositive p hp
+    R.le (K *ᵣ logPositive (k *ᵣ R.pow p 2) (a.mul (b.pow 2)))
+      ((K *ᵣ (R.abs (logPositive k a) +ᵣ natReal 2)) *ᵣ p) := by
+  let k := natReal 4 *ᵣ K
+  let a := fourTimesPositive K hK
+  let b := atLeastOnePositive p hp
+  let L := logPositive k a
+  let U := logPositive p b
+  have eSq : R.eq (R.pow p 2) (p *ᵣ p) := R.mul_congr (R.eq_refl _) (R.mul_one _)
+  have logSq : R.eq (logPositive (R.pow p 2) (b.pow 2)) (natReal 2 *ᵣ U) :=
+    R.eq_trans (logPositive_congr (b.pow 2) (b.mul b) eSq)
+      (R.eq_trans (logPositive_mul p p b b (b.mul b))
+        (Alg.proveR [U] (Alg.e 0+Alg.e 0) (2*Alg.e 0) rfl))
+  have base : R.le U p :=
+    R.le_trans (logPositive_le_sub_one p b) (R.le_congr (R.eq_refl _) (R.add_zero _)
+      (R.add_le_add (R.le_refl _) (R.le_congr (R.eq_refl _) R.neg_zero
+        (R.neg_le_neg (R.positive_inv 0).nonneg))))
+  have big : R.le L (R.abs L *ᵣ p) :=
+    R.le_trans (R.le_abs _) (R.le_congr (R.mul_one _) (R.eq_refl _)
+      (R.mul_le_mul_left (R.abs_nonneg _) hp))
+  have le : R.le (L +ᵣ natReal 2 *ᵣ U) ((R.abs L +ᵣ natReal 2) *ᵣ p) :=
+    R.le_congr (R.eq_refl _) (Alg.proveR [R.abs L,p] (Alg.e 0*Alg.e 1+2*Alg.e 1)
+      ((Alg.e 0+2)*Alg.e 1) rfl)
+      (R.add_le_add big (R.mul_le_mul_left (naturalReal_nonneg 2) base))
+  have e : R.eq (logPositive (k *ᵣ R.pow p 2) (a.mul (b.pow 2))) (L +ᵣ natReal 2 *ᵣ U) :=
+    R.eq_trans (logPositive_mul k (R.pow p 2) a (b.pow 2) _) (R.add_congr (R.eq_refl _) logSq)
+  exact R.le_congr (R.mul_congr (R.eq_refl _) (R.eq_symm e)) (R.eq_symm (R.mul_assoc _ _ _))
+    (R.mul_le_mul_left hK.nonneg le)
+
+end UEF.Ch25
+
 section AxiomAudit
 
 open Lean Elab Command
