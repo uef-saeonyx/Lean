@@ -1,4 +1,4 @@
-name: Check the UEF in Lean (both Leans)
+name: Check the UEF in Lean (all three Leans)
 
 on:
   push:
@@ -75,27 +75,68 @@ jobs:
           name: single-file-lean-log
           path: UEF-Single-File/single-file-lean.log
 
+  uef-lean:
+    name: UEFLean.lean (Lean 4.24, no Mathlib)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Find UEFLean.lean
+        run: |
+          found="$(find . -name UEFLean.lean -not -path './.git/*' | head -n 1)"
+          if [ -z "$found" ]; then
+            echo "UEFLean.lean was not found anywhere in the repository." | tee uef-lean.log
+            exit 1
+          fi
+          echo "Checking $found" | tee uef-lean.log
+          echo "UEF_LEAN_FILE=$GITHUB_WORKSPACE/${found#./}" >> "$GITHUB_ENV"
+
+      - name: Lean version (Lean 4.24 from UEF-Single-File/lean-toolchain)
+        working-directory: UEF-Single-File
+        run: lean --version 2>&1 | tee -a "$GITHUB_WORKSPACE/uef-lean.log"
+
+      - name: Check UEFLean.lean and print each theorem statement and its axiom dependencies
+        working-directory: UEF-Single-File
+        env:
+          UEF_AXIOM_REPORT_ONLY: '1'
+          UEF_AXIOM_REPORT_STATEMENTS: '1'
+        run: lake env lean "$UEF_LEAN_FILE" 2>&1 | tee -a "$GITHUB_WORKSPACE/uef-lean.log"
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uef-lean-log
+          path: uef-lean.log
+
   logs:
-    name: Keep both logs on check-log
-    needs: [mathlib-lean, single-file-lean]
+    name: Keep all three logs on check-log
+    needs: [mathlib-lean, single-file-lean, uef-lean]
     if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download both logs
+      - name: Download all three logs
         uses: actions/download-artifact@v4
         with:
           path: logs
           merge-multiple: true
 
-      - name: Push both logs to the check-log branch
+      - name: Push all three logs to the check-log branch
         run: |
           mkdir -p logs && cd logs
           {
             echo "Run ${{ github.run_id }} on ${{ github.sha }}"
             echo "UEF.lean (Lean 4.15 + Mathlib): ${{ needs.mathlib-lean.result }}"
             echo "UEF-Single-File/UEF.lean (Lean 4.24): ${{ needs.single-file-lean.result }}"
+            echo "UEFLean.lean (Lean 4.24): ${{ needs.uef-lean.result }}"
           } > summary.txt
           git init -q && git checkout -q -b check-log
           git config user.name "UEF check" && git config user.email "actions@github.com"
