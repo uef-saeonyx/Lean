@@ -5,7 +5,7 @@
 **Jake McDonough** · Institute for Higher Thinking, Louisville, Kentucky · moniker13@protonmail.com
 
 Machine-checked mathematics of *The Unified Existence Framework: The Law of Reciprocity and the Reciprocal Existence Theorem*.
-Manuscript and supplements: [Zenodo, DOI 10.5281/zenodo.19462059](https://doi.org/10.5281/zenodo.19462059).
+Manuscript and supplements: [Zenodo, DOI 10.5281/zenodo.24210761](https://doi.org/10.5281/zenodo.24210761).
 
 Everything here is built from three equidistant points in exact integer and rational arithmetic. There are no floating-point numbers, no π in the geometry, no `sorry`, and no axiom of the author's own. Every theorem in all three files is checked on every push to `main`, and each one is printed with the axioms it uses.
 
@@ -113,4 +113,4 @@ lake env lean Axioms.lean
 
 ## Cite
 
-Jake McDonough (2026). *The Unified Existence Framework: The Law of Reciprocity and the Reciprocal Existence Theorem.* Institute for Higher Thinking. Zenodo. https://doi.org/10.5281/zenodo.19462059
+Jake McDonough (2026). *The Unified Existence Framework: The Law of Reciprocity and the Reciprocal Existence Theorem.* Institute for Higher Thinking. Zenodo. https://doi.org/10.5281/zenodo.24210761
